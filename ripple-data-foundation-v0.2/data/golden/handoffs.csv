@@ -1,0 +1,24 @@
+handoff_id,display_name,description,synthetic_flag,created_by_user_id,created_at,updated_by_user_id,updated_at,revision_no,archived_at,dependency_id,kind_code,version_no,previous_version_id,terms_summary,state_code
+HO-0001,Readiness State at C-02 → C-04,,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-02-05T17:04:00Z,2,,DEP-0001,READINESS_STATE,1,,"Scope section, planned window and expected effort for product data",RETIRED
+HO-0002,Readiness State at C-02 → C-07,,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-03-05T17:04:00Z,2,,DEP-0002,READINESS_STATE,1,,"Scope section, planned window and expected effort for content",RETIRED
+HO-0003,Readiness State at C-02 → C-09,,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-02-12T17:04:00Z,2,,DEP-0003,READINESS_STATE,1,,Scope section for pricing,RETIRED
+HO-0004,Readiness State at C-02 → C-12,,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-02-12T17:04:00Z,2,,DEP-0004,READINESS_STATE,1,,Scope section for availability,RETIRED
+HO-0005,Artifact at C-03 → C-23,,true,USR-000,2027-01-11T08:00:00Z,USR-017,2027-01-28T11:00:00Z,2,,DEP-0006,ARTIFACT,1,,Launch measurement specification,AGREED
+HO-0006,Readiness State at C-05 → C-17,,true,USR-000,2027-01-11T08:00:00Z,USR-016,2027-01-28T11:00:00Z,2,,DEP-0009,READINESS_STATE,1,,"Classified attribute set, complete to channel standard, for indexing",AGREED
+HO-0007,Readiness State at C-05 → C-16,,true,USR-000,2027-01-11T08:00:00Z,USR-016,2027-01-28T11:00:00Z,2,,DEP-0010,READINESS_STATE,1,,Classified attribute set for facet mapping,AGREED
+HO-0008,Readiness State at C-07 → C-17,,true,USR-000,2027-01-11T08:00:00Z,USR-016,2027-01-28T11:00:00Z,2,,DEP-0016,READINESS_STATE,1,,Content package readiness for indexable text,AGREED
+HO-0009,Readiness State at C-07 → C-19,,true,USR-000,2027-01-11T08:00:00Z,USR-017,2027-01-28T11:00:00Z,2,,DEP-0017,READINESS_STATE,1,,Content package for rendering QA,AGREED
+HO-0010,Readiness State at C-11 → C-20,,true,USR-000,2027-01-11T08:00:00Z,USR-017,2027-01-28T11:00:00Z,2,,DEP-0020,READINESS_STATE,1,,Price service readiness state,AGREED
+HO-0011,Readiness State at C-12 → C-20,,true,USR-000,2027-01-11T08:00:00Z,USR-017,2027-01-28T11:00:00Z,2,,DEP-0022,READINESS_STATE,1,,Availability service readiness state,AGREED
+HO-0012,Interface Contract at C-22 → C-20,,true,USR-000,2027-01-11T08:00:00Z,USR-017,2027-01-28T11:00:00Z,2,,DEP-0025,INTERFACE_CONTRACT,1,,Service interface contract v1 for the three supporting services,AGREED
+HO-0013,Interface Contract at C-22 → C-21,,true,USR-000,2027-01-11T08:00:00Z,USR-017,2027-01-28T11:00:00Z,2,,DEP-0026,INTERFACE_CONTRACT,1,,Integration interface contract v1 for downstream systems,AGREED
+HO-0014,Interface Contract at C-22 → C-29,,true,USR-000,2027-01-11T08:00:00Z,USR-017,2027-03-02T10:00:00Z,3,,DEP-0027,INTERFACE_CONTRACT,1,,Service and integration interface contracts as the basis for performance validation,CHANGED
+HO-0015,Interface Contract v2 at C-22 → C-29,,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,DEP-0027,INTERFACE_CONTRACT,2,HO-0014,"Service and integration interface contracts, version 2: response shape of one supporting service changed for the family; the receiving reliability team has not re-agreed",PROPOSED
+HO-0016,Artifact at C-24 → C-25,,true,USR-000,2027-01-11T08:00:00Z,USR-018,2027-01-28T11:00:00Z,2,,DEP-0028,ARTIFACT,1,,Integrated test plan,AGREED
+HO-0017,Readiness State at C-16 → C-25.4,,true,USR-000,2027-01-11T08:00:00Z,USR-016,2027-01-28T11:00:00Z,2,,DEP-0029,READINESS_STATE,1,,Facet configuration test-ready state,AGREED
+HO-0018,Readiness State at C-17 → C-25.4,,true,USR-000,2027-01-11T08:00:00Z,USR-016,2027-01-28T11:00:00Z,2,,DEP-0030,READINESS_STATE,1,,Indexed family test-ready state,AGREED
+HO-0019,Artifact at C-19 → C-25.5,,true,USR-000,2027-01-11T08:00:00Z,USR-017,2027-01-28T11:00:00Z,2,,DEP-0032,ARTIFACT,1,,Release candidate — experience change,AGREED
+HO-0020,Artifact at C-20 → C-25.5,,true,USR-000,2027-01-11T08:00:00Z,USR-017,2027-01-28T11:00:00Z,2,,DEP-0033,ARTIFACT,1,,Release candidate — service changes,AGREED
+HO-0021,Artifact at C-21 → C-25.5,,true,USR-000,2027-01-11T08:00:00Z,USR-017,2027-01-28T11:00:00Z,2,,DEP-0034,ARTIFACT,1,,Release candidate — integration change,AGREED
+HO-0022,Readiness State at C-14 → C-29,,true,USR-000,2027-01-11T08:00:00Z,USR-019,2027-01-28T11:00:00Z,2,,DEP-0039,READINESS_STATE,1,,Documented go-live stock position,AGREED
+HO-0023,Artifact at C-21 → C-32,,true,USR-000,2027-01-11T08:00:00Z,USR-020,2027-01-28T11:00:00Z,2,,DEP-0040,ARTIFACT,1,,Change record for security review,AGREED

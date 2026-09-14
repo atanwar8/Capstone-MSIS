@@ -1,0 +1,52 @@
+# Ripple frontend — React redesign
+
+A frontend-only cross-functional planning workspace for the Grainger MSIS capstone. Rebuilt with React, Vite, Tailwind CSS, actual shadcn/ui components, Radix primitives, Lucide icons, and Recharts. The visual direction follows the supplied React Bits screenshots: near-black canvas, neutral cards, fine borders, white actions, and spacious tables.
+
+## Run
+
+```sh
+npm install
+npm run dev
+```
+
+Open http://127.0.0.1:5174. This React version requires the Vite server; opening the source HTML directly is no longer supported.
+
+```sh
+npm run build
+npm run preview
+npm test
+npx tsc --noEmit
+```
+
+The production output is `dist/`. Serve that directory using a static web server. Fonts are bundled locally. No backend, external messaging, login, or live Grainger integration is involved.
+
+## Included workflows
+
+- Overview with project summary, computed team readiness, action queue, cumulative schedule chart, and labor estimate.
+- Weekly workload table, team filter, week navigation, planned hours, nonworking days, and utilization. Rows prioritize assigned work. This shows workspace resource assignments for the participating teams; additional local reservations remain at team level.
+- Searchable/filterable deliverables, timeline, milestone criteria, dependency and handoff register, and project activity.
+- Team drawers with a manager above connected direct reports, named people, responsibilities, weekly capacity, current projects, and allocations.
+- Project builder with sidebar drag-and-drop, movable nodes, explicit handoff connections, cycle prevention, removable nodes/edges, a launch template, and keyboard-accessible team addition. Generated projects include Q&A, Security, and Release.
+- Owning-manager progress, forecast, acceptance criteria, and narrative updates. Profile switching demonstrates team, program, and leadership permissions.
+- What-if date changes with downstream impact, schedule slack, indicative added resource cost, program-manager apply, and leadership decisions in the local inbox.
+- Cmd/Ctrl+K workspace search, JSON export, mobile navigation, and browser persistence. Reset demo changes is in the profile menu.
+
+## Sources and implementation
+
+The uploaded weekly sync transcript remains the business-context source. Planning stays at the cross-team commitment level. Original JSON contains 40 commitments (39 noncancelled), 41 dependencies, and 11 milestones. Fourteen functional teams adapt the source's ten team groups without duplicating members; shared managers remain shared. All operational figures and names are synthetic demo data.
+
+The original data is preserved. The preceding vanilla interface is archived in `archive/graphite-v3/`; earlier source backups also remain in `archive/`. The React application lives in `src/App.tsx`, `src/Panels.tsx`, `src/Builder.tsx`, and `src/model.js`; shadcn components live in `src/components/ui/`.
+
+The shadcn CLI installed the actual open-source primitives from https://ui.shadcn.com/. Reference inspection covered React Bits dashboards and installation documentation at https://pro.reactbits.dev/docs/installation. The requested `@reactbits-pro/dashboard-9` install returned `Unauthorized: License key required`. No paid dashboard source was installed or copied. Its screenshot composition was recreated using shadcn components. UI/UX Pro Max guidance informed hierarchy, keyboard access, and responsive layout; the user's dark screenshot direction supersedes older light-theme notes.
+
+## Calculations and limits
+
+`public/ripple.logic.js` derives health from source facts; accepted work is not automatically complete. `public/impact.js` is a calendar-day finish-to-start approximation supporting lag, slack, cycle detection, informational-link exclusion, and protection of completed work. It is not a resource-optimization engine.
+
+Baseline labor cost uses assignment fractions, inclusive calendar weeks, and illustrative rates: lead $150/hour, senior $120, mid $90, junior $60, resource pool $100. New-project estimates use reserved weekly hours, the project duration, and $90/hour. Added scenario hours estimate cost but do not automatically shorten dates. Capacity is anchored to the March 5, 2027 snapshot. Workload is planned allocation, not logged time.
+
+Personas are frontend demonstrations, not authorization boundaries. Team-manager exports omit restricted constraints and decision records. Changes remain in localStorage under `ripple.react.v4`; the prior `ripple.frontend.v3` state can be imported on the same origin. Storage on another localhost port is separate.
+
+## Verification
+
+Production build, TypeScript check, and 11 scheduling/visibility regression checks pass. Browser checks covered the four-report Platform org chart, weekly navigation, scenario impact, decision submission and leadership approval, connected project creation, manager allocation, progress editing, reload persistence, deliverable search, and a 390px phone layout with no page-level horizontal overflow. Test-created records were reset afterward.

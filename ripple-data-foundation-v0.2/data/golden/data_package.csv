@@ -1,0 +1,2 @@
+package_id,schema_version,data_origin,synthetic_flag,generated_at,snapshot_at,generation_seed,authoring_rule_set_ref,parent_package_id,description
+PKG-0001,ripple-logical-0.2,SYNTHETIC,true,2027-01-11T08:00:00Z,2027-03-05T18:00:00Z,20270111,12_synthetic_universe_specification.md v0.1,,"Golden baseline: one synthetic product-family launch (Family F on Channel W), ten synthetic teams, snapshot as of 2027-03-05. Contains no W.W. Grainger data, team, person, system, process or metric."

@@ -1,0 +1,2 @@
+launch_scope_id,display_name,description,synthetic_flag,created_by_user_id,created_at,updated_by_user_id,updated_at,revision_no,archived_at,launch_id,family_ref,family_display_name,channel_ref,state_code,launch_wave_ref,market_ref
+LS-0001,Family F on Channel W,,true,USR-000,2027-01-11T08:00:00Z,USR-011,2027-01-15T15:00:00Z,2,,LI-0001,FAM-F,Family F industrial fasteners (synthetic),CHANNEL-W,APPROVED,,

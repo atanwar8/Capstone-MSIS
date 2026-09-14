@@ -1,0 +1,11 @@
+team_id,display_name,description,synthetic_flag,created_by_user_id,created_at,updated_by_user_id,updated_at,revision_no,archived_at,planning_label,capability_summary,working_week_pattern_code,standard_day_hours
+TM-01,Product & Category Management,,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,T1,"Defines the family, readiness requirements and launch measurement",MON_FRI,8.0
+TM-02,Product Data (Master Data),,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,T2,"Family/item setup, channel attribute completeness, classification",MON_FRI,8.0
+TM-03,Content & Digital Assets,,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,T3,"Copy, images, documents to channel standard",MON_FRI,8.0
+TM-04,Pricing & Commercial Rules,,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,T4,Price setup and rule readiness,MON_FRI,8.0
+TM-05,Inventory & Availability,,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,T5,"Availability configuration, fulfilment eligibility, go-live stock position",MON_FRI,8.0
+TM-06,Search & Merchandising,,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,T6,"Placement, facets, synonyms, index inclusion, merchandising rules",MON_FRI,8.0
+TM-07,Commerce Experience & Platform Engineering,,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,T7,"Storefront, supporting services, downstream integration, tagging, cutover",MON_FRI,8.0
+TM-08,Quality & Release Management,,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,T8,"Integrated QA, test exit, release plan and cutover sequence",MON_FRI,8.0
+TM-09,Reliability & Operations,,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,T9,"Performance/resilience validation, capacity, monitoring, runbooks, stability watch",SUN_THU,8.0
+TM-10,Security & Compliance,,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,T10,Security review of changes; compliance check of requirements and regulated content,MON_FRI,8.0

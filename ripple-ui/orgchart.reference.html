@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ripple · Teams & Org</title>
+<script src="ripple.data.js"></script>
+<style>
+  /* ---- Linear-style tokens: light-first, flat, neutral, one accent ---- */
+  :root{
+    --bg:#FbFbFA; --panel:#FFFFFF; --panel-2:#F7F7F6;
+    --border:#EAEAEA; --border-strong:#DEDEDE;
+    --text:#1E2023; --text-2:#6B7280; --text-3:#9AA0A8;
+    --accent:#5E6AD2; --accent-soft:#EEEFFB;
+    --ok:#4CB782; --risk:#E0952E; --blocked:#E5484D; --idle:#B4B8BE;
+    --shadow:0 1px 2px rgba(20,20,30,.04);
+    --radius:10px; --tnum:"tnum" 1;
+    font-synthesis:none;
+  }
+  html[data-theme="dark"]{
+    --bg:#0F1011; --panel:#171819; --panel-2:#1C1D1F;
+    --border:#26282B; --border-strong:#303236;
+    --text:#EDEEF0; --text-2:#9DA2AA; --text-3:#6E7379;
+    --accent:#7C88E8; --accent-soft:#20223A;
+    --ok:#4CB782; --risk:#E0952E; --blocked:#EB5757; --idle:#4A4E55;
+    --shadow:0 1px 2px rgba(0,0,0,.3);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+    font-size:13.5px;line-height:1.45;-webkit-font-smoothing:antialiased;}
+  .tnum{font-variant-numeric:tabular-nums}
+  button{font:inherit;color:inherit;cursor:pointer}
+
+  /* ---- top bar ---- */
+  header{height:48px;display:flex;align-items:center;gap:12px;padding:0 16px;
+    border-bottom:1px solid var(--border);background:var(--panel);position:sticky;top:0;z-index:5}
+  .logo{display:flex;align-items:center;gap:8px;font-weight:600;letter-spacing:-.01em}
+  .logo .mk{width:18px;height:18px;border-radius:5px;background:var(--accent);position:relative;flex:0 0 auto}
+  .logo .mk::after{content:"";position:absolute;inset:5px;border:1.5px solid #fff;border-radius:50%;opacity:.9}
+  .logo small{color:var(--text-3);font-weight:500}
+  .ctx{color:var(--text-2);font-size:12px}
+  .synthchip{margin-left:2px;font-size:9.5px;font-weight:700;letter-spacing:.08em;color:var(--risk);
+    border:1px solid color-mix(in srgb,var(--risk) 40%,transparent);border-radius:5px;padding:2px 6px}
+  .spacer{flex:1}
+  .iconbtn{width:30px;height:30px;border:1px solid var(--border);border-radius:8px;background:var(--panel);
+    display:grid;place-items:center;color:var(--text-2)}
+  .iconbtn:hover{background:var(--panel-2)}
+
+  /* ---- two-surface layout: left rail (Streams) + main ---- */
+  .app{display:grid;grid-template-columns:248px 1fr;min-height:calc(100vh - 48px)}
+  .rail{border-right:1px solid var(--border);background:var(--panel);padding:14px 10px;overflow:auto}
+  .rail h2{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-3);
+    margin:6px 8px 8px;font-weight:600}
+  .stream{display:flex;align-items:center;gap:9px;padding:7px 9px;border-radius:8px;position:relative}
+  .stream:hover{background:var(--panel-2)}
+  .stream.active{background:var(--accent-soft)}
+  .stream .dot{width:7px;height:7px;border-radius:50%;flex:0 0 auto}
+  .stream .nm{flex:1;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stream .hc{color:var(--text-3);font-size:11.5px}
+  .stream.active .nm{color:var(--accent)}
+
+  /* ---- main: the board shifts LEFT to reveal the org panel (no popup) ---- */
+  .main{position:relative;overflow:hidden}
+  .stage{display:flex;transition:transform .42s cubic-bezier(.22,.61,.36,1);will-change:transform}
+  .board{flex:0 0 100%;padding:26px 30px}
+  .board .lead{max-width:560px}
+  .board h1{font-size:19px;font-weight:600;letter-spacing:-.015em;margin:0 0 6px}
+  .board p{color:var(--text-2);margin:0 0 18px}
+  .teamgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:8px}
+  .tcard{border:1px solid var(--border);border-radius:var(--radius);background:var(--panel);padding:12px 13px;box-shadow:var(--shadow)}
+  .tcard:hover{border-color:var(--border-strong)}
+  .tcard .th{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .tcard .sw{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;color:#fff;font-size:10px;font-weight:700}
+  .tcard .tn{font-weight:600;font-size:12.5px;line-height:1.2}
+  .tcard .meta{color:var(--text-3);font-size:11.5px;display:flex;gap:10px}
+  .tcard .open{margin-top:10px;font-size:11.5px;color:var(--accent);display:flex;align-items:center;gap:4px}
+
+  /* org panel occupies the second half of the stage */
+  .orgpanel{flex:0 0 100%;padding:22px 26px;border-left:1px solid var(--border);background:var(--panel-2);min-height:100%}
+  .orghead{display:flex;align-items:flex-start;gap:12px;margin-bottom:20px}
+  .orghead .back{border:1px solid var(--border);border-radius:8px;background:var(--panel);height:30px;padding:0 10px;
+    display:inline-flex;align-items:center;gap:6px;color:var(--text-2);font-size:12px}
+  .orghead .back:hover{background:var(--panel-2)}
+  .orghead .sw{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:12px}
+  .orghead .htitle{font-size:16px;font-weight:600;letter-spacing:-.01em}
+  .orghead .hsub{color:var(--text-2);font-size:12px;margin-top:2px;max-width:640px}
+  .orgstats{display:flex;gap:18px;margin:2px 0 22px}
+  .orgstats .s b{font-size:15px;font-weight:600}
+  .orgstats .s span{color:var(--text-3);font-size:11px;display:block}
+
+  /* the tree */
+  .tree{display:flex;flex-direction:column;align-items:center;gap:0}
+  .mgrwrap{display:flex;flex-direction:column;align-items:center}
+  .conn{width:1px;background:var(--border-strong)}
+  .tier{margin-top:0}
+  .tierlabel{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-3);text-align:center;margin:16px 0 10px;font-weight:600}
+  .row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+  .pcard{width:210px;border:1px solid var(--border);border-radius:var(--radius);background:var(--panel);
+    padding:11px 12px;box-shadow:var(--shadow);position:relative}
+  .pcard.mgr{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent-soft)}
+  .pcard .ph{display:flex;align-items:center;gap:9px}
+  .av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:600;
+    color:#fff;flex:0 0 auto}
+  .pcard .nm{font-weight:600;font-size:12.5px;line-height:1.15}
+  .pcard .ti{color:var(--text-2);font-size:11px}
+  .sen{position:absolute;top:10px;right:10px;font-size:9px;font-weight:700;letter-spacing:.04em;
+    color:var(--text-3);border:1px solid var(--border);border-radius:4px;padding:1px 5px}
+  .skills{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+  .skill{font-size:10px;color:var(--text-2);background:var(--panel-2);border:1px solid var(--border);border-radius:4px;padding:1px 6px}
+  .leave{margin-top:8px;font-size:10.5px;color:var(--risk);display:flex;align-items:center;gap:5px}
+  .leave .d{width:5px;height:5px;border-radius:50%;background:var(--risk)}
+  .unit{opacity:.72}
+  .synbar{padding:9px 26px;border-top:1px solid var(--border);color:var(--text-3);font-size:11px;background:var(--panel);display:flex;gap:8px;align-items:center}
+
+  @media (max-width:760px){ .app{grid-template-columns:1fr} .rail{display:none} }
+  @media (prefers-reduced-motion:reduce){ .stage{transition:none} }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><span class="mk"></span> Ripple <small>· Teams</small></div>
+  <span class="ctx tnum">Family F → Channel W · Week 8/15</span>
+  <span class="synthchip" title="Synthetic demonstration data — no W.W. Grainger data, person, team or metric.">SYNTHETIC</span>
+  <div class="spacer"></div>
+  <button class="iconbtn" id="themeBtn" title="Toggle theme" aria-label="Toggle theme">◑</button>
+</header>
+
+<div class="app">
+  <aside class="rail">
+    <h2>Streams</h2>
+    <div id="streamList"></div>
+  </aside>
+  <main class="main">
+    <div class="stage" id="stage">
+      <section class="board">
+        <div class="lead">
+          <h1>Teams &amp; org</h1>
+          <p>Ten delivery streams for the Family F launch. Select a stream to reveal its org chart — the people, their roles and current load.</p>
+        </div>
+        <div class="teamgrid" id="teamGrid"></div>
+      </section>
+      <section class="orgpanel" id="orgPanel"></section>
+    </div>
+    <div class="synbar"><span class="synthchip">SYNTHETIC</span> All people, roles and teams are synthetic constructions for a proof of concept. No real Grainger organisation is represented.</div>
+  </main>
+</div>
+
+<script>
+(function(){
+  var D = window.RIPPLE_DATA;
+  var PALETTE = ["#5E6AD2","#3E7BFA","#2FB4A6","#E0952E","#C15CCB","#4CB782","#E5776B","#6A7DDB","#3AA6B9","#B07CE8"];
+  var teams = D.teams.slice().sort(function(a,b){return a.id<b.id?-1:1;});
+  teams.forEach(function(t,i){ t._color = PALETTE[i%PALETTE.length]; });
+  function initials(n){ return n.replace(/[^A-Za-z ]/g,'').split(/\s+/).filter(Boolean).slice(0,2).map(function(w){return w[0];}).join('').toUpperCase(); }
+
+  // computed team health (small dot) — blocked if any owned commitment has open blocker
+  function teamHealth(tid){
+    var cmts = D.commitments.filter(function(c){return c.owner_team_id===tid;});
+    var blocked = cmts.some(function(c){ return (c.impediment_ids||[]).some(function(id){
+      var im = D.impediments.find(function(x){return x.id===id;}); return im && im.kind==="BLOCKER" && im.state==="OPEN"; }); });
+    if(blocked) return "blocked";
+    var risk = cmts.some(function(c){ return c.latest_update && c.latest_update.forecast && c.planned_end && c.latest_update.forecast>c.planned_end; })
+      || cmts.some(function(c){ return (c.impediment_ids||[]).some(function(id){ var im=D.impediments.find(function(x){return x.id===id;}); return im && im.state==="OPEN"; }); });
+    return risk ? "risk" : "ok";
+  }
+  var HC = {ok:"var(--ok)",risk:"var(--risk)",blocked:"var(--blocked)"};
+
+  // ---- left rail ----
+  var streamList = document.getElementById("streamList");
+  teams.forEach(function(t){
+    var org = t.org||{members:[]};
+    var el = document.createElement("div");
+    el.className="stream"; el.dataset.team=t.id;
+    el.innerHTML = '<span class="dot" style="background:'+HC[teamHealth(t.id)]+'"></span>'+
+      '<span class="nm">'+t.name+'</span>'+
+      '<span class="hc tnum">'+ (org.headcount||org.members.length) +'</span>';
+    el.addEventListener("click",function(){ openTeam(t.id); });
+    streamList.appendChild(el);
+  });
+
+  // ---- board team cards ----
+  var grid = document.getElementById("teamGrid");
+  teams.forEach(function(t){
+    var org=t.org||{members:[]};
+    var cmts = D.commitments.filter(function(c){return c.owner_team_id===t.id;}).length;
+    var c=document.createElement("div"); c.className="tcard"; c.dataset.team=t.id;
+    c.innerHTML='<div class="th"><span class="sw" style="background:'+t._color+'">'+initials(t.name)+'</span>'+
+      '<div><div class="tn">'+t.name+'</div></div></div>'+
+      '<div class="meta tnum"><span>'+(org.headcount||org.members.length)+' people</span><span>'+cmts+' commitments</span></div>'+
+      '<div class="open">Open org chart →</div>';
+    c.addEventListener("click",function(){ openTeam(t.id); });
+    grid.appendChild(c);
+  });
+
+  // ---- org panel (screen shifts left to reveal) ----
+  var stage=document.getElementById("stage"), orgPanel=document.getElementById("orgPanel");
+  var SEN_ORDER=[["LEAD","Lead"],["SENIOR","Senior"],["MID","Individual contributors"],["JUNIOR","Associates"],["UNIT","Contract capacity"]];
+
+  function personCard(m,color){
+    var sk=(m.skills||[]).slice(0,3).map(function(s){return '<span class="skill">'+s.skill+'</span>';}).join('');
+    var leave = (m.availability&&m.availability.length) ?
+      '<div class="leave"><span class="d"></span>On leave · '+m.availability[0].reason+' '+m.availability[0].from+'→'+m.availability[0].to+'</div>':'';
+    return '<div class="pcard'+(m.is_unit?' unit':'')+'">'+
+      '<span class="sen">'+m.seniority+'</span>'+
+      '<div class="ph"><span class="av" style="background:'+color+'">'+(m.is_unit?'∷':initials(m.name))+'</span>'+
+      '<div><div class="nm">'+m.name+'</div><div class="ti">'+m.title+'</div></div></div>'+
+      (sk?'<div class="skills">'+sk+'</div>':'')+ leave +'</div>';
+  }
+
+  function openTeam(tid){
+    var t=teams.find(function(x){return x.id===tid;}); if(!t||!t.org) return;
+    var o=t.org, color=t._color;
+    document.querySelectorAll(".stream").forEach(function(s){ s.classList.toggle("active", s.dataset.team===tid); });
+    var byTier={}; o.members.forEach(function(m){ (byTier[m.seniority]=byTier[m.seniority]||[]).push(m); });
+    var tiers = SEN_ORDER.filter(function(p){return byTier[p[0]];}).map(function(p){
+      return '<div class="tier"><div class="tierlabel">'+p[1]+'</div><div class="row">'+
+        byTier[p[0]].map(function(m){return personCard(m,color);}).join('')+'</div></div>';
+    }).join('<div class="conn" style="height:16px"></div>');
+    orgPanel.innerHTML =
+      '<div class="orghead">'+
+        '<button class="back" id="backBtn">← Streams</button>'+
+        '<span class="sw" style="background:'+color+'">'+initials(t.name)+'</span>'+
+        '<div><div class="htitle">'+t.name+'</div><div class="hsub">'+(t.capability||'')+'</div></div>'+
+      '</div>'+
+      '<div class="orgstats tnum">'+
+        '<div class="s"><b>'+(o.headcount||o.members.length)+'</b><span>people</span></div>'+
+        '<div class="s"><b>'+(o.capacity_fte||o.members.length)+'</b><span>FTE capacity</span></div>'+
+        '<div class="s"><b>'+D.commitments.filter(function(c){return c.owner_team_id===tid;}).length+'</b><span>commitments</span></div>'+
+        '<div class="s"><b>'+(o.members.filter(function(m){return m.availability&&m.availability.length;}).length)+'</b><span>on leave</span></div>'+
+      '</div>'+
+      '<div class="tree">'+
+        '<div class="mgrwrap">'+personCardMgr(o.manager,color)+'<div class="conn" style="height:20px"></div></div>'+
+        tiers+
+      '</div>';
+    document.getElementById("backBtn").addEventListener("click",closeTeam);
+    stage.style.transform="translateX(-100%)";
+  }
+  function personCardMgr(mgr,color){
+    return '<div class="pcard mgr"><span class="sen">MANAGER</span>'+
+      '<div class="ph"><span class="av" style="background:'+color+'">'+initials(mgr.name)+'</span>'+
+      '<div><div class="nm">'+mgr.name+'</div><div class="ti">'+mgr.title+'</div></div></div></div>';
+  }
+  function closeTeam(){
+    stage.style.transform="translateX(0)";
+    document.querySelectorAll(".stream").forEach(function(s){ s.classList.remove("active"); });
+  }
+
+  // theme toggle
+  document.getElementById("themeBtn").addEventListener("click",function(){
+    var h=document.documentElement; h.dataset.theme = h.dataset.theme==="dark"?"light":"dark";
+  });
+})();
+</script>
+</body>
+</html>

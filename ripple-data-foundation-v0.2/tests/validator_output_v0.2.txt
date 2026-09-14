@@ -1,0 +1,13 @@
+COVERAGE: 110 rule ids implemented; NOT implemented (human review or Stage 8+): V-PKG-01, V-PKG-03, V-PROV-03, V-PROV-07, V-PROV-08, V-PRG-01, V-PRG-02, V-LI-01, V-LI-02, V-LS-02, V-LS-03, V-RQ-02, V-RQC-01, V-MS-01, V-MS-03, V-MS-05, V-MS-06, V-CM-01, V-TM-02, V-PR-01, V-PR-02, V-USR-02, V-RA-05, V-AV-02, V-AV-03, V-CMT-04, V-CMT-09, V-CC-02, V-AC-03, V-DEP-02, V-DEP-07, V-DEP-10, V-HO-04, V-HO-05, V-PU-06, V-CN-06, V-ASM-01, V-ASM-02, V-ASM-03, V-VR-01, V-VR-02, V-VR-03, V-VR-04, V-ARC-01..05
+CHECKED 2978 rows; FAIL=0 WARN=10
+WARN V-CMT-14    C-01 satisfies no requirement
+WARN V-CMT-14    C-02 satisfies no requirement
+WARN V-CMT-14    C-25.1 satisfies no requirement
+WARN V-CMT-14    C-25.2 satisfies no requirement
+WARN V-CMT-14    C-25.3 satisfies no requirement
+WARN V-CMT-14    C-25.4 satisfies no requirement
+WARN V-CMT-14    C-25.5 satisfies no requirement
+WARN V-CMT-14    C-26 satisfies no requirement
+WARN V-CMT-14    C-28 satisfies no requirement
+WARN V-MS-07     MS-G5 gate not closing
+NOT MACHINE-CHECKED (human review): V-LS-02, V-RQ-02, V-CMT-04, V-AC-03, V-HO-05, V-DEP-10, V-PROV-07 (schema-level)

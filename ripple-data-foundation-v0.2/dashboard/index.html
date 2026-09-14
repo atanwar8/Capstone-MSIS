@@ -1,0 +1,1011 @@
+<meta charset="utf-8">
+<title>Ripple Launch Studio</title>
+<meta name="description" content="Cross-team launch coordination dashboard for the Family F to Channel W product launch.">
+<style>
+:root{
+  --bg:#F5F5F7; --surface:#FFFFFF; --surface-2:#FBFBFD; --surface-3:#F0F0F3;
+  --ink:#1D1D1F; --ink-2:#6E6E73; --ink-3:#98989D;
+  --line:#E5E5EA; --line-strong:#D6D6DB;
+  --accent:#C8102E; --accent-soft:#FBEAEC; --accent-ink:#FFFFFF;
+  --btn:#1D1D1F; --btn-ink:#FFFFFF; --focus:#0A6CCB;
+  --st-planned:#8A8A8F; --st-progress:#0A6CCB; --st-delivered:#2E7D46;
+  --st-closed:#48484A; --st-blocked:#C8102E; --st-risk:#B4690E; --st-cancel:#B0B0B5;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.05);
+  --shadow:0 1px 3px rgba(0,0,0,.06), 0 10px 30px -12px rgba(0,0,0,.14);
+  --shadow-lg:0 12px 48px -12px rgba(0,0,0,.28);
+  --radius:14px; --radius-sm:9px;
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:"SF Mono",ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;
+}
+:root:not([data-theme="light"]){ @media (prefers-color-scheme:dark){
+  --bg:#000000; --surface:#1C1C1E; --surface-2:#161618; --surface-3:#242426;
+  --ink:#F5F5F7; --ink-2:#A1A1A6; --ink-3:#7C7C82;
+  --line:#2C2C2E; --line-strong:#3A3A3C;
+  --accent:#FF5A6E; --accent-soft:#3A1418; --accent-ink:#FFFFFF;
+  --btn:#F5F5F7; --btn-ink:#0B0B0D; --focus:#4F9BFF;
+  --st-planned:#98989D; --st-progress:#4F9BFF; --st-delivered:#4FB06B;
+  --st-closed:#98989D; --st-blocked:#FF5A6E; --st-risk:#E0952E; --st-cancel:#5A5A60;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.4);
+  --shadow:0 1px 3px rgba(0,0,0,.5), 0 12px 34px -12px rgba(0,0,0,.7);
+  --shadow-lg:0 16px 54px -12px rgba(0,0,0,.8);
+}}
+:root[data-theme="dark"]{
+  --bg:#000000; --surface:#1C1C1E; --surface-2:#161618; --surface-3:#242426;
+  --ink:#F5F5F7; --ink-2:#A1A1A6; --ink-3:#7C7C82;
+  --line:#2C2C2E; --line-strong:#3A3A3C;
+  --accent:#FF5A6E; --accent-soft:#3A1418; --accent-ink:#FFFFFF;
+  --btn:#F5F5F7; --btn-ink:#0B0B0D; --focus:#4F9BFF;
+  --st-planned:#98989D; --st-progress:#4F9BFF; --st-delivered:#4FB06B;
+  --st-closed:#98989D; --st-blocked:#FF5A6E; --st-risk:#E0952E; --st-cancel:#5A5A60;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.4);
+  --shadow:0 1px 3px rgba(0,0,0,.5), 0 12px 34px -12px rgba(0,0,0,.7);
+  --shadow-lg:0 16px 54px -12px rgba(0,0,0,.8);
+}
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
+  font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased;letter-spacing:-.01em;
+  overflow:hidden}
+button{font-family:inherit;cursor:pointer;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:6px}
+.tnum{font-variant-numeric:tabular-nums}
+
+/* ---------- App shell ---------- */
+.app{display:grid;grid-template-rows:auto 1fr;height:100vh;height:100dvh}
+.topbar{display:flex;align-items:center;gap:18px;padding:0 18px;height:56px;
+  background:color-mix(in srgb,var(--surface) 82%,transparent);
+  backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);
+  border-bottom:1px solid var(--line);position:relative;z-index:40}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:16px;letter-spacing:-.02em}
+.brand .glyph{width:26px;height:26px;position:relative;flex:0 0 auto}
+.brand .glyph svg{display:block}
+.brand small{color:var(--ink-3);font-weight:500;font-size:11px;letter-spacing:.04em;
+  text-transform:uppercase;margin-left:2px}
+.ctx{display:flex;align-items:center;gap:8px;padding:5px 12px;background:var(--surface-3);
+  border-radius:999px;font-size:12.5px;color:var(--ink-2);white-space:nowrap}
+.ctx b{color:var(--ink);font-weight:600}
+.ctx .dot{width:6px;height:6px;border-radius:50%;background:var(--st-progress)}
+.synth{font-size:9.5px;font-weight:700;letter-spacing:.09em;color:var(--st-risk);
+  border:1px solid color-mix(in srgb,var(--st-risk) 40%,transparent);
+  background:color-mix(in srgb,var(--st-risk) 12%,transparent);
+  padding:3px 8px;border-radius:6px;cursor:help;white-space:nowrap}
+.spacer{flex:1}
+/* segmented control */
+.seg{display:inline-flex;background:var(--surface-3);border-radius:999px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;padding:6px 13px;border-radius:999px;font-size:12.5px;
+  font-weight:500;color:var(--ink-2);transition:.18s;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow-sm);font-weight:600}
+.health{display:flex;align-items:center;gap:14px}
+.health .kpi{display:flex;flex-direction:column;line-height:1.1;align-items:flex-end}
+.health .kpi b{font-size:15px;font-weight:600}
+.health .kpi span{font-size:10px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.05em}
+.icon-btn{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--surface);
+  display:grid;place-items:center;color:var(--ink-2);transition:.15s}
+.icon-btn:hover{background:var(--surface-3);color:var(--ink)}
+
+/* ---------- Body grid ---------- */
+.body{display:grid;grid-template-columns:284px 1fr 348px;min-height:0;overflow:hidden}
+.sidebar,.copilot{background:var(--surface);min-height:0;display:flex;flex-direction:column}
+.sidebar{border-right:1px solid var(--line)}
+.copilot{border-left:1px solid var(--line)}
+.stage{min-height:0;position:relative;display:flex;flex-direction:column;background:var(--bg)}
+
+/* ---------- Sidebar ---------- */
+.side-head{padding:16px 16px 10px;display:flex;flex-direction:column;gap:10px}
+.side-title{display:flex;align-items:center;justify-content:space-between}
+.side-title h2{margin:0;font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-3);font-weight:600}
+.side-title .count{font-size:11px;color:var(--ink-3);background:var(--surface-3);padding:2px 8px;border-radius:999px}
+.search{display:flex;align-items:center;gap:8px;background:var(--surface-3);border-radius:9px;padding:7px 10px}
+.search input{border:0;background:transparent;outline:none;font-size:13px;color:var(--ink);width:100%}
+.search svg{flex:0 0 auto;color:var(--ink-3)}
+.side-scroll{overflow-y:auto;padding:4px 12px 16px;flex:1;min-height:0}
+.side-hint{font-size:11.5px;color:var(--ink-3);padding:2px 4px 10px;line-height:1.4}
+.team-card{display:flex;align-items:center;gap:11px;padding:10px 10px;border-radius:11px;
+  border:1px solid transparent;margin-bottom:3px;cursor:grab;transition:.14s;position:relative}
+.team-card:hover{background:var(--surface-3)}
+.team-card:active{cursor:grabbing}
+.team-card.on-canvas{opacity:.5}
+.team-card.on-canvas .tc-name::after{content:" · on canvas";color:var(--ink-3);font-weight:400}
+.tc-chip{width:30px;height:30px;border-radius:9px;flex:0 0 auto;display:grid;place-items:center;
+  color:#fff;font-weight:600;font-size:12px;letter-spacing:-.02em}
+.tc-body{min-width:0;flex:1}
+.tc-name{font-size:13px;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tc-meta{font-size:11px;color:var(--ink-3);display:flex;gap:7px;align-items:center;margin-top:1px}
+.tc-status{width:7px;height:7px;border-radius:50%;flex:0 0 auto}
+.tc-drag{color:var(--ink-3);opacity:0;transition:.14s}
+.team-card:hover .tc-drag{opacity:.6}
+.side-section{margin-top:14px}
+.gate-row{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:8px;font-size:12.5px}
+.gate-row:hover{background:var(--surface-3)}
+.gate-badge{font-family:var(--mono);font-size:10px;font-weight:600;padding:2px 6px;border-radius:6px;
+  background:var(--surface-3);color:var(--ink-2);flex:0 0 auto}
+.gate-name{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink-2)}
+.gate-state{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+
+/* ---------- Stage toolbar ---------- */
+.stage-bar{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line);
+  background:color-mix(in srgb,var(--surface) 70%,transparent);backdrop-filter:blur(8px)}
+.stage-bar h1{margin:0;font-size:15px;font-weight:600;letter-spacing:-.02em}
+.stage-bar .sub{font-size:12px;color:var(--ink-3)}
+.view-toggle{display:inline-flex;background:var(--surface-3);border-radius:9px;padding:3px}
+.view-toggle button{border:0;background:transparent;padding:5px 12px;border-radius:7px;font-size:12.5px;
+  font-weight:500;color:var(--ink-2)}
+.view-toggle button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow-sm);font-weight:600}
+.btn{border:1px solid var(--line-strong);background:var(--surface);border-radius:9px;padding:7px 13px;
+  font-size:12.5px;font-weight:550;transition:.15s;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{background:var(--surface-3)}
+.btn.primary{background:var(--btn);color:var(--btn-ink);border-color:var(--btn)}
+.btn.primary:hover{opacity:.88}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--ink-2)}
+.btn.ghost:hover{background:var(--surface-3);color:var(--ink)}
+
+/* ---------- Canvas ---------- */
+.stage-scroll{flex:1;min-height:0;position:relative;overflow:auto}
+.canvas{position:relative;width:100%;height:100%;min-height:100%;
+  background-image:radial-gradient(circle at 1px 1px,var(--line) 1px,transparent 0);
+  background-size:22px 22px}
+.canvas.drop-active{background-color:var(--accent-soft)}
+.empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:24px;pointer-events:none}
+.empty .art{width:132px;height:96px;margin-bottom:20px;opacity:.9}
+.empty h3{margin:0 0 8px;font-size:19px;font-weight:600;letter-spacing:-.02em}
+.empty p{margin:0 0 18px;color:var(--ink-2);max-width:380px;font-size:13.5px;line-height:1.55}
+.empty .cta{pointer-events:auto}
+.empty kbd{font-family:var(--mono);font-size:11px;background:var(--surface-3);border:1px solid var(--line);
+  border-radius:5px;padding:1px 6px;color:var(--ink-2)}
+svg.wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:1}
+.node{position:absolute;width:210px;background:var(--surface);border:1px solid var(--line-strong);
+  border-radius:var(--radius);box-shadow:var(--shadow);z-index:2;cursor:grab;transition:box-shadow .15s,border-color .15s}
+.node:hover{box-shadow:var(--shadow-lg)}
+.node.dragging{cursor:grabbing;box-shadow:var(--shadow-lg);z-index:20}
+.node.sel{border-color:var(--accent)}
+.node-top{height:5px;border-radius:14px 14px 0 0}
+.node-head{display:flex;align-items:center;gap:9px;padding:11px 12px 8px}
+.node-head .tc-chip{width:26px;height:26px;border-radius:8px;font-size:11px}
+.node-title{font-size:12.5px;font-weight:600;line-height:1.25;letter-spacing:-.01em}
+.node-body{padding:0 12px 12px}
+.node-stats{display:flex;gap:6px;flex-wrap:wrap}
+.pill{font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:999px;display:inline-flex;align-items:center;gap:4px;
+  background:var(--surface-3);color:var(--ink-2);letter-spacing:.01em}
+.pill .d{width:6px;height:6px;border-radius:50%}
+.node-health{display:flex;align-items:center;gap:6px;margin-top:9px;font-size:11px;font-weight:600}
+.node-port{position:absolute;right:-7px;top:50%;transform:translateY(-50%);width:15px;height:15px;
+  border-radius:50%;background:var(--surface);border:2px solid var(--accent);cursor:crosshair;z-index:5;
+  display:grid;place-items:center}
+.node-port::after{content:"";width:4px;height:4px;border-radius:50%;background:var(--accent)}
+.node-port:hover{transform:translateY(-50%) scale(1.25)}
+.node-close{position:absolute;top:7px;right:8px;width:18px;height:18px;border-radius:50%;border:0;
+  background:transparent;color:var(--ink-3);display:grid;place-items:center;opacity:0;transition:.14s;font-size:14px}
+.node:hover .node-close{opacity:1}
+.node-close:hover{background:var(--surface-3);color:var(--accent)}
+.canvas-legend{position:absolute;left:16px;bottom:14px;display:flex;gap:14px;font-size:11px;color:var(--ink-3);
+  background:color-mix(in srgb,var(--surface) 80%,transparent);backdrop-filter:blur(8px);
+  padding:8px 12px;border-radius:10px;border:1px solid var(--line);z-index:6}
+.canvas-legend span{display:inline-flex;align-items:center;gap:5px}
+.canvas-legend .d{width:8px;height:8px;border-radius:50%}
+
+/* ---------- Board (Kanban) ---------- */
+.board{flex:1;min-height:0;overflow-x:auto;overflow-y:hidden;padding:16px;display:none;gap:14px}
+.board.show{display:flex}
+.col{flex:0 0 288px;display:flex;flex-direction:column;min-height:0;background:var(--surface-2);
+  border:1px solid var(--line);border-radius:var(--radius)}
+.col-head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.col-head .swatch{width:9px;height:9px;border-radius:3px}
+.col-head h3{margin:0;font-size:13px;font-weight:600;flex:1}
+.col-head .n{font-size:11px;color:var(--ink-3);background:var(--surface-3);padding:1px 8px;border-radius:999px;font-weight:600}
+.col-list{overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:9px;flex:1;min-height:0}
+.col-list.dragover{background:var(--accent-soft)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:11px 12px;
+  box-shadow:var(--shadow-sm);cursor:grab;transition:.14s;position:relative;overflow:hidden}
+.card:hover{border-color:var(--line-strong);box-shadow:var(--shadow)}
+.card.dragging{opacity:.4}
+.card.blocked{border-left:none}
+.card .stripe{position:absolute;left:0;top:0;bottom:0;width:3px}
+.card-top{display:flex;align-items:center;gap:7px;margin-bottom:6px}
+.card-label{font-family:var(--mono);font-size:10px;font-weight:600;color:var(--ink-3)}
+.card-team{font-size:10px;font-weight:600;padding:1px 7px;border-radius:999px;color:#fff;margin-left:auto}
+.card h4{margin:0 0 7px;font-size:12.5px;font-weight:600;line-height:1.3;letter-spacing:-.01em}
+.card-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:10.5px;color:var(--ink-3)}
+.progress{height:5px;border-radius:999px;background:var(--surface-3);overflow:hidden;margin:8px 0 6px}
+.progress i{display:block;height:100%;border-radius:999px}
+.chip{font-size:10px;font-weight:600;padding:2px 7px;border-radius:6px;display:inline-flex;align-items:center;gap:4px}
+.chip.block{background:var(--accent-soft);color:var(--accent)}
+.chip.risk{background:color-mix(in srgb,var(--st-risk) 15%,transparent);color:var(--st-risk)}
+.chip.cancel{background:var(--surface-3);color:var(--ink-3);text-decoration:line-through}
+
+/* ---------- Copilot ---------- */
+.cop-head{padding:15px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.cop-avatar{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--accent),#7a0a1c);
+  display:grid;place-items:center;color:#fff;flex:0 0 auto}
+.cop-head b{font-size:13.5px;display:block}
+.cop-head span{font-size:11px;color:var(--ink-3)}
+.cop-log{flex:1;min-height:0;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:90%;font-size:12.5px;line-height:1.5;border-radius:13px;padding:9px 12px;white-space:pre-wrap}
+.msg.bot{background:var(--surface-3);color:var(--ink);align-self:flex-start;border-bottom-left-radius:4px}
+.msg.me{background:var(--btn);color:var(--btn-ink);align-self:flex-end;border-bottom-right-radius:4px}
+.msg.sys{align-self:center;background:transparent;color:var(--ink-3);font-size:11px;text-align:center;padding:2px}
+.msg b{font-weight:650}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 10px}
+.qchip{font-size:11.5px;border:1px solid var(--line);background:var(--surface);border-radius:999px;
+  padding:5px 11px;color:var(--ink-2);transition:.14s}
+.qchip:hover{background:var(--surface-3);color:var(--ink);border-color:var(--line-strong)}
+.cop-input{padding:12px 14px;border-top:1px solid var(--line);display:flex;gap:8px;align-items:flex-end}
+.cop-input textarea{flex:1;resize:none;border:1px solid var(--line-strong);border-radius:11px;
+  padding:9px 12px;font-family:inherit;font-size:13px;background:var(--surface-2);color:var(--ink);
+  max-height:96px;line-height:1.4;outline:none}
+.cop-input textarea:focus{border-color:var(--focus)}
+.send{width:36px;height:36px;border-radius:10px;border:0;background:var(--btn);color:var(--btn-ink);
+  display:grid;place-items:center;flex:0 0 auto;transition:.15s}
+.send:hover{opacity:.85}
+
+/* ---------- Team drawer ---------- */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.28);backdrop-filter:blur(2px);z-index:60;opacity:0;
+  pointer-events:none;transition:.2s}
+.scrim.open{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,94vw);background:var(--surface);
+  box-shadow:var(--shadow-lg);z-index:61;transform:translateX(100%);transition:transform .28s cubic-bezier(.32,.72,0,1);
+  display:flex;flex-direction:column}
+.drawer.open{transform:none}
+.dr-head{padding:20px 22px 16px;border-bottom:1px solid var(--line);position:relative}
+.dr-head .tc-chip{width:40px;height:40px;border-radius:11px;font-size:15px;margin-bottom:12px}
+.dr-head h2{margin:0;font-size:19px;font-weight:650;letter-spacing:-.02em}
+.dr-head .cap{margin:6px 0 0;color:var(--ink-2);font-size:13px;line-height:1.5}
+.dr-close{position:absolute;top:18px;right:18px;width:32px;height:32px;border-radius:9px;border:1px solid var(--line);
+  background:var(--surface);display:grid;place-items:center;color:var(--ink-2)}
+.dr-close:hover{background:var(--surface-3)}
+.dr-scroll{overflow-y:auto;padding:20px 22px 40px;flex:1}
+.dr-sec{margin-bottom:26px}
+.dr-sec>h3{margin:0 0 12px;font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-3);font-weight:600}
+.stat-row{display:flex;gap:10px;margin-bottom:6px}
+.stat-box{flex:1;background:var(--surface-2);border:1px solid var(--line);border-radius:11px;padding:12px 13px}
+.stat-box b{font-size:21px;font-weight:650;letter-spacing:-.02em}
+.stat-box span{display:block;font-size:11px;color:var(--ink-3);margin-top:1px}
+/* org chart */
+.org{display:flex;flex-direction:column;align-items:center;gap:0}
+.org .mgr{background:var(--surface-2);border:1px solid var(--line-strong);border-radius:12px;padding:11px 16px;
+  text-align:center;box-shadow:var(--shadow-sm);position:relative}
+.org .mgr .role{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--accent);font-weight:650}
+.org .mgr .who{font-size:13px;font-weight:600;margin-top:2px}
+.org .connector{width:1px;height:18px;background:var(--line-strong)}
+.org .members{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;position:relative;padding-top:18px}
+.org .members::before{content:"";position:absolute;top:0;left:15%;right:15%;height:1px;background:var(--line-strong)}
+.member{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 11px;min-width:96px;
+  text-align:center;position:relative}
+.member::before{content:"";position:absolute;top:-18px;left:50%;width:1px;height:18px;background:var(--line-strong)}
+.member .sen{font-size:9.5px;font-weight:650;text-transform:uppercase;letter-spacing:.05em}
+.member .nm{font-size:11.5px;color:var(--ink-2);margin-top:2px}
+.member .sk{font-size:10px;color:var(--ink-3);margin-top:3px;line-height:1.3}
+.roleitem{display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid var(--line)}
+.roleitem:last-child{border-bottom:0}
+.roleitem .rp{font-size:9.5px;font-weight:650;padding:2px 6px;border-radius:5px;background:var(--surface-3);color:var(--ink-2)}
+.roleitem .rn{flex:1;font-size:12.5px}
+.roleitem .ru{font-size:11.5px;color:var(--ink-3)}
+.proj{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.proj:last-child{border-bottom:0}
+.proj .pl{font-family:var(--mono);font-size:10px;color:var(--ink-3);width:38px;flex:0 0 auto}
+.proj .pn{flex:1;font-size:12.5px;font-weight:500;line-height:1.3}
+.proj .ps{font-size:10px;font-weight:650;padding:2px 8px;border-radius:999px;color:#fff;white-space:nowrap}
+.req{display:flex;gap:9px;padding:9px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+.req:last-child{border-bottom:0}
+.req .rd{font-size:9.5px;font-weight:650;color:var(--ink-3);text-transform:uppercase;letter-spacing:.04em;
+  width:82px;flex:0 0 auto;padding-top:1px}
+.req .rc{flex:1;font-size:12px;color:var(--ink-2);line-height:1.4}
+.req .rs{font-size:9.5px;font-weight:650;padding:1px 6px;border-radius:5px}
+
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);z-index:80;
+  background:var(--ink);color:var(--bg);font-size:12.5px;font-weight:500;padding:10px 16px;border-radius:11px;
+  box-shadow:var(--shadow-lg);opacity:0;transition:.22s;pointer-events:none;max-width:80vw}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media (max-width:1100px){
+  .body{grid-template-columns:250px 1fr}
+  .copilot{position:fixed;top:56px;right:0;bottom:0;width:min(360px,92vw);z-index:50;
+    transform:translateX(100%);transition:transform .26s;box-shadow:var(--shadow-lg)}
+  .copilot.open{transform:none}
+  .fab-cop{position:fixed;right:18px;bottom:18px;z-index:45}
+}
+@media (min-width:1101px){ .fab-cop{display:none} }
+@media (max-width:720px){
+  .body{grid-template-columns:1fr}
+  .sidebar{position:fixed;top:56px;bottom:0;left:0;width:280px;z-index:50;transform:translateX(-100%);
+    transition:transform .26s;box-shadow:var(--shadow-lg)}
+  .sidebar.open{transform:none}
+  .health,.ctx{display:none}
+}
+@media (prefers-reduced-motion:reduce){ *{transition:none!important;animation:none!important} }
+</style>
+
+<div class="app">
+  <!-- ============ TOP BAR ============ -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="glyph" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+          <rect width="26" height="26" rx="7" fill="var(--accent)"/>
+          <circle cx="13" cy="13" r="3.2" fill="none" stroke="#fff" stroke-width="1.6"/>
+          <circle cx="13" cy="13" r="6.4" fill="none" stroke="#fff" stroke-width="1.3" opacity=".62"/>
+          <circle cx="13" cy="13" r="9.4" fill="none" stroke="#fff" stroke-width="1" opacity=".34"/>
+        </svg>
+      </span>
+      Ripple <small>Launch Studio</small>
+    </div>
+    <div class="ctx" id="ctxChip"><span class="dot"></span> <b id="ctxLaunch">Family F &rarr; Channel W</b> · <span id="ctxWeek">Week 8 / 15</span></div>
+    <span class="synth" title="Synthetic demonstration data — no W.W. Grainger data, team, person, system or metric. All states are TEAM DECISION / PROPOSAL, not sponsor-approved.">SYNTHETIC</span>
+    <div class="spacer"></div>
+    <div class="seg" role="group" aria-label="Persona" id="personaSeg"></div>
+    <div class="health" id="healthBar"></div>
+    <button class="icon-btn" id="themeBtn" title="Toggle theme" aria-label="Toggle theme">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1a7 7 0 100 14A7 7 0 008 1zm0 12.5V2.5a5.5 5.5 0 010 11z"/></svg>
+    </button>
+  </header>
+
+  <div class="body">
+    <!-- ============ SIDEBAR ============ -->
+    <aside class="sidebar" id="sidebar">
+      <div class="side-head">
+        <div class="side-title"><h2>Teams</h2><span class="count" id="teamCount">10</span></div>
+        <div class="search">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="6" cy="6" r="4.2"/><path d="M9.2 9.2L12.5 12.5"/></svg>
+          <input id="teamSearch" placeholder="Search teams…" aria-label="Search teams">
+        </div>
+      </div>
+      <div class="side-scroll">
+        <p class="side-hint">Drag a team onto the canvas to add it to the launch, or click to inspect its org, roles and active work.</p>
+        <div id="teamList"></div>
+        <div class="side-section">
+          <div class="side-title" style="margin:6px 4px 8px"><h2>Gates &amp; Milestones</h2></div>
+          <div id="gateList"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ============ STAGE ============ -->
+    <main class="stage">
+      <div class="stage-bar">
+        <div>
+          <h1 id="stageTitle">Launch Composer</h1>
+          <div class="sub" id="stageSub">Drag teams in and connect them to compose the product launch</div>
+        </div>
+        <div class="spacer" style="flex:1"></div>
+        <div class="view-toggle" role="group" aria-label="View">
+          <button id="vCanvas" aria-pressed="true">Composer</button>
+          <button id="vBoard" aria-pressed="false">Board</button>
+        </div>
+        <button class="btn ghost" id="autoBtn" title="Auto-compose a sample launch">Auto-compose</button>
+        <button class="btn ghost" id="clearBtn">Clear</button>
+      </div>
+
+      <div class="stage-scroll" id="stageScroll">
+        <div class="canvas" id="canvas">
+          <svg class="wires" id="wires"><defs>
+            <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+              <path d="M1,1 L7,4.5 L1,8" fill="none" stroke="var(--line-strong)" stroke-width="1.4"/>
+            </marker></defs>
+          </svg>
+          <div class="empty" id="emptyState">
+            <svg class="art" viewBox="0 0 132 96" fill="none">
+              <rect x="6" y="30" width="40" height="34" rx="7" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.5"/>
+              <rect x="86" y="14" width="40" height="30" rx="7" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.5"/>
+              <rect x="86" y="54" width="40" height="30" rx="7" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.5"/>
+              <path d="M46 47 C64 47 68 29 86 29" stroke="var(--accent)" stroke-width="1.6" fill="none" stroke-dasharray="3 3"/>
+              <path d="M46 47 C64 47 68 69 86 69" stroke="var(--accent)" stroke-width="1.6" fill="none" stroke-dasharray="3 3"/>
+              <circle cx="46" cy="47" r="3" fill="var(--accent)"/>
+            </svg>
+            <h3>Compose the launch</h3>
+            <p>The canvas is intentionally empty. Drag teams from the left onto it, then draw a line from one team&rsquo;s port to another to declare how work flows. Ripple generates the project board automatically.</p>
+            <button class="btn primary cta" id="emptyAuto">Auto-compose the Family&nbsp;F launch</button>
+            <p style="margin-top:14px;font-size:11.5px"><kbd>Tip</kbd> connect Product Data &rarr; Search &rarr; Experience to see cross-team dependencies light up.</p>
+          </div>
+          <div class="canvas-legend" id="legend" hidden>
+            <span style="font-weight:600;color:var(--ink-2)">Status computed live:</span>
+            <span><i class="d" style="background:var(--st-delivered)"></i>On track</span>
+            <span><i class="d" style="background:var(--st-risk)"></i>At risk</span>
+            <span><i class="d" style="background:var(--st-blocked)"></i>Blocked</span>
+            <span style="color:var(--ink-3)" title="Per invariant I-13, no red/green is stored — every status is derived in the browser from dates, forecasts, states and impediments as of 5 Mar 2027.">&#9432; not stored</span>
+          </div>
+        </div>
+
+        <div class="board" id="board"></div>
+      </div>
+    </main>
+
+    <!-- ============ COPILOT ============ -->
+    <aside class="copilot" id="copilot">
+      <div class="cop-head">
+        <div class="cop-avatar">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="1.5"><path d="M8 1.5v3M8 11.5v3M1.5 8h3M11.5 8h3M3.4 3.4l2 2M10.6 10.6l2 2M12.6 3.4l-2 2M5.4 10.6l-2 2"/><circle cx="8" cy="8" r="2.2" fill="#fff" stroke="none"/></svg>
+        </div>
+        <div><b>Ripple Copilot</b><span>Tell it what changed on the ground</span></div>
+      </div>
+      <div class="cop-log" id="copLog"></div>
+      <div class="chips" id="copChips"></div>
+      <div class="cop-input">
+        <textarea id="copInput" rows="1" placeholder="e.g. Finance says they don't have the budget…"></textarea>
+        <button class="send" id="copSend" aria-label="Send">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M1.5 8L14 2 9.5 14.5 7 9 1.5 8z"/></svg>
+        </button>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<button class="btn primary fab-cop" id="fabCop">Copilot</button>
+
+<!-- Team drawer -->
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true"></aside>
+<div class="toast" id="toast"></div>
+
+<script src="ripple_data.js"></script>
+<script>
+(function(){
+"use strict";
+const D = window.RIPPLE;
+const $ = (s,r=document)=>r.querySelector(s);
+const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
+const teamById = Object.fromEntries(D.teams.map(t=>[t.id,t]));
+const STATE_COLS = [
+  {key:"ACCEPTED",  label:"Committed",   color:"var(--st-planned)"},
+  {key:"IN_PROGRESS",label:"In Progress", color:"var(--st-progress)"},
+  {key:"DELIVERED", label:"Delivered",   color:"var(--st-delivered)"},
+  {key:"CLOSED",    label:"Closed",      color:"var(--st-closed)"},
+];
+const SEN = {LEAD:"Lead",SENIOR:"Senior",MID:"Mid",JUNIOR:"Junior",UNIT:"Capacity"};
+const SEN_COLOR = {LEAD:"var(--accent)",SENIOR:"var(--st-progress)",MID:"var(--st-delivered)",JUNIOR:"var(--ink-3)",UNIT:"var(--ink-3)"};
+
+// mutable working copy of commitment states (board drag + copilot can change these)
+const cstate = {};
+D.commitments.forEach(c=> cstate[c.id]=c.state);
+const teamOverride = {}; // teamId -> 'blocked'|'risk'|'ok'|'removed-scope'
+const initials = name => name.replace(/[^A-Za-z0-9 &]/g,'').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+
+/* ---------- health helpers ---------- */
+function teamCommits(tid){ return D.commitments.filter(c=>c.team===tid); }
+function commitBlocked(c){ return c.impediments.some(i=>i.kind==="BLOCKER" && i.state==="OPEN"); }
+function commitRisk(c){
+  if(c.impediments.some(i=>i.state==="OPEN")) return true;
+  if(c.progress && c.progress.reason && c.progress.reason!=="ON_PLAN" && c.progress.reason!=="COMPLETE") return true;
+  if(c.progress && c.progress.forecast && c.end && c.progress.forecast>c.end) return true;
+  return false;
+}
+function teamHealth(tid){
+  if(teamOverride[tid]==="blocked") return "blocked";
+  if(teamOverride[tid]==="ok") return "ok";
+  const cs = teamCommits(tid).filter(c=>cstate[c.id]!=="CANCELLED");
+  if(cs.some(c=>commitBlocked(c))) return "blocked";
+  if(teamOverride[tid]==="risk" || cs.some(c=>commitRisk(c))) return "risk";
+  return "ok";
+}
+const HCOLOR = {ok:"var(--st-delivered)",risk:"var(--st-risk)",blocked:"var(--st-blocked)"};
+const HLABEL = {ok:"On track",risk:"At risk",blocked:"Blocked"};
+
+/* ======================================================= SIDEBAR */
+function renderTeams(filter=""){
+  const list = $("#teamList"); list.innerHTML="";
+  D.teams.filter(t=>t.name.toLowerCase().includes(filter.toLowerCase()))
+    .forEach(t=>{
+    const h = teamHealth(t.id);
+    const el = document.createElement("div");
+    el.className="team-card"+(nodes[t.id]?" on-canvas":"");
+    el.draggable=true; el.dataset.team=t.id;
+    el.innerHTML=`
+      <div class="tc-chip" style="background:${t.color}">${initials(t.name)}</div>
+      <div class="tc-body">
+        <div class="tc-name">${t.name}</div>
+        <div class="tc-meta"><span class="tc-status" style="background:${HCOLOR[h]}"></span>
+          ${t.members.length} people · ${teamCommits(t.id).length} commitments</div>
+      </div>
+      <span class="tc-drag"><svg width="10" height="14" viewBox="0 0 10 14" fill="currentColor"><circle cx="2.5" cy="2.5" r="1.3"/><circle cx="7.5" cy="2.5" r="1.3"/><circle cx="2.5" cy="7" r="1.3"/><circle cx="7.5" cy="7" r="1.3"/><circle cx="2.5" cy="11.5" r="1.3"/><circle cx="7.5" cy="11.5" r="1.3"/></svg></span>`;
+    el.addEventListener("dragstart",e=>{ e.dataTransfer.setData("text/team",t.id); e.dataTransfer.effectAllowed="copy"; });
+    el.addEventListener("click",e=>{ if(!el.classList.contains("dragging")) openDrawer(t.id); });
+    list.appendChild(el);
+  });
+  $("#teamCount").textContent = D.teams.length;
+}
+function renderGates(){
+  const g=$("#gateList"); g.innerHTML="";
+  D.milestones.forEach(m=>{
+    const st=m.state, col = st==="PASSED"?"var(--st-delivered)": st==="OPEN"?"var(--st-blocked)":"var(--ink-3)";
+    const row=document.createElement("div"); row.className="gate-row";
+    row.innerHTML=`<span class="gate-badge">${m.label}</span>
+      <span class="gate-name">${m.name}</span>
+      <span class="gate-state" style="color:${col}">${st}</span>`;
+    g.appendChild(row);
+  });
+}
+
+/* ======================================================= CANVAS / NODES */
+const nodes = {};      // teamId -> {x,y,el}
+const edges = [];      // {from,to}
+let linking = null;    // {from, ghost}
+const canvas=$("#canvas"), wires=$("#wires"), stageScroll=$("#stageScroll");
+
+function addNode(tid, x, y){
+  if(nodes[tid]) return;
+  const t=teamById[tid];
+  const rect=canvas.getBoundingClientRect();
+  x = x==null ? 80+Object.keys(nodes).length*40 : x;
+  y = y==null ? 80+Object.keys(nodes).length*30 : y;
+  const el=document.createElement("div");
+  el.className="node"; el.style.left=x+"px"; el.style.top=y+"px"; el.dataset.team=tid;
+  nodes[tid]={x,y,el};
+  paintNode(tid);
+  canvas.appendChild(el);
+  makeNodeDraggable(tid);
+  el.querySelector(".node-port").addEventListener("pointerdown",e=>startLink(e,tid));
+  el.querySelector(".node-close").addEventListener("click",e=>{e.stopPropagation();removeNode(tid);});
+  el.querySelector(".node-head").addEventListener("click",e=>{ if(!el.dataset.moved) openDrawer(tid); });
+  refreshEmpty(); renderTeams($("#teamSearch").value); renderBoard(); updateHealthBar();
+}
+function paintNode(tid){
+  const t=teamById[tid], el=nodes[tid].el, h=teamHealth(tid);
+  const cs=teamCommits(tid).filter(c=>cstate[c.id]!=="CANCELLED");
+  const done=cs.filter(c=>["DELIVERED","CLOSED"].includes(cstate[c.id])).length;
+  const scopeNote = teamOverride[tid]==="removed-scope" ? `<span class="pill" style="color:var(--st-risk)"><span class="d" style="background:var(--st-risk)"></span>scope cut</span>`:"";
+  el.innerHTML=`
+    <div class="node-top" style="background:${t.color}"></div>
+    <button class="node-close" title="Remove">×</button>
+    <div class="node-head">
+      <div class="tc-chip" style="background:${t.color}">${initials(t.name)}</div>
+      <div class="node-title">${t.name}</div>
+    </div>
+    <div class="node-body">
+      <div class="node-stats">
+        <span class="pill">${cs.length} commitments</span>
+        <span class="pill">${done} done</span>
+        ${scopeNote}
+      </div>
+      <div class="node-health" style="color:${HCOLOR[h]}">
+        <span class="tc-status" style="background:${HCOLOR[h]}"></span>${HLABEL[h]}</div>
+    </div>
+    <div class="node-port" title="Drag to connect"></div>`;
+  el.querySelector(".node-port").addEventListener("pointerdown",e=>startLink(e,tid));
+  el.querySelector(".node-close").addEventListener("click",e=>{e.stopPropagation();removeNode(tid);});
+}
+function removeNode(tid){
+  if(!nodes[tid])return;
+  nodes[tid].el.remove(); delete nodes[tid];
+  for(let i=edges.length-1;i>=0;i--) if(edges[i].from===tid||edges[i].to===tid) edges.splice(i,1);
+  drawWires(); refreshEmpty(); renderTeams($("#teamSearch").value); renderBoard(); updateHealthBar();
+}
+function makeNodeDraggable(tid){
+  const el=nodes[tid].el; let sx,sy,ox,oy,moved;
+  el.addEventListener("pointerdown",e=>{
+    if(e.target.closest(".node-port")||e.target.closest(".node-close"))return;
+    el.setPointerCapture(e.pointerId); el.classList.add("dragging"); moved=false;
+    sx=e.clientX; sy=e.clientY; ox=nodes[tid].x; oy=nodes[tid].y;
+    const mv=ev=>{
+      const dx=ev.clientX-sx, dy=ev.clientY-sy;
+      if(Math.abs(dx)+Math.abs(dy)>4){moved=true; el.dataset.moved="1";}
+      nodes[tid].x=Math.max(0,ox+dx); nodes[tid].y=Math.max(0,oy+dy);
+      el.style.left=nodes[tid].x+"px"; el.style.top=nodes[tid].y+"px"; drawWires();
+    };
+    const up=ev=>{
+      el.releasePointerCapture(e.pointerId); el.classList.remove("dragging");
+      el.removeEventListener("pointermove",mv); el.removeEventListener("pointerup",up);
+      setTimeout(()=>{delete el.dataset.moved;},60);
+    };
+    el.addEventListener("pointermove",mv); el.addEventListener("pointerup",up);
+  });
+}
+/* linking between nodes */
+function startLink(e,fromId){
+  e.stopPropagation(); e.preventDefault();
+  linking={from:fromId};
+  const mv=ev=>{ linking.pos={x:ev.clientX,y:ev.clientY}; drawWires(); };
+  const up=ev=>{
+    document.removeEventListener("pointermove",mv); document.removeEventListener("pointerup",up);
+    const tgt=document.elementFromPoint(ev.clientX,ev.clientY);
+    const node=tgt&&tgt.closest(".node");
+    if(node&&node.dataset.team&&node.dataset.team!==fromId){
+      const to=node.dataset.team;
+      if(!edges.some(x=>x.from===fromId&&x.to===to)){ edges.push({from:fromId,to:to});
+        toast(`Linked ${teamById[fromId].name} → ${teamById[to].name}`); renderBoard(); }
+    }
+    linking=null; drawWires();
+  };
+  document.addEventListener("pointermove",mv); document.addEventListener("pointerup",up);
+}
+function nodeCenter(tid){
+  const n=nodes[tid]; const w=n.el.offsetWidth||210, h=n.el.offsetHeight||120;
+  return {x:n.x+w, y:n.y+h/2, cx:n.x+w/2};
+}
+function drawWires(){
+  const defs=wires.querySelector("defs");
+  wires.innerHTML=""; wires.appendChild(defs);
+  edges.forEach(ed=>{
+    if(!nodes[ed.from]||!nodes[ed.to])return;
+    const a=nodeCenter(ed.from);
+    const nb=nodes[ed.to]; const b={x:nb.x, y:nb.y+(nb.el.offsetHeight||120)/2};
+    const dx=Math.max(40,Math.abs(b.x-a.x)*0.5);
+    const p=`M${a.x},${a.y} C${a.x+dx},${a.y} ${b.x-dx},${b.y} ${b.x},${b.y}`;
+    const hFrom=teamHealth(ed.from);
+    const path=document.createElementNS("http://www.w3.org/2000/svg","path");
+    path.setAttribute("d",p); path.setAttribute("fill","none");
+    path.setAttribute("stroke", hFrom==="blocked"?"var(--st-blocked)":"var(--line-strong)");
+    path.setAttribute("stroke-width","1.8"); path.setAttribute("marker-end","url(#arrow)");
+    if(hFrom==="blocked") path.setAttribute("stroke-dasharray","5 4");
+    wires.appendChild(path);
+  });
+  if(linking&&linking.pos){
+    const a=nodeCenter(linking.from);
+    const r=canvas.getBoundingClientRect();
+    const bx=linking.pos.x-r.left+canvas.scrollLeft, by=linking.pos.y-r.top+canvas.scrollTop;
+    const path=document.createElementNS("http://www.w3.org/2000/svg","path");
+    path.setAttribute("d",`M${a.x},${a.y} L${bx},${by}`); path.setAttribute("stroke","var(--accent)");
+    path.setAttribute("stroke-width","1.8"); path.setAttribute("stroke-dasharray","5 4"); path.setAttribute("fill","none");
+    wires.appendChild(path);
+  }
+}
+function refreshEmpty(){
+  const has=Object.keys(nodes).length>0;
+  $("#emptyState").style.display = has?"none":"flex";
+  $("#legend").hidden = !has;
+  $("#stageSub").textContent = has
+    ? `${Object.keys(nodes).length} teams · ${edges.length} links · ${activeCommits().length} commitments in play`
+    : "Drag teams in and connect them to compose the product launch";
+}
+/* canvas as drop target */
+canvas.addEventListener("dragover",e=>{ if(e.dataTransfer.types.includes("text/team")){e.preventDefault();canvas.classList.add("drop-active");}});
+canvas.addEventListener("dragleave",e=>{ if(e.target===canvas)canvas.classList.remove("drop-active"); });
+canvas.addEventListener("drop",e=>{
+  e.preventDefault(); canvas.classList.remove("drop-active");
+  const tid=e.dataTransfer.getData("text/team"); if(!tid)return;
+  const r=canvas.getBoundingClientRect();
+  addNode(tid, e.clientX-r.left+canvas.scrollLeft-105, e.clientY-r.top+canvas.scrollTop-55);
+});
+
+/* ======================================================= BOARD */
+function activeTeams(){ return Object.keys(nodes); }
+function activeCommits(){
+  const set=new Set(activeTeams());
+  return D.commitments.filter(c=>set.has(c.team));
+}
+function renderBoard(){
+  const board=$("#board"); board.innerHTML="";
+  const commits=activeCommits();
+  if(commits.length===0){
+    board.innerHTML=`<div style="margin:auto;text-align:center;color:var(--ink-3);max-width:320px">
+      <div style="width:34px;height:34px;border-radius:9px;border:2px solid var(--line-strong);margin:0 auto 12px"></div>
+      <div style="font-size:14px;font-weight:600;color:var(--ink-2)">No teams on the canvas yet</div>
+      <div style="font-size:12.5px;margin-top:4px">Add teams in the Composer and their commitments become cards here — grouped like Jira or Monday.</div></div>`;
+    return;
+  }
+  STATE_COLS.forEach(col=>{
+    const cards=commits.filter(c=>cstate[c.id]===col.key);
+    const colEl=document.createElement("div"); colEl.className="col"; colEl.dataset.state=col.key;
+    colEl.innerHTML=`<div class="col-head"><span class="swatch" style="background:${col.color}"></span>
+      <h3>${col.label}</h3><span class="n">${cards.length}</span></div>
+      <div class="col-list" data-state="${col.key}"></div>`;
+    const listEl=colEl.querySelector(".col-list");
+    cards.forEach(c=> listEl.appendChild(cardEl(c)));
+    // drop target
+    listEl.addEventListener("dragover",e=>{ if(e.dataTransfer.types.includes("text/card")){e.preventDefault();listEl.classList.add("dragover");}});
+    listEl.addEventListener("dragleave",()=>listEl.classList.remove("dragover"));
+    listEl.addEventListener("drop",e=>{
+      e.preventDefault(); listEl.classList.remove("dragover");
+      const cid=e.dataTransfer.getData("text/card"); if(!cid)return;
+      cstate[cid]=col.key; toast(`${cid} → ${col.label}`);
+      renderBoard(); Object.keys(nodes).forEach(paintNode); drawWires(); updateHealthBar();
+    });
+    board.appendChild(colEl);
+  });
+}
+function cardEl(c){
+  const t=teamById[c.team];
+  const blocked=commitBlocked(c), risk=!blocked&&commitRisk(c), cancelled=cstate[c.id]==="CANCELLED";
+  const stripe = blocked?"var(--st-blocked)":risk?"var(--st-risk)":t.color;
+  const el=document.createElement("div");
+  el.className="card"+(blocked?" blocked":""); el.draggable=true; el.dataset.card=c.id;
+  let prog="";
+  if(c.progress){
+    const pct=Math.round(100*c.progress.done/Math.max(1,c.progress.total));
+    const pc = pct>=100?"var(--st-delivered)":blocked?"var(--st-blocked)":risk?"var(--st-risk)":"var(--st-progress)";
+    prog=`<div class="progress"><i style="width:${pct}%;background:${pc}"></i></div>
+      <div class="card-meta"><span class="tnum">${c.progress.done}/${c.progress.total} ${c.progress.unit.toLowerCase().replace('_',' ')}</span>
+      ${c.progress.forecast?`· forecast ${fmtDate(c.progress.forecast)}`:""}</div>`;
+  }
+  let chips="";
+  if(blocked) chips+=`<span class="chip block"><span class="d" style="width:6px;height:6px;border-radius:50%;background:var(--st-blocked)"></span> Blocked</span>`;
+  if(risk) chips+=`<span class="chip risk"><span class="d" style="width:6px;height:6px;border-radius:50%;background:var(--st-risk)"></span> At risk</span>`;
+  if(cancelled) chips+=`<span class="chip cancel">Cancelled</span>`;
+  el.innerHTML=`
+    <div class="stripe" style="background:${stripe}"></div>
+    <div class="card-top">
+      <span class="card-label">${c.label}</span>
+      <span class="card-team" style="background:${t.color}">${initials(t.name)}</span>
+    </div>
+    <h4>${c.name}</h4>
+    ${prog}
+    <div class="card-meta">
+      <span>${c.phaseName}</span>
+      ${c.consumers.length?`· <span>${c.consumers.length} consumer${c.consumers.length>1?'s':''}</span>`:""}
+      ${c.resourceCount?`· <span>${c.resourceCount} assigned</span>`:""}
+    </div>
+    ${chips?`<div style="display:flex;gap:5px;margin-top:8px;flex-wrap:wrap">${chips}</div>`:""}`;
+  el.addEventListener("dragstart",e=>{ e.dataTransfer.setData("text/card",c.id); e.dataTransfer.effectAllowed="move"; el.classList.add("dragging");});
+  el.addEventListener("dragend",()=>el.classList.remove("dragging"));
+  return el;
+}
+const MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function fmtDate(s){ if(!s)return""; const[y,m,d]=s.split("-"); return `${+d} ${MONTHS[+m-1]}`; }
+
+/* ======================================================= HEALTH BAR + PERSONA */
+let persona="P1";
+function renderPersona(){
+  const seg=$("#personaSeg"); seg.innerHTML="";
+  const map={P1:"Program Manager",P2:"Team Manager",P3:"Leadership"};
+  D.personas.forEach(p=>{
+    const b=document.createElement("button");
+    b.textContent=map[p.code]||p.label; b.setAttribute("aria-pressed", p.code===persona);
+    b.addEventListener("click",()=>{persona=p.code; renderPersona(); updateHealthBar();
+      toast(`Viewing as ${map[p.code]}${p.code==="P2"?" — your team focus":" — full organisation"}`);});
+    seg.appendChild(b);
+  });
+}
+function updateHealthBar(){
+  const bar=$("#healthBar");
+  const tids = activeTeams().length? activeTeams() : D.teams.map(t=>t.id);
+  const blocked=tids.filter(t=>teamHealth(t)==="blocked").length;
+  const risk=tids.filter(t=>teamHealth(t)==="risk").length;
+  const cs = D.commitments.filter(c=> tids.includes(c.team));
+  const done=cs.filter(c=>["DELIVERED","CLOSED"].includes(cstate[c.id])).length;
+  const target=D.constraints.find(c=>c.kind==="TARGET_DATE");
+  const daysLeft=Math.round((new Date(target.date)-new Date(D.meta.snapshot))/864e5);
+  const canSeeHardStop = persona==="P1"||persona==="P3";
+  const hardStop=D.constraints.find(c=>c.kind==="HARD_STOP"||c.visibility==="PRIVILEGED");
+  const hsDays = hardStop&&hardStop.date ? Math.round((new Date(hardStop.date)-new Date(D.meta.snapshot))/864e5) : null;
+  bar.innerHTML=`
+    <div class="kpi"><b class="tnum">${done}/${cs.length}</b><span>Committed done</span></div>
+    <div class="kpi"><b class="tnum" style="color:${risk?'var(--st-risk)':'var(--ink)'}">${risk}</b><span>At risk</span></div>
+    <div class="kpi"><b class="tnum" style="color:${blocked?'var(--st-blocked)':'var(--ink)'}">${blocked}</b><span>Blocked</span></div>
+    <div class="kpi"><b class="tnum">${daysLeft}d</b><span>to target</span></div>`+
+    (canSeeHardStop&&hsDays!=null?`<div class="kpi" title="Internal hard stop — visible to Program Manager & Leadership only"><b class="tnum" style="color:var(--accent)">${hsDays}d</b><span>hard stop</span></div>`:"");
+}
+
+/* ======================================================= TEAM DRAWER */
+function openDrawer(tid){
+  const t=teamById[tid], dr=$("#drawer");
+  const cs=teamCommits(tid);
+  const done=cs.filter(c=>["DELIVERED","CLOSED"].includes(cstate[c.id])).length;
+  const h=teamHealth(tid);
+  const mgr=t.manager;
+  const members=t.members.map(m=>`
+    <div class="member">
+      <div class="sen" style="color:${SEN_COLOR[m.seniority]||'var(--ink-3)'}">${SEN[m.seniority]||m.seniority}</div>
+      <div class="nm">${m.capacityUnit?'Shared capacity':(m.capacity<1?Math.round(m.capacity*100)+'% allocation':'Full-time')}</div>
+      ${m.skills.length?`<div class="sk">${m.skills.slice(0,2).join(' · ')}</div>`:""}
+    </div>`).join("");
+  const roleRows=(t.roles||[]).map(r=>`
+    <div class="roleitem"><span class="rp">${r.persona||'—'}</span>
+      <span class="rn">${r.role}</span><span class="ru">${r.user}</span></div>`).join("")||`<div style="color:var(--ink-3);font-size:12px">No named project roles on this team.</div>`;
+  const projRows=cs.map(c=>{
+    const col=STATE_COLS.find(s=>s.key===cstate[c.id]);
+    const cc = cstate[c.id]==="CANCELLED"?"var(--st-cancel)": col?col.color:"var(--ink-3)";
+    const b=commitBlocked(c);
+    return `<div class="proj"><span class="pl">${c.label}</span>
+      <span class="pn">${c.name}${b?' <span style="color:var(--st-blocked);font-weight:700">•</span>':''}</span>
+      <span class="ps" style="background:${cc}">${(col?col.label:cstate[c.id]).toUpperCase()}</span></div>`;
+  }).join("");
+  const reqRows=(t.requirements||[]).map(r=>{
+    const sc = r.state==="SATISFIED"?"var(--st-delivered)":r.state==="COMMITTED"?"var(--st-progress)":"var(--ink-3)";
+    return `<div class="req"><span class="rd">${r.domain.replace(/_/g,' ')}</span>
+      <span class="rc">${r.condition}</span>
+      <span class="rs" style="color:${sc};background:color-mix(in srgb,${sc} 14%,transparent)">${r.state}</span></div>`;
+  }).join("")||`<div style="color:var(--ink-3);font-size:12px">This team owns no launch-readiness requirement.</div>`;
+
+  dr.innerHTML=`
+    <div class="dr-head">
+      <button class="dr-close" id="drClose" aria-label="Close">&times;</button>
+      <div class="tc-chip" style="background:${t.color}">${initials(t.name)}</div>
+      <h2>${t.name}</h2>
+      <p class="cap">${t.capability||''}</p>
+      <div style="display:flex;align-items:center;gap:7px;margin-top:10px;font-size:12px;font-weight:600;color:${HCOLOR[h]}">
+        <span class="tc-status" style="background:${HCOLOR[h]}"></span>${HLABEL[h]} · working week ${t.week.replace('_','–')}</div>
+    </div>
+    <div class="dr-scroll">
+      <div class="stat-row">
+        <div class="stat-box"><b class="tnum">${t.members.length}</b><span>People</span></div>
+        <div class="stat-box"><b class="tnum">${cs.length}</b><span>Commitments</span></div>
+        <div class="stat-box"><b class="tnum">${done}</b><span>Delivered</span></div>
+      </div>
+      <div class="dr-sec"><h3>Organisation</h3>
+        <div class="org">
+          <div class="mgr"><div class="role">Team Manager</div><div class="who">${mgr?mgr.user:'—'}</div></div>
+          <div class="connector"></div>
+          <div class="members">${members||'<div style="color:var(--ink-3)">No resources.</div>'}</div>
+        </div>
+      </div>
+      <div class="dr-sec"><h3>Roles &amp; Decision Rights</h3>${roleRows}</div>
+      <div class="dr-sec"><h3>Launch-readiness owned</h3>${reqRows}</div>
+      <div class="dr-sec"><h3>Current work · ${cs.length} commitments</h3>${projRows||'<div style="color:var(--ink-3)">No commitments.</div>'}</div>
+      <div class="dr-sec">
+        <button class="btn primary" id="drAdd" style="width:100%">${nodes[tid]?'On the canvas':'Add to launch canvas'}</button>
+      </div>
+    </div>`;
+  $("#drClose").addEventListener("click",closeDrawer);
+  $("#drAdd").addEventListener("click",()=>{ if(!nodes[tid]){addNode(tid);toast(`${t.name} added to canvas`);} closeDrawer(); });
+  dr.classList.add("open"); dr.setAttribute("aria-hidden","false"); $("#scrim").classList.add("open");
+}
+function closeDrawer(){ $("#drawer").classList.remove("open"); $("#drawer").setAttribute("aria-hidden","true"); $("#scrim").classList.remove("open"); }
+$("#scrim").addEventListener("click",closeDrawer);
+
+/* ======================================================= COPILOT */
+const log=$("#copLog");
+function push(text,who="bot"){ const m=document.createElement("div"); m.className="msg "+who; m.innerHTML=text; log.appendChild(m); log.scrollTop=log.scrollHeight; }
+function sys(text){ push(text,"sys"); }
+
+const TEAM_KEYWORDS=[
+  {k:["finance","budget","cost","pricing","commercial","price"],id:"TM-04"},
+  {k:["inventory","availability","stock","supply","fulfil","fulfill"],id:"TM-05"},
+  {k:["security","compliance","risk review","pen test"],id:"TM-10"},
+  {k:["search","merchandis","index","discover"],id:"TM-06"},
+  {k:["content","asset","copy","digital asset"],id:"TM-03"},
+  {k:["quality","release","qa","test"],id:"TM-08"},
+  {k:["reliability","operations","ops","platform ops","uptime"],id:"TM-09"},
+  {k:["experience","platform engineering","storefront","frontend","front end","engineering"],id:"TM-07"},
+  {k:["product data","master data","attribute","catalog data"],id:"TM-02"},
+  {k:["product","category","merchandising strategy","product manage"],id:"TM-01"},
+];
+function findTeam(text){
+  const s=text.toLowerCase();
+  // longest keyword match wins
+  let best=null,bestLen=0;
+  TEAM_KEYWORDS.forEach(t=>t.k.forEach(kw=>{ if(s.includes(kw)&&kw.length>bestLen){best=t.id;bestLen=kw.length;} }));
+  if(!best){ D.teams.forEach(t=>{ if(s.includes(t.name.toLowerCase())) best=t.id; }); }
+  return best;
+}
+function ensureOnCanvas(tid){ if(!nodes[tid]) addNode(tid); }
+
+function copReply(text){
+  const s=text.toLowerCase().trim();
+  if(!s) return;
+  // RESET
+  if(/\b(reset|start over|clear (the )?board|clear all)\b/.test(s)){
+    clearAll(); push("Board reset. The canvas is clear — drag teams back in or ask me to auto-compose the launch."); return;
+  }
+  // AUTO COMPOSE
+  if(/\b(auto.?compose|set ?up|build|compose|sample|demo|populate)\b/.test(s)){ autoCompose(); push("Composed the Family F launch: seven core teams on the canvas, wired by their real dependencies, and the board generated from the golden baseline."); return; }
+  // STATUS / SUMMARY
+  if(/\b(status|summary|how are we|health|overview|where are we|report)\b/.test(s)){ push(statusSummary()); return; }
+
+  const tid=findTeam(s);
+  // BUDGET / SCOPE CUT
+  if(/\b(budget|money|funds?|can'?t afford|no cash|cost)\b/.test(s)){
+    const id=tid||"TM-04"; ensureOnCanvas(id); const t=teamById[id];
+    teamOverride[id]="risk";
+    // cancel the lowest-priority accepted commitment for that team as a scope cut
+    const cut=D.commitments.filter(c=>c.team===id && cstate[c.id]==="ACCEPTED")[0];
+    if(cut){ cstate[cut.id]="CANCELLED"; teamOverride[id]="removed-scope"; }
+    repaint();
+    push(`Understood — <b>${t.name}</b> is budget-constrained. I've flagged the team <b style="color:var(--st-risk)">at risk</b>${cut?` and de-scoped <b>${cut.label}</b> (“${cut.name}”) to protect the launch date`:""}. Watch its downstream consumers — I can escalate to the Program Manager if you want.`);
+    return;
+  }
+  // BLOCK
+  if(/\b(block|blocked|stuck|can'?t (start|proceed|deliver)|halt|stop)\b/.test(s) && tid){
+    ensureOnCanvas(tid); teamOverride[tid]="blocked";
+    const c=D.commitments.filter(x=>x.team===tid && cstate[x.id]==="IN_PROGRESS")[0]
+          ||D.commitments.filter(x=>x.team===tid)[0];
+    repaint();
+    push(`Marked <b>${teamById[tid].name}</b> as <b style="color:var(--st-blocked)">blocked</b>. Its dependency wires now show red so downstream teams can see the exposure at a glance.`);
+    return;
+  }
+  // RESOLVE / GREEN / ON TRACK
+  if(/\b(green|on ?track|resolv|unblock|cleared|back on|fixed|good now|recover)\b/.test(s) && tid){
+    ensureOnCanvas(tid); teamOverride[tid]="ok"; repaint();
+    push(`<b>${teamById[tid].name}</b> is back <b style="color:var(--st-delivered)">on track</b>. I've cleared its risk flag and re-set its wires to normal.`);
+    return;
+  }
+  // DELAY / LATE
+  if(/\b(delay|late|slip|behind|overrun|push(ed)? back)\b/.test(s) && tid){
+    ensureOnCanvas(tid); teamOverride[tid]="risk"; repaint();
+    push(`Logged a delay on <b>${teamById[tid].name}</b> — flagged <b style="color:var(--st-risk)">at risk</b>. If this threatens a gate I can surface the affected milestone.`);
+    return;
+  }
+  // ADD
+  if(/\b(add|bring in|include|put in|drop in)\b/.test(s) && tid){
+    ensureOnCanvas(tid); repaint();
+    push(`Added <b>${teamById[tid].name}</b> to the canvas with its ${teamCommits(tid).length} commitments. Draw a line from another team's port to connect them.`);
+    return;
+  }
+  // REMOVE
+  if(/\b(remove|take out|drop|delete|pull)\b/.test(s) && tid){
+    if(nodes[tid]) removeNode(tid);
+    push(`Removed <b>${teamById[tid].name}</b> from the canvas.`);
+    return;
+  }
+  // team named alone → info
+  if(tid){
+    const t=teamById[tid]; const h=teamHealth(tid);
+    push(`<b>${t.name}</b> — ${HLABEL[h].toLowerCase()}, ${teamCommits(tid).length} commitments, ${t.members.length} people, led by ${t.manager?t.manager.user:'—'}. Say “add ${t.name.split(' ')[0]}”, “block them”, or “they’re over budget” and I’ll update the board.`);
+    return;
+  }
+  push(`I can reshape the launch from plain language. Try:<br>• “<b>Finance says they don't have the budget</b>”<br>• “<b>Search is blocked on product data</b>”<br>• “<b>Content is back on track</b>”<br>• “<b>Add the security team</b>” · “<b>Reset the board</b>” · “<b>Status</b>”`);
+}
+function statusSummary(){
+  const tids=activeTeams().length?activeTeams():D.teams.map(t=>t.id);
+  const blocked=tids.filter(t=>teamHealth(t)==="blocked").map(t=>teamById[t].name);
+  const risk=tids.filter(t=>teamHealth(t)==="risk").map(t=>teamById[t].name);
+  const cs=D.commitments.filter(c=>tids.includes(c.team));
+  const done=cs.filter(c=>["DELIVERED","CLOSED"].includes(cstate[c.id])).length;
+  const target=D.constraints.find(c=>c.kind==="TARGET_DATE");
+  const days=Math.round((new Date(target.date)-new Date(D.meta.snapshot))/864e5);
+  return `<b>Launch health — Family F → Channel W</b><br>`+
+    `${done} of ${cs.length} commitments delivered · ${days} days to the ${fmtDate(target.date)} target.<br>`+
+    (blocked.length?`<b style="color:var(--st-blocked)">Blocked:</b> <b>${blocked.join(', ')}</b><br>`:"")+
+    (risk.length?`<b style="color:var(--st-risk)">At risk:</b> <b>${risk.join(', ')}</b><br>`:"")+
+    (!blocked.length&&!risk.length?"Everything on the canvas is on track.":"");
+}
+function repaint(){ Object.keys(nodes).forEach(paintNode); drawWires(); renderBoard(); renderTeams($("#teamSearch").value); updateHealthBar(); }
+
+/* quick chips */
+const QUICK=["Finance says they don't have the budget","Search is blocked on product data","Content is back on track","Status"];
+function renderChips(){ const c=$("#copChips"); c.innerHTML="";
+  QUICK.forEach(q=>{ const b=document.createElement("button"); b.className="qchip"; b.textContent=q;
+    b.addEventListener("click",()=>{ push(q,"me"); copReply(q); }); c.appendChild(b); }); }
+
+/* ======================================================= COMPOSE / CLEAR */
+const CORE=["TM-02","TM-03","TM-06","TM-07","TM-04","TM-05","TM-08"];
+const CORE_LINKS=[["TM-02","TM-06"],["TM-02","TM-03"],["TM-03","TM-07"],["TM-06","TM-07"],["TM-04","TM-08"],["TM-05","TM-08"],["TM-07","TM-08"]];
+function autoCompose(){
+  clearAll(true);
+  const pos={ "TM-02":[70,60],"TM-03":[70,240],"TM-04":[70,420],"TM-05":[340,420],
+    "TM-06":[360,60],"TM-07":[650,150],"TM-08":[650,360] };
+  CORE.forEach(id=>{ const p=pos[id]||[80,80]; addNode(id,p[0],p[1]); });
+  CORE_LINKS.forEach(([a,b])=>{ if(nodes[a]&&nodes[b]&&!edges.some(e=>e.from===a&&e.to===b)) edges.push({from:a,to:b}); });
+  setView("canvas"); drawWires(); renderBoard(); refreshEmpty(); updateHealthBar();
+  toast("Composed the Family F launch — 7 teams wired by dependency");
+}
+function clearAll(silent){
+  Object.keys(nodes).forEach(t=>{ nodes[t].el.remove(); delete nodes[t]; });
+  edges.length=0;
+  Object.keys(cstate).forEach(id=>cstate[id]=D.commitments.find(c=>c.id===id).state);
+  Object.keys(teamOverride).forEach(k=>delete teamOverride[k]);
+  drawWires(); refreshEmpty(); renderTeams($("#teamSearch").value); renderBoard(); updateHealthBar();
+  if(!silent) toast("Canvas cleared");
+}
+
+/* ======================================================= WIRE-UP */
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("show"),2000); }
+function setView(v){
+  const cav=v==="canvas";
+  $("#vCanvas").setAttribute("aria-pressed",cav); $("#vBoard").setAttribute("aria-pressed",!cav);
+  $("#canvas").style.display=cav?"block":"none";
+  $("#board").classList.toggle("show",!cav);
+  $("#stageScroll").style.overflow = cav?"auto":"hidden";
+  $("#stageTitle").textContent = cav?"Launch Composer":"Project Board";
+  if(!cav){ $("#stageSub").textContent="Commitments from the teams on your canvas · colour = status computed live (not stored)"; renderBoard(); }
+  else refreshEmpty();
+}
+$("#vCanvas").addEventListener("click",()=>setView("canvas"));
+$("#vBoard").addEventListener("click",()=>setView("board"));
+$("#autoBtn").addEventListener("click",autoCompose);
+$("#emptyAuto").addEventListener("click",autoCompose);
+$("#clearBtn").addEventListener("click",()=>clearAll());
+$("#teamSearch").addEventListener("input",e=>renderTeams(e.target.value));
+$("#copSend").addEventListener("click",sendCop);
+$("#copInput").addEventListener("keydown",e=>{ if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendCop();} });
+$("#copInput").addEventListener("input",e=>{ e.target.style.height="auto"; e.target.style.height=Math.min(96,e.target.scrollHeight)+"px"; });
+function sendCop(){ const v=$("#copInput").value.trim(); if(!v)return; push(v,"me"); $("#copInput").value=""; $("#copInput").style.height="auto"; setTimeout(()=>copReply(v),160); }
+$("#fabCop").addEventListener("click",()=>$("#copilot").classList.toggle("open"));
+
+/* theme toggle */
+const themeBtn=$("#themeBtn");
+themeBtn.addEventListener("click",()=>{
+  const cur=document.documentElement.getAttribute("data-theme");
+  const sysDark=matchMedia("(prefers-color-scheme:dark)").matches;
+  const next = cur ? (cur==="dark"?"light":"dark") : (sysDark?"light":"dark");
+  document.documentElement.setAttribute("data-theme",next);
+  try{localStorage.setItem("ripple-theme",next);}catch(e){}
+});
+try{ const saved=localStorage.getItem("ripple-theme"); if(saved) document.documentElement.setAttribute("data-theme",saved); }catch(e){}
+
+/* init */
+renderPersona(); renderTeams(); renderGates(); renderBoard(); updateHealthBar(); renderChips();
+$("#ctxWeek").textContent=`Week ${D.meta.weekOfSnapshot} / ${D.meta.weeksTotal}`;
+push(`Hi &mdash; I'm the <b>Ripple Copilot</b>. Compose the launch by dragging teams onto the canvas, or tell me what changed and I'll reshape the board. Try one of the suggestions below.`);
+window.addEventListener("resize",drawWires);
+$("#stageScroll").addEventListener("scroll",drawWires);
+})();
+</script>

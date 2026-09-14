@@ -1,0 +1,4 @@
+code,label,description,sort_order,active_flag,list_kind
+P1,Program Manager (Launch Coordinator),,1,true,CLOSED
+P2,Team Manager,,2,true,CLOSED
+P3,Leadership Consumer,,3,true,CLOSED

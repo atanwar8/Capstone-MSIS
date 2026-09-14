@@ -1,0 +1,8 @@
+code,label,description,persona_code,scope_type_code,sort_order,active_flag,list_kind
+PROGRAM_MANAGER,Program Manager,,P1,PROGRAM,1,true,CLOSED
+TEAM_MANAGER,Team Manager,,P2,TEAM,2,true,CLOSED
+LEADERSHIP,Leadership,,P3,PROGRAM,3,true,CLOSED
+LAUNCH_SCOPE_OWNER,Launch Scope Owner,,P2,LAUNCH,4,true,CLOSED
+GATE_APPROVER,Gate Approver,,P2,MILESTONE,5,true,CLOSED
+CUTOVER_LEAD,Cutover Lead,,P2,LAUNCH,6,true,CLOSED
+REVIEWER,Reviewer (model validation only),,P3,PROGRAM,7,true,CLOSED

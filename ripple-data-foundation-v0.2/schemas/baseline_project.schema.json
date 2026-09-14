@@ -1,0 +1,2499 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "ripple-logical-0.2/baseline_project.schema.json",
+ "title": "Ripple golden baseline package (ripple-logical-0.2)",
+ "description": "DERIVED schema: generated from the v0.2 golden package by inspecting observed keys and value types. It documents the interchange shape; the authoritative field definitions, allowed values and rules are docs/foundation/10_data_dictionary.md and 11_business_and_validation_rules.md (as amended by 00_phase_scope_and_decisions.md \u00a712). Types marked null were null in at least one record; enumerations are not encoded here.",
+ "type": "object",
+ "required": [
+  "package",
+  "reference_data",
+  "records"
+ ],
+ "properties": {
+  "package": {
+   "type": "object",
+   "required": [
+    "authoring_rule_set_ref",
+    "data_origin",
+    "description",
+    "generated_at",
+    "generation_seed",
+    "package_id",
+    "parent_package_id",
+    "schema_version",
+    "snapshot_at",
+    "synthetic_flag"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "package_id": {
+     "type": "string"
+    },
+    "schema_version": {
+     "type": "string"
+    },
+    "data_origin": {
+     "type": "string"
+    },
+    "synthetic_flag": {
+     "type": "boolean"
+    },
+    "generated_at": {
+     "type": "string"
+    },
+    "snapshot_at": {
+     "type": "string"
+    },
+    "generation_seed": {
+     "type": "integer"
+    },
+    "authoring_rule_set_ref": {
+     "type": "string"
+    },
+    "parent_package_id": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "description": {
+     "type": "string"
+    }
+   }
+  },
+  "reference_data": {
+   "type": "object",
+   "properties": {
+    "application_personas": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "active_flag",
+       "code",
+       "description",
+       "label",
+       "list_kind",
+       "sort_order"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "code": {
+        "type": "string"
+       },
+       "label": {
+        "type": "string"
+       },
+       "description": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "sort_order": {
+        "type": "integer"
+       },
+       "active_flag": {
+        "type": "boolean"
+       },
+       "list_kind": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    "project_roles": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "active_flag",
+       "code",
+       "description",
+       "label",
+       "list_kind",
+       "persona_code",
+       "scope_type_code",
+       "sort_order"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "code": {
+        "type": "string"
+       },
+       "label": {
+        "type": "string"
+       },
+       "description": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "persona_code": {
+        "type": "string"
+       },
+       "scope_type_code": {
+        "type": "string"
+       },
+       "sort_order": {
+        "type": "integer"
+       },
+       "active_flag": {
+        "type": "boolean"
+       },
+       "list_kind": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    "readiness_domains": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "active_flag",
+       "code",
+       "description",
+       "label",
+       "list_kind",
+       "sort_order"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "code": {
+        "type": "string"
+       },
+       "label": {
+        "type": "string"
+       },
+       "description": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "sort_order": {
+        "type": "integer"
+       },
+       "active_flag": {
+        "type": "boolean"
+       },
+       "list_kind": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    "skills": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "active_flag",
+       "code",
+       "description",
+       "label",
+       "list_kind",
+       "skill_id",
+       "sort_order"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "skill_id": {
+        "type": "string"
+       },
+       "code": {
+        "type": "string"
+       },
+       "label": {
+        "type": "string"
+       },
+       "description": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "sort_order": {
+        "type": "integer"
+       },
+       "active_flag": {
+        "type": "boolean"
+       },
+       "list_kind": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    "enumeration_values": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "active_flag",
+       "code",
+       "description",
+       "enumeration",
+       "label",
+       "list_kind",
+       "sort_order"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "enumeration": {
+        "type": "string"
+       },
+       "code": {
+        "type": "string"
+       },
+       "label": {
+        "type": "string"
+       },
+       "description": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "sort_order": {
+        "type": "integer"
+       },
+       "active_flag": {
+        "type": "boolean"
+       },
+       "list_kind": {
+        "type": "string"
+       }
+      }
+     }
+    }
+   }
+  },
+  "records": {
+   "type": "object",
+   "properties": {
+    "source_references": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "authority_note",
+       "created_at",
+       "created_by_user_id",
+       "locator",
+       "note",
+       "source_date",
+       "source_ref_id",
+       "source_type_code",
+       "synthetic_flag",
+       "title"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "source_ref_id": {
+        "type": "string"
+       },
+       "synthetic_flag": {
+        "type": "boolean"
+       },
+       "created_by_user_id": {
+        "type": "string"
+       },
+       "created_at": {
+        "type": "string"
+       },
+       "source_type_code": {
+        "type": "string"
+       },
+       "title": {
+        "type": "string"
+       },
+       "locator": {
+        "type": "string"
+       },
+       "source_date": {
+        "type": "string"
+       },
+       "authority_note": {
+        "type": "string"
+       },
+       "note": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    "assumptions": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "archived_at",
+       "assumption_id",
+       "category_code",
+       "created_at",
+       "created_by_user_id",
+       "description",
+       "display_name",
+       "impact_if_wrong",
+       "rationale",
+       "revision_no",
+       "state_code",
+       "statement",
+       "supersedes_assumption_id",
+       "synthetic_flag",
+       "updated_at",
+       "updated_by_user_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "assumption_id": {
+        "type": "string"
+       },
+       "display_name": {
+        "type": "string"
+       },
+       "description": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "synthetic_flag": {
+        "type": "boolean"
+       },
+       "created_by_user_id": {
+        "type": "string"
+       },
+       "created_at": {
+        "type": "string"
+       },
+       "updated_by_user_id": {
+        "type": "string"
+       },
+       "updated_at": {
+        "type": "string"
+       },
+       "revision_no": {
+        "type": "integer"
+       },
+       "archived_at": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "statement": {
+        "type": "string"
+       },
+       "rationale": {
+        "type": "string"
+       },
+       "category_code": {
+        "type": "string"
+       },
+       "state_code": {
+        "type": "string"
+       },
+       "supersedes_assumption_id": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "impact_if_wrong": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    "programs": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "archived_at",
+       "created_at",
+       "created_by_user_id",
+       "description",
+       "display_name",
+       "portfolio_ref",
+       "program_id",
+       "revision_no",
+       "state_code",
+       "synthetic_flag",
+       "updated_at",
+       "updated_by_user_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "program_id": {
+        "type": "string"
+       },
+       "display_name": {
+        "type": "string"
+       },
+       "description": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "synthetic_flag": {
+        "type": "boolean"
+       },
+       "created_by_user_id": {
+        "type": "string"
+       },
+       "created_at": {
+        "type": "string"
+       },
+       "updated_by_user_id": {
+        "type": "string"
+       },
+       "updated_at": {
+        "type": "string"
+       },
+       "revision_no": {
+        "type": "integer"
+       },
+       "archived_at": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "state_code": {
+        "type": "string"
+       },
+       "portfolio_ref": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      }
+     }
+    },
+    "launch_initiatives": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "archived_at",
+       "created_at",
+       "created_by_user_id",
+       "description",
+       "display_name",
+       "launch_id",
+       "planning_label",
+       "program_id",
+       "revision_no",
+       "state_code",
+       "synthetic_flag",
+       "updated_at",
+       "updated_by_user_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "launch_id": {
+        "type": "string"
+       },
+       "display_name": {
+        "type": "string"
+       },
+       "description": {
+        "type": "string"
+       },
+       "synthetic_flag": {
+        "type": "boolean"
+       },
+       "created_by_user_id": {
+        "type": "string"
+       },
+       "created_at": {
+        "type": "string"
+       },
+       "updated_by_user_id": {
+        "type": "string"
+       },
+       "updated_at": {
+        "type": "string"
+       },
+       "revision_no": {
+        "type": "integer"
+       },
+       "archived_at": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "program_id": {
+        "type": "string"
+       },
+       "state_code": {
+        "type": "string"
+       },
+       "planning_label": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    "launch_scopes": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "archived_at",
+       "channel_ref",
+       "created_at",
+       "created_by_user_id",
+       "description",
+       "display_name",
+       "family_display_name",
+       "family_ref",
+       "launch_id",
+       "launch_scope_id",
+       "launch_wave_ref",
+       "market_ref",
+       "revision_no",
+       "state_code",
+       "synthetic_flag",
+       "updated_at",
+       "updated_by_user_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "launch_scope_id": {
+        "type": "string"
+       },
+       "display_name": {
+        "type": "string"
+       },
+       "description": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "synthetic_flag": {
+        "type": "boolean"
+       },
+       "created_by_user_id": {
+        "type": "string"
+       },
+       "created_at": {
+        "type": "string"
+       },
+       "updated_by_user_id": {
+        "type": "string"
+       },
+       "updated_at": {
+        "type": "string"
+       },
+       "revision_no": {
+        "type": "integer"
+       },
+       "archived_at": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "launch_id": {
+        "type": "string"
+       },
+       "family_ref": {
+        "type": "string"
+       },
+       "family_display_name": {
+        "type": "string"
+       },
+       "channel_ref": {
+        "type": "string"
+       },
+       "state_code": {
+        "type": "string"
+       },
+       "launch_wave_ref": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "market_ref": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      }
+     }
+    },
+    "teams": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "archived_at",
+       "capability_summary",
+       "created_at",
+       "created_by_user_id",
+       "description",
+       "display_name",
+       "planning_label",
+       "revision_no",
+       "standard_day_hours",
+       "synthetic_flag",
+       "team_id",
+       "updated_at",
+       "updated_by_user_id",
+       "working_week_pattern_code"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "team_id": {
+        "type": "string"
+       },
+       "display_name": {
+        "type": "string"
+       },
+       "description": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "synthetic_flag": {
+        "type": "boolean"
+       },
+       "created_by_user_id": {
+        "type": "string"
+       },
+       "created_at": {
+        "type": "string"
+       },
+       "updated_by_user_id": {
+        "type": "string"
+       },
+       "updated_at": {
+        "type": "string"
+       },
+       "revision_no": {
+        "type": "integer"
+       },
+       "archived_at": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "planning_label": {
+        "type": "string"
+       },
+       "capability_summary": {
+        "type": "string"
+       },
+       "working_week_pattern_code": {
+        "type": "string"
+       },
+       "standard_day_hours": {
+        "type": "number"
+       }
+      }
+     }
+    },
+    "users": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "account_ref",
+       "active_flag",
+       "archived_at",
+       "created_at",
+       "created_by_user_id",
+       "description",
+       "display_name",
+       "is_author_account_flag",
+       "revision_no",
+       "synthetic_flag",
+       "updated_at",
+       "updated_by_user_id",
+       "user_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "user_id": {
+        "type": "string"
+       },
+       "display_name": {
+        "type": "string"
+       },
+       "description": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "synthetic_flag": {
+        "type": "boolean"
+       },
+       "created_by_user_id": {
+        "type": "string"
+       },
+       "created_at": {
+        "type": "string"
+       },
+       "updated_by_user_id": {
+        "type": "string"
+       },
+       "updated_at": {
+        "type": "string"
+       },
+       "revision_no": {
+        "type": "integer"
+       },
+       "archived_at": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "account_ref": {
+        "type": "string"
+       },
+       "active_flag": {
+        "type": "boolean"
+       },
+       "is_author_account_flag": {
+        "type": "boolean"
+       }
+      }
+     }
+    },
+    "phases": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "archived_at",
+       "created_at",
+       "created_by_user_id",
+       "description",
+       "display_name",
+       "launch_id",
+       "phase_id",
+       "planned_end",
+       "planned_start",
+       "planning_label",
+       "revision_no",
+       "sequence_no",
+       "synthetic_flag",
+       "updated_at",
+       "updated_by_user_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "phase_id": {
+        "type": "string"
+       },
+       "display_name": {
+        "type": "string"
+       },
+       "description": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "synthetic_flag": {
+        "type": "boolean"
+       },
+       "created_by_user_id": {
+        "type": "string"
+       },
+       "created_at": {
+        "type": "string"
+       },
+       "updated_by_user_id": {
+        "type": "string"
+       },
+       "updated_at": {
+        "type": "string"
+       },
+       "revision_no": {
+        "type": "integer"
+       },
+       "archived_at": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "launch_id": {
+        "type": "string"
+       },
+       "planning_label": {
+        "type": "string"
+       },
+       "sequence_no": {
+        "type": "integer"
+       },
+       "planned_start": {
+        "type": "string"
+       },
+       "planned_end": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    "milestones": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "archived_at",
+       "closes_phase_flag",
+       "created_at",
+       "created_by_user_id",
+       "description",
+       "display_name",
+       "kind_code",
+       "milestone_id",
+       "phase_id",
+       "planned_date",
+       "planning_label",
+       "revision_no",
+       "state_code",
+       "synthetic_flag",
+       "updated_at",
+       "updated_by_user_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "milestone_id": {
+        "type": "string"
+       },
+       "display_name": {
+        "type": "string"
+       },
+       "description": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "synthetic_flag": {
+        "type": "boolean"
+       },
+       "created_by_user_id": {
+        "type": "string"
+       },
+       "created_at": {
+        "type": "string"
+       },
+       "updated_by_user_id": {
+        "type": "string"
+       },
+       "updated_at": {
+        "type": "string"
+       },
+       "revision_no": {
+        "type": "integer"
+       },
+       "archived_at": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "phase_id": {
+        "type": "string"
+       },
+       "planning_label": {
+        "type": "string"
+       },
+       "kind_code": {
+        "type": "string"
+       },
+       "planned_date": {
+        "type": "string"
+       },
+       "state_code": {
+        "type": "string"
+       },
+       "closes_phase_flag": {
+        "type": "boolean"
+       }
+      }
+     }
+    },
+    "resources": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "archived_at",
+       "base_capacity_fraction",
+       "created_at",
+       "created_by_user_id",
+       "description",
+       "display_name",
+       "is_capacity_unit_flag",
+       "resource_id",
+       "revision_no",
+       "seniority_code",
+       "synthetic_flag",
+       "team_id",
+       "updated_at",
+       "updated_by_user_id",
+       "user_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "resource_id": {
+        "type": "string"
+       },
+       "display_name": {
+        "type": "string"
+       },
+       "description": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "synthetic_flag": {
+        "type": "boolean"
+       },
+       "created_by_user_id": {
+        "type": "string"
+       },
+       "created_at": {
+        "type": "string"
+       },
+       "updated_by_user_id": {
+        "type": "string"
+       },
+       "updated_at": {
+        "type": "string"
+       },
+       "revision_no": {
+        "type": "integer"
+       },
+       "archived_at": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "team_id": {
+        "type": "string"
+       },
+       "user_id": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "seniority_code": {
+        "type": "string"
+       },
+       "base_capacity_fraction": {
+        "type": "number"
+       },
+       "is_capacity_unit_flag": {
+        "type": "boolean"
+       }
+      }
+     }
+    },
+    "resource_skills": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "archived_at",
+       "created_at",
+       "created_by_user_id",
+       "level_code",
+       "resource_id",
+       "resource_skill_id",
+       "revision_no",
+       "skill_id",
+       "synthetic_flag",
+       "updated_at",
+       "updated_by_user_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "resource_skill_id": {
+        "type": "string"
+       },
+       "synthetic_flag": {
+        "type": "boolean"
+       },
+       "created_by_user_id": {
+        "type": "string"
+       },
+       "created_at": {
+        "type": "string"
+       },
+       "updated_by_user_id": {
+        "type": "string"
+       },
+       "updated_at": {
+        "type": "string"
+       },
+       "revision_no": {
+        "type": "integer"
+       },
+       "archived_at": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "resource_id": {
+        "type": "string"
+       },
+       "skill_id": {
+        "type": "string"
+       },
+       "level_code": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    "availability_periods": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "archived_at",
+       "availability_fraction",
+       "availability_period_id",
+       "created_at",
+       "created_by_user_id",
+       "description",
+       "effective_from",
+       "effective_to",
+       "reason_code",
+       "resource_id",
+       "revision_no",
+       "synthetic_flag",
+       "updated_at",
+       "updated_by_user_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "availability_period_id": {
+        "type": "string"
+       },
+       "synthetic_flag": {
+        "type": "boolean"
+       },
+       "created_by_user_id": {
+        "type": "string"
+       },
+       "created_at": {
+        "type": "string"
+       },
+       "updated_by_user_id": {
+        "type": "string"
+       },
+       "updated_at": {
+        "type": "string"
+       },
+       "revision_no": {
+        "type": "integer"
+       },
+       "archived_at": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "resource_id": {
+        "type": "string"
+       },
+       "effective_from": {
+        "type": "string"
+       },
+       "effective_to": {
+        "type": "string"
+       },
+       "availability_fraction": {
+        "type": "number"
+       },
+       "reason_code": {
+        "type": "string"
+       },
+       "description": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      }
+     }
+    },
+    "role_assignments": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "archived_at",
+       "created_at",
+       "created_by_user_id",
+       "effective_from",
+       "effective_to",
+       "launch_id",
+       "milestone_id",
+       "program_id",
+       "revision_no",
+       "role_assignment_id",
+       "role_code",
+       "synthetic_flag",
+       "team_id",
+       "updated_at",
+       "updated_by_user_id",
+       "user_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "role_assignment_id": {
+        "type": "string"
+       },
+       "synthetic_flag": {
+        "type": "boolean"
+       },
+       "created_by_user_id": {
+        "type": "string"
+       },
+       "created_at": {
+        "type": "string"
+       },
+       "updated_by_user_id": {
+        "type": "string"
+       },
+       "updated_at": {
+        "type": "string"
+       },
+       "revision_no": {
+        "type": "integer"
+       },
+       "archived_at": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "user_id": {
+        "type": "string"
+       },
+       "role_code": {
+        "type": "string"
+       },
+       "program_id": {
+        "type": "string"
+       },
+       "launch_id": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "team_id": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "milestone_id": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "effective_from": {
+        "type": "string"
+       },
+       "effective_to": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      }
+     }
+    },
+    "product_readiness_requirements": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "acceptance_condition",
+       "archived_at",
+       "created_at",
+       "created_by_user_id",
+       "description",
+       "display_name",
+       "domain_code",
+       "launch_scope_id",
+       "requirement_id",
+       "responsible_team_id",
+       "revision_no",
+       "state_code",
+       "synthetic_flag",
+       "updated_at",
+       "updated_by_user_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "requirement_id": {
+        "type": "string"
+       },
+       "display_name": {
+        "type": "string"
+       },
+       "description": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "synthetic_flag": {
+        "type": "boolean"
+       },
+       "created_by_user_id": {
+        "type": "string"
+       },
+       "created_at": {
+        "type": "string"
+       },
+       "updated_by_user_id": {
+        "type": "string"
+       },
+       "updated_at": {
+        "type": "string"
+       },
+       "revision_no": {
+        "type": "integer"
+       },
+       "archived_at": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "launch_scope_id": {
+        "type": "string"
+       },
+       "domain_code": {
+        "type": "string"
+       },
+       "responsible_team_id": {
+        "type": "string"
+       },
+       "acceptance_condition": {
+        "type": "string"
+       },
+       "state_code": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    "commitments": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "archived_at",
+       "commitment_id",
+       "created_at",
+       "created_by_user_id",
+       "description",
+       "display_name",
+       "outcome_description",
+       "owner_team_id",
+       "parent_commitment_id",
+       "phase_id",
+       "planned_effort_unit_code",
+       "planned_effort_value",
+       "planned_end",
+       "planned_start",
+       "planning_label",
+       "revision_no",
+       "state_code",
+       "synthetic_flag",
+       "updated_at",
+       "updated_by_user_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "commitment_id": {
+        "type": "string"
+       },
+       "display_name": {
+        "type": "string"
+       },
+       "description": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "synthetic_flag": {
+        "type": "boolean"
+       },
+       "created_by_user_id": {
+        "type": "string"
+       },
+       "created_at": {
+        "type": "string"
+       },
+       "updated_by_user_id": {
+        "type": "string"
+       },
+       "updated_at": {
+        "type": "string"
+       },
+       "revision_no": {
+        "type": "integer"
+       },
+       "archived_at": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "planning_label": {
+        "type": "string"
+       },
+       "phase_id": {
+        "type": "string"
+       },
+       "owner_team_id": {
+        "type": "string"
+       },
+       "parent_commitment_id": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "outcome_description": {
+        "type": "string"
+       },
+       "planned_start": {
+        "type": "string"
+       },
+       "planned_end": {
+        "type": "string"
+       },
+       "planned_effort_value": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "planned_effort_unit_code": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "state_code": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    "requirement_commitments": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "archived_at",
+       "commitment_id",
+       "created_at",
+       "created_by_user_id",
+       "requirement_commitment_id",
+       "requirement_id",
+       "revision_no",
+       "synthetic_flag",
+       "updated_at",
+       "updated_by_user_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "requirement_commitment_id": {
+        "type": "string"
+       },
+       "synthetic_flag": {
+        "type": "boolean"
+       },
+       "created_by_user_id": {
+        "type": "string"
+       },
+       "created_at": {
+        "type": "string"
+       },
+       "updated_by_user_id": {
+        "type": "string"
+       },
+       "updated_at": {
+        "type": "string"
+       },
+       "revision_no": {
+        "type": "integer"
+       },
+       "archived_at": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "requirement_id": {
+        "type": "string"
+       },
+       "commitment_id": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    "commitment_consumers": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "ack_state_code",
+       "archived_at",
+       "commitment_consumer_id",
+       "commitment_id",
+       "consumer_team_id",
+       "created_at",
+       "created_by_user_id",
+       "purpose",
+       "revision_no",
+       "synthetic_flag",
+       "updated_at",
+       "updated_by_user_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "commitment_consumer_id": {
+        "type": "string"
+       },
+       "synthetic_flag": {
+        "type": "boolean"
+       },
+       "created_by_user_id": {
+        "type": "string"
+       },
+       "created_at": {
+        "type": "string"
+       },
+       "updated_by_user_id": {
+        "type": "string"
+       },
+       "updated_at": {
+        "type": "string"
+       },
+       "revision_no": {
+        "type": "integer"
+       },
+       "archived_at": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "commitment_id": {
+        "type": "string"
+       },
+       "consumer_team_id": {
+        "type": "string"
+       },
+       "purpose": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "ack_state_code": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    "commitment_milestones": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "archived_at",
+       "commitment_id",
+       "commitment_milestone_id",
+       "created_at",
+       "created_by_user_id",
+       "milestone_id",
+       "revision_no",
+       "synthetic_flag",
+       "updated_at",
+       "updated_by_user_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "commitment_milestone_id": {
+        "type": "string"
+       },
+       "synthetic_flag": {
+        "type": "boolean"
+       },
+       "created_by_user_id": {
+        "type": "string"
+       },
+       "created_at": {
+        "type": "string"
+       },
+       "updated_by_user_id": {
+        "type": "string"
+       },
+       "updated_at": {
+        "type": "string"
+       },
+       "revision_no": {
+        "type": "integer"
+       },
+       "archived_at": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "commitment_id": {
+        "type": "string"
+       },
+       "milestone_id": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    "acceptance_criteria": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "archived_at",
+       "commitment_id",
+       "condition_text",
+       "created_at",
+       "created_by_user_id",
+       "criterion_id",
+       "description",
+       "display_name",
+       "evidence_commitment_id",
+       "evidence_expected",
+       "milestone_id",
+       "revision_no",
+       "state_code",
+       "synthetic_flag",
+       "updated_at",
+       "updated_by_user_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "criterion_id": {
+        "type": "string"
+       },
+       "display_name": {
+        "type": "string"
+       },
+       "description": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "synthetic_flag": {
+        "type": "boolean"
+       },
+       "created_by_user_id": {
+        "type": "string"
+       },
+       "created_at": {
+        "type": "string"
+       },
+       "updated_by_user_id": {
+        "type": "string"
+       },
+       "updated_at": {
+        "type": "string"
+       },
+       "revision_no": {
+        "type": "integer"
+       },
+       "archived_at": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "commitment_id": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "milestone_id": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "condition_text": {
+        "type": "string"
+       },
+       "evidence_expected": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "evidence_commitment_id": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "state_code": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    "dependencies": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "archived_at",
+       "created_at",
+       "created_by_user_id",
+       "dependency_id",
+       "description",
+       "display_name",
+       "lag_days",
+       "predecessor_commitment_id",
+       "rationale",
+       "required_predecessor_state_code",
+       "revision_no",
+       "schedule_bearing_flag",
+       "state_code",
+       "successor_commitment_id",
+       "synthetic_flag",
+       "type_code",
+       "updated_at",
+       "updated_by_user_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "dependency_id": {
+        "type": "string"
+       },
+       "display_name": {
+        "type": "string"
+       },
+       "description": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "synthetic_flag": {
+        "type": "boolean"
+       },
+       "created_by_user_id": {
+        "type": "string"
+       },
+       "created_at": {
+        "type": "string"
+       },
+       "updated_by_user_id": {
+        "type": "string"
+       },
+       "updated_at": {
+        "type": "string"
+       },
+       "revision_no": {
+        "type": "integer"
+       },
+       "archived_at": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "predecessor_commitment_id": {
+        "type": "string"
+       },
+       "successor_commitment_id": {
+        "type": "string"
+       },
+       "type_code": {
+        "type": "string"
+       },
+       "required_predecessor_state_code": {
+        "type": "string"
+       },
+       "lag_days": {
+        "type": "integer"
+       },
+       "schedule_bearing_flag": {
+        "type": "boolean"
+       },
+       "state_code": {
+        "type": "string"
+       },
+       "rationale": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      }
+     }
+    },
+    "handoffs": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "archived_at",
+       "created_at",
+       "created_by_user_id",
+       "dependency_id",
+       "description",
+       "display_name",
+       "handoff_id",
+       "kind_code",
+       "previous_version_id",
+       "revision_no",
+       "state_code",
+       "synthetic_flag",
+       "terms_summary",
+       "updated_at",
+       "updated_by_user_id",
+       "version_no"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "handoff_id": {
+        "type": "string"
+       },
+       "display_name": {
+        "type": "string"
+       },
+       "description": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "synthetic_flag": {
+        "type": "boolean"
+       },
+       "created_by_user_id": {
+        "type": "string"
+       },
+       "created_at": {
+        "type": "string"
+       },
+       "updated_by_user_id": {
+        "type": "string"
+       },
+       "updated_at": {
+        "type": "string"
+       },
+       "revision_no": {
+        "type": "integer"
+       },
+       "archived_at": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "dependency_id": {
+        "type": "string"
+       },
+       "kind_code": {
+        "type": "string"
+       },
+       "version_no": {
+        "type": "integer"
+       },
+       "previous_version_id": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "terms_summary": {
+        "type": "string"
+       },
+       "state_code": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    "constraints": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "archived_at",
+       "constraint_id",
+       "created_at",
+       "created_by_user_id",
+       "date_value",
+       "description",
+       "display_name",
+       "effective_from",
+       "kind_code",
+       "numeric_unit_code",
+       "numeric_value",
+       "rationale",
+       "revision_no",
+       "synthetic_flag",
+       "target_entity_type",
+       "target_record_id",
+       "updated_at",
+       "updated_by_user_id",
+       "visibility_code"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "constraint_id": {
+        "type": "string"
+       },
+       "display_name": {
+        "type": "string"
+       },
+       "description": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "synthetic_flag": {
+        "type": "boolean"
+       },
+       "created_by_user_id": {
+        "type": "string"
+       },
+       "created_at": {
+        "type": "string"
+       },
+       "updated_by_user_id": {
+        "type": "string"
+       },
+       "updated_at": {
+        "type": "string"
+       },
+       "revision_no": {
+        "type": "integer"
+       },
+       "archived_at": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "kind_code": {
+        "type": "string"
+       },
+       "target_entity_type": {
+        "type": "string"
+       },
+       "target_record_id": {
+        "type": "string"
+       },
+       "date_value": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "numeric_value": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "numeric_unit_code": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "visibility_code": {
+        "type": "string"
+       },
+       "rationale": {
+        "type": "string"
+       },
+       "effective_from": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    "assignments": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "archived_at",
+       "assignment_id",
+       "commitment_id",
+       "created_at",
+       "created_by_user_id",
+       "effective_from",
+       "effective_to",
+       "effort_fraction",
+       "resource_id",
+       "revision_no",
+       "synthetic_flag",
+       "updated_at",
+       "updated_by_user_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "assignment_id": {
+        "type": "string"
+       },
+       "synthetic_flag": {
+        "type": "boolean"
+       },
+       "created_by_user_id": {
+        "type": "string"
+       },
+       "created_at": {
+        "type": "string"
+       },
+       "updated_by_user_id": {
+        "type": "string"
+       },
+       "updated_at": {
+        "type": "string"
+       },
+       "revision_no": {
+        "type": "integer"
+       },
+       "archived_at": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "resource_id": {
+        "type": "string"
+       },
+       "commitment_id": {
+        "type": "string"
+       },
+       "effective_from": {
+        "type": "string"
+       },
+       "effective_to": {
+        "type": "string"
+       },
+       "effort_fraction": {
+        "type": "number"
+       }
+      }
+     }
+    },
+    "progress_updates": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "as_of",
+       "commitment_id",
+       "corrects_record_id",
+       "created_at",
+       "created_by_user_id",
+       "forecast_completion_date",
+       "measure_done",
+       "measure_total",
+       "measure_unit_code",
+       "narrative",
+       "progress_update_id",
+       "reason_code",
+       "reported_by_role_assignment_id",
+       "synthetic_flag"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "progress_update_id": {
+        "type": "string"
+       },
+       "synthetic_flag": {
+        "type": "boolean"
+       },
+       "created_by_user_id": {
+        "type": "string"
+       },
+       "created_at": {
+        "type": "string"
+       },
+       "commitment_id": {
+        "type": "string"
+       },
+       "as_of": {
+        "type": "string"
+       },
+       "measure_done": {
+        "type": "integer"
+       },
+       "measure_total": {
+        "type": "integer"
+       },
+       "measure_unit_code": {
+        "type": "string"
+       },
+       "forecast_completion_date": {
+        "type": "string"
+       },
+       "reason_code": {
+        "type": "string"
+       },
+       "narrative": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "reported_by_role_assignment_id": {
+        "type": "string"
+       },
+       "corrects_record_id": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      }
+     }
+    },
+    "impediments": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "archived_at",
+       "blocking_team_id",
+       "caused_by_dependency_id",
+       "commitment_id",
+       "created_at",
+       "created_by_user_id",
+       "description",
+       "display_name",
+       "external_cause_flag",
+       "impact_code",
+       "impediment_id",
+       "kind_code",
+       "likelihood_code",
+       "raised_in_update_id",
+       "raised_on",
+       "revision_no",
+       "state_code",
+       "synthetic_flag",
+       "target_resolution_date",
+       "updated_at",
+       "updated_by_user_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "impediment_id": {
+        "type": "string"
+       },
+       "display_name": {
+        "type": "string"
+       },
+       "description": {
+        "type": "string"
+       },
+       "synthetic_flag": {
+        "type": "boolean"
+       },
+       "created_by_user_id": {
+        "type": "string"
+       },
+       "created_at": {
+        "type": "string"
+       },
+       "updated_by_user_id": {
+        "type": "string"
+       },
+       "updated_at": {
+        "type": "string"
+       },
+       "revision_no": {
+        "type": "integer"
+       },
+       "archived_at": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "commitment_id": {
+        "type": "string"
+       },
+       "kind_code": {
+        "type": "string"
+       },
+       "caused_by_dependency_id": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "blocking_team_id": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "external_cause_flag": {
+        "type": "boolean"
+       },
+       "raised_in_update_id": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "raised_on": {
+        "type": "string"
+       },
+       "target_resolution_date": {
+        "type": "string"
+       },
+       "state_code": {
+        "type": "string"
+       },
+       "likelihood_code": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "impact_code": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      }
+     }
+    },
+    "approvals": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "approval_id",
+       "approver_role_assignment_id",
+       "as_of",
+       "corrects_record_id",
+       "created_at",
+       "created_by_user_id",
+       "kind_code",
+       "outcome_code",
+       "rationale",
+       "synthetic_flag",
+       "target_entity_type",
+       "target_record_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "approval_id": {
+        "type": "string"
+       },
+       "synthetic_flag": {
+        "type": "boolean"
+       },
+       "created_by_user_id": {
+        "type": "string"
+       },
+       "created_at": {
+        "type": "string"
+       },
+       "target_entity_type": {
+        "type": "string"
+       },
+       "target_record_id": {
+        "type": "string"
+       },
+       "kind_code": {
+        "type": "string"
+       },
+       "approver_role_assignment_id": {
+        "type": "string"
+       },
+       "outcome_code": {
+        "type": "string"
+       },
+       "rationale": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "as_of": {
+        "type": "string"
+       },
+       "corrects_record_id": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      }
+     }
+    },
+    "record_sources": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "archived_at",
+       "created_at",
+       "created_by_user_id",
+       "field_name",
+       "note",
+       "record_source_id",
+       "revision_no",
+       "source_ref_id",
+       "synthetic_flag",
+       "target_entity_type",
+       "target_record_id",
+       "updated_at",
+       "updated_by_user_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "record_source_id": {
+        "type": "string"
+       },
+       "synthetic_flag": {
+        "type": "boolean"
+       },
+       "created_by_user_id": {
+        "type": "string"
+       },
+       "created_at": {
+        "type": "string"
+       },
+       "updated_by_user_id": {
+        "type": "string"
+       },
+       "updated_at": {
+        "type": "string"
+       },
+       "revision_no": {
+        "type": "integer"
+       },
+       "archived_at": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "target_entity_type": {
+        "type": "string"
+       },
+       "target_record_id": {
+        "type": "string"
+       },
+       "field_name": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "source_ref_id": {
+        "type": "string"
+       },
+       "note": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      }
+     }
+    },
+    "record_assumptions": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "archived_at",
+       "assumption_id",
+       "created_at",
+       "created_by_user_id",
+       "field_name",
+       "record_assumption_id",
+       "revision_no",
+       "synthetic_flag",
+       "target_entity_type",
+       "target_record_id",
+       "updated_at",
+       "updated_by_user_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "record_assumption_id": {
+        "type": "string"
+       },
+       "synthetic_flag": {
+        "type": "boolean"
+       },
+       "created_by_user_id": {
+        "type": "string"
+       },
+       "created_at": {
+        "type": "string"
+       },
+       "updated_by_user_id": {
+        "type": "string"
+       },
+       "updated_at": {
+        "type": "string"
+       },
+       "revision_no": {
+        "type": "integer"
+       },
+       "archived_at": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "target_entity_type": {
+        "type": "string"
+       },
+       "target_record_id": {
+        "type": "string"
+       },
+       "field_name": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "assumption_id": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    "status_history": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "acting_role_assignment_id",
+       "changed_at",
+       "changed_by_user_id",
+       "created_at",
+       "created_by_user_id",
+       "field_name",
+       "new_value",
+       "old_value",
+       "reason_note",
+       "source_type_code",
+       "status_history_id",
+       "synthetic_flag",
+       "target_entity_type",
+       "target_record_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "status_history_id": {
+        "type": "string"
+       },
+       "synthetic_flag": {
+        "type": "boolean"
+       },
+       "created_by_user_id": {
+        "type": "string"
+       },
+       "created_at": {
+        "type": "string"
+       },
+       "target_entity_type": {
+        "type": "string"
+       },
+       "target_record_id": {
+        "type": "string"
+       },
+       "field_name": {
+        "type": "string"
+       },
+       "old_value": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "new_value": {
+        "type": "string"
+       },
+       "changed_by_user_id": {
+        "type": "string"
+       },
+       "acting_role_assignment_id": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "changed_at": {
+        "type": "string"
+       },
+       "source_type_code": {
+        "type": "string"
+       },
+       "reason_note": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

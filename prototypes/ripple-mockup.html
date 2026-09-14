@@ -1,0 +1,947 @@
+<title>Ripple</title>
+<meta name="description" content="Design mockup for Ripple — a cross-team delivery decision engine for the Family F launch.">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
+
+  :root{
+    --ground:#EEF1F1; --surface:#FFFFFF; --surface-2:#F5F8F7; --surface-3:#EBF0EF;
+    --ink:#16201E; --ink-2:#4A5754; --ink-3:#7A8582;
+    --line:#DEE4E3; --line-strong:#CBD3D1;
+    --accent:#0F766E; --accent-ink:#0B5A54; --accent-soft:#DBEDEB; --accent-line:#9BCFC9;
+    --good:#2E9E6B; --good-soft:#DEF0E5; --good-ink:#1E7A50;
+    --warn:#B8791A; --warn-soft:#F6EAD1; --warn-ink:#8A5A10;
+    --crit:#C7443F; --crit-soft:#F6DEDC; --crit-ink:#9E332F;
+    --block:#4E6079; --block-soft:#E4E9EF; --block-ink:#3B4C63;
+    --shadow:0 1px 2px rgba(16,32,30,.04), 0 6px 20px rgba(16,32,30,.06);
+    --shadow-lift:0 2px 6px rgba(16,32,30,.08), 0 18px 40px rgba(16,32,30,.12);
+    --r:10px; --r-sm:7px; --r-lg:16px;
+    color-scheme:light;
+  }
+  :root:not([data-theme="light"]){
+    @media (prefers-color-scheme: dark){
+      --ground:#0B1211; --surface:#111B19; --surface-2:#152220; --surface-3:#1B2A27;
+      --ink:#E7EDEB; --ink-2:#A6B3B0; --ink-3:#6F7E7A;
+      --line:#213230; --line-strong:#2C413E;
+      --accent:#37B2A8; --accent-ink:#79D3CA; --accent-soft:#0F332F; --accent-line:#215953;
+      --good:#4FBE88; --good-soft:#153328; --good-ink:#77D3A2;
+      --warn:#D8A44C; --warn-soft:#352A12; --warn-ink:#E4BE78;
+      --crit:#E56B64; --crit-soft:#371D1C; --crit-ink:#EF9A94;
+      --block:#8398B6; --block-soft:#1B2733; --block-ink:#A9BAD2;
+      --shadow:0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.34);
+      --shadow-lift:0 2px 6px rgba(0,0,0,.4), 0 22px 48px rgba(0,0,0,.5);
+      color-scheme:dark;
+    }
+  }
+  :root[data-theme="dark"]{
+    --ground:#0B1211; --surface:#111B19; --surface-2:#152220; --surface-3:#1B2A27;
+    --ink:#E7EDEB; --ink-2:#A6B3B0; --ink-3:#6F7E7A;
+    --line:#213230; --line-strong:#2C413E;
+    --accent:#37B2A8; --accent-ink:#79D3CA; --accent-soft:#0F332F; --accent-line:#215953;
+    --good:#4FBE88; --good-soft:#153328; --good-ink:#77D3A2;
+    --warn:#D8A44C; --warn-soft:#352A12; --warn-ink:#E4BE78;
+    --crit:#E56B64; --crit-soft:#371D1C; --crit-ink:#EF9A94;
+    --block:#8398B6; --block-soft:#1B2733; --block-ink:#A9BAD2;
+    --shadow:0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.34);
+    --shadow-lift:0 2px 6px rgba(0,0,0,.4), 0 22px 48px rgba(0,0,0,.5);
+    color-scheme:dark;
+  }
+
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--ground); color:var(--ink);
+    font-family:"IBM Plex Sans", system-ui, -apple-system, sans-serif;
+    font-size:14px; line-height:1.5; -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,h4{font-family:"Archivo", system-ui, sans-serif; margin:0; line-height:1.15; text-wrap:balance; letter-spacing:-.01em;}
+  .mono{font-family:"IBM Plex Mono", ui-monospace, monospace; font-variant-numeric:tabular-nums;}
+  button{font-family:inherit; cursor:pointer;}
+  :focus-visible{outline:2px solid var(--accent); outline-offset:2px; border-radius:4px;}
+  .num{font-variant-numeric:tabular-nums;}
+
+  /* ---------- shell ---------- */
+  .app{display:grid; grid-template-columns:248px 1fr; min-height:100vh;}
+  .rail{
+    background:var(--surface); border-right:1px solid var(--line);
+    display:flex; flex-direction:column; position:sticky; top:0; height:100vh;
+  }
+  .brand{display:flex; align-items:center; gap:11px; padding:18px 18px 14px;}
+  .glyph{width:30px; height:30px; flex:none;}
+  .brand-name{font-family:"Archivo"; font-weight:800; font-size:19px; letter-spacing:-.02em;}
+  .brand-sub{font-size:10.5px; color:var(--ink-3); letter-spacing:.14em; text-transform:uppercase; margin-top:-1px;}
+
+  .persona{padding:4px 12px 12px;}
+  .persona-lbl{font-size:10px; letter-spacing:.13em; text-transform:uppercase; color:var(--ink-3); padding:0 6px 7px;}
+  .persona-btn{
+    width:100%; text-align:left; display:flex; gap:10px; align-items:center;
+    background:transparent; border:1px solid transparent; border-radius:var(--r-sm);
+    padding:7px 8px; color:var(--ink-2); margin-bottom:2px; transition:.12s;
+  }
+  .persona-btn:hover{background:var(--surface-2);}
+  .persona-btn[aria-pressed="true"]{background:var(--accent-soft); color:var(--accent-ink); border-color:var(--accent-line);}
+  .persona-btn .pdot{width:22px; height:22px; border-radius:6px; flex:none; display:grid; place-items:center; font-family:"Archivo"; font-weight:700; font-size:11px; background:var(--surface-3); color:var(--ink-2);}
+  .persona-btn[aria-pressed="true"] .pdot{background:var(--accent); color:#fff;}
+  .persona-btn .pn{font-weight:600; font-size:13px; color:var(--ink);}
+  .persona-btn .pr{font-size:11px; color:var(--ink-3);}
+
+  nav.side{padding:10px 12px; flex:1; overflow:auto;}
+  .nav-sec{font-size:10px; letter-spacing:.13em; text-transform:uppercase; color:var(--ink-3); padding:10px 6px 5px;}
+  .nav-btn{
+    width:100%; text-align:left; display:flex; align-items:center; gap:10px;
+    background:transparent; border:none; border-radius:var(--r-sm); padding:8px 9px;
+    color:var(--ink-2); font-size:13.5px; font-weight:500; transition:.12s;
+  }
+  .nav-btn:hover{background:var(--surface-2); color:var(--ink);}
+  .nav-btn[aria-current="true"]{background:var(--surface-3); color:var(--ink); font-weight:600;}
+  .nav-btn[aria-current="true"] svg{color:var(--accent);}
+  .nav-btn svg{width:17px; height:17px; flex:none; color:var(--ink-3);}
+  .nav-btn .badge{margin-left:auto; font-size:10.5px; font-weight:700; background:var(--crit); color:#fff; border-radius:20px; padding:1px 6px; font-family:"IBM Plex Mono";}
+  .rail-foot{padding:12px 16px; border-top:1px solid var(--line); display:flex; align-items:center; gap:9px;}
+  .avatar{width:28px; height:28px; border-radius:50%; background:var(--accent); color:#fff; display:grid; place-items:center; font-weight:700; font-size:12px; font-family:"Archivo"; flex:none;}
+
+  /* ---------- top bar ---------- */
+  main{min-width:0; display:flex; flex-direction:column;}
+  .topbar{
+    position:sticky; top:0; z-index:20; background:color-mix(in srgb, var(--ground) 88%, transparent);
+    backdrop-filter:saturate(1.4) blur(8px); border-bottom:1px solid var(--line);
+    display:flex; align-items:center; gap:18px; padding:11px 26px;
+  }
+  .ctx{display:flex; align-items:baseline; gap:10px; min-width:0;}
+  .ctx .lp{font-family:"Archivo"; font-weight:700; font-size:15px; letter-spacing:-.01em;}
+  .ctx .arrow{color:var(--ink-3);}
+  .ctx .prg{font-size:11px; color:var(--ink-3); font-family:"IBM Plex Mono";}
+  .week{margin-left:auto; display:flex; align-items:center; gap:16px;}
+  .datechip{display:flex; flex-direction:column; align-items:flex-end; line-height:1.1;}
+  .datechip .k{font-size:9.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-3); display:flex; align-items:center; gap:4px;}
+  .datechip .v{font-family:"IBM Plex Mono"; font-weight:600; font-size:13px;}
+  .datechip .v.hard{color:var(--crit-ink);}
+  .divider-v{width:1px; height:26px; background:var(--line);}
+  .icon-btn{width:34px; height:34px; border-radius:var(--r-sm); border:1px solid var(--line); background:var(--surface); color:var(--ink-2); display:grid; place-items:center;}
+  .icon-btn:hover{background:var(--surface-2);}
+  .icon-btn svg{width:16px; height:16px;}
+
+  .content{padding:24px 26px 60px; max-width:1240px; width:100%; margin:0 auto;}
+  .view[hidden]{display:none;}
+
+  .page-head{display:flex; align-items:flex-end; gap:14px; margin-bottom:20px; flex-wrap:wrap;}
+  .page-head h1{font-size:26px; font-weight:800;}
+  .page-head .sub{color:var(--ink-2); font-size:13.5px; margin-top:3px;}
+  .flag{margin-left:auto; display:inline-flex; align-items:center; gap:7px; font-size:11px; color:var(--ink-3); border:1px dashed var(--line-strong); border-radius:20px; padding:4px 11px;}
+  .flag b{color:var(--ink-2); font-weight:600;}
+
+  /* ---------- pieces ---------- */
+  .card{background:var(--surface); border:1px solid var(--line); border-radius:var(--r); box-shadow:var(--shadow);}
+  .card-h{display:flex; align-items:center; gap:10px; padding:14px 16px 0;}
+  .card-h h3{font-size:14.5px; font-weight:700;}
+  .card-h .eyebrow{font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-3);}
+  .card-b{padding:14px 16px 16px;}
+
+  .pill{display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:600; padding:2px 9px; border-radius:20px; white-space:nowrap; line-height:1.6;}
+  .pill svg{width:11px;height:11px;}
+  .pill.dot::before{content:""; width:6px; height:6px; border-radius:50%; background:currentColor; display:inline-block;}
+  .p-good{background:var(--good-soft); color:var(--good-ink);}
+  .p-warn{background:var(--warn-soft); color:var(--warn-ink);}
+  .p-crit{background:var(--crit-soft); color:var(--crit-ink);}
+  .p-block{background:var(--block-soft); color:var(--block-ink);}
+  .p-neut{background:var(--surface-3); color:var(--ink-2);}
+  .p-accent{background:var(--accent-soft); color:var(--accent-ink);}
+
+  .tag{font-family:"IBM Plex Mono"; font-size:11px; color:var(--ink-3); background:var(--surface-2); border:1px solid var(--line); padding:1px 6px; border-radius:5px;}
+
+  /* status strip */
+  .strip{display:grid; grid-template-columns:1.5fr 1fr 1fr 1fr; gap:14px; margin-bottom:22px;}
+  .stat{background:var(--surface); border:1px solid var(--line); border-radius:var(--r); padding:15px 16px; box-shadow:var(--shadow); position:relative; overflow:hidden;}
+  .stat .k{font-size:10.5px; letter-spacing:.09em; text-transform:uppercase; color:var(--ink-3); margin-bottom:7px;}
+  .stat .big{font-family:"Archivo"; font-weight:800; font-size:26px; letter-spacing:-.02em; display:flex; align-items:center; gap:9px;}
+  .stat .cap{font-size:12px; color:var(--ink-2); margin-top:6px;}
+  .stat.hero{background:linear-gradient(180deg, var(--warn-soft), var(--surface)); border-color:var(--warn);}
+  .rings{position:absolute; right:-30px; top:-30px; opacity:.5;}
+
+  /* gate timeline */
+  .gates{display:flex; gap:0; overflow-x:auto; padding:6px 2px 4px;}
+  .gate{flex:1 0 118px; min-width:118px; position:relative; padding:0 6px;}
+  .gate .line{position:absolute; top:16px; left:50%; right:-50%; height:2px; background:var(--line-strong);}
+  .gate:last-child .line{display:none;}
+  .gate .node{position:relative; z-index:1; width:34px; height:34px; border-radius:50%; display:grid; place-items:center; margin:0 auto 9px; font-family:"IBM Plex Mono"; font-weight:600; font-size:11px; border:2px solid var(--line-strong); background:var(--surface); color:var(--ink-2);}
+  .gate.done .line{background:var(--good);}
+  .gate.done .node{background:var(--good); border-color:var(--good); color:#fff;}
+  .gate.qual .node{background:var(--good-soft); border-color:var(--good); color:var(--good-ink);}
+  .gate.open .node{background:var(--crit); border-color:var(--crit); color:#fff; animation:pulse 2.4s infinite;}
+  .gate.plan .node{border-style:dashed;}
+  .gate .gname{font-size:11.5px; font-weight:600; text-align:center; line-height:1.25;}
+  .gate .gdate{font-size:10.5px; color:var(--ink-3); text-align:center; font-family:"IBM Plex Mono"; margin-top:2px;}
+  .gate .gp{display:flex; justify-content:center; margin-top:6px;}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--crit) 45%,transparent);}50%{box-shadow:0 0 0 7px transparent;}}
+
+  /* table */
+  .tbl{width:100%; border-collapse:collapse; font-size:13px;}
+  .tbl th{text-align:left; font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-3); font-weight:600; padding:8px 12px; border-bottom:1px solid var(--line);}
+  .tbl td{padding:11px 12px; border-bottom:1px solid var(--line); vertical-align:middle;}
+  .tbl tr:last-child td{border-bottom:none;}
+  .tbl tbody tr:hover, .tbl tr.hoverable:hover{background:var(--surface-2);}
+  .tbl .cmt{font-family:"IBM Plex Mono"; font-size:11px; color:var(--ink-3);}
+  .tbl .nm{font-weight:600;}
+  .tbl .meta{font-size:11.5px; color:var(--ink-2);}
+  .bar{height:6px; border-radius:4px; background:var(--surface-3); overflow:hidden; min-width:70px;}
+  .bar span{display:block; height:100%; border-radius:4px; background:var(--accent);}
+  .bar span.late{background:var(--warn);}
+
+  .grid-2{display:grid; grid-template-columns:1.35fr 1fr; gap:18px; align-items:start;}
+  .grid-2b{display:grid; grid-template-columns:1fr 1fr; gap:18px; align-items:start;}
+  @media(max-width:1000px){.grid-2,.grid-2b,.strip{grid-template-columns:1fr;}}
+
+  /* attention feed */
+  .feed{display:flex; flex-direction:column;}
+  .feed-item{display:flex; gap:12px; padding:13px 16px; border-bottom:1px solid var(--line);}
+  .feed-item:last-child{border-bottom:none;}
+  .feed-item .stripe{width:3px; border-radius:3px; flex:none;}
+  .s-crit{background:var(--crit);} .s-warn{background:var(--warn);} .s-block{background:var(--block);} .s-good{background:var(--good);}
+  .feed-item .ft{font-weight:600; font-size:13px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+  .feed-item .fd{font-size:12.5px; color:var(--ink-2); margin-top:3px;}
+  .feed-item .fmeta{font-size:11px; color:var(--ink-3); margin-top:5px; display:flex; gap:10px; flex-wrap:wrap;}
+
+  /* impact studio */
+  .studio-head{background:linear-gradient(150deg, var(--accent-soft), var(--surface)); border:1px solid var(--accent-line); border-radius:var(--r-lg); padding:22px 22px 18px; margin-bottom:20px;}
+  .studio-head h2{font-size:20px; font-weight:800; display:flex; align-items:center; gap:10px;}
+  .studio-head p{color:var(--ink-2); font-size:13.5px; max-width:64ch; margin:7px 0 15px;}
+  .nl{display:flex; gap:9px; background:var(--surface); border:1px solid var(--line-strong); border-radius:var(--r); padding:6px 6px 6px 14px; box-shadow:var(--shadow); align-items:center;}
+  .nl svg{width:18px; height:18px; color:var(--accent); flex:none;}
+  .nl input{flex:1; border:none; background:transparent; color:var(--ink); font-size:14px; font-family:inherit;}
+  .nl input:focus{outline:none;}
+  .nl button{background:var(--accent); color:#fff; border:none; border-radius:var(--r-sm); padding:9px 16px; font-weight:600; font-size:13px;}
+  .chips{display:flex; gap:9px; flex-wrap:wrap; margin-top:13px;}
+  .chip{background:var(--surface); border:1px solid var(--line-strong); border-radius:20px; padding:6px 13px; font-size:12.5px; color:var(--ink-2); font-weight:500; display:flex; align-items:center; gap:7px;}
+  .chip:hover{border-color:var(--accent); color:var(--accent-ink);}
+  .chip[aria-pressed="true"]{background:var(--accent); border-color:var(--accent); color:#fff;}
+  .chip .mono{font-size:11px; opacity:.8;}
+
+  .cascade-wrap{display:grid; grid-template-columns:1.15fr 1fr; gap:18px; align-items:start;}
+  @media(max-width:1000px){.cascade-wrap{grid-template-columns:1fr;}}
+  .interp{font-size:12.5px; color:var(--ink-2); background:var(--surface-2); border:1px solid var(--line); border-left:3px solid var(--accent); border-radius:var(--r-sm); padding:10px 13px; margin-bottom:16px;}
+  .interp b{color:var(--ink);}
+
+  .casc{position:relative; padding-left:6px;}
+  .node-row{display:flex; gap:14px; position:relative; padding-bottom:18px;}
+  .node-row:last-child{padding-bottom:0;}
+  .node-row .conn{position:absolute; left:16px; top:34px; bottom:-4px; width:2px; background:var(--line-strong);}
+  .node-row:last-child .conn{display:none;}
+  .ndot{width:34px; height:34px; border-radius:50%; flex:none; display:grid; place-items:center; background:var(--surface); border:2px solid var(--line-strong); color:var(--ink-2); z-index:1; position:relative;}
+  .ndot svg{width:15px; height:15px;}
+  .node-row.origin .ndot{background:var(--accent); border-color:var(--accent); color:#fff;}
+  .node-row.origin .ndot::before,.node-row.origin .ndot::after{content:""; position:absolute; inset:-2px; border-radius:50%; border:2px solid var(--accent); opacity:.5; animation:ripple 2.6s infinite;}
+  .node-row.origin .ndot::after{animation-delay:1.3s;}
+  @keyframes ripple{0%{transform:scale(1);opacity:.5;}100%{transform:scale(2.1);opacity:0;}}
+  .node-row.hit .ndot{border-color:var(--warn); color:var(--warn-ink); background:var(--warn-soft);}
+  .node-row.gate .ndot{border-color:var(--crit); color:var(--crit-ink); background:var(--crit-soft);}
+  .ncard{flex:1; background:var(--surface); border:1px solid var(--line); border-radius:var(--r-sm); padding:10px 13px; min-width:0;}
+  .ncard .nt{font-weight:600; font-size:13px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+  .ncard .nb{font-size:12px; color:var(--ink-2); margin-top:3px;}
+  .delta{font-family:"IBM Plex Mono"; font-weight:600; font-size:12px; padding:1px 7px; border-radius:5px; white-space:nowrap;}
+  .delta.up{background:var(--crit-soft); color:var(--crit-ink);}
+  .delta.zero{background:var(--good-soft); color:var(--good-ink);}
+
+  .mit{background:var(--surface); border:1px solid var(--line); border-radius:var(--r); padding:4px 0; box-shadow:var(--shadow);}
+  .mit-h{padding:13px 16px 6px; font-weight:700; font-size:14px; display:flex; align-items:center; gap:8px;}
+  .opt{padding:13px 16px; border-top:1px solid var(--line);}
+  .opt:first-of-type{border-top:none;}
+  .opt .ot{display:flex; align-items:center; gap:9px; font-weight:600; font-size:13.5px;}
+  .opt .oband{margin-left:auto;}
+  .opt .od{font-size:12.5px; color:var(--ink-2); margin-top:6px;}
+  .opt .trade{display:flex; gap:16px; margin-top:9px; font-size:11.5px;}
+  .opt .trade div{color:var(--ink-2);}
+  .opt .trade b{display:block; color:var(--ink-3); font-size:10px; letter-spacing:.08em; text-transform:uppercase; margin-bottom:1px;}
+  .opt-actions{display:flex; gap:8px; margin-top:11px;}
+  .btn-s{border:1px solid var(--line-strong); background:var(--surface-2); color:var(--ink); border-radius:var(--r-sm); padding:6px 12px; font-size:12.5px; font-weight:600;}
+  .btn-s.pri{background:var(--accent); border-color:var(--accent); color:#fff;}
+  .btn-s:hover{filter:brightness(.97);}
+
+  .empty-studio{text-align:center; color:var(--ink-3); padding:38px 20px;}
+  .empty-studio svg{width:34px; height:34px; color:var(--line-strong); margin-bottom:8px;}
+
+  /* leadership */
+  .lead-hero{border-radius:var(--r-lg); padding:26px 28px; margin-bottom:20px; border:1px solid;}
+  .lh-warn{background:linear-gradient(150deg, var(--warn-soft), var(--surface)); border-color:var(--warn);}
+  .lead-hero .lstate{font-family:"Archivo"; font-weight:800; font-size:32px; display:flex; align-items:center; gap:14px; letter-spacing:-.02em;}
+  .lead-hero .lstate .badge-lg{font-size:12px; padding:5px 12px; border-radius:20px; letter-spacing:.02em;}
+  .lead-hero p{color:var(--ink-2); font-size:14px; max-width:70ch; margin:12px 0 0; line-height:1.55;}
+  .lead-hero .because{margin-top:14px; font-size:13px; color:var(--ink); background:color-mix(in srgb,var(--surface) 60%, transparent); border:1px solid var(--warn); border-radius:var(--r-sm); padding:11px 14px;}
+  .lead-hero .because b{color:var(--warn-ink);}
+
+  .whatnext{display:flex; gap:12px; align-items:flex-start; background:var(--crit-soft); border:1px solid var(--crit); border-radius:var(--r); padding:15px 17px;}
+  .whatnext .ask{font-weight:700; font-size:14px; color:var(--crit-ink);}
+
+  .changelist{display:flex; flex-direction:column;}
+  .chg{display:flex; gap:12px; padding:12px 0; border-bottom:1px solid var(--line);}
+  .chg:last-child{border-bottom:none;}
+  .chg .cw{font-family:"IBM Plex Mono"; font-size:11px; color:var(--ink-3); flex:none; width:52px; padding-top:2px;}
+
+  /* team view */
+  .waiting{border-left:3px solid var(--block);}
+  .note{font-size:12px; color:var(--ink-3);}
+  .kbd{font-family:"IBM Plex Mono"; font-size:11px; background:var(--surface-2); border:1px solid var(--line); border-bottom-width:2px; border-radius:5px; padding:1px 5px;}
+  .prog-input{display:flex; align-items:center; gap:8px; background:var(--surface-2); border:1px solid var(--line); border-radius:var(--r-sm); padding:8px 11px; font-size:13px;}
+  .prog-input .of{color:var(--ink-3);}
+  .seg{display:inline-flex; border:1px solid var(--line); border-radius:var(--r-sm); overflow:hidden;}
+  .seg span{padding:5px 11px; font-size:12px; color:var(--ink-2); border-right:1px solid var(--line);}
+  .seg span:last-child{border-right:none;}
+  .seg span.on{background:var(--accent); color:#fff; font-weight:600;}
+
+  footer{padding:16px 26px 30px; color:var(--ink-3); font-size:11.5px; text-align:center; border-top:1px solid var(--line);}
+  .role-only{display:none;}
+</style>
+
+<div class="app">
+  <!-- ============ RAIL ============ -->
+  <aside class="rail">
+    <div class="brand">
+      <svg class="glyph" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <circle cx="20" cy="20" r="4.2" fill="var(--accent)"/>
+        <circle cx="20" cy="20" r="10" stroke="var(--accent)" stroke-width="2.2" opacity=".7"/>
+        <circle cx="20" cy="20" r="16" stroke="var(--accent)" stroke-width="2" opacity=".38"/>
+      </svg>
+      <div>
+        <div class="brand-name">Ripple</div>
+        <div class="brand-sub">Delivery Decisions</div>
+      </div>
+    </div>
+
+    <div class="persona">
+      <div class="persona-lbl">Viewing as</div>
+      <button class="persona-btn" data-persona="pm" aria-pressed="true">
+        <span class="pdot">P1</span>
+        <span><span class="pn">Program Manager</span><br><span class="pr">Launch coordinator</span></span>
+      </button>
+      <button class="persona-btn" data-persona="tm" aria-pressed="false">
+        <span class="pdot">P2</span>
+        <span><span class="pn">Team Manager</span><br><span class="pr">Search &amp; Merchandising</span></span>
+      </button>
+      <button class="persona-btn" data-persona="lead" aria-pressed="false">
+        <span class="pdot">P3</span>
+        <span><span class="pn">Leadership</span><br><span class="pr">Read-only status</span></span>
+      </button>
+    </div>
+
+    <nav class="side" id="nav"><!-- filled by JS --></nav>
+
+    <div class="rail-foot">
+      <div class="avatar" id="railAv">DK</div>
+      <div style="min-width:0;">
+        <div style="font-weight:600; font-size:12.5px;" id="railName">Dana Kessler</div>
+        <div style="font-size:11px; color:var(--ink-3);" class="mono" id="railId">USR-001</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <main>
+    <div class="topbar">
+      <div class="ctx">
+        <span class="lp">Family&nbsp;F</span>
+        <span class="arrow">→</span>
+        <span class="lp">Channel&nbsp;W</span>
+        <span class="prg">· PRG-0001 / LI-0001</span>
+      </div>
+      <div class="week">
+        <div class="datechip">
+          <span class="k">Week</span>
+          <span class="v num">8 <span style="color:var(--ink-3)">/ 15</span></span>
+        </div>
+        <div class="divider-v"></div>
+        <div class="datechip">
+          <span class="k">Target date</span>
+          <span class="v">23 Apr 2027</span>
+        </div>
+        <div class="divider-v" data-priv></div>
+        <div class="datechip" data-priv>
+          <span class="k">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+            Hard stop
+          </span>
+          <span class="v hard">14 May 2027</span>
+        </div>
+        <div class="divider-v"></div>
+        <button class="icon-btn" id="theme" title="Toggle theme" aria-label="Toggle light/dark theme">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- ========================================================= -->
+      <!-- P1 · LAUNCH OVERVIEW                                       -->
+      <!-- ========================================================= -->
+      <section class="view" id="v-overview">
+        <div class="page-head">
+          <div>
+            <h1>Launch overview</h1>
+            <div class="sub">Ten teams · 40 commitments · snapshot Fri 5 Mar 2027, 18:00 UTC</div>
+          </div>
+          <span class="flag"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg> <b>Synthetic data</b> — no real Grainger figures</span>
+        </div>
+
+        <div class="strip">
+          <div class="stat hero">
+            <svg class="rings" width="90" height="90" viewBox="0 0 90 90" fill="none"><circle cx="70" cy="20" r="10" stroke="var(--warn)" stroke-width="2"/><circle cx="70" cy="20" r="20" stroke="var(--warn)" stroke-width="2" opacity=".5"/><circle cx="70" cy="20" r="30" stroke="var(--warn)" stroke-width="2" opacity=".25"/></svg>
+            <div class="k">Derived launch status</div>
+            <div class="big">At risk <span class="pill p-warn dot" style="font-size:11px;">not curated</span></div>
+            <div class="cap">Computed from team input — never set by hand. Target still reachable; buffer to hard stop thinning.</div>
+          </div>
+          <div class="stat">
+            <div class="k">Gates cleared</div>
+            <div class="big num">3<span style="color:var(--ink-3); font-size:18px;">/ 10</span></div>
+            <div class="cap"><span class="pill p-crit dot">G2A overdue</span></div>
+          </div>
+          <div class="stat">
+            <div class="k">Commitments at risk</div>
+            <div class="big num" style="color:var(--warn-ink)">9</div>
+            <div class="cap">2 blocked · 7 at-risk <span style="color:var(--ink-3)">(computed)</span></div>
+          </div>
+          <div class="stat">
+            <div class="k">Buffer to hard stop</div>
+            <div class="big num">21<span style="font-size:16px; color:var(--ink-3)"> days</span></div>
+            <div class="cap" data-priv>Was 30d at G1 — 9 days consumed</div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:22px;">
+          <div class="card-h"><span class="eyebrow">Milestones &amp; gates</span><h3 style="margin-left:2px;">L0 → Go-live</h3></div>
+          <div class="card-b" style="padding-top:12px;">
+            <div class="gates">
+              <div class="gate done"><div class="line"></div><div class="node">G0</div><div class="gname">Scope frozen</div><div class="gdate">15 Jan</div><div class="gp"><span class="pill p-good">Passed</span></div></div>
+              <div class="gate done"><div class="line"></div><div class="node">G1</div><div class="gname">Plan committed</div><div class="gdate">29 Jan</div><div class="gp"><span class="pill p-good">Passed</span></div></div>
+              <div class="gate open"><div class="line"></div><div class="node">G2A</div><div class="gname">Product data ready</div><div class="gdate">26 Feb</div><div class="gp"><span class="pill p-crit">Overdue</span></div></div>
+              <div class="gate qual"><div class="line"></div><div class="node">G2C</div><div class="gname">Commercial ready</div><div class="gdate">26 Feb</div><div class="gp"><span class="pill p-good">Qualified</span></div></div>
+              <div class="gate plan"><div class="line"></div><div class="node">G2B</div><div class="gname">Content ready</div><div class="gdate">12 Mar</div><div class="gp"><span class="pill p-neut">Planned</span></div></div>
+              <div class="gate plan"><div class="line"></div><div class="node">G3A</div><div class="gname">Discoverable</div><div class="gdate">19 Mar</div><div class="gp"><span class="pill p-neut">Planned</span></div></div>
+              <div class="gate plan"><div class="line"></div><div class="node">G4</div><div class="gname">Test exit</div><div class="gdate">16 Apr</div><div class="gp"><span class="pill p-neut">Planned</span></div></div>
+              <div class="gate plan"><div class="line"></div><div class="node" style="background:var(--accent-soft); border-color:var(--accent); color:var(--accent-ink)">◆</div><div class="gname">Go-live</div><div class="gdate">23 Apr</div><div class="gp"><span class="pill p-accent">Target</span></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-h"><h3>Commitments</h3><span class="pill p-neut" style="margin-left:auto">40 total</span></div>
+            <div class="card-b" style="padding:6px 0 4px;">
+              <div style="overflow-x:auto;">
+              <table class="tbl">
+                <thead><tr><th>Commitment</th><th>Team</th><th>Progress</th><th>State</th></tr></thead>
+                <tbody>
+                  <tr class="hoverable">
+                    <td><div class="nm">Required-attribute completeness</div><div class="cmt">CMT-0005</div></td>
+                    <td class="meta">Product Data <span class="tag">TM-02</span></td>
+                    <td><div class="bar" title="7 of 9 groups"><span class="late" style="width:78%"></span></div><div class="note num">7 / 9 · fc 10 Mar</div></td>
+                    <td><span class="pill p-warn">Late</span></td>
+                  </tr>
+                  <tr class="hoverable">
+                    <td><div class="nm">Family indexed (pre-prod)</div><div class="cmt">CMT-0017</div></td>
+                    <td class="meta">Search &amp; Merch <span class="tag">TM-06</span></td>
+                    <td><div class="note">Waiting on CMT-0005</div></td>
+                    <td><span class="pill p-block">Blocked</span></td>
+                  </tr>
+                  <tr class="hoverable">
+                    <td><div class="nm">Experience change</div><div class="cmt">CMT-0019</div></td>
+                    <td class="meta">Storefront <span class="tag">TM-07</span></td>
+                    <td><div class="bar"><span style="width:20%"></span></div><div class="note num">20% · fc 24 Mar</div></td>
+                    <td><span class="pill p-warn">In&nbsp;progress</span></td>
+                  </tr>
+                  <tr class="hoverable">
+                    <td><div class="nm">Interface contracts agreed</div><div class="cmt">CMT-0022</div></td>
+                    <td class="meta">Storefront <span class="tag">TM-07</span></td>
+                    <td><div class="note">v2 proposed — not re-agreed</div></td>
+                    <td><span class="pill p-warn">Delivered</span></td>
+                  </tr>
+                  <tr class="hoverable">
+                    <td><div class="nm">Content package</div><div class="cmt">CMT-0007</div></td>
+                    <td class="meta">Content <span class="tag">TM-03</span></td>
+                    <td><div class="bar"><span class="num" style="width:100%"></span></div><div class="note">delivered today · disputed</div></td>
+                    <td><span class="pill p-warn">Disputed</span></td>
+                  </tr>
+                  <tr class="hoverable">
+                    <td><div class="nm">Price setup &amp; rules</div><div class="cmt">CMT-0009</div></td>
+                    <td class="meta">Pricing <span class="tag">TM-04</span></td>
+                    <td><div class="bar"><span style="width:100%"></span></div><div class="note">accepted 26 Feb</div></td>
+                    <td><span class="pill p-good">Closed</span></td>
+                  </tr>
+                </tbody>
+              </table>
+              </div>
+              <div style="padding:11px 16px 6px; display:flex; gap:8px; align-items:center;">
+                <span class="pill p-good dot">7 closed</span>
+                <span class="pill p-good dot" style="opacity:.8">7 delivered</span>
+                <span class="pill p-warn dot">6 in progress</span>
+                <span class="pill p-neut dot">19 accepted</span>
+                <span class="pill p-block dot">1 cancelled</span>
+                <a href="#" style="margin-left:auto; font-size:12.5px; color:var(--accent-ink); font-weight:600; text-decoration:none;">View all 40 →</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-h"><h3>Needs your attention</h3><span class="pill p-crit dot" style="margin-left:auto">4</span></div>
+            <div class="feed">
+              <div class="feed-item">
+                <div class="stripe s-crit"></div>
+                <div>
+                  <div class="ft">Gate G2A is overdue <span class="pill p-crit">7 days</span></div>
+                  <div class="fd">Product-data completeness criterion still open. Two search commitments blocked behind it.</div>
+                  <div class="fmeta"><span class="mono">MS-G2A</span><span>owner TM-02</span><span>planned 26 Feb</span></div>
+                </div>
+              </div>
+              <div class="feed-item">
+                <div class="stripe s-warn"></div>
+                <div>
+                  <div class="ft">Supply-date risk escalated to you <span class="pill p-warn">decision pending</span></div>
+                  <div class="fd">Go-live stock position rests on a single supplier assumption. Awaiting your call.</div>
+                  <div class="fmeta"><span class="mono">IMP-0002 → APR-0049</span><span>raised 4 Mar</span></div>
+                </div>
+              </div>
+              <div class="feed-item">
+                <div class="stripe s-block"></div>
+                <div>
+                  <div class="ft">Interface contract changed without re-agreement</div>
+                  <div class="fd">Storefront moved the contract to v2 on 2 Mar; the reliability team has not re-agreed.</div>
+                  <div class="fmeta"><span class="mono">HO-0014 → HO-0015</span><span>TM-07 → TM-09</span></div>
+                </div>
+              </div>
+              <div class="feed-item">
+                <div class="stripe s-warn"></div>
+                <div>
+                  <div class="ft">Senior engineer leaving for PTO <span class="pill p-warn">8–19 Mar</span></div>
+                  <div class="fd">Storefront build split to a junior; experience change now forecast 24 Mar, 3 days past window.</div>
+                  <div class="fmeta"><span class="mono">AV-0001 · CMT-0019</span><span>run in Impact Studio →</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- P1 · IMPACT STUDIO (Ripple)                               -->
+      <!-- ========================================================= -->
+      <section class="view" id="v-studio" hidden>
+        <div class="studio-head">
+          <h2>
+            <svg width="22" height="22" viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="4" fill="var(--accent)"/><circle cx="20" cy="20" r="10" stroke="var(--accent)" stroke-width="2.4" opacity=".7"/><circle cx="20" cy="20" r="16" stroke="var(--accent)" stroke-width="2" opacity=".4"/></svg>
+            Impact Studio
+          </h2>
+          <p>Describe a change in plain language. Ripple converts it to a structured scenario, propagates it across commitments and dependencies, and shows what moves, why, and what you can do about it.</p>
+          <div class="nl">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v3m0 12v3M5 12H2m20 0h-3M6.3 6.3 4.2 4.2m15.6 15.6-2.1-2.1M6.3 17.7l-2.1 2.1M19.8 4.2l-2.1 2.1"/></svg>
+            <input id="nlInput" type="text" placeholder="e.g. What if the senior storefront engineer is out weeks 6–7?" aria-label="Describe a what-if change">
+            <button id="nlRun">Run impact</button>
+          </div>
+          <div class="chips" id="chips" role="group" aria-label="Example scenarios">
+            <button class="chip" data-sc="pto" aria-pressed="false">Senior storefront engineer on PTO <span class="mono">8–19 Mar</span></button>
+            <button class="chip" data-sc="attr" aria-pressed="false">Product-data attributes slip <span class="mono">→ 10 Mar</span></button>
+            <button class="chip" data-sc="contract" aria-pressed="false">Reliability rejects contract <span class="mono">HO-0015</span></button>
+          </div>
+        </div>
+
+        <div id="scEmpty" class="card"><div class="empty-studio">
+          <svg viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="4" fill="currentColor"/><circle cx="20" cy="20" r="11" stroke="currentColor" stroke-width="2"/><circle cx="20" cy="20" r="18" stroke="currentColor" stroke-width="2"/></svg>
+          <div>Pick a scenario above to see the ripple.</div>
+        </div></div>
+
+        <div id="scResult" hidden>
+          <div class="interp" id="interp"></div>
+          <div class="cascade-wrap">
+            <div class="card">
+              <div class="card-h"><span class="eyebrow">Propagation</span><h3 style="margin-left:2px;" id="cascTitle">What moves</h3></div>
+              <div class="card-b"><div class="casc" id="casc"></div></div>
+            </div>
+            <div class="mit" id="mit"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- P1 · DEPENDENCIES                                         -->
+      <!-- ========================================================= -->
+      <section class="view" id="v-deps" hidden>
+        <div class="page-head"><div><h1>Dependencies &amp; handoffs</h1><div class="sub">41 dependencies · 23 handoffs · declared by the successor, acknowledged by the predecessor, confirmed by you</div></div></div>
+        <div class="card">
+          <div class="card-h"><h3>Cross-team dependencies</h3><span class="pill p-neut" style="margin-left:auto">showing schedule-bearing</span></div>
+          <div class="card-b" style="padding:6px 0 4px;">
+            <div style="overflow-x:auto;">
+            <table class="tbl">
+              <thead><tr><th>Dependency</th><th>Predecessor</th><th>Successor</th><th>Status</th><th>Handoff</th></tr></thead>
+              <tbody>
+                <tr class="hoverable"><td class="cmt">DEP-0009</td><td class="meta">CMT-0005 · Product Data <span class="tag">TM-02</span></td><td class="meta">CMT-0017 · Search <span class="tag">TM-06</span></td><td><span class="pill p-crit">Unsatisfied</span></td><td class="meta">readiness state</td></tr>
+                <tr class="hoverable"><td class="cmt">DEP-0010</td><td class="meta">CMT-0005 · Product Data <span class="tag">TM-02</span></td><td class="meta">CMT-0016 · Search <span class="tag">TM-06</span></td><td><span class="pill p-crit">Unsatisfied</span></td><td class="meta">readiness state</td></tr>
+                <tr class="hoverable"><td class="cmt">DEP-0027</td><td class="meta">CMT-0022 · Storefront <span class="tag">TM-07</span></td><td class="meta">CMT-0029 · Reliability <span class="tag">TM-09</span></td><td><span class="pill p-warn">At risk</span></td><td class="meta">interface contract <span class="pill p-warn" style="font-size:10px">v2 unagreed</span></td></tr>
+                <tr class="hoverable"><td class="cmt">DEP-0016</td><td class="meta">CMT-0007 · Content <span class="tag">TM-03</span></td><td class="meta">CMT-0017 · Search <span class="tag">TM-06</span></td><td><span class="pill p-good">Satisfied</span></td><td class="meta">artifact</td></tr>
+                <tr class="hoverable"><td class="cmt">DEP-0021</td><td class="meta">CMT-0013 · Fulfilment <span class="tag">TM-05</span></td><td class="meta">CMT-0019 · Storefront <span class="tag">TM-07</span></td><td><span class="pill p-good">Satisfied</span></td><td class="meta">readiness state</td></tr>
+              </tbody>
+            </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- P2 · TEAM MANAGER                                         -->
+      <!-- ========================================================= -->
+      <section class="view" id="v-team" hidden>
+        <div class="page-head">
+          <div><h1>Search &amp; Merchandising</h1><div class="sub">Your team owns 4 commitments in this launch · <span class="mono">TM-06</span></div></div>
+          <span class="flag"><b>Reporting as</b> Priya Anand · <span class="mono">USR-009</span></span>
+        </div>
+
+        <div class="strip" style="grid-template-columns:1fr 1fr 1fr;">
+          <div class="stat"><div class="k">Your commitments</div><div class="big num">4</div><div class="cap">2 accepted · 1 blocked · 1 in progress</div></div>
+          <div class="stat"><div class="k">Waiting on other teams</div><div class="big num" style="color:var(--block-ink)">2</div><div class="cap">both behind CMT-0005 (Product Data)</div></div>
+          <div class="stat"><div class="k">Owed to you this week</div><div class="big num" style="color:var(--warn-ink)">1</div><div class="cap">attribute completeness, forecast slipped</div></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-h"><h3>My commitments</h3><a href="#" style="margin-left:auto; font-size:12.5px; color:var(--accent-ink); font-weight:600; text-decoration:none;">+ New commitment</a></div>
+            <div class="card-b" style="padding:6px 0 4px;">
+              <div style="overflow-x:auto;">
+              <table class="tbl">
+                <thead><tr><th>Commitment</th><th>Window</th><th>Progress</th><th>State</th></tr></thead>
+                <tbody>
+                  <tr class="hoverable"><td><div class="nm">Family indexed (pre-prod)</div><div class="cmt">CMT-0017</div></td><td class="meta num">8–19 Mar</td><td class="note">blocked — see below</td><td><span class="pill p-block">Blocked</span></td></tr>
+                  <tr class="hoverable"><td><div class="nm">Search relevance tuned</div><div class="cmt">CMT-0016</div></td><td class="meta num">8–20 Mar</td><td class="note">blocked — see below</td><td><span class="pill p-block">Blocked</span></td></tr>
+                  <tr class="hoverable"><td><div class="nm">Merch rules configured</div><div class="cmt">CMT-0015</div></td><td class="meta num">1–12 Mar</td><td><div class="bar"><span style="width:55%"></span></div><div class="note num">on plan</div></td><td><span class="pill p-warn">In&nbsp;progress</span></td></tr>
+                  <tr class="hoverable"><td><div class="nm">Facets validated</div><div class="cmt">CMT-0018</div></td><td class="meta num">15–19 Mar</td><td class="note">accepted, not started</td><td><span class="pill p-neut">Accepted</span></td></tr>
+                </tbody>
+              </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-h"><h3>What I'm waiting on</h3></div>
+            <div class="feed">
+              <div class="feed-item waiting">
+                <div class="stripe s-block"></div>
+                <div>
+                  <div class="ft">Required-attribute completeness <span class="pill p-warn">slipped</span></div>
+                  <div class="fd">Product Data now forecasts <b>10 Mar</b> (7 of 9 groups). Both your indexing commitments start 8 Mar — you'll begin against incomplete data.</div>
+                  <div class="fmeta"><span class="mono">CMT-0005 · TM-02</span><span>via DEP-0009, DEP-0010</span></div>
+                  <div class="opt-actions"><button class="btn-s pri">Acknowledge impact</button><button class="btn-s">Message TM-02</button></div>
+                </div>
+              </div>
+              <div class="feed-item">
+                <div class="stripe s-good"></div>
+                <div>
+                  <div class="ft">Content package <span class="pill p-good">delivered</span></div>
+                  <div class="fd">Content delivered the family copy today. Your DEP-0016 is satisfied.</div>
+                  <div class="fmeta"><span class="mono">CMT-0007 · TM-03</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:18px;">
+          <div class="card-h"><span class="eyebrow">Report progress — structured, not a colour</span><h3 style="margin-left:2px;">Merch rules configured · <span class="mono" style="font-size:12px; color:var(--ink-3)">CMT-0015</span></h3></div>
+          <div class="card-b">
+            <div class="grid-2b">
+              <div>
+                <div class="note" style="margin-bottom:6px;">Completion measure</div>
+                <div class="prog-input"><input class="num" value="11" style="width:34px; border:none; background:transparent; font-size:15px; font-weight:600; color:var(--ink); font-family:inherit;"> <span class="of">of</span> <span class="num" style="font-weight:600;">20 rules</span> <span style="margin-left:auto;"><span class="pill p-warn dot">55%</span></span></div>
+                <div class="note" style="margin:14px 0 6px;">Forecast completion</div>
+                <div class="prog-input"><span class="num" style="font-weight:600;">12 Mar 2027</span> <span class="of" style="margin-left:auto;">on plan ✓</span></div>
+              </div>
+              <div>
+                <div class="note" style="margin-bottom:6px;">Reason for state <span style="color:var(--ink-3)">(structured — survives into the check-in)</span></div>
+                <div class="seg" role="radiogroup" style="flex-wrap:wrap; border:none; gap:7px;">
+                  <span class="on" style="border:1px solid var(--accent); border-radius:20px;">On plan</span>
+                  <span style="border:1px solid var(--line); border-radius:20px;">Capacity lost</span>
+                  <span style="border:1px solid var(--line); border-radius:20px;">External input late</span>
+                  <span style="border:1px solid var(--line); border-radius:20px;">Dependency late</span>
+                  <span style="border:1px solid var(--line); border-radius:20px;">Scope grew</span>
+                  <span style="border:1px solid var(--line); border-radius:20px;">Quality rework</span>
+                </div>
+                <div class="note" style="margin-top:6px;">Enum: ON_PLAN · SCOPE_GREW · CAPACITY_LOST · DEPENDENCY_LATE · QUALITY_REWORK · EXTERNAL_INPUT_LATE · ESTIMATE_REVISED · OTHER</div>
+                <div class="note" style="margin:14px 0 6px;">Blocker or risk?</div>
+                <div class="opt-actions"><button class="btn-s pri">Submit update</button><button class="btn-s">Raise a blocker</button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- P3 · LEADERSHIP                                           -->
+      <!-- ========================================================= -->
+      <section class="view" id="v-lead" hidden>
+        <div class="page-head">
+          <div><h1>Launch health</h1><div class="sub">Family F → Channel W · derived from team input · updated 5 Mar 2027</div></div>
+          <span class="flag"><b>Read-only view</b> · Morgan Reyes · <span class="mono">USR-002</span></span>
+        </div>
+
+        <div class="lead-hero lh-warn">
+          <div class="lstate">
+            At risk
+            <span class="pill p-warn badge-lg dot">Was: on track (14 Feb)</span>
+          </div>
+          <p>The launch can still hit the communicated target of <b>23 Apr</b>, but a product-data slip has opened the first readiness gate past its date and stalled two downstream teams. Against the internal hard stop of <b>14 May</b>, buffer has dropped from 30 to 21 days.</p>
+          <div class="because">
+            <b>Why this status</b> — traced to input in one step: gate <span class="mono">G2A</span> overdue since 26 Feb because <span class="mono">CMT-0005</span> (required-attribute completeness) is at 7 of 9 groups, forecast 10 Mar. Colour is computed, not chosen.
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-h"><h3>Milestone roll-up</h3></div>
+            <div class="card-b" style="padding:4px 0;">
+              <table class="tbl">
+                <tbody>
+                  <tr><td class="nm">Scope &amp; plan (G0–G1)</td><td style="text-align:right"><span class="pill p-good">Cleared</span></td></tr>
+                  <tr><td class="nm">Commercial ready (G2C)</td><td style="text-align:right"><span class="pill p-good">Cleared · 1 waiver</span></td></tr>
+                  <tr><td class="nm">Product data ready (G2A)</td><td style="text-align:right"><span class="pill p-crit">Overdue 7d</span></td></tr>
+                  <tr><td class="nm">Content ready (G2B)</td><td style="text-align:right"><span class="pill p-neut">Due 12 Mar</span></td></tr>
+                  <tr><td class="nm">Test exit (G4)</td><td style="text-align:right"><span class="pill p-neut">Due 16 Apr</span></td></tr>
+                  <tr><td class="nm">Go-live</td><td style="text-align:right"><span class="pill p-accent">Target 23 Apr</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:18px;">
+            <div class="whatnext">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--crit)" stroke-width="2" style="flex:none; margin-top:1px;"><path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+              <div>
+                <div class="ask">One decision needs you</div>
+                <div class="fd" style="margin-top:4px;">A go-live stock-position risk has been escalated: the inbound-supply date rests on a single assumption. The program manager is asking leadership whether to accept the risk or hold for confirmation.</div>
+                <div class="opt-actions"><button class="btn-s pri">Accept risk</button><button class="btn-s">Hold for confirmation</button></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-h"><h3>What changed since your last view</h3><span class="note" style="margin-left:auto">14 Feb → 5 Mar</span></div>
+              <div class="card-b" style="padding-top:8px;">
+                <div class="changelist">
+                  <div class="chg"><span class="cw">26 Feb</span><div><b>Commercial gate cleared</b> with one qualified approval and one waived criterion.</div></div>
+                  <div class="chg"><span class="cw">2 Mar</span><div><b>Contract changed</b> between storefront and reliability without re-agreement — now a tracked risk.</div></div>
+                  <div class="chg"><span class="cw">4 Mar</span><div><b>Supply risk escalated</b> to leadership (the decision above).</div></div>
+                  <div class="chg"><span class="cw">5 Mar</span><div><b>Status moved on track → at risk</b> as G2A passed its date.</div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+    <footer>
+      <b style="color:var(--ink-2)">Ripple</b> — design mockup · W.W. Grainger × IU Kelley MSIS Capstone (FA26).
+      All records synthetic (package <span class="mono">PKG-0001</span>, schema <span class="mono">ripple-logical-0.2</span>). No real Grainger team, person, date or metric.
+    </footer>
+  </main>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var ICONS = {
+    grid:'<path d="M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z"/>',
+    ripple:'<circle cx="12" cy="12" r="2.4"/><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="10.5"/>',
+    link:'<path d="M9 12h6M10 7h-3a5 5 0 0 0 0 10h3m4-10h3a5 5 0 0 1 0 10h-3"/>',
+    layers:'<path d="M12 3 2 8l10 5 10-5-10-5ZM2 14l10 5 10-5"/>',
+    team:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+    inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2M5.4 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.4-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.8 1.1Z"/>',
+    edit:'<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7M18.5 2.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4Z"/>',
+    heart:'<path d="M12 21C5 15.5 2 12 2 8.5A4.5 4.5 0 0 1 10 6a4.5 4.5 0 0 1 8 2.5C18 12 15 15.5 12 21Z"/>'
+  };
+  function svg(k){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+ICONS[k]+'</svg>';}
+
+  var NAV = {
+    pm:[
+      {sec:'Program Manager'},
+      {v:'overview', ic:'grid',  t:'Launch overview'},
+      {v:'studio',   ic:'ripple',t:'Impact Studio'},
+      {v:'deps',     ic:'link',  t:'Dependencies'},
+      {v:'overview2',ic:'layers',t:'Gates', link:'overview'}
+    ],
+    tm:[
+      {sec:'Team Manager · TM-06'},
+      {v:'team',  ic:'team',  t:'My team'},
+      {v:'team2', ic:'inbox', t:'What I\'m waiting on', link:'team', badge:'2'},
+      {v:'team3', ic:'edit',  t:'Report progress', link:'team'}
+    ],
+    lead:[
+      {sec:'Leadership'},
+      {v:'lead', ic:'heart', t:'Launch health'}
+    ]
+  };
+  var HOME = {pm:'overview', tm:'team', lead:'lead'};
+  var USERS = {
+    pm:{av:'DK', name:'Dana Kessler', id:'USR-001'},
+    tm:{av:'PA', name:'Priya Anand', id:'USR-009'},
+    lead:{av:'MR', name:'Morgan Reyes', id:'USR-002'}
+  };
+
+  var navEl = document.getElementById('nav');
+  var views = Array.prototype.slice.call(document.querySelectorAll('.view'));
+  var current = 'pm';
+
+  function showView(v){
+    views.forEach(function(s){ s.hidden = (s.id !== 'v-'+v); });
+    Array.prototype.slice.call(navEl.querySelectorAll('.nav-btn')).forEach(function(b){
+      b.setAttribute('aria-current', b.dataset.target === v ? 'true' : 'false');
+    });
+    var main = document.querySelector('main');
+    if(main) main.scrollTo && main.scrollTo(0,0);
+    window.scrollTo(0,0);
+  }
+
+  function buildNav(persona){
+    navEl.innerHTML = '';
+    NAV[persona].forEach(function(item){
+      if(item.sec){
+        var s = document.createElement('div'); s.className='nav-sec'; s.textContent=item.sec; navEl.appendChild(s); return;
+      }
+      var target = item.link || item.v;
+      var b = document.createElement('button');
+      b.className='nav-btn'; b.dataset.target=target;
+      b.innerHTML = svg(item.ic)+'<span>'+item.t+'</span>'+(item.badge?'<span class="badge mono">'+item.badge+'</span>':'');
+      b.addEventListener('click', function(){ showView(target); });
+      navEl.appendChild(b);
+    });
+  }
+
+  function setPersona(p){
+    current = p;
+    Array.prototype.slice.call(document.querySelectorAll('.persona-btn')).forEach(function(b){
+      b.setAttribute('aria-pressed', b.dataset.persona===p ? 'true':'false');
+    });
+    // privileged hard-stop elements: hidden for team manager (P2)
+    var priv = (p !== 'tm');
+    Array.prototype.slice.call(document.querySelectorAll('[data-priv]')).forEach(function(el){
+      el.style.display = priv ? '' : 'none';
+    });
+    var u = USERS[p];
+    document.getElementById('railAv').textContent = u.av;
+    document.getElementById('railName').textContent = u.name;
+    document.getElementById('railId').textContent = u.id;
+    buildNav(p);
+    showView(HOME[p]);
+  }
+
+  Array.prototype.slice.call(document.querySelectorAll('.persona-btn')).forEach(function(b){
+    b.addEventListener('click', function(){ setPersona(b.dataset.persona); });
+  });
+
+  /* ---------- theme toggle ---------- */
+  var root = document.documentElement;
+  document.getElementById('theme').addEventListener('click', function(){
+    var isDark = getComputedStyle(root).getPropertyValue('color-scheme').indexOf('dark') > -1;
+    var cur = root.getAttribute('data-theme');
+    if(!cur){ root.setAttribute('data-theme', isDark ? 'light':'dark'); }
+    else { root.setAttribute('data-theme', cur==='dark'?'light':'dark'); }
+  });
+
+  /* ---------- Impact Studio scenarios ---------- */
+  var SCEN = {
+    pto:{
+      interp:'<b>Interpreted as:</b> resource <span class="mono">RS-0024</span> (senior storefront engineer) unavailable <span class="mono">8–19 Mar</span> → capacity lost on <span class="mono">CMT-0019</span>. Junior <span class="mono">RS-0030</span> substituted.',
+      title:'What moves — 3 records',
+      nodes:[
+        {c:'origin', ic:'team', t:'Senior engineer on PTO', b:'RS-0024 out 8–19 Mar · junior RS-0030 substituted at lower velocity', d:null},
+        {c:'hit', t:'Experience change · <span class="mono">CMT-0019</span>', b:'Build slows on the substitution — 20% complete', d:{cls:'up',v:'+3 days'}},
+        {c:'gate', ic:null, t:'Discoverable gate · <span class="mono">MS-G3A</span>', b:'Feeder commitment now forecast 24 Mar, past the 19 Mar window', d:{cls:'up',v:'slips to 24 Mar'}}
+      ],
+      end:'Go-live target holds at 23 Apr — but the gate G3A buffer is consumed and any further slip pushes the date.',
+      mit:[
+        {rec:true, t:'Pull a senior from Pricing (idle after G2C)', band:'p-good', d:'CMT-0009 closed 26 Feb; a senior there can cover storefront build for two weeks.', trade:{cost:'0 date impact', risk:'Pricing loses reserve capacity', effort:'Reassign 1 resource'}},
+        {rec:false, t:'Accept the 3-day slip and protect G3A', band:'p-warn', d:'Let the junior carry it; move the G3A gate review to 24 Mar.', trade:{cost:'+3 days on G3A', risk:'Erodes go-live buffer', effort:'None'}}
+      ]
+    },
+    attr:{
+      interp:'<b>Interpreted as:</b> <span class="mono">CMT-0005</span> (required-attribute completeness, TM-02) forecast moves to <span class="mono">10 Mar</span> at 7 of 9 groups — two groups await supplier data.',
+      title:'What moves — 4 records',
+      nodes:[
+        {c:'origin', ic:'layers', t:'Attribute completeness · <span class="mono">CMT-0005</span>', b:'7 of 9 groups · forecast 10 Mar · reason: external input late', d:null},
+        {c:'gate', t:'Product-data gate · <span class="mono">MS-G2A</span>', b:'Completeness criterion stays open past its 26 Feb date', d:{cls:'up',v:'overdue 12d'}},
+        {c:'hit', t:'Family indexed · <span class="mono">CMT-0017</span>', b:'Blocked via DEP-0009 — indexing starts against incomplete data', d:{cls:'up',v:'+2 days'}},
+        {c:'hit', t:'Search relevance · <span class="mono">CMT-0016</span>', b:'Blocked via DEP-0010 — re-index needed once groups 8–9 land', d:{cls:'up',v:'+2 days'}}
+      ],
+      end:'G3A (Discoverable, 19 Mar) is at risk if the two supplier groups slip beyond 10 Mar. Go-live target still reachable.',
+      mit:[
+        {rec:true, t:'Index the 7 ready groups now, backfill 2 later', band:'p-good', d:'Let Search start on complete groups; schedule a targeted re-index when supplier data lands.', trade:{cost:'0 date impact', risk:'One re-index cycle', effort:'Coordinate TM-02 ↔ TM-06'}},
+        {rec:false, t:'Hold indexing until all 9 groups complete', band:'p-warn', d:'Cleaner but serialises the work behind the supplier.', trade:{cost:'+2–5 days', risk:'G3A likely slips', effort:'None'}}
+      ]
+    },
+    contract:{
+      interp:'<b>Interpreted as:</b> reliability team (TM-09) declines contract <span class="mono">HO-0015 v2</span> proposed by storefront on 2 Mar — the interface reverts to renegotiation.',
+      title:'What moves — 3 records',
+      nodes:[
+        {c:'origin', ic:'link', t:'Contract v2 rejected · <span class="mono">HO-0015</span>', b:'Reliability will not build against the changed interface', d:null},
+        {c:'hit', t:'Interface contracts · <span class="mono">CMT-0022</span>', b:'Re-opens for a renegotiation cycle between TM-07 and TM-09', d:{cls:'up',v:'+4 days'}},
+        {c:'gate', t:'Reliability commitment · <span class="mono">CMT-0029</span>', b:'Cannot start until the contract is re-agreed (DEP-0027)', d:{cls:'up',v:'start slips +4d'}}
+      ],
+      end:'No gate breach yet, but CMT-0029 sits on the critical path to G4 (test exit). A second rejection would move go-live.',
+      mit:[
+        {rec:true, t:'Convene a 2-team contract review this week', band:'p-good', d:'Get TM-07 and TM-09 to agree v2 or a v3 compromise before build starts.', trade:{cost:'0–1 day', risk:'Low if scheduled now', effort:'1 working session'}},
+        {rec:false, t:'Revert to contract v1 and defer the change', band:'p-warn', d:'Ship on the agreed v1; carry the storefront change to a post-launch iteration.', trade:{cost:'0 days', risk:'Storefront change delayed', effort:'Scope decision'}}
+      ]
+    }
+  };
+
+  function nodeIcon(n){
+    if(n.c==='gate') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 22V4l14 4-14 4"/></svg>';
+    if(n.ic) return svg(n.ic);
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/></svg>';
+  }
+
+  function renderScenario(key){
+    var s = SCEN[key]; if(!s) return;
+    document.getElementById('scEmpty').hidden = true;
+    document.getElementById('scResult').hidden = false;
+    document.getElementById('interp').innerHTML = s.interp;
+    document.getElementById('cascTitle').textContent = s.title;
+
+    var casc = document.getElementById('casc'); casc.innerHTML='';
+    s.nodes.forEach(function(n){
+      var row = document.createElement('div');
+      row.className = 'node-row '+(n.c||'');
+      var deltaHtml = n.d ? '<span class="delta '+n.d.cls+'">'+n.d.v+'</span>' : '';
+      row.innerHTML =
+        '<div class="conn"></div>'+
+        '<div class="ndot">'+nodeIcon(n)+'</div>'+
+        '<div class="ncard"><div class="nt">'+n.t+' '+deltaHtml+'</div><div class="nb">'+n.b+'</div></div>';
+      casc.appendChild(row);
+    });
+    var endr = document.createElement('div');
+    endr.style.cssText='margin-top:14px; padding:11px 13px; background:var(--surface-2); border:1px dashed var(--line-strong); border-radius:7px; font-size:12.5px; color:var(--ink-2);';
+    endr.innerHTML = '<b style="color:var(--ink)">Net effect · </b>'+s.end;
+    casc.appendChild(endr);
+
+    var mit = document.getElementById('mit');
+    var html = '<div class="mit-h"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round"><path d="M9 11l3 3 8-8M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg> Mitigation options</div>';
+    s.mit.forEach(function(o){
+      html += '<div class="opt">'+
+        '<div class="ot">'+o.t+'<span class="oband">'+(o.rec?'<span class="pill p-good">Recommended</span>':'<span class="pill p-neut">Alternative</span>')+'</span></div>'+
+        '<div class="od">'+o.d+'</div>'+
+        '<div class="trade"><div><b>Date</b>'+o.trade.cost+'</div><div><b>Risk</b>'+o.trade.risk+'</div><div><b>Effort</b>'+o.trade.effort+'</div></div>'+
+        '<div class="opt-actions"><button class="btn-s pri">Apply as scenario</button><button class="btn-s">Compare</button></div>'+
+      '</div>';
+    });
+    mit.innerHTML = html;
+  }
+
+  Array.prototype.slice.call(document.querySelectorAll('#chips .chip')).forEach(function(ch){
+    ch.addEventListener('click', function(){
+      Array.prototype.slice.call(document.querySelectorAll('#chips .chip')).forEach(function(c){ c.setAttribute('aria-pressed', c===ch?'true':'false'); });
+      renderScenario(ch.dataset.sc);
+    });
+  });
+  function runNL(){
+    var q = document.getElementById('nlInput').value.toLowerCase();
+    var key = 'pto';
+    if(q.indexOf('attribute')>-1 || q.indexOf('product data')>-1 || q.indexOf('supplier')>-1) key='attr';
+    else if(q.indexOf('contract')>-1 || q.indexOf('reliability')>-1 || q.indexOf('interface')>-1) key='contract';
+    Array.prototype.slice.call(document.querySelectorAll('#chips .chip')).forEach(function(c){ c.setAttribute('aria-pressed', c.dataset.sc===key?'true':'false'); });
+    renderScenario(key);
+  }
+  document.getElementById('nlRun').addEventListener('click', runNL);
+  document.getElementById('nlInput').addEventListener('keydown', function(e){ if(e.key==='Enter') runNL(); });
+
+  setPersona('pm');
+})();
+</script>

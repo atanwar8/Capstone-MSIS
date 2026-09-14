@@ -1,0 +1,740 @@
+import React, { useState, useEffect, useRef } from "react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Progress } from "@/components/ui/progress";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+} from "@/components/ui/sheet";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@/components/ui/select";
+import { toast } from "sonner";
+import { Icon, Person, Status, Head } from "./App";
+import * as M from "./model";
+export function TeamPanel({
+  id,
+  onClose,
+  state,
+  me,
+  p,
+  update,
+  openCommit,
+}: any) {
+  const t = M.team(id),
+    [allocation, setAllocation] = useState(0);
+  useEffect(
+    () => setAllocation(state.allocations[p.id + ":" + id] || 0),
+    [id, p.id, state.allocations],
+  );
+  if (!t) return null;
+  const cap = M.capacity(id, state),
+    items = p.data.commitments.filter((c) => c.owner_team_id === id);
+  return (
+    <Sheet open={!!id} onOpenChange={(v) => !v && onClose()}>
+      <SheetContent className="detail-sheet team-sheet">
+        <SheetHeader>
+          <div className="sheet-eyebrow">
+            <Icon name={t.icon} />
+            <span>TEAM DIRECTORY</span>
+          </div>
+          <SheetTitle>{t.name}</SheetTitle>
+          <SheetDescription>{t.purpose}</SheetDescription>
+        </SheetHeader>
+        <div className="sheet-body">
+          <div className="team-facts">
+            <div>
+              <span>People & units</span>
+              <strong>{t.members.length}</strong>
+            </div>
+            <div>
+              <span>Weekly capacity</span>
+              <strong>{cap.available}h</strong>
+            </div>
+            <div>
+              <span>Allocation</span>
+              <strong>{cap.load}%</strong>
+            </div>
+          </div>
+          <Head
+            title="Team structure"
+            subtitle="Leadership and direct reports"
+          />
+          <OrgChart key={t.id} t={t} />
+          <Head
+            title="Current projects"
+            subtitle="Shared work across the workspace"
+          />
+          {state.projects
+            .filter((pr) => pr.teamIds.includes(id))
+            .map((pr) => (
+              <Card className="team-project" key={pr.id}>
+                <div>
+                  <Icon name="Layers" />
+                  <strong>{pr.name}</strong>
+                  <Status value={M.teamHealth(id, pr.data)} />
+                </div>
+                <p>
+                  {
+                    pr.data.commitments.filter((c) => c.owner_team_id === id)
+                      .length
+                  }{" "}
+                  deliverables · Target {M.fmt(pr.target)}
+                </p>
+              </Card>
+            ))}
+          <Head
+            title="Capacity & allocation"
+            subtitle="Additional weekly hours reserved for this initiative"
+          />
+          <Card className="allocation-card">
+            <div className="progress-label">
+              <span>Available capacity</span>
+              <strong>{cap.free}h / week</strong>
+            </div>
+            <Progress value={Math.min(100, cap.load)} />
+            <p>
+              {Number(cap.assigned.toFixed(1))}h allocated across current work
+            </p>
+            {me.role === "P2" && me.name === t.manager ? (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const old = state.allocations[p.id + ":" + id] || 0;
+                  if (allocation < 0 || allocation > cap.free + old) {
+                    toast.error(
+                      `Choose between 0 and ${cap.free + old} hours.`,
+                    );
+                    return;
+                  }
+                  update(
+                    (s) =>
+                      (s.allocations[p.id + ":" + id] = Number(allocation)),
+                    `${t.name} allocation updated`,
+                  );
+                }}
+              >
+                <label htmlFor="allocation">Additional hours / week</label>
+                <div className="inline-form">
+                  <Input
+                    id="allocation"
+                    type="number"
+                    min="0"
+                    max={cap.free + (state.allocations[p.id + ":" + id] || 0)}
+                    value={allocation}
+                    onChange={(e) => setAllocation(Number(e.target.value))}
+                  />
+                  <Button type="submit">Save allocation</Button>
+                </div>
+              </form>
+            ) : (
+              <div className="permission-note">
+                <Icon name="LockKeyhole" size={15} />
+                Switch to {t.manager} to update this team’s allocation.
+              </div>
+            )}
+          </Card>
+          <Head title="Team deliverables" subtitle={p.name} />
+          {items.map((c) => (
+            <button
+              key={c.id}
+              className="panel-deliverable"
+              onClick={() => openCommit(c.id)}
+            >
+              <span>
+                <strong>{c.name}</strong>
+                <small>
+                  {M.fmt(c.latest_update?.forecast || c.planned_end)} ·{" "}
+                  {M.pct(c)}% complete
+                </small>
+              </span>
+              <Status value={M.status(c, p.data).level} />
+              <Icon name="ChevronRight" size={15} />
+            </button>
+          ))}
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
+export function ZoomControls({ zoom, setZoom, onFit }: any) {
+  const step = (d) =>
+    setZoom((z) => Math.min(1.5, Math.max(0.4, Math.round((z + d) * 10) / 10)));
+  return (
+    <div className="zoom-controls" role="group" aria-label="Zoom">
+      <button type="button" onClick={onFit}>
+        Fit to screen
+      </button>
+      <button type="button" aria-label="Zoom out" onClick={() => step(-0.1)}>
+        <Icon name="Minus" size={15} />
+      </button>
+      <output aria-live="polite">{Math.round(zoom * 100)}%</output>
+      <button type="button" aria-label="Zoom in" onClick={() => step(0.1)}>
+        <Icon name="Plus" size={15} />
+      </button>
+    </div>
+  );
+}
+function OrgChart({ t }: any) {
+  const [zoom, setZoom] = useState(1),
+    [query, setQuery] = useState(""),
+    scroll = useRef<HTMLDivElement>(null);
+  const q = query.trim().toLowerCase(),
+    matches = (...text) => !q || text.join(" ").toLowerCase().includes(q),
+    width = Math.max(560, t.members.length * 150 + 40),
+    found =
+      t.members.filter((r) => matches(r.name, r.title, r.skills?.[0]?.skill))
+        .length + (matches(t.manager, t.title) ? 1 : 0);
+  return (
+    <div className="org-chart">
+      <div className="org-chart-head">
+        <div>
+          <strong>ORG CHART</strong>
+          <span>
+            {q
+              ? `${found} of ${t.members.length + 1} people match`
+              : `1 manager · ${t.members.length} direct reports`}
+          </span>
+        </div>
+        <div className="org-search">
+          <Icon name="Search" size={15} />
+          <input
+            type="search"
+            placeholder="Search people…"
+            aria-label={`Search people in ${t.name}`}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
+      </div>
+      <div className="org-canvas">
+        <div className="org-scroll" ref={scroll}>
+          <div className="org-tree" style={{ minWidth: width, zoom }}>
+            <div
+              className={
+                "org-root" + (matches(t.manager, t.title) ? "" : " dim")
+              }
+            >
+              <Person name={t.manager} title={t.title} />
+              <div className="org-root-foot">
+                <span>{t.members.length} direct reports</span>
+                <Badge variant="secondary">Team manager</Badge>
+              </div>
+            </div>
+            <div
+              className="org-reports"
+              style={{
+                gridTemplateColumns: `repeat(${t.members.length},minmax(0,1fr))`,
+              }}
+            >
+              {t.members.map((r) => (
+                <div className="org-branch" key={r.id}>
+                  <div
+                    className={
+                      "org-node" +
+                      (matches(r.name, r.title, r.skills?.[0]?.skill)
+                        ? ""
+                        : " dim")
+                    }
+                  >
+                    <Person name={r.name} title={r.title} />
+                    <div className="org-node-foot">
+                      <span>{r.skills?.[0]?.skill || "Shared service"}</span>
+                      <span>
+                        {M.resourceDay(r, M.SNAPSHOT).capacity * 5}h / week
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+        <ZoomControls
+          zoom={zoom}
+          setZoom={setZoom}
+          onFit={() =>
+            setZoom(
+              Math.min(
+                1,
+                Math.max(0.4, ((scroll.current?.clientWidth || width) - 2) / width),
+              ),
+            )
+          }
+        />
+      </div>
+    </div>
+  );
+}
+export function CommitmentPanel({ id, onClose, p, me, update }: any) {
+  const c = p.data.commitments.find((c) => c.id === id),
+    [form, setForm] = useState<any>({});
+  useEffect(() => {
+    if (c)
+      setForm({
+        ...c.latest_update,
+        state: c.state,
+        criteria: M.clone(c.acceptance_criteria || []),
+      });
+  }, [id]);
+  if (!c) return null;
+  const can = M.editable(c, me),
+    health = M.status(c, p.data);
+  function save(e) {
+    e.preventDefault();
+    if (
+      Number(form.done) > Number(form.total) ||
+      Number(form.done) < 0 ||
+      !form.forecast
+    ) {
+      toast.error("Enter a valid forecast and progress within the total.");
+      return;
+    }
+    if (
+      ["DELIVERED", "CLOSED"].includes(form.state) &&
+      (Number(form.done) < Number(form.total) ||
+        form.criteria.some((x) => x.state !== "MET"))
+    ) {
+      toast.error(
+        "Complete the work and satisfy its acceptance criteria before closing.",
+      );
+      return;
+    }
+    update((s) => {
+      const item = s.projects
+        .find((x) => x.id === p.id)
+        .data.commitments.find((x) => x.id === id);
+      item.state = form.state;
+      item.latest_update = {
+        ...item.latest_update,
+        done: Number(form.done),
+        total: Number(form.total),
+        forecast: form.forecast,
+        narrative: form.narrative,
+        reason: form.reason || "ON_PLAN",
+        as_of: p.data.meta.snapshot_at,
+      };
+      item.acceptance_criteria = form.criteria;
+    }, "Deliverable update saved");
+    onClose();
+  }
+  return (
+    <Sheet open={!!id} onOpenChange={(v) => !v && onClose()}>
+      <SheetContent className="detail-sheet">
+        <SheetHeader>
+          <div className="sheet-eyebrow">
+            <span>{c.label} / DELIVERABLE</span>
+            <Status value={health.level} />
+          </div>
+          <SheetTitle>{c.name}</SheetTitle>
+          <SheetDescription>{c.outcome}</SheetDescription>
+        </SheetHeader>
+        <div className="sheet-body">
+          <Person
+            name={M.team(c.owner_team_id)?.manager}
+            title={M.team(c.owner_team_id)?.name}
+          />
+          <div className="team-facts">
+            <div>
+              <span>Planned start</span>
+              <strong>{M.fmt(c.planned_start)}</strong>
+            </div>
+            <div>
+              <span>Planned finish</span>
+              <strong>{M.fmt(c.planned_end)}</strong>
+            </div>
+            <div>
+              <span>Progress</span>
+              <strong>{M.pct(c)}%</strong>
+            </div>
+          </div>
+          <div className="signal-note">
+            <Icon name="Info" size={17} />
+            <p>{health.reason}</p>
+          </div>
+          <form onSubmit={save}>
+            <Head
+              title="Progress update"
+              subtitle="The owning team’s latest delivery forecast"
+            />
+            <fieldset disabled={!can}>
+              <div className="form-grid">
+                <label>
+                  Completed units
+                  <Input
+                    type="number"
+                    min="0"
+                    max={form.total}
+                    value={form.done ?? 0}
+                    onChange={(e) => setForm({ ...form, done: e.target.value })}
+                  />
+                </label>
+                <label>
+                  Total units
+                  <Input
+                    type="number"
+                    min="1"
+                    value={form.total ?? 1}
+                    onChange={(e) =>
+                      setForm({ ...form, total: e.target.value })
+                    }
+                  />
+                </label>
+                <label>
+                  Forecast date
+                  <Input
+                    type="date"
+                    value={form.forecast || ""}
+                    onChange={(e) =>
+                      setForm({ ...form, forecast: e.target.value })
+                    }
+                  />
+                </label>
+                <label>
+                  Delivery state
+                  <Select
+                    value={form.state || c.state}
+                    onValueChange={(state) => setForm({ ...form, state })}
+                    disabled={!can}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {[
+                        "PROPOSED",
+                        "ACCEPTED",
+                        "IN_PROGRESS",
+                        "DELIVERED",
+                        "CLOSED",
+                        "CANCELLED",
+                      ].map((v) => (
+                        <SelectItem key={v} value={v}>
+                          {v.replaceAll("_", " ")}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </label>
+              </div>
+              <label>
+                Team update
+                <Textarea
+                  value={form.narrative || ""}
+                  placeholder="Share progress, a risk, or a decision needed…"
+                  onChange={(e) =>
+                    setForm({ ...form, narrative: e.target.value })
+                  }
+                />
+              </label>
+              <Head title="Acceptance criteria" />
+              {form.criteria?.map((ac, i) => (
+                <label className="criterion" key={ac.id}>
+                  <input
+                    type="checkbox"
+                    checked={ac.state === "MET"}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        criteria: form.criteria.map((x, j) =>
+                          j === i
+                            ? {
+                                ...x,
+                                state: e.target.checked ? "MET" : "NOT_MET",
+                              }
+                            : x,
+                        ),
+                      })
+                    }
+                  />
+                  <span>{ac.text}</span>
+                </label>
+              ))}
+            </fieldset>
+            {can ? (
+              <Button className="save-button" type="submit">
+                Save update
+                <Icon name="Check" />
+              </Button>
+            ) : (
+              <div className="permission-note">
+                <Icon name="LockKeyhole" size={15} />
+                Only {M.team(c.owner_team_id)?.manager} can edit this team’s
+                update. Choose their profile to try it.
+              </div>
+            )}
+          </form>
+          <Head
+            title="Connected work"
+            subtitle="Schedule dependencies for this deliverable"
+          />
+          {p.data.dependencies
+            .filter((d) => d.predecessor === id || d.successor === id)
+            .map((d) => {
+              const upstream = d.successor === id,
+                other = p.data.commitments.find(
+                  (c) => c.id === (upstream ? d.predecessor : d.successor),
+                ),
+                h = M.latestHandoff(p.data, d.id);
+              return (
+                <div className="connection-row" key={d.id}>
+                  <Icon name={upstream ? "ArrowDownRight" : "ArrowUpRight"} />
+                  <div>
+                    <small>{upstream ? "Depends on" : "Enables"}</small>
+                    <strong>{other?.name}</strong>
+                    {h && (
+                      <p>
+                        {h.terms_summary}{" "}
+                        <Badge variant="secondary">{h.state}</Badge>
+                      </p>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
+export function ScenarioPanel({ open, onClose, p, me, update }: any) {
+  const [id, setId] = useState(""),
+    [date, setDate] = useState(""),
+    [hours, setHours] = useState(40),
+    [rate, setRate] = useState(90),
+    [weeks, setWeeks] = useState(2),
+    [result, setResult] = useState<any>(null);
+  useEffect(() => {
+    if (open) {
+      const c = p.data.commitments.find(
+        (c) => !M.done(c) && c.state !== "CANCELLED",
+      );
+      setId(c?.id || "");
+      setDate(
+        c ? M.addDays(c.latest_update?.forecast || c.planned_end, 7) : "",
+      );
+      setResult(null);
+    }
+  }, [open, p.id]);
+  const cost = hours * rate * weeks;
+  function preview() {
+    try {
+      setResult((window as any).RippleImpact.simulate(p.data, id, date));
+    } catch (e) {
+      toast.error(e.message);
+    }
+  }
+  function apply() {
+    update((s) => {
+      const data = s.projects.find((pr) => pr.id === p.id).data;
+      for (const c of data.commitments)
+        if (
+          c.id === result.source ||
+          result.affected.some((a) => a.id === c.id)
+        )
+          c.latest_update = {
+            ...c.latest_update,
+            forecast: result.after[c.id].end,
+            narrative: "Forecast updated from reviewed scenario.",
+          };
+    }, "Scenario applied to project forecasts");
+    onClose();
+  }
+  return (
+    <Sheet open={open} onOpenChange={(v) => !v && onClose()}>
+      <SheetContent className="detail-sheet">
+        <SheetHeader>
+          <div className="sheet-eyebrow">
+            <Icon name="GitBranch" />
+            <span>SCENARIO PLANNING</span>
+          </div>
+          <SheetTitle>See the ripple effect</SheetTitle>
+          <SheetDescription>
+            Adjust a delivery date and preview how it changes connected work.
+          </SheetDescription>
+        </SheetHeader>
+        <div className="sheet-body">
+          <label>
+            Starting deliverable
+            <Select
+              value={id}
+              onValueChange={(v) => {
+                setId(v);
+                setResult(null);
+                const c = p.data.commitments.find((c) => c.id === v);
+                setDate(
+                  M.addDays(c.latest_update?.forecast || c.planned_end, 7),
+                );
+              }}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Choose deliverable" />
+              </SelectTrigger>
+              <SelectContent>
+                {p.data.commitments
+                  .filter((c) => !M.done(c) && c.state !== "CANCELLED")
+                  .map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      {c.name}
+                    </SelectItem>
+                  ))}
+              </SelectContent>
+            </Select>
+          </label>
+          <label>
+            Proposed forecast
+            <Input
+              type="date"
+              value={date}
+              onChange={(e) => {
+                setDate(e.target.value);
+                setResult(null);
+              }}
+            />
+          </label>
+          <Button onClick={preview} disabled={!id || !date} className="wide">
+            Preview impact
+            <Icon name="ArrowRight" />
+          </Button>
+          <div className="permission-note">
+            <Icon name="Info" size={16} />
+            Uses calendar-day dependencies and available schedule slack.
+            Resource optimization is not included.
+          </div>
+          {result && (
+            <>
+              <div className="scenario-stats">
+                <Card>
+                  <small>Connected changes</small>
+                  <strong>{result.affected.length}</strong>
+                </Card>
+                <Card>
+                  <small>Launch forecast</small>
+                  <strong>{M.fmt(result.launchAfter)}</strong>
+                  <small>Previously {M.fmt(result.launchBefore)}</small>
+                </Card>
+              </div>
+              <Head
+                title="Downstream impact"
+                subtitle={
+                  result.affected.length
+                    ? "Changes after available slack is used"
+                    : "The change is absorbed without downstream date changes"
+                }
+              />
+              {result.affected.map((c) => (
+                <div className="impact-row" key={c.id}>
+                  <div>
+                    <strong>{c.name}</strong>
+                    <small>{M.team(c.teamId)?.name}</small>
+                  </div>
+                  <span>
+                    {M.fmt(c.before)} → {M.fmt(c.after)}
+                    <small className="amber">
+                      {c.days > 0 ? "+" : ""}
+                      {c.days} days
+                    </small>
+                  </span>
+                </div>
+              ))}
+              {me.role !== "P2" &&
+                p.data.constraints?.find((c) => c.kind === "HARD_STOP") && (
+                  <p className="permission-note">
+                    Internal planning limit:{" "}
+                    {M.fmt(
+                      p.data.constraints.find((c) => c.kind === "HARD_STOP")
+                        .date_value,
+                    )}
+                  </p>
+                )}
+              <Head
+                title="Resource option"
+                subtitle="Estimate additional support for a decision request"
+              />
+              <div className="form-grid three">
+                <label>
+                  Hours / week
+                  <Input
+                    type="number"
+                    min="0"
+                    value={hours}
+                    onChange={(e) => setHours(Math.max(0, +e.target.value))}
+                  />
+                </label>
+                <label>
+                  Hourly rate ($)
+                  <Input
+                    type="number"
+                    min="0"
+                    value={rate}
+                    onChange={(e) => setRate(Math.max(0, +e.target.value))}
+                  />
+                </label>
+                <label>
+                  Weeks
+                  <Input
+                    type="number"
+                    min="1"
+                    value={weeks}
+                    onChange={(e) => setWeeks(Math.max(1, +e.target.value))}
+                  />
+                </label>
+              </div>
+              <div className="cost-total">
+                <span>Estimated additional cost</span>
+                <strong>{M.money(cost)}</strong>
+              </div>
+              <p className="muted">
+                This cost option does not automatically shorten the schedule.
+              </p>
+              <div className="scenario-actions">
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    update(
+                      (s) =>
+                        s.decisions.unshift({
+                          id: Date.now(),
+                          projectId: p.id,
+                          name: `Support for ${p.data.commitments.find((c) => c.id === id)?.name}`,
+                          person: me.name,
+                          cost,
+                          state: "Pending",
+                          scenario: result,
+                        }),
+                      "Decision request added to inbox",
+                    );
+                    onClose();
+                  }}
+                >
+                  Request decision
+                </Button>
+                {me.role === "P1" && (
+                  <Button onClick={apply}>
+                    Apply forecast
+                    <Icon name="Check" />
+                  </Button>
+                )}
+              </div>
+              {me.role !== "P1" && (
+                <p className="permission-note">
+                  Program managers can apply forecast changes.
+                </p>
+              )}
+            </>
+          )}
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}

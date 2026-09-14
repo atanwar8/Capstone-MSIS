@@ -1,0 +1,1651 @@
+import React, { useState, useEffect, useMemo } from "react";
+import {
+  Activity,
+  ArrowDownRight,
+  ArrowRight,
+  ArrowUpRight,
+  Bell,
+  Boxes,
+  CalendarDays,
+  ChartNoAxesCombined,
+  Check,
+  CheckCheck,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsUpDown,
+  Circle,
+  CircleCheck,
+  Clock3,
+  Code2,
+  Database,
+  Download,
+  Ellipsis,
+  FileCheck2,
+  Flag,
+  GitBranch,
+  GitPullRequest,
+  Image,
+  Inbox,
+  Info,
+  Layers,
+  LayoutGrid,
+  LayoutTemplate,
+  LockKeyhole,
+  Minus,
+  MousePointer2,
+  Network,
+  OctagonAlert,
+  Package,
+  PanelLeft,
+  PanelsTopLeft,
+  Plus,
+  Rocket,
+  RotateCcw,
+  Search,
+  ShieldCheck,
+  SquarePlus,
+  Tags,
+  UserRound,
+  UsersRound,
+  Wallet,
+  Waves,
+  Workflow,
+  X,
+} from "lucide-react";
+const Icons = {
+  Activity,
+  ArrowDownRight,
+  ArrowRight,
+  ArrowUpRight,
+  Bell,
+  Boxes,
+  CalendarDays,
+  ChartNoAxesCombined,
+  Check,
+  CheckCheck,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsUpDown,
+  Circle,
+  CircleCheck,
+  Clock3,
+  Code2,
+  Database,
+  Download,
+  Ellipsis,
+  FileCheck2,
+  Flag,
+  GitBranch,
+  GitPullRequest,
+  Image,
+  Inbox,
+  Info,
+  Layers,
+  LayoutGrid,
+  LayoutTemplate,
+  LockKeyhole,
+  Minus,
+  MousePointer2,
+  Network,
+  OctagonAlert,
+  Package,
+  PanelLeft,
+  PanelsTopLeft,
+  Plus,
+  Rocket,
+  RotateCcw,
+  Search,
+  ShieldCheck,
+  SquarePlus,
+  Tags,
+  UserRound,
+  UsersRound,
+  Wallet,
+  Waves,
+  Workflow,
+  X,
+};
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@/components/ui/table";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@/components/ui/select";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuItem,
+} from "@/components/ui/dropdown-menu";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+} from "@/components/ui/sheet";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  CommandDialog,
+  CommandInput,
+  CommandList,
+  CommandEmpty,
+  CommandGroup,
+  CommandItem,
+} from "@/components/ui/command";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Progress } from "@/components/ui/progress";
+import { Toaster } from "@/components/ui/sonner";
+import { toast } from "sonner";
+import {
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+} from "recharts";
+import * as M from "./model";
+import Builder from "./Builder";
+import { TeamPanel, CommitmentPanel, ScenarioPanel } from "./Panels";
+const labels = {
+  done: "Complete",
+  on_plan: "On track",
+  at_risk: "At risk",
+  blocked: "Blocked",
+  cancelled: "Cancelled",
+};
+export function Icon({ name, size = 18, ...props }: any) {
+  const C = Icons[name] || Icons.Circle;
+  return <C size={size} strokeWidth={1.65} {...props} />;
+}
+export function Person({ name, title, small = false }: any) {
+  return (
+    <div className="person">
+      <Avatar className={small ? "avatar small" : "avatar"}>
+        <AvatarFallback>{M.initials(name || "?")}</AvatarFallback>
+      </Avatar>
+      <span>
+        <strong>{name}</strong>
+        {title && <small>{title}</small>}
+      </span>
+    </div>
+  );
+}
+export function Status({ value }: any) {
+  return (
+    <span className={"status " + value}>
+      <i />
+      {labels[value] || value.replaceAll("_", " ")}
+    </span>
+  );
+}
+export function Head({ title, subtitle, children }: any) {
+  return (
+    <div className="card-head">
+      <div>
+        <h3>{title}</h3>
+        {subtitle && <p>{subtitle}</p>}
+      </div>
+      {children}
+    </div>
+  );
+}
+export function Metric({ label, value, detail, icon, extra }: any) {
+  return (
+    <Card className="metric">
+      <div className="metric-label">
+        <span>{label}</span>
+        <Icon name={icon} />
+      </div>
+      <strong>{value}</strong>
+      <div className="metric-detail">
+        <span>{detail}</span>
+        {extra}
+      </div>
+    </Card>
+  );
+}
+export default function App() {
+  const [state, setState] = useState<any>(M.initial),
+    [page, setPage] = useState("projects"),
+    [view, setView] = useState("overview"),
+    [teamId, setTeamId] = useState<any>(null),
+    [commitId, setCommitId] = useState<string | null>(null),
+    [scenario, setScenario] = useState(false),
+    [search, setSearch] = useState(false),
+    [mobile, setMobile] = useState(false),
+    [reset, setReset] = useState(false),
+    [filter, setFilter] = useState("all"),
+    [query, setQuery] = useState("");
+  const p =
+      state.projects.find((p) => p.id === state.current) || state.projects[0],
+    me = M.personas.find((p) => p.id === state.personaId) || M.personas[0],
+    cs = p.data.commitments;
+  useEffect(() => {
+    localStorage.setItem("ripple.react.v4", JSON.stringify(state));
+  }, [state]);
+  useEffect(() => {
+    const fn = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
+        e.preventDefault();
+        setSearch((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", fn);
+    return () => window.removeEventListener("keydown", fn);
+  }, []);
+  function update(fn, message) {
+    setState((s) => {
+      const next = M.clone(s);
+      fn(next);
+      if (message)
+        next.activity.unshift({
+          id: Date.now(),
+          text: message,
+          person: me.name,
+          at: new Date().toISOString(),
+          projectId: p.id,
+        });
+      return next;
+    });
+    if (message) toast.success(message);
+  }
+  const choose = (id) => {
+    update((s) => (s.current = id), null);
+    setPage("projects");
+    setView("overview");
+    setMobile(false);
+  };
+  const showTeam = (id) => {
+    setTeamId(id);
+    setMobile(false);
+  };
+  const navigate = (v) => {
+    setPage(v);
+    setMobile(false);
+  };
+  const active = cs.filter((c) => c.state !== "CANCELLED"),
+    complete = active.filter(M.done).length,
+    risks = active.filter((c) =>
+      ["blocked", "at_risk"].includes(M.status(c, p.data).level),
+    );
+  const progress = Math.round(
+    active.reduce((s, c) => s + M.pct(c), 0) / Math.max(1, active.length),
+  );
+  const exportData = () => {
+    const exported = M.clone(p);
+    if (me.role === "P2")
+      exported.data.constraints = exported.data.constraints.filter(
+        (c) => c.visibility === "ALL",
+      );
+    const blob = new Blob(
+        [
+          JSON.stringify(
+            {
+              project: exported,
+              allocations: state.allocations,
+              decisions:
+                me.role === "P2"
+                  ? []
+                  : state.decisions.filter((d) => d.projectId === p.id),
+            },
+            null,
+            2,
+          ),
+        ],
+        { type: "application/json" },
+      ),
+      url = URL.createObjectURL(blob),
+      a = document.createElement("a");
+    a.href = url;
+    a.download = p.name.toLowerCase().replaceAll(" ", "-") + ".json";
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success("Project exported");
+  };
+  const nav = (
+    <>
+      <div className="brand">
+        <div className="brand-mark">
+          <Icon name="Waves" size={25} />
+        </div>
+        <span>
+          Ripple<small>Grainger workspace</small>
+        </span>
+        <Icon name="ChevronsUpDown" size={15} />
+      </div>
+      <button className="search-button" onClick={() => setSearch(true)}>
+        <Icon name="Search" size={17} />
+        <span>Search workspace</span>
+        <kbd>⌘ K</kbd>
+      </button>
+      <div className="nav-group">
+        <button
+          className={page === "projects" ? "nav-item active" : "nav-item"}
+          onClick={() => navigate("projects")}
+        >
+          <Icon name="PanelsTopLeft" />
+          Current projects<span className="count">{state.projects.length}</span>
+        </button>
+        <button
+          className={page === "builder" ? "nav-item active" : "nav-item"}
+          onClick={() => navigate("builder")}
+        >
+          <Icon name="SquarePlus" />
+          Build new project
+        </button>
+        <button
+          className={page === "capacity" ? "nav-item active" : "nav-item"}
+          onClick={() => navigate("capacity")}
+        >
+          <Icon name="UsersRound" />
+          People & capacity
+        </button>
+        <button
+          className={page === "inbox" ? "nav-item active" : "nav-item"}
+          onClick={() => navigate("inbox")}
+        >
+          <Icon name="Inbox" />
+          Inbox
+          <span className="count">
+            {risks.length +
+              state.decisions.filter((d) => d.state === "Pending").length}
+          </span>
+        </button>
+      </div>
+      <div className="sidebar-label">
+        PROJECTS
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          aria-label="Build project"
+          onClick={() => navigate("builder")}
+        >
+          <Icon name="Plus" size={14} />
+        </Button>
+      </div>
+      <div className="project-nav">
+        {state.projects.map((pr) => (
+          <button
+            key={pr.id}
+            onClick={() => choose(pr.id)}
+            className={
+              "nav-item " +
+              (page === "projects" && p.id === pr.id ? "selected-project" : "")
+            }
+          >
+            <span className="project-dot" />
+            {pr.name}
+          </button>
+        ))}
+      </div>
+      <div className="sidebar-label">
+        TEAMS<span>{M.teams.length}</span>
+      </div>
+      <div className="team-nav">
+        {M.teams.map((t) => (
+          <button
+            key={t.id}
+            className={"nav-item " + (teamId === t.id ? "active" : "")}
+            draggable={page === "builder"}
+            onDragStart={(e) => e.dataTransfer.setData("team", String(t.id))}
+            onClick={() => showTeam(t.id)}
+          >
+            <Icon name={t.icon} size={17} />
+            <span>{t.name}</span>
+            <small>{t.members.length}</small>
+          </button>
+        ))}
+      </div>
+      <div className="sidebar-bottom">
+        <div className="demo-note">
+          <i />
+          Demo workspace · Mar 5, 2027
+        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button className="profile">
+              <Person name={me.name} title={me.title} small />
+              <Icon name="ChevronsUpDown" size={15} />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            side="top"
+            align="start"
+            className="persona-menu"
+          >
+            <DropdownMenuLabel>Preview as</DropdownMenuLabel>
+            {M.personas.map((person) => (
+              <DropdownMenuItem
+                key={person.id}
+                onSelect={() => update((s) => (s.personaId = person.id), null)}
+              >
+                <Person name={person.name} title={person.title} small />
+                {person.id === me.id && <Icon name="Check" size={16} />}
+              </DropdownMenuItem>
+            ))}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => setReset(true)}>
+              <Icon name="RotateCcw" />
+              Reset demo changes
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    </>
+  );
+  return (
+    <div className="app-shell">
+      <aside className="sidebar">{nav}</aside>
+      <main className="main">
+        <header className="topbar">
+          <Button
+            className="mobile-menu"
+            variant="ghost"
+            size="icon"
+            aria-label="Open navigation"
+            onClick={() => setMobile(true)}
+          >
+            <Icon name="PanelLeft" />
+          </Button>
+          <span>Workspace</span>
+          <Icon name="ChevronRight" size={14} />
+          <strong>
+            {page === "builder"
+              ? "New project"
+              : page === "capacity"
+                ? "People & capacity"
+                : page === "inbox"
+                  ? "Inbox"
+                  : "Launch workspace"}
+          </strong>
+          <div className="topbar-right">
+            <span className="snapshot-label">Synthetic demo data</span>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Search"
+              onClick={() => setSearch(true)}
+            >
+              <Icon name="Search" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Open inbox"
+              onClick={() => navigate("inbox")}
+            >
+              <Icon name="Bell" />
+            </Button>
+          </div>
+        </header>
+        <div className="content">
+          {page === "builder" ? (
+            <Builder
+              me={me}
+              p={p}
+              onTeam={showTeam}
+              onCreate={(project) => {
+                update((s) => {
+                  s.projects.push(project);
+                  s.current = project.id;
+                }, "Project created");
+                setPage("projects");
+                setView("overview");
+              }}
+            />
+          ) : page === "capacity" ? (
+            <>
+              <div className="page-heading">
+                <div className="heading-copy">
+                  <div className="eyebrow">WORKSPACE</div>
+                  <h1>People & capacity</h1>
+                  <p>
+                    A clear view of your teams, their work, and room for what’s
+                    next.
+                  </p>
+                </div>
+                <Badge variant="secondary">
+                  {M.teams.reduce((s, t) => s + t.members.length, 0)} people &
+                  resource units
+                </Badge>
+              </div>
+              <div className="team-card-grid">
+                {M.teams.map((t) => {
+                  const cap = M.capacity(t.id, state);
+                  return (
+                    <Card key={t.id} className="team-summary">
+                      <Head title={t.name} subtitle={t.purpose}>
+                        <Icon name={t.icon} />
+                      </Head>
+                      <Person name={t.manager} title={t.title} />
+                      <div className="capacity-summary">
+                        <span>Weekly allocation</span>
+                        <strong>{cap.load}%</strong>
+                      </div>
+                      <Progress
+                        value={Math.min(100, cap.load)}
+                        className={cap.load > 100 ? "warn-progress" : ""}
+                      />
+                      <div className="metric-detail">
+                        <span>
+                          {Math.round(cap.assigned)}h of {cap.available}h
+                        </span>
+                        <span>{t.members.length} members</span>
+                      </div>
+                      <Button variant="outline" onClick={() => showTeam(t.id)}>
+                        View team
+                        <Icon name="ArrowUpRight" />
+                      </Button>
+                    </Card>
+                  );
+                })}
+              </div>
+            </>
+          ) : page === "inbox" ? (
+            <>
+              <div className="page-heading">
+                <div>
+                  <div className="eyebrow">WORKSPACE</div>
+                  <h1>Inbox</h1>
+                  <p>Decisions and updates that need a closer look.</p>
+                </div>
+                <Badge variant="secondary">
+                  {risks.length} delivery signals
+                </Badge>
+              </div>
+              <Card className="inbox-card">
+                <Head
+                  title="Decision requests"
+                  subtitle="Scenario approvals stay within this demo."
+                />
+                {state.decisions.length ? (
+                  state.decisions.map((d) => (
+                    <div className="inbox-row" key={d.id}>
+                      <div className="action-icon">
+                        <Icon name="GitPullRequest" />
+                      </div>
+                      <div className="grow">
+                        <strong>{d.name}</strong>
+                        <p>
+                          {d.person} · {M.money(d.cost)} estimated additional
+                          cost
+                        </p>
+                      </div>
+                      <Badge variant="secondary">{d.state}</Badge>
+                      {me.role === "P3" && d.state === "Pending" && (
+                        <>
+                          <Button
+                            variant="outline"
+                            onClick={() =>
+                              update(
+                                (s) =>
+                                  (s.decisions.find(
+                                    (x) => x.id === d.id,
+                                  ).state = "Declined"),
+                                "Decision declined",
+                              )
+                            }
+                          >
+                            Decline
+                          </Button>
+                          <Button
+                            onClick={() =>
+                              update(
+                                (s) =>
+                                  (s.decisions.find(
+                                    (x) => x.id === d.id,
+                                  ).state = "Approved"),
+                                "Decision approved",
+                              )
+                            }
+                          >
+                            Approve
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  ))
+                ) : (
+                  <div className="empty-inline">
+                    No pending decisions. Run a what-if scenario to prepare one.
+                  </div>
+                )}
+              </Card>
+              <Card>
+                <Head title="Needs attention" subtitle={p.name} />
+                {risks.map((c) => (
+                  <button
+                    className="inbox-row full"
+                    key={c.id}
+                    onClick={() => setCommitId(c.id)}
+                  >
+                    <div className="action-icon">
+                      <Icon
+                        name={
+                          M.status(c, p.data).level === "blocked"
+                            ? "OctagonAlert"
+                            : "Clock3"
+                        }
+                      />
+                    </div>
+                    <div className="grow">
+                      <strong>{c.name}</strong>
+                      <p>
+                        {M.team(c.owner_team_id)?.name} ·{" "}
+                        {M.status(c, p.data).reason}
+                      </p>
+                    </div>
+                    <Status value={M.status(c, p.data).level} />
+                    <Icon name="ChevronRight" size={16} />
+                  </button>
+                ))}
+                {!risks.length && (
+                  <div className="empty-inline">Everything is on track.</div>
+                )}
+              </Card>
+            </>
+          ) : (
+            <>
+              <div className="page-heading">
+                <div className="heading-copy">
+                  <div className="eyebrow">
+                    <span className="project-symbol">
+                      <Icon name="Layers" size={13} />
+                    </span>
+                    GRAINGER / CROSS-FUNCTIONAL LAUNCH
+                  </div>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button className="title-button">
+                        <h1>{p.name}</h1>
+                        <Icon name="ChevronDown" size={20} />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start">
+                      {state.projects.map((pr) => (
+                        <DropdownMenuItem
+                          key={pr.id}
+                          onSelect={() => choose(pr.id)}
+                        >
+                          {pr.name}
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                  <p>{p.description}</p>
+                </div>
+                <div className="heading-actions">
+                  <Button variant="outline" onClick={exportData}>
+                    <Icon name="Download" />
+                    Export
+                  </Button>
+                  <Button onClick={() => setScenario(true)}>
+                    <Icon name="GitBranch" />
+                    What-if scenario
+                  </Button>
+                </div>
+              </div>
+              <div className="view-bar">
+                <Tabs value={view} onValueChange={setView}>
+                  <TabsList variant="line">
+                    {[
+                      ["overview", "Overview"],
+                      ["workload", "Workload"],
+                      ["deliverables", "Deliverables"],
+                      ["timeline", "Timeline"],
+                      ["dependencies", "Dependencies"],
+                      ["activity", "Activity"],
+                    ].map(([id, label]) => (
+                      <TabsTrigger key={id} value={id}>
+                        {label}
+                      </TabsTrigger>
+                    ))}
+                  </TabsList>
+                </Tabs>
+                <div className="collaborators">
+                  <Button
+                    variant="outline"
+                    size="icon-sm"
+                    aria-label="Add project"
+                    onClick={() => setPage("builder")}
+                  >
+                    <Icon name="Plus" />
+                  </Button>
+                  {p.teamIds.slice(0, 3).map((id) => (
+                    <Avatar
+                      key={id}
+                      className="avatar small"
+                      title={M.team(id)?.manager}
+                    >
+                      <AvatarFallback>
+                        {M.initials(M.team(id)?.manager || "?")}
+                      </AvatarFallback>
+                    </Avatar>
+                  ))}
+                  <span className="avatar-more">
+                    +{Math.max(0, p.teamIds.length - 3)}
+                  </span>
+                </div>
+              </div>
+              <div className="metrics">
+                <Metric
+                  label="Project scope"
+                  value={p.subtitle.split(" · ")[0]}
+                  detail={`${p.teamIds.length} teams · ${active.length} deliverables`}
+                  icon="Layers"
+                />
+                <Metric
+                  label="Launch target"
+                  value={M.fmt(p.target) + ", " + p.target.slice(0, 4)}
+                  detail={`${M.days(M.SNAPSHOT, p.target)} days from snapshot`}
+                  icon="CalendarDays"
+                  extra={<Badge variant="secondary">Target</Badge>}
+                />
+                <Metric
+                  label="Delivery progress"
+                  value={`${progress}%`}
+                  detail={`${complete} of ${active.length} complete`}
+                  icon="ChartNoAxesCombined"
+                  extra={
+                    <span className="mini-progress">
+                      <Progress value={progress} />
+                    </span>
+                  }
+                />
+                <Metric
+                  label="Project owner"
+                  value={p.owner}
+                  detail="Cross-functional delivery"
+                  icon="UserRound"
+                  extra={
+                    <Avatar className="avatar small">
+                      <AvatarFallback>{M.initials(p.owner)}</AvatarFallback>
+                    </Avatar>
+                  }
+                />
+              </div>
+              {view === "overview" && (
+                <div className="dashboard-grid">
+                  <Card className="readiness">
+                    <Head
+                      title="Team readiness"
+                      subtitle="Delivery health across your launch teams"
+                    >
+                      <Badge variant="secondary">
+                        {p.teamIds.length} teams
+                      </Badge>
+                    </Head>
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Team / lead</TableHead>
+                          <TableHead className="readiness-progress">
+                            Progress
+                          </TableHead>
+                          <TableHead>Work</TableHead>
+                          <TableHead>Status</TableHead>
+                          <TableHead />
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {p.teamIds.map((id) => {
+                          const t = M.team(id),
+                            items = active.filter(
+                              (c) => c.owner_team_id === id,
+                            ),
+                            pc = Math.round(
+                              items.reduce((s, c) => s + M.pct(c), 0) /
+                                Math.max(1, items.length),
+                            ),
+                            health = M.teamHealth(id, p.data);
+                          return (
+                            <TableRow
+                              key={id}
+                              onClick={() => showTeam(id)}
+                              className="clickable"
+                            >
+                              <TableCell>
+                                <button
+                                  className="team-cell"
+                                  onClick={() => showTeam(id)}
+                                >
+                                  <Person name={t.name} title={t.manager} />
+                                </button>
+                              </TableCell>
+                              <TableCell>
+                                <div className="progress-label">
+                                  <strong>{pc}%</strong>
+                                  <small>
+                                    {items.filter(M.done).length} complete
+                                  </small>
+                                </div>
+                                <Progress
+                                  value={pc}
+                                  className={
+                                    health === "blocked"
+                                      ? "danger-progress"
+                                      : health === "at_risk"
+                                        ? "warn-progress"
+                                        : ""
+                                  }
+                                />
+                              </TableCell>
+                              <TableCell className="muted">
+                                {items.length}
+                              </TableCell>
+                              <TableCell>
+                                <Status value={health} />
+                              </TableCell>
+                              <TableCell>
+                                <Icon name="ChevronRight" size={15} />
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })}
+                      </TableBody>
+                    </Table>
+                    <div className="card-foot">
+                      <span>
+                        <i className="live-dot" />
+                        Computed from team updates
+                      </span>
+                      <button onClick={() => setView("deliverables")}>
+                        View deliverables
+                        <Icon name="ArrowRight" size={14} />
+                      </button>
+                    </div>
+                  </Card>
+                  <div className="right-stack">
+                    <Card className="action-queue">
+                      <Head
+                        title="Action queue"
+                        subtitle={`${risks.length} delivery signals to review`}
+                      >
+                        <Icon name="Ellipsis" />
+                      </Head>
+                      {risks.slice(0, 6).map((c) => (
+                        <div className="action-row" key={c.id}>
+                          <div className="action-icon">
+                            <Icon
+                              name={
+                                M.status(c, p.data).level === "blocked"
+                                  ? "OctagonAlert"
+                                  : "Clock3"
+                              }
+                            />
+                          </div>
+                          <div>
+                            <strong>{c.name}</strong>
+                            <p>{M.team(c.owner_team_id)?.name}</p>
+                          </div>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setCommitId(c.id)}
+                          >
+                            Review
+                          </Button>
+                        </div>
+                      ))}
+                      {!risks.length && (
+                        <div className="empty-inline">
+                          <Icon name="CheckCheck" />
+                          No open delivery signals.
+                        </div>
+                      )}
+                      <div className="card-foot">
+                        <span>Based on the Mar 5 snapshot</span>
+                        <button
+                          onClick={() => setPage("inbox")}
+                          aria-label="View all action items"
+                        >
+                          <Icon name="ArrowUpRight" size={17} />
+                        </button>
+                      </div>
+                    </Card>
+                  </div>
+                  <Card className="delivery-chart">
+                    <Head
+                      title="Delivery pace"
+                      subtitle="Cumulative deliverables · planned and forecast"
+                    >
+                      <div className="chart-legend">
+                        <span>
+                          <i />
+                          Plan
+                        </span>
+                        <span>
+                          <i />
+                          Forecast
+                        </span>
+                      </div>
+                    </Head>
+                    <ResponsiveContainer width="100%" height={260}>
+                      <AreaChart
+                        data={M.effortTrend(p)}
+                        margin={{ top: 12, right: 12, left: -22, bottom: 0 }}
+                      >
+                        <defs>
+                          <linearGradient id="area" x1="0" y1="0" x2="0" y2="1">
+                            <stop
+                              offset="0%"
+                              stopColor="#fff"
+                              stopOpacity={0.1}
+                            />
+                            <stop
+                              offset="100%"
+                              stopColor="#fff"
+                              stopOpacity={0}
+                            />
+                          </linearGradient>
+                        </defs>
+                        <CartesianGrid stroke="#292929" vertical={false} />
+                        <XAxis
+                          dataKey="date"
+                          stroke="#777"
+                          tickLine={false}
+                          axisLine={false}
+                          minTickGap={35}
+                          tick={{ fontSize: 12 }}
+                          dy={10}
+                        />
+                        <YAxis
+                          stroke="#777"
+                          tickLine={false}
+                          axisLine={false}
+                          tick={{ fontSize: 12 }}
+                        />
+                        <Tooltip
+                          contentStyle={{
+                            background: "#202020",
+                            border: "1px solid #393939",
+                            borderRadius: 10,
+                            color: "#eee",
+                          }}
+                        />
+                        <Area
+                          type="monotone"
+                          dataKey="planned"
+                          name="Plan"
+                          stroke="#eee"
+                          strokeWidth={2}
+                          fill="url(#area)"
+                        />
+                        <Area
+                          type="monotone"
+                          dataKey="forecast"
+                          name="Forecast"
+                          stroke="#737373"
+                          strokeWidth={2}
+                          fill="transparent"
+                        />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                    <div className="card-foot">
+                      <span>Schedule forecast, not actual throughput</span>
+                      <span>{active.length} deliverables</span>
+                    </div>
+                  </Card>
+                  <Card className="budget-card">
+                    <Head
+                      title="Resource plan"
+                      subtitle="Indicative labor estimate"
+                    >
+                      <Icon name="Wallet" />
+                    </Head>
+                    <div className="big-number">
+                      {M.money(M.budget(p, state))}
+                    </div>
+                    <p>Based on planned allocations and demo role rates.</p>
+                    <div className="budget-line">
+                      <span>Next checkpoint</span>
+                      <strong>
+                        {M.fmt(
+                          p.data.milestones.find((g) => g.state !== "PASSED")
+                            ?.planned_date,
+                        )}
+                      </strong>
+                    </div>
+                    <div className="budget-line">
+                      <span>Participating teams</span>
+                      <strong>{p.teamIds.length}</strong>
+                    </div>
+                    <div className="budget-line">
+                      <span>Project dependencies</span>
+                      <strong>{p.data.dependencies.length}</strong>
+                    </div>
+                    <Button
+                      variant="outline"
+                      onClick={() => setView("workload")}
+                    >
+                      Review allocations
+                      <Icon name="ArrowRight" />
+                    </Button>
+                  </Card>
+                </div>
+              )}
+              {view === "workload" && (
+                <Workload p={p} state={state} showTeam={showTeam} />
+              )}
+              {view === "deliverables" && (
+                <Card className="deliverables">
+                  <Head
+                    title="Deliverables"
+                    subtitle="The commitments that move this launch forward"
+                  >
+                    <div className="table-tools">
+                      <div className="input-search">
+                        <Icon name="Search" size={16} />
+                        <Input
+                          aria-label="Search deliverables"
+                          placeholder="Search deliverables…"
+                          value={query}
+                          onChange={(e) => setQuery(e.target.value)}
+                        />
+                      </div>
+                      <Select value={filter} onValueChange={setFilter}>
+                        <SelectTrigger aria-label="Filter deliverables">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">All statuses</SelectItem>
+                          <SelectItem value="at_risk">At risk</SelectItem>
+                          <SelectItem value="blocked">Blocked</SelectItem>
+                          <SelectItem value="on_plan">On track</SelectItem>
+                          <SelectItem value="done">Complete</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </Head>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Deliverable</TableHead>
+                        <TableHead>Team</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Progress</TableHead>
+                        <TableHead>Forecast</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {cs
+                        .filter(
+                          (c) =>
+                            (filter === "all" ||
+                              M.status(c, p.data).level === filter) &&
+                            (c.name + " " + M.team(c.owner_team_id)?.name)
+                              .toLowerCase()
+                              .includes(query.toLowerCase()),
+                        )
+                        .map((c) => (
+                          <TableRow
+                            key={c.id}
+                            className="clickable"
+                            onClick={() => setCommitId(c.id)}
+                          >
+                            <TableCell>
+                              <button
+                                className="deliverable-name"
+                                onClick={() => setCommitId(c.id)}
+                              >
+                                <small>{c.label}</small>
+                                <strong>{c.name}</strong>
+                              </button>
+                            </TableCell>
+                            <TableCell>
+                              {M.team(c.owner_team_id)?.name}
+                            </TableCell>
+                            <TableCell>
+                              <Status value={M.status(c, p.data).level} />
+                            </TableCell>
+                            <TableCell>
+                              <div className="table-progress">
+                                <Progress value={M.pct(c)} />
+                                <span>{M.pct(c)}%</span>
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              {M.fmt(
+                                c.latest_update?.forecast || c.planned_end,
+                              )}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                    </TableBody>
+                  </Table>
+                  {!cs.some(
+                    (c) =>
+                      (filter === "all" ||
+                        M.status(c, p.data).level === filter) &&
+                      (c.name + " " + M.team(c.owner_team_id)?.name)
+                        .toLowerCase()
+                        .includes(query.toLowerCase()),
+                  ) && (
+                    <div className="empty-inline">
+                      No deliverables match your search.
+                    </div>
+                  )}
+                </Card>
+              )}
+              {view === "timeline" && <Timeline p={p} open={setCommitId} />}
+              {view === "dependencies" && (
+                <Card>
+                  <Head
+                    title="Dependencies"
+                    subtitle="Handoffs and contracts between participating teams"
+                  >
+                    <Badge variant="secondary">
+                      {p.data.dependencies.length} connections
+                    </Badge>
+                  </Head>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Upstream deliverable</TableHead>
+                        <TableHead />
+                        <TableHead>Downstream deliverable</TableHead>
+                        <TableHead>Relationship</TableHead>
+                        <TableHead>Handoff</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {p.data.dependencies.map((d) => {
+                        const a = cs.find((c) => c.id === d.predecessor),
+                          b = cs.find((c) => c.id === d.successor),
+                          h = M.latestHandoff(p.data, d.id);
+                        return (
+                          <TableRow key={d.id}>
+                            <TableCell>
+                              <button
+                                className="text-link"
+                                onClick={() => setCommitId(a.id)}
+                              >
+                                {a?.name}
+                                <small>{M.team(a?.owner_team_id)?.name}</small>
+                              </button>
+                            </TableCell>
+                            <TableCell>
+                              <Icon name="ArrowRight" size={16} />
+                            </TableCell>
+                            <TableCell>
+                              <button
+                                className="text-link"
+                                onClick={() => setCommitId(b.id)}
+                              >
+                                {b?.name}
+                                <small>{M.team(b?.owner_team_id)?.name}</small>
+                              </button>
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant="secondary">
+                                {d.schedule_bearing
+                                  ? "Schedule"
+                                  : "Informational"}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>
+                              {h?.contract_changed_unagreed ? (
+                                <span className="amber">Review required</span>
+                              ) : (
+                                h?.state?.replaceAll("_", " ") || "—"
+                              )}
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                </Card>
+              )}
+              {view === "activity" && (
+                <Card>
+                  <Head
+                    title="Project activity"
+                    subtitle="A shared record of updates and decisions"
+                  />
+                  {state.activity
+                    .filter((a) => a.projectId === p.id)
+                    .map((a) => (
+                      <div className="inbox-row" key={a.id}>
+                        <Avatar className="avatar">
+                          <AvatarFallback>
+                            {M.initials(a.person)}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div>
+                          <strong>{a.text}</strong>
+                          <p>
+                            {a.person} · {new Date(a.at).toLocaleString()}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  {!state.activity.some((a) => a.projectId === p.id) && (
+                    <div className="empty-state">
+                      <Icon name="Activity" size={30} />
+                      <h3>Your project history starts here</h3>
+                      <p>
+                        Updates, allocations, and scenario decisions appear as
+                        you work.
+                      </p>
+                      <Button
+                        variant="outline"
+                        onClick={() => setView("deliverables")}
+                      >
+                        Explore deliverables
+                      </Button>
+                    </div>
+                  )}
+                </Card>
+              )}
+            </>
+          )}
+          <footer className="workspace-footer">
+            <span>
+              <Icon name="Waves" size={15} />
+              Ripple · Grainger capstone
+            </span>
+            <span>Frontend preview · Changes saved on this browser</span>
+          </footer>
+        </div>
+      </main>
+      <TeamPanel
+        id={teamId}
+        onClose={() => setTeamId(null)}
+        state={state}
+        me={me}
+        p={p}
+        update={update}
+        openCommit={(id) => {
+          setTeamId(null);
+          setCommitId(id);
+        }}
+      />
+      <CommitmentPanel
+        id={commitId}
+        onClose={() => setCommitId(null)}
+        p={p}
+        me={me}
+        update={update}
+      />
+      <ScenarioPanel
+        open={scenario}
+        onClose={() => setScenario(false)}
+        p={p}
+        me={me}
+        update={update}
+      />
+      <Sheet open={mobile} onOpenChange={setMobile}>
+        <SheetContent side="left" className="mobile-sidebar">
+          <SheetHeader className="sr-only">
+            <SheetTitle>Navigation</SheetTitle>
+            <SheetDescription>Workspace navigation and teams</SheetDescription>
+          </SheetHeader>
+          {nav}
+        </SheetContent>
+      </Sheet>
+      <CommandDialog open={search} onOpenChange={setSearch}>
+        <CommandInput placeholder="Find a project, team, or deliverable…" />
+        <CommandList>
+          <CommandEmpty>No results found.</CommandEmpty>
+          <CommandGroup heading="Projects">
+            {state.projects.map((pr) => (
+              <CommandItem
+                key={pr.id}
+                onSelect={() => {
+                  choose(pr.id);
+                  setSearch(false);
+                }}
+              >
+                <Icon name="Layers" />
+                {pr.name}
+              </CommandItem>
+            ))}
+          </CommandGroup>
+          <CommandGroup heading="Teams">
+            {M.teams.map((t) => (
+              <CommandItem
+                key={t.id}
+                onSelect={() => {
+                  showTeam(t.id);
+                  setSearch(false);
+                }}
+              >
+                <Icon name={t.icon} />
+                {t.name}
+              </CommandItem>
+            ))}
+          </CommandGroup>
+          <CommandGroup heading="Deliverables">
+            {cs.map((c) => (
+              <CommandItem
+                key={c.id}
+                onSelect={() => {
+                  setCommitId(c.id);
+                  setSearch(false);
+                }}
+              >
+                <Icon name="CircleCheck" />
+                {c.name}
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        </CommandList>
+      </CommandDialog>
+      <Dialog open={reset} onOpenChange={setReset}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Reset this demo?</DialogTitle>
+            <DialogDescription>
+              This removes projects and changes saved in this browser and
+              restores the original launch data.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setReset(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={() => {
+                localStorage.removeItem("ripple.react.v4");
+                localStorage.removeItem("ripple.frontend.v3");
+                setState(M.initial());
+                setReset(false);
+                setPage("projects");
+                toast.success("Demo restored");
+              }}
+            >
+              Reset demo
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Toaster theme="dark" position="bottom-right" richColors closeButton />
+    </div>
+  );
+}
+function Workload({ p, state, showTeam }: any) {
+  const [week, setWeek] = useState("2027-03-01"),
+    [selected, setSelected] = useState("all");
+  const dates = Array.from({ length: 7 }, (_, i) => M.addDays(week, i)),
+    list = M.teams
+      .filter(
+        (t) =>
+          p.teamIds.includes(t.id) && (selected === "all" || t.id === selected),
+      )
+      .flatMap((t) => t.members.map((r) => ({ ...r, functionalTeam: t })));
+  const workday = (r, d) => {
+    const dow = new Date(d + "T12:00:00Z").getUTCDay();
+    return r.functionalTeam.id === "reliability"
+      ? ![5, 6].includes(dow)
+      : ![0, 6].includes(dow);
+  };
+  const value = (r, d) => (workday(r, d) ? M.resourceDay(r, d).hours : 0);
+  const total = list.reduce(
+    (s, r) => s + dates.reduce((sum, d) => sum + value(r, d), 0),
+    0,
+  );
+  return (
+    <Card className="worklogs">
+      <Head
+        title="Workload"
+        subtitle={`${total.toLocaleString(undefined, { maximumFractionDigits: 1 })}h planned · Workspace allocations for these teams`}
+      >
+        <div className="table-tools">
+          <Select value={selected} onValueChange={setSelected}>
+            <SelectTrigger aria-label="Filter workload by team">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All teams</SelectItem>
+              {p.teamIds.map((id) => (
+                <SelectItem key={id} value={id}>
+                  {M.team(id).name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <div className="week-picker">
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label="Previous week"
+              onClick={() => setWeek(M.addDays(week, -7))}
+            >
+              <Icon name="ChevronLeft" />
+            </Button>
+            <span>
+              {M.fmt(week)} – {M.fmt(dates[6])}
+            </span>
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label="Next week"
+              onClick={() => setWeek(M.addDays(week, 7))}
+            >
+              <Icon name="ChevronRight" />
+            </Button>
+          </div>
+        </div>
+      </Head>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>People</TableHead>
+            {dates.map((d) => (
+              <TableHead key={d}>
+                {new Date(d + "T12:00:00").toLocaleDateString("en-US", {
+                  weekday: "short",
+                })}
+                , {M.fmt(d)}
+              </TableHead>
+            ))}
+            <TableHead className="right">Total</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {[...list]
+            .sort((a, b) =>
+              dates.reduce((s, d) => s + value(b, d) - value(a, d), 0),
+            )
+            .map((r) => {
+              const sum = dates.reduce((s, d) => s + value(r, d), 0),
+                cap = dates.reduce(
+                  (s, d) =>
+                    s + (workday(r, d) ? M.resourceDay(r, d).capacity : 0),
+                  0,
+                );
+              return (
+                <TableRow key={r.id}>
+                  <TableCell>
+                    <button
+                      className="team-cell"
+                      onClick={() => showTeam(r.functionalTeam.id)}
+                    >
+                      <Person name={r.name} title={r.title} />
+                    </button>
+                  </TableCell>
+                  {dates.map((d) => {
+                    const h = value(r, d);
+                    return (
+                      <TableCell
+                        key={d}
+                        className={!workday(r, d) ? "day-cell off" : "day-cell"}
+                      >
+                        <strong>{h ? `${Number(h.toFixed(1))}h` : "–"}</strong>
+                        <Progress value={Math.min(100, (h / 8) * 100)} />
+                        <small>
+                          {!workday(r, d)
+                            ? "Off"
+                            : h
+                              ? "Assigned"
+                              : "Available"}
+                        </small>
+                      </TableCell>
+                    );
+                  })}
+                  <TableCell className="right">
+                    <strong>{Number(sum.toFixed(1))}h</strong>
+                    <small className="block muted">
+                      {cap ? Math.round((sum / cap) * 100) : 0}% of {cap}h
+                    </small>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+        </TableBody>
+      </Table>
+      <div className="card-foot">
+        <span>
+          <i className="legend-line" />
+          Planned hours · resource pools included
+        </span>
+        <span>
+          {list.length} people & units · {Number(total.toFixed(1))}h this week
+        </span>
+      </div>
+    </Card>
+  );
+}
+function Timeline({ p, open }: any) {
+  const timelineEnd = p.data.commitments.reduce(
+    (end, c) => (c.planned_end > end ? c.planned_end : end),
+    p.target,
+  );
+  const span = Math.max(1, M.days(p.start, timelineEnd)),
+    months = Array.from({ length: 6 }, (_, i) =>
+      M.fmt(M.addDays(p.start, Math.round((span * i) / 5))),
+    );
+  return (
+    <Card className="timeline-card">
+      <Head
+        title="Launch timeline"
+        subtitle="Planned windows and current forecast dates"
+      >
+        <Badge variant="secondary">{p.data.phases.length} phases</Badge>
+      </Head>
+      <div className="timeline-scroll">
+        <div className="timeline-grid">
+          <div className="timeline-heading">
+            <span>Deliverable</span>
+            <div>
+              {months.map((d) => (
+                <span key={d}>{d}</span>
+              ))}
+            </div>
+          </div>
+          {p.data.phases.map((ph) => (
+            <React.Fragment key={ph.id}>
+              <div className="phase-label">
+                {ph.label} <strong>{ph.name}</strong>
+                <span>
+                  {M.fmt(ph.planned_start)} – {M.fmt(ph.planned_end)}
+                </span>
+              </div>
+              {p.data.commitments
+                .filter((c) => c.phase_id === ph.id)
+                .map((c) => {
+                  const left = Math.max(
+                      0,
+                      (M.days(p.start, c.planned_start) / span) * 100,
+                    ),
+                    width = Math.max(
+                      1,
+                      Math.min(
+                        100 - left,
+                        (M.days(c.planned_start, c.planned_end) / span) * 100,
+                      ),
+                    );
+                  return (
+                    <button
+                      key={c.id}
+                      className="timeline-row"
+                      onClick={() => open(c.id)}
+                    >
+                      <span>{c.name}</span>
+                      <div>
+                        <i
+                          className={
+                            "timeline-bar " + M.status(c, p.data).level
+                          }
+                          style={{ left: left + "%", width: width + "%" }}
+                        />
+                        <small
+                          style={{ left: Math.min(85, left + width + 1) + "%" }}
+                        >
+                          {M.fmt(c.latest_update?.forecast || c.planned_end)}
+                        </small>
+                      </div>
+                    </button>
+                  );
+                })}
+            </React.Fragment>
+          ))}
+        </div>
+      </div>
+      <Head
+        title="Shared checkpoints"
+        subtitle="Formal criteria for moving into the next stage"
+      />
+      <div className="milestone-grid">
+        {p.data.milestones.map((g) => (
+          <div key={g.id}>
+            <Icon
+              name={g.state === "PASSED" ? "CircleCheck" : "Flag"}
+              size={18}
+            />
+            <small>{M.fmt(g.planned_date)}</small>
+            <strong>{g.name}</strong>
+            <Status
+              value={
+                (window as any).RippleLogic.gateStatus(g, { data: p.data })
+                  .level
+              }
+            />
+            <details className="gate-criteria">
+              <summary>View criteria ({g.criteria?.length || 0})</summary>
+              {g.criteria?.map((ac, i) => (
+                <p key={ac.id || i}>
+                  <Icon
+                    name={ac.state === "MET" ? "CircleCheck" : "Circle"}
+                    size={12}
+                  />
+                  {ac.text}
+                </p>
+              ))}
+            </details>
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+}

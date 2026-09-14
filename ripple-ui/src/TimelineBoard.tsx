@@ -1,0 +1,429 @@
+import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Icon, Status } from "./App";
+import { ZoomControls } from "./Panels";
+import * as M from "./model";
+const BASE = 20,
+  HEAD_H = 58,
+  LANE_H = 104,
+  PAD = 10,
+  tones = ["#f08a4b", "#9d8fff", "#5b8def", "#4fcb96", "#f06a8a", "#efa520"],
+  MONTHS = "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split(" "),
+  clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v)),
+  latest = (list) => list.reduce((m, d) => (d > m ? d : m)),
+  earliest = (list) => list.reduce((m, d) => (d < m ? d : m)),
+  utc = (d) => new Date(d + "T12:00:00Z");
+// One card per phase: its planned window plus rolled-up delivery facts.
+function chunksOf(p) {
+  return [...p.data.phases]
+    .sort(
+      (a, b) =>
+        a.planned_start.localeCompare(b.planned_start) ||
+        String(a.label).localeCompare(String(b.label), undefined, {
+          numeric: true,
+        }),
+    )
+    .map((ph, i) => {
+      const items = p.data.commitments.filter(
+          (c) => c.phase_id === ph.id && c.state !== "CANCELLED",
+        ),
+        levels = items.map((c) => M.status(c, p.data).level);
+      return {
+        id: ph.id,
+        label: ph.label,
+        name: ph.name,
+        start: ph.planned_start,
+        end: ph.planned_end,
+        forecast: latest([
+          ph.planned_end,
+          ...items.map((c) => c.latest_update?.forecast || c.planned_end),
+        ]),
+        items,
+        done: items.filter(M.done).length,
+        teams: new Set(items.map((c) => c.owner_team_id)).size,
+        managers: Array.from(
+          new Set<string>(
+            items.map((c) => M.team(c.owner_team_id)?.manager).filter(Boolean),
+          ),
+        ),
+        status:
+          items.length && items.every(M.done)
+            ? "done"
+            : levels.includes("blocked")
+              ? "blocked"
+              : levels.includes("at_risk")
+                ? "at_risk"
+                : "on_plan",
+        tone: tones[i % tones.length],
+      };
+    });
+}
+// Stack cards into lanes with a day of breathing room; pinned lanes win, the dragged card first.
+function pack(list, first) {
+  const lanes = [],
+    out = {},
+    num = (d) => M.days(M.SNAPSHOT, d),
+    free = (l, s, e) =>
+      !(lanes[l] || []).some(([a, b]) => s <= b + 1 && e >= a - 1),
+    place = (c, want) => {
+      const s = num(c.start),
+        e = num(c.end);
+      let l = want;
+      while (!free(l, s, e)) l++;
+      (lanes[l] = lanes[l] || []).push([s, e]);
+      out[c.id] = l;
+    };
+  list
+    .filter((c) => c.lane != null)
+    .sort((a, b) =>
+      a.id === first ? -1 : b.id === first ? 1 : a.start.localeCompare(b.start),
+    )
+    .forEach((c) => place(c, Math.max(0, c.lane)));
+  list
+    .filter((c) => c.lane == null)
+    .sort((a, b) => a.start.localeCompare(b.start))
+    .forEach((c) => place(c, 0));
+  return { lane: out, count: Math.max(1, lanes.length) };
+}
+export default function TimelineBoard({ p, state, update, open }: any) {
+  const [zoom, setZoomRaw] = useState(1),
+    [drag, setDrag] = useState<any>(null),
+    [sel, setSel] = useState<string | null>(null),
+    [scrollX, setScrollX] = useState(0),
+    scroll = useRef<HTMLDivElement>(null),
+    anchorDay = useRef<number | null>(null),
+    base = useMemo(() => chunksOf(p), [p]);
+  const px = BASE * zoom,
+    edits = state.timeline?.[p.id] || {},
+    committed = base.map((c) => ({
+      ...c,
+      ...edits[c.id],
+      edited: !!edits[c.id],
+    })),
+    chunks = committed.map((c) => (drag?.id === c.id ? { ...c, ...drag } : c)),
+    t0 = M.addDays(earliest([p.start, ...committed.map((c) => c.start)]), -PAD),
+    t1 = M.addDays(latest([p.target, ...committed.map((c) => c.end)]), PAD),
+    total = M.days(t0, t1) + 1,
+    x = (d) => M.days(t0, d) * px,
+    packed = pack(chunks, drag?.id),
+    days = Array.from({ length: total }, (_, i) => M.addDays(t0, i)),
+    mondays = days
+      .map((d, i) => [d, i] as [string, number])
+      .filter(([d]) => utc(d).getUTCDay() === 1),
+    current =
+      chunks.find((c) => c.start <= M.SNAPSHOT && M.SNAPSHOT <= c.end) ||
+      chunks.find((c) => c.status !== "done") ||
+      chunks[0],
+    selected = chunks.find((c) => c.id === sel) || current;
+  const toToday = (smooth) => {
+    const el = scroll.current;
+    if (el)
+      el.scrollTo({
+        left: Math.max(0, x(M.SNAPSHOT) - el.clientWidth * 0.35),
+        behavior: smooth ? "smooth" : "auto",
+      });
+  };
+  useLayoutEffect(() => toToday(false), [p.id]);
+  // Keep the centred date in place when zooming.
+  const setZoom = (next) => {
+    const el = scroll.current;
+    if (el) anchorDay.current = (el.scrollLeft + el.clientWidth / 2) / px;
+    setZoomRaw(next);
+  };
+  useLayoutEffect(() => {
+    const el = scroll.current;
+    if (el && anchorDay.current != null) {
+      el.scrollLeft = anchorDay.current * px - el.clientWidth / 2;
+      anchorDay.current = null;
+    }
+  }, [px]);
+  const save = (id, v) =>
+    update((s) => {
+      s.timeline = s.timeline || {};
+      s.timeline[p.id] = { ...(s.timeline[p.id] || {}), [id]: v };
+    }, null);
+  function pan(e) {
+    if (e.button !== 0) return;
+    const el = scroll.current,
+      board = e.currentTarget,
+      x0 = e.clientX,
+      left = el.scrollLeft;
+    board.setPointerCapture(e.pointerId);
+    board.classList.add("panning");
+    const mv = (ev) => (el.scrollLeft = left - (ev.clientX - x0));
+    const up = () => {
+      board.classList.remove("panning");
+      board.removeEventListener("pointermove", mv);
+      board.removeEventListener("pointerup", up);
+      board.removeEventListener("pointercancel", up);
+    };
+    board.addEventListener("pointermove", mv);
+    board.addEventListener("pointerup", up);
+    board.addEventListener("pointercancel", up);
+  }
+  // mode: "move" shifts dates and lane, "start"/"end" resize one edge.
+  function grab(e, c, mode) {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    const el = e.currentTarget,
+      x0 = e.clientX,
+      y0 = e.clientY,
+      len = M.days(c.start, c.end),
+      lane0 = packed.lane[c.id],
+      lanes = packed.count;
+    el.setPointerCapture(e.pointerId);
+    let last = null;
+    const mv = (ev) => {
+      const dx = ev.clientX - x0,
+        dy = ev.clientY - y0;
+      if (!last && Math.hypot(dx, dy) < 4) return;
+      const dd = Math.round(dx / px);
+      let start = c.start,
+        end = c.end,
+        lane = lane0;
+      if (mode === "move") {
+        const d = clamp(dd, M.days(c.start, t0), M.days(c.end, t1));
+        start = M.addDays(c.start, d);
+        end = M.addDays(c.end, d);
+        lane = clamp(lane0 + Math.round(dy / LANE_H), 0, lanes);
+      } else if (mode === "start")
+        start = M.addDays(c.start, clamp(dd, M.days(c.start, t0), len));
+      else end = M.addDays(c.end, clamp(dd, -len, M.days(c.end, t1)));
+      last = { id: c.id, start, end, lane };
+      setDrag(last);
+    };
+    const up = (ev) => {
+      el.removeEventListener("pointermove", mv);
+      el.removeEventListener("pointerup", up);
+      el.removeEventListener("pointercancel", up);
+      if (!last) {
+        if (ev.type === "pointerup") setSel(c.id);
+        return;
+      }
+      save(c.id, { start: last.start, end: last.end, lane: last.lane });
+      setDrag(null);
+    };
+    el.addEventListener("pointermove", mv);
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+  }
+  function onKey(e, c) {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      setSel(c.id);
+      return;
+    }
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    const d = e.key === "ArrowLeft" ? -1 : 1,
+      end = M.addDays(c.end, d),
+      lane = packed.lane[c.id];
+    save(
+      c.id,
+      e.shiftKey
+        ? { start: c.start, end: end < c.start ? c.start : end, lane }
+        : { start: M.addDays(c.start, d), end, lane },
+    );
+  }
+  const today = M.SNAPSHOT >= t0 && M.SNAPSHOT <= t1;
+  return (
+    <>
+      <div className="tl-toolbar">
+        <Button variant="outline" size="sm" onClick={() => toToday(true)}>
+          <Icon name="CalendarDays" />
+          Today
+        </Button>
+        <span className="tl-hint">
+          <Icon name="MousePointer2" size={14} />
+          Drag the board to pan, a card to move it, or its edges to change
+          dates. Board changes don’t alter reported forecasts.
+        </span>
+        {Object.keys(edits).length > 0 && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="tl-reset"
+            onClick={() =>
+              update((s) => {
+                if (s.timeline) delete s.timeline[p.id];
+              }, null)
+            }
+          >
+            <Icon name="RotateCcw" />
+            Reset layout
+          </Button>
+        )}
+      </div>
+      <div className="tl-wrap">
+        <div
+          className="tl-scroll"
+          ref={scroll}
+          onScroll={(e) => setScrollX(e.currentTarget.scrollLeft)}
+        >
+          <div
+            className="tl-board"
+            style={{
+              width: total * px,
+              height: HEAD_H + 14 + packed.count * LANE_H + 44,
+            }}
+            onPointerDown={pan}
+          >
+            {mondays.map(([d, i], k) => (
+              <div
+                key={"w" + d}
+                className={"tl-week" + (k % 2 ? " alt" : "")}
+                style={{ left: i * px, width: 7 * px }}
+              />
+            ))}
+            <div className="tl-head">
+              {days.map((d, i) => {
+                const u = utc(d),
+                  soon = days
+                    .slice(1, 6)
+                    .some((n) => utc(n).getUTCDate() === 1);
+                return (i === 0 && !soon) || u.getUTCDate() === 1 ? (
+                  <span
+                    key={"m" + d}
+                    className="tl-month"
+                    style={{ left: i * px }}
+                  >
+                    {MONTHS[u.getUTCMonth()]}
+                  </span>
+                ) : null;
+              })}
+              {mondays.map(([d, i]) => (
+                <span key={"d" + d} className="tl-day" style={{ left: i * px }}>
+                  M {utc(d).getUTCDate()}
+                </span>
+              ))}
+            </div>
+            {today && (
+              <div className="tl-today" style={{ left: x(M.SNAPSHOT) + px / 2 }}>
+                <span>Today · {M.fmt(M.SNAPSHOT)}</span>
+              </div>
+            )}
+            {chunks.map((c) => {
+              const w = Math.max(24, (M.days(c.start, c.end) + 1) * px - 4),
+                left = x(c.start) + 2,
+                // Keep the title in view when the card starts off-screen.
+                shift = clamp(scrollX - left, 0, Math.max(0, w - 200)),
+                late = c.forecast > c.end && c.status !== "done";
+              return (
+                <div
+                  key={c.id}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`${c.label} ${c.name}, ${M.fmt(c.start)} to ${M.fmt(c.end)}. Arrow keys move it a day; Shift changes its length.`}
+                  className={[
+                    "tl-card",
+                    selected?.id === c.id ? "selected" : "",
+                    drag?.id === c.id ? "dragging" : "",
+                    w < 190 ? "compact" : "",
+                    w < 90 ? "tiny" : "",
+                  ].join(" ")}
+                  style={
+                    {
+                      left,
+                      top: HEAD_H + 14 + packed.lane[c.id] * LANE_H,
+                      width: w,
+                      "--tone": c.tone,
+                    } as any
+                  }
+                  onPointerDown={(e) => grab(e, c, "move")}
+                  onKeyDown={(e) => onKey(e, c)}
+                >
+                  <span
+                    className="tl-handle start"
+                    onPointerDown={(e) => grab(e, c, "start")}
+                  />
+                  <span
+                    className="tl-handle end"
+                    onPointerDown={(e) => grab(e, c, "end")}
+                  />
+                  <div className="tl-card-body" style={{ marginLeft: shift }}>
+                    <strong title={c.name}>{c.name}</strong>
+                    <div className="tl-card-meta">
+                      <Icon name="Flag" size={13} />
+                      {M.fmt(c.start)} – {M.fmt(c.end)}
+                      <span>·</span>
+                      <Status value={c.status} />
+                    </div>
+                    <div className="tl-card-stats">
+                      <span title="Deliverables complete">
+                        <Icon name="CircleCheck" size={13} />
+                        {c.done}/{c.items.length}
+                      </span>
+                      <span title="Teams">
+                        <Icon name="UsersRound" size={13} />
+                        {c.teams}
+                      </span>
+                      {late && (
+                        <span className="late">
+                          Forecast {M.fmt(c.forecast)}
+                        </span>
+                      )}
+                      {c.edited && <span className="tl-edited">Adjusted</span>}
+                    </div>
+                  </div>
+                  <div className="tl-avatars" title={c.managers.join(", ")}>
+                    {c.managers.slice(0, 3).map((m) => (
+                      <Avatar className="avatar" key={m}>
+                        <AvatarFallback>{M.initials(m)}</AvatarFallback>
+                      </Avatar>
+                    ))}
+                    {c.managers.length > 3 && (
+                      <span className="avatar-more">
+                        +{c.managers.length - 3}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+        <ZoomControls
+          zoom={zoom}
+          setZoom={setZoom}
+          onFit={() => {
+            const el = scroll.current;
+            if (el) setZoom(clamp((el.clientWidth - 8) / (total * BASE), 0.4, 1.5));
+          }}
+        />
+      </div>
+      {selected && (
+        <div className="tl-detail" style={{ "--tone": selected.tone } as any}>
+          <div className="tl-detail-head">
+            <i />
+            <strong>
+              {selected.label} · {selected.name}
+            </strong>
+            <span>
+              {M.fmt(selected.start)} – {M.fmt(selected.end)} · {selected.done}{" "}
+              of {selected.items.length} complete
+            </span>
+          </div>
+          {selected.items.map((c) => (
+            <button
+              key={c.id}
+              className="panel-deliverable"
+              onClick={() => open(c.id)}
+            >
+              <span>
+                <strong>{c.name}</strong>
+                <small>
+                  {M.team(c.owner_team_id)?.name} ·{" "}
+                  {M.fmt(c.latest_update?.forecast || c.planned_end)} ·{" "}
+                  {M.pct(c)}% complete
+                </small>
+              </span>
+              <Status value={M.status(c, p.data).level} />
+              <Icon name="ChevronRight" size={15} />
+            </button>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}

@@ -1,0 +1,22 @@
+# Dependencies and build output
+node_modules/
+dist/
+
+# OS and editor files
+.DS_Store
+.vscode/
+.idea/
+
+# Office documents, decks, and archives stay out of the repo
+*.docx
+*.doc
+*.xlsx
+*.xls
+*.pptx
+*.ppt
+*.zip
+~$*
+
+# Local environment
+.env
+.env.*

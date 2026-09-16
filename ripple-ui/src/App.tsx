@@ -376,6 +376,27 @@ export default function App() {
       acc[level] = (acc[level] || 0) + 1;
       return acc;
     }, {});
+  /*
+   * h12 (A/B round 3): the Dependencies table grouped by the team that waits,
+   * that is the owner of the downstream deliverable, in the sidebar's team
+   * order. Each group answers "what does this team wait on, and from whom?"
+   * (P2, 02_… §4.4) and, read across groups, P1's "who owes what" (03_… §1).
+   * Measured on Aneesh-branch: 41 flat rows over four screens with no grouping.
+   * Rows keep their bundle order inside a group; nothing is stored (I-13).
+   */
+  const depGroups = (() => {
+    const byTeam: Record<string, any[]> = {};
+    for (const d of p.data.dependencies) {
+      const succ = cs.find((c) => c.id === d.successor);
+      const key = succ?.owner_team_id || "other";
+      (byTeam[key] = byTeam[key] || []).push(d);
+    }
+    const ordered: [string, string, any[]][] = M.teams
+      .filter((t) => byTeam[t.id])
+      .map((t) => [String(t.id), String(t.name), byTeam[t.id]]);
+    if (byTeam.other) ordered.push(["other", "Other", byTeam.other]);
+    return ordered;
+  })();
   // h03: the Deliverables rows after the team, status and search filters, in
   // one place so the table body and its empty state cannot disagree. Team
   // first; the status filter and the free-text search are unchanged.
@@ -1362,7 +1383,18 @@ export default function App() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {p.data.dependencies.map((d) => {
+                      {/*
+                        h12: one header row per waiting team ("Search · waits on
+                        5"), then that team's dependency rows, unchanged. The
+                        header uses the sheet-eyebrow grey; no new colour.
+                      */}
+                      {depGroups.flatMap(([teamId, teamName, deps]) => [
+                        <TableRow key={"group-" + teamId} className="group-row">
+                          <TableCell colSpan={5}>
+                            {teamName} · waits on {deps.length}
+                          </TableCell>
+                        </TableRow>,
+                        ...deps.map((d) => {
                         const a = cs.find((c) => c.id === d.predecessor),
                           b = cs.find((c) => c.id === d.successor),
                           h = M.latestHandoff(p.data, d.id);
@@ -1427,7 +1459,8 @@ export default function App() {
                             </TableCell>
                           </TableRow>
                         );
-                      })}
+                        }),
+                      ])}
                     </TableBody>
                   </Table>
                 </Card>

@@ -43,7 +43,7 @@ node ../docs/ui-review/tools/capture.mjs --out ../docs/ui-review/rounds/r1/h03/B
 
 ## Conventions
 
-- Branches: `ab/r<round>-h<id>` for each variant B; `ui-improvements` collects accepted changes; never commit to `main` directly.
+- Branches: `Aneesh-branch` is the base for all A/B work and is variant A; `ab/r<round>-h<id>` for each variant B, branched from `Aneesh-branch`; `ui-improvements` collects accepted changes (create it from `Aneesh-branch` when first needed); `main` is the pull-request target only. Never check out or commit to `main`.
 - Commits: one hypothesis per commit, message `h<id>: <one-line change> (R<round>)`. Round screenshots are committed under `docs/ui-review/rounds/`; the 84 baseline screenshots under `docs/ui-review/baseline/` are regenerable and should be git-ignored.
 - Code comments: extensive, explanatory, in plain corporate English, connecting the change to the data flow it touches (which bundle field, which `RippleLogic` function, which persona sees it). A future reader should understand *why* from the file alone.
 - Do not add dependencies for an A/B variant. Do not touch `ripple-data-foundation-v0.2/` from a UI branch; data changes are Aneesh's workstream and go through him.

@@ -186,6 +186,10 @@ const labels = {
 // h06 (A/B round 2): display order for delivery signals, most severe first.
 // A blocker stops a commitment; a risk may (02_… §4.3).
 const SIGNAL_ORDER = ["blocked", "at_risk"];
+// h02 (A/B round 1): display order for computed team health, most urgent first.
+// Used by the Team readiness table on the Overview so a program manager sees the
+// teams that need a conversation before the teams that do not.
+const HEALTH_ORDER = ["blocked", "at_risk", "on_plan", "done"];
 export function Icon({ name, size = 18, ...props }: any) {
   const C = Icons[name] || Icons.Circle;
   return <C size={size} strokeWidth={1.65} {...props} />;
@@ -894,7 +898,29 @@ export default function App() {
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {p.teamIds.map((id) => {
+                        {/*
+                          h02 (A/B round 1): rows are ordered by computed team
+                          health (blocked, then at risk, then on track, then
+                          complete) instead of by the team definition order in
+                          model.js. Health comes from M.teamHealth, which rolls up
+                          RippleLogic.commitmentStatus over the team's live
+                          commitments, so the order follows the data and is never
+                          stored (invariant I-13). Measured on the Mar 5 snapshot
+                          at 1440 × 900: 4 of 14 rows fit above the fold and 4 of
+                          the 6 flagged teams sat below it, with Product Data, the
+                          team feeding the overdue gate, last at row 14. P1 opens
+                          this table to find which team is slipping (02_… §3.4).
+                          The sort is stable, so teams with equal health keep the
+                          order they had before.
+                        */}
+                        {[...p.teamIds]
+                          .map((id) => ({ id, health: M.teamHealth(id, p.data) }))
+                          .sort(
+                            (a, b) =>
+                              HEALTH_ORDER.indexOf(a.health) -
+                              HEALTH_ORDER.indexOf(b.health),
+                          )
+                          .map(({ id, health }) => {
                           const t = M.team(id),
                             items = active.filter(
                               (c) => c.owner_team_id === id,
@@ -902,8 +928,7 @@ export default function App() {
                             pc = Math.round(
                               items.reduce((s, c) => s + M.pct(c), 0) /
                                 Math.max(1, items.length),
-                            ),
-                            health = M.teamHealth(id, p.data);
+                            );
                           return (
                             <TableRow
                               key={id}

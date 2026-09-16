@@ -41,5 +41,12 @@ Append one row per pair per round. "Refuted" is a valid and useful outcome; refu
 | 1 | h03 | `ab/r1-h03` | B | Opens on her team's 4 rows under a removable "Product Category ×" chip, so it does not show the long list all the time and she can still filter. | confirmed | 16 Sep 2026 |
 | 1 | h04 | `ab/r1-h04` | B | A nice small detail that shows the status. | confirmed | 16 Sep 2026 |
 | 1 | h05 | `ab/r1-h05` | A | Likes to see the team first. | refuted — not re-proposed; any later team-sheet addition keeps the org chart first | 16 Sep 2026 |
+| 2 | h33 (S-5) | `ab/r2-h33` | B | Answers what the team is owed and owes inside the sheet it already opens; the org chart stays first. | confirmed | 16 Sep 2026 |
+| 2 | h06 | `ab/r2-h06` | B | Blockers stop work, so they belong at the top of both lists. (Reached `main` early through PR #2, before the pick was logged.) | confirmed | 16 Sep 2026 |
+| 2 | h11 | `ab/r2-h11` | B | The limit is read where the forecast is read, for P1 and P3 only, and only turns amber when a scenario breaches it; never on the Launch target card. | confirmed | 16 Sep 2026 |
+| 2 | h10 | `ab/r2-h10` | B | The slipping teams are visible from every page without opening the Overview. | confirmed | 16 Sep 2026 |
+| 2 | h08 | `ab/r2-h08` | B | The sheet opens on the team manager's own work, so the first preview answers her own question. | confirmed | 16 Sep 2026 |
+
+Round 2 was judged 16 Sep 2026 from the live branches and the side-by-side stills in `docs/ui-review/rounds/r2/pairs/`. Aneesh's verdict was "they are all better"; the one-line reasons above were drafted by Claude at his request, the picks are his. Confirmed changes from both rounds are assembled on `ui-improvements`.
 
 Round 1 was judged from side-by-side screenshots under S4-r1 (`docs/ui-review/rounds/r1/pairs/`). Confirmed changes h01, h03, h04 (and h02) are assembled on `ui-improvements`.

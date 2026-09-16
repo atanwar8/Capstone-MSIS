@@ -248,11 +248,30 @@ export default function App() {
     [mobile, setMobile] = useState(false),
     [reset, setReset] = useState(false),
     [filter, setFilter] = useState("all"),
-    [query, setQuery] = useState("");
+    [query, setQuery] = useState(""),
+    // h03 (A/B round 1): team filter for the Deliverables table. null means
+    // "not chosen yet", which resolves to the persona's own team for a P2 team
+    // manager and to every team for everyone else (see effectiveTeamFilter).
+    [teamFilter, setTeamFilter] = useState<string | null>(null);
   const p =
       state.projects.find((p) => p.id === state.current) || state.projects[0],
     me = M.personas.find((p) => p.id === state.personaId) || M.personas[0],
     cs = p.data.commitments;
+  /*
+   * h03 (A/B round 1): which team's deliverables the Deliverables table shows
+   * by default. A P2 team manager's persona id is their team id (model.js,
+   * personas: each source team's manager gets the functional team's id), so the
+   * table opens on the rows that team owns. "What is my team committed to, by
+   * when, for whom?" is P2's first question (02_… §4.4). Measured on
+   * Aneesh-branch as Priya Nair (Product Category): her four deliverables sat
+   * at rows 1, 2, 3 and 28 of 40, the last one on the third screen, and the
+   * only filter offered was status. P1 and P3 keep the full list. The chip in
+   * the table tools clears the filter; switching persona resets it; a reload
+   * restores the default because the choice is not persisted.
+   */
+  const effectiveTeamFilter =
+    teamFilter ?? (me.role === "P2" && M.team(me.id) ? me.id : "all");
+  useEffect(() => setTeamFilter(null), [me.id]);
   useEffect(() => {
     localStorage.setItem("ripple.react.v4", JSON.stringify(state));
   }, [state]);
@@ -336,6 +355,18 @@ export default function App() {
               : `${-forecast.days} day${forecast.days === -1 ? "" : "s"} early`
         }`
       : `${M.days(M.SNAPSHOT, p.target)} days from snapshot`;
+  // h03: the Deliverables rows after the team, status and search filters, in
+  // one place so the table body and its empty state cannot disagree. Team
+  // first; the status filter and the free-text search are unchanged.
+  const visibleDeliverables = cs.filter(
+    (c) =>
+      (effectiveTeamFilter === "all" ||
+        c.owner_team_id === effectiveTeamFilter) &&
+      (filter === "all" || M.status(c, p.data).level === filter) &&
+      (c.name + " " + M.team(c.owner_team_id)?.name)
+        .toLowerCase()
+        .includes(query.toLowerCase()),
+  );
   const exportData = () => {
     const exported = M.clone(p);
     if (me.role === "P2")
@@ -1109,6 +1140,23 @@ export default function App() {
                     subtitle="The commitments that move this launch forward"
                   >
                     <div className="table-tools">
+                      {/*
+                        h03: the active team filter as a clearable chip, so a
+                        P2 reader can see why the list is short and widen it in
+                        one click (Nielsen #1, visibility of system status).
+                      */}
+                      {effectiveTeamFilter !== "all" && (
+                        <Badge variant="secondary" className="filter-chip">
+                          {M.team(effectiveTeamFilter)?.name}
+                          <button
+                            type="button"
+                            aria-label="Show all teams"
+                            onClick={() => setTeamFilter("all")}
+                          >
+                            <Icon name="X" size={12} />
+                          </button>
+                        </Badge>
+                      )}
                       <div className="input-search">
                         <Icon name="Search" size={16} />
                         <Input
@@ -1143,16 +1191,7 @@ export default function App() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {cs
-                        .filter(
-                          (c) =>
-                            (filter === "all" ||
-                              M.status(c, p.data).level === filter) &&
-                            (c.name + " " + M.team(c.owner_team_id)?.name)
-                              .toLowerCase()
-                              .includes(query.toLowerCase()),
-                        )
-                        .map((c) => (
+                      {visibleDeliverables.map((c) => (
                           <TableRow
                             key={c.id}
                             className="clickable"
@@ -1188,14 +1227,7 @@ export default function App() {
                         ))}
                     </TableBody>
                   </Table>
-                  {!cs.some(
-                    (c) =>
-                      (filter === "all" ||
-                        M.status(c, p.data).level === filter) &&
-                      (c.name + " " + M.team(c.owner_team_id)?.name)
-                        .toLowerCase()
-                        .includes(query.toLowerCase()),
-                  ) && (
+                  {!visibleDeliverables.length && (
                     <div className="empty-inline">
                       No deliverables match your search.
                     </div>

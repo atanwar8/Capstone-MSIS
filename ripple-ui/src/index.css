@@ -947,6 +947,22 @@ button {
   width: 150px;
   min-height: 34px;
 }
+/* h03 (A/B round 1): the clearable team chip in the Deliverables table tools.
+   Same construction as the handoff badges in the project builder (.edge-list);
+   colours are the existing badge greys. */
+.filter-chip {
+  gap: 8px;
+  font-size: 11px;
+  padding: 6px 9px;
+}
+.filter-chip button {
+  display: grid;
+  place-items: center;
+  color: #bcbcbc;
+}
+.filter-chip button:hover {
+  color: #eee;
+}
 .input-search {
   position: relative;
 }

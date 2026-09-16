@@ -319,6 +319,23 @@ export default function App() {
   const progress = Math.round(
     active.reduce((s, c) => s + M.pct(c), 0) / Math.max(1, active.length),
   );
+  // h01 (A/B round 1): the computed launch forecast shown under the Launch
+  // target metric. M.launchForecast runs RippleImpact.schedule over the current
+  // project's dependencies, so it moves whenever a team's forecast or a scenario
+  // apply changes a date. "Computed" is in the copy on purpose: a reader must be
+  // able to tell a derived value from an entered one (P3 trust need, 03_… §1).
+  // When the forecast equals the target the line still shows — "on target" is
+  // the answer P3 is looking for, not an absence of warnings.
+  const forecast = M.launchForecast(p),
+    launchForecastLine = forecast
+      ? `Computed forecast ${M.fmt(forecast.date)} · ${
+          forecast.days === 0
+            ? "on target"
+            : forecast.days > 0
+              ? `${forecast.days} day${forecast.days === 1 ? "" : "s"} late`
+              : `${-forecast.days} day${forecast.days === -1 ? "" : "s"} early`
+        }`
+      : `${M.days(M.SNAPSHOT, p.target)} days from snapshot`;
   const exportData = () => {
     const exported = M.clone(p);
     if (me.role === "P2")
@@ -782,10 +799,20 @@ export default function App() {
                   detail={`${p.teamIds.length} teams · ${active.length} deliverables`}
                   icon="Layers"
                 />
+                {/*
+                  h01 (A/B round 1): the detail line under the launch target now
+                  carries the computed launch forecast instead of "N days from
+                  snapshot". It is the one line on the landing view that answers
+                  P3's "on track or not?" and P1's "does the plan still land?".
+                  The value comes from M.launchForecast (RippleImpact.schedule over
+                  the bundle's dependencies); it compares to the communicated
+                  target only and never reads the privileged hard stop (I-09).
+                  Falls back to the previous text if the schedule cannot run.
+                */}
                 <Metric
                   label="Launch target"
                   value={M.fmt(p.target) + ", " + p.target.slice(0, 4)}
-                  detail={`${M.days(M.SNAPSHOT, p.target)} days from snapshot`}
+                  detail={launchForecastLine}
                   icon="CalendarDays"
                   extra={<Badge variant="secondary">Target</Badge>}
                 />

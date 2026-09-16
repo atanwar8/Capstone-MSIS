@@ -487,3 +487,50 @@ export function latestHandoff(data, dependencyId) {
     .filter((h) => h.dependency_id === dependencyId)
     .sort((a, b) => (b.version_no || 0) - (a.version_no || 0))[0];
 }
+
+/*
+ * Computed launch forecast — hypothesis h01 (A/B round 1).
+ *
+ * WHY: the Overview never said when the launch is expected to land. Persona P3
+ * (Leadership Consumer) opens Ripple to answer "on track or not?" and persona P1
+ * (Program Manager) to know whether the plan still lands on the communicated
+ * date. Before this change the forecast appeared only inside the What-if sheet,
+ * as "Previously …", after a hypothetical scenario had been run.
+ *
+ * HOW: RippleImpact.schedule() (public/impact.js) walks every commitment through
+ * its schedule-bearing finish-to-start dependencies on calendar days and returns
+ * the scheduled finish per commitment. The launch date is the go-live
+ * milestone's planned date, pushed later by any feeder commitment whose
+ * scheduled finish lands after it — the same rule the What-if sheet applies for
+ * its "Launch forecast" (impact.js, simulate → gateDates). Nothing is stored:
+ * the value is recomputed on every render from the bundle's dates, forecasts
+ * and dependencies, in keeping with invariant I-13 (no stored derived status).
+ *
+ * It compares against the communicated TARGET_DATE only. The internal hard stop
+ * is privileged (invariant I-09) and is deliberately not read here, so the same
+ * line is safe for every persona, including P2 team managers.
+ *
+ * Returns null when no launch milestone exists or the dependency graph has a
+ * cycle (schedule() throws); the caller then falls back to its previous text.
+ */
+export function launchForecast(p) {
+  let scheduled;
+  try {
+    scheduled = window.RippleImpact.schedule(p.data);
+  } catch {
+    return null;
+  }
+  const milestones = p.data.milestones || [];
+  const launch =
+    milestones.find((m) => /live|launch/i.test(m.name)) || milestones.at(-1);
+  if (!launch || !launch.planned_date) return null;
+  const feeders = p.data.commitments.filter((c) =>
+    (c.feeds_milestones || []).includes(launch.id),
+  );
+  const date = [
+    launch.planned_date,
+    ...feeders.map((c) => scheduled[c.id]?.end).filter(Boolean),
+  ].reduce((latest, d) => (d > latest ? d : latest));
+  // days > 0 means the forecast lands after the communicated target.
+  return { date, days: days(p.target, date), computed: true };
+}

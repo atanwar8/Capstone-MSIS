@@ -619,16 +619,29 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
     [result, setResult] = useState<any>(null);
   useEffect(() => {
     if (open) {
-      const c = p.data.commitments.find(
-        (c) => !M.done(c) && c.state !== "CANCELLED",
-      );
+      /*
+       * h08 (A/B round 2): the sheet opens on the persona's own first open
+       * deliverable when a P2 team manager is previewing, so the first preview
+       * answers "whom do I hurt if I slip?" (02_… §4.4) instead of another
+       * team's question. M.editable is the same ownership test the deliverable
+       * sheet uses: a P2 whose team owns the commitment. Measured on
+       * Aneesh-branch as Priya Nair (Product Category): the default was C-05,
+       * a Product Data deliverable, and reaching her own took three more
+       * clicks through a 25-item list. P1 and P3 keep the launch-wide default
+       * (first open deliverable in bundle order). The option list, the +7-day
+       * default date and everything below are unchanged.
+       */
+      const candidates = p.data.commitments.filter(
+          (c) => !M.done(c) && c.state !== "CANCELLED",
+        ),
+        c = candidates.find((c) => M.editable(c, me)) || candidates[0];
       setId(c?.id || "");
       setDate(
         c ? M.addDays(c.latest_update?.forecast || c.planned_end, 7) : "",
       );
       setResult(null);
     }
-  }, [open, p.id]);
+  }, [open, p.id, me.id]);
   const cost = hours * rate * weeks;
   /*
    * h11 (A/B round 2, re-specified by Aneesh 16 Sep 2026): the internal hard

@@ -1,0 +1,48 @@
+{
+  "console": {
+    "P1-1440": [],
+    "P1-375": []
+  },
+  "overflow": {
+    "001-P1-1440-overview": 0,
+    "002-P1-375-overview": 0
+  },
+  "targets": {
+    "001-P1-1440-overview": [
+      {
+        "w": 21,
+        "h": 24,
+        "tag": "button",
+        "label": "Build project"
+      },
+      {
+        "w": 104,
+        "h": 15,
+        "tag": "button",
+        "label": "View deliverables"
+      },
+      {
+        "w": 17,
+        "h": 17,
+        "tag": "button",
+        "label": "View all action items"
+      }
+    ],
+    "002-P1-375-overview": [
+      {
+        "w": 96,
+        "h": 14,
+        "tag": "button",
+        "label": "View deliverables"
+      },
+      {
+        "w": 17,
+        "h": 17,
+        "tag": "button",
+        "label": "View all action items"
+      }
+    ]
+  },
+  "axe": {},
+  "notes": {}
+}

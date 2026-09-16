@@ -1663,6 +1663,16 @@ fieldset:disabled textarea {
   margin: 12px 0 4px;
   letter-spacing: -1px;
 }
+/* h11 (A/B round 2): the internal-limit line inside the Launch forecast card
+   (P1 and P3 only). Amber only when the scenario lands after the limit; the
+   colour is the existing .amber value, nothing new. */
+.scenario-stats .limit-line {
+  display: block;
+  margin-top: 6px;
+}
+.scenario-stats small.limit-line.amber {
+  color: #e8ad42;
+}
 .impact-row {
   display: flex;
   justify-content: space-between;

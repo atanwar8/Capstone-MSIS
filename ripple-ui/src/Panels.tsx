@@ -630,6 +630,22 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
     }
   }, [open, p.id]);
   const cost = hours * rate * weeks;
+  /*
+   * h11 (A/B round 2, re-specified by Aneesh 16 Sep 2026): the internal hard
+   * stop read against the scenario's launch forecast. The constraint record is
+   * PRIVILEGED (invariant I-09), so it is only read for P1 and P3; P2 team
+   * managers get nothing, not even the label. limitBreach > 0 means the
+   * scenario lands after the limit, in calendar days. It lives only in this
+   * sheet and never on the Launch target card: sponsor evidence describes the
+   * hard stop as kept "in the back pocket", and that card is the first thing
+   * on screen in any demo. Computed on every render, never stored (I-13).
+   */
+  const hardStop =
+      me.role !== "P2"
+        ? p.data.constraints?.find((c) => c.kind === "HARD_STOP")
+        : null,
+    limitBreach =
+      result && hardStop ? M.days(hardStop.date_value, result.launchAfter) : 0;
   function preview() {
     try {
       setResult((window as any).RippleImpact.simulate(p.data, id, date));
@@ -725,6 +741,25 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                   <small>Launch forecast</small>
                   <strong>{M.fmt(result.launchAfter)}</strong>
                   <small>Previously {M.fmt(result.launchBefore)}</small>
+                  {/*
+                    h11: the limit sits in the card where the forecast is read,
+                    turns amber and says by how many days when the scenario
+                    lands after it. Replaces the muted "Internal planning limit"
+                    note that sat below the impact list. R-08's threatened-gates
+                    list remains a separate defect fix.
+                  */}
+                  {hardStop && (
+                    <small
+                      className={
+                        "limit-line" + (limitBreach > 0 ? " amber" : "")
+                      }
+                    >
+                      Internal limit {M.fmt(hardStop.date_value)}
+                      {limitBreach > 0
+                        ? ` · exceeded by ${limitBreach} day${limitBreach === 1 ? "" : "s"}`
+                        : ""}
+                    </small>
+                  )}
                 </Card>
               </div>
               <Head
@@ -750,16 +785,6 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                   </span>
                 </div>
               ))}
-              {me.role !== "P2" &&
-                p.data.constraints?.find((c) => c.kind === "HARD_STOP") && (
-                  <p className="permission-note">
-                    Internal planning limit:{" "}
-                    {M.fmt(
-                      p.data.constraints.find((c) => c.kind === "HARD_STOP")
-                        .date_value,
-                    )}
-                  </p>
-                )}
               <Head
                 title="Resource option"
                 subtitle="Estimate additional support for a decision request"

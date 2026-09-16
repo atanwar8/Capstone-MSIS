@@ -1085,7 +1085,21 @@ export default function App() {
                           </div>
                           <div>
                             <strong>{c.name}</strong>
-                            <p>{M.team(c.owner_team_id)?.name}</p>
+                            {/*
+                              h14 (A/B round 3): the computed status word and
+                              dot beside the team name, as the Inbox row already
+                              shows for the same list. Before, the Action queue
+                              encoded severity only in its icon (octagon for
+                              blocked, clock for at risk), so a reader had to
+                              decode two icons that the Inbox spells out
+                              (Nielsen #4, consistency; #6, recognition over
+                              recall). Level only, computed live (I-13); the
+                              reason stays in the sheet (review R-03).
+                            */}
+                            <p className="action-meta">
+                              {M.team(c.owner_team_id)?.name}
+                              <Status value={M.status(c, p.data).level} />
+                            </p>
                           </div>
                           <Button
                             variant="outline"

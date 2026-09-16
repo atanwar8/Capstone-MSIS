@@ -774,6 +774,17 @@ button {
   font-size: 10px;
   margin-top: 4px;
 }
+/* h14 (A/B round 3): team name and computed status on one line under an
+   Action queue item; same Status element as the Inbox row. */
+.action-row .action-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.action-row .action-meta .status {
+  font-size: 10px;
+}
 .action-row [data-slot="button"] {
   font-size: 10px;
   height: 28px;

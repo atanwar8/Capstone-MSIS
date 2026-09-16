@@ -1,0 +1,47 @@
+# Screenshot capture tool
+
+`capture.mjs` produces the same kind of evidence the 15 Sep review used: PNGs per view, per persona, per width, plus console errors, page-level horizontal overflow, interactive elements smaller than 24×24 px, and (optionally) axe-core WCAG violations. It is the "for the record" half of every A/B round; the judging itself is the live branch.
+
+## One-time setup (inside `ripple-ui/`)
+
+```sh
+npm i -D playwright axe-core
+npx playwright install chromium
+```
+
+Playwright's Chromium download is about 150 MB. `axe-core` is only needed with `--axe on`.
+
+## Serving the build
+
+The app must be served over HTTP (Vite requirement). Either:
+
+```sh
+npm run build && npm run preview        # serves dist/ on http://127.0.0.1:5174
+# or
+npm run build && python3 -m http.server 5174 -d dist
+```
+
+## Capturing
+
+```sh
+# variant A (main) — the views a hypothesis touches, at the widths that matter
+node ../docs/ui-review/tools/capture.mjs --out ../docs/ui-review/rounds/r1/A --widths 1440,375 --personas P1 --views overview,deliverables
+
+# variant B — same call from the ab/ branch, different --out
+node ../docs/ui-review/tools/capture.mjs --out ../docs/ui-review/rounds/r1/h03/B --widths 1440,375 --personas P1 --views overview,deliverables
+
+# the full baseline sweep the review used (84 shots, ~3 minutes)
+node ../docs/ui-review/tools/capture.mjs --out ../docs/ui-review/baseline --widths 375,768,1024,1440 --personas P1,P2,P3 --views all --axe on
+```
+
+Views: `overview workload deliverables timeline dependencies activity builder capacity inbox team-sheet deliverable-sheet whatif-sheet cmdk`. Personas: `P1` Maya Thompson (Program Manager), `P2` Priya Nair (Product Category manager — editable deliverables C-01…C-03), `P3` Daniel Brooks (Leadership).
+
+## Reading the results
+
+- `_results.json` in the output folder holds console errors, overflow per view, small targets per view and axe violations per view.
+- File names are `NNN-<persona>-<width>-<view>[-orgchart|-bottom].png`.
+- A pair is comparable only when persona, width and view match. Claude Code can read PNGs directly with its Read tool.
+
+## Baseline
+
+`docs/ui-review/baseline/` contains the 84 screenshots and `_axe_targets_overflow_results.json` from the 15 Sep review of commit `0020857`. It is regenerable with the full sweep above, so add it to `.gitignore`; commit only round folders.

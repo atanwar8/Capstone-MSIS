@@ -186,6 +186,10 @@ const labels = {
 // h06 (A/B round 2): display order for delivery signals, most severe first.
 // A blocker stops a commitment; a risk may (02_… §4.3).
 const SIGNAL_ORDER = ["blocked", "at_risk"];
+// h02 (A/B round 1): display order for computed team health, most urgent first.
+// Used by the Team readiness table on the Overview so a program manager sees the
+// teams that need a conversation before the teams that do not.
+const HEALTH_ORDER = ["blocked", "at_risk", "on_plan", "done"];
 export function Icon({ name, size = 18, ...props }: any) {
   const C = Icons[name] || Icons.Circle;
   return <C size={size} strokeWidth={1.65} {...props} />;
@@ -248,11 +252,30 @@ export default function App() {
     [mobile, setMobile] = useState(false),
     [reset, setReset] = useState(false),
     [filter, setFilter] = useState("all"),
-    [query, setQuery] = useState("");
+    [query, setQuery] = useState(""),
+    // h03 (A/B round 1): team filter for the Deliverables table. null means
+    // "not chosen yet", which resolves to the persona's own team for a P2 team
+    // manager and to every team for everyone else (see effectiveTeamFilter).
+    [teamFilter, setTeamFilter] = useState<string | null>(null);
   const p =
       state.projects.find((p) => p.id === state.current) || state.projects[0],
     me = M.personas.find((p) => p.id === state.personaId) || M.personas[0],
     cs = p.data.commitments;
+  /*
+   * h03 (A/B round 1): which team's deliverables the Deliverables table shows
+   * by default. A P2 team manager's persona id is their team id (model.js,
+   * personas: each source team's manager gets the functional team's id), so the
+   * table opens on the rows that team owns. "What is my team committed to, by
+   * when, for whom?" is P2's first question (02_… §4.4). Measured on
+   * Aneesh-branch as Priya Nair (Product Category): her four deliverables sat
+   * at rows 1, 2, 3 and 28 of 40, the last one on the third screen, and the
+   * only filter offered was status. P1 and P3 keep the full list. The chip in
+   * the table tools clears the filter; switching persona resets it; a reload
+   * restores the default because the choice is not persisted.
+   */
+  const effectiveTeamFilter =
+    teamFilter ?? (me.role === "P2" && M.team(me.id) ? me.id : "all");
+  useEffect(() => setTeamFilter(null), [me.id]);
   useEffect(() => {
     localStorage.setItem("ripple.react.v4", JSON.stringify(state));
   }, [state]);
@@ -318,6 +341,44 @@ export default function App() {
       );
   const progress = Math.round(
     active.reduce((s, c) => s + M.pct(c), 0) / Math.max(1, active.length),
+  );
+  // h01 (A/B round 1): the computed launch forecast shown under the Launch
+  // target metric. M.launchForecast runs RippleImpact.schedule over the current
+  // project's dependencies, so it moves whenever a team's forecast or a scenario
+  // apply changes a date. "Computed" is in the copy on purpose: a reader must be
+  // able to tell a derived value from an entered one (P3 trust need, 03_… §1).
+  // When the forecast equals the target the line still shows — "on target" is
+  // the answer P3 is looking for, not an absence of warnings.
+  const forecast = M.launchForecast(p),
+    launchForecastLine = forecast
+      ? `Computed forecast ${M.fmt(forecast.date)} · ${
+          forecast.days === 0
+            ? "on target"
+            : forecast.days > 0
+              ? `${forecast.days} day${forecast.days === 1 ? "" : "s"} late`
+              : `${-forecast.days} day${forecast.days === -1 ? "" : "s"} early`
+        }`
+      : `${M.days(M.SNAPSHOT, p.target)} days from snapshot`;
+  // h03: the Deliverables rows after the team, status and search filters, in
+  // one place so the table body and its empty state cannot disagree. Team
+  // first; the status filter and the free-text search are unchanged.
+  const visibleDeliverables = cs.filter(
+    (c) =>
+      (effectiveTeamFilter === "all" ||
+        c.owner_team_id === effectiveTeamFilter) &&
+      (filter === "all" || M.status(c, p.data).level === filter) &&
+      (c.name + " " + M.team(c.owner_team_id)?.name)
+        .toLowerCase()
+        .includes(query.toLowerCase()),
+  );
+  // h10 (A/B round 2): computed health per team for the sidebar dot. Only teams
+  // that own work in the current project get a dot; a team with nothing to
+  // deliver here has no health to show. M.teamHealth rolls up
+  // RippleLogic.commitmentStatus over the team's live commitments (I-13).
+  const navHealth = Object.fromEntries(
+    p.teamIds
+      .filter((id) => active.some((c) => c.owner_team_id === id))
+      .map((id) => [id, M.teamHealth(id, p.data)]),
   );
   const exportData = () => {
     const exported = M.clone(p);
@@ -439,6 +500,25 @@ export default function App() {
             onClick={() => showTeam(t.id)}
           >
             <Icon name={t.icon} size={17} />
+            {/*
+              h10 (A/B round 2): a health dot before the team name, so the teams
+              that are blocked or at risk can be found from every page without
+              opening the Overview and scrolling its readiness table. Same
+              Status element and colours as everywhere else, word omitted; the
+              word is exposed to assistive technology through the title and
+              aria-label. Shows nothing new: the Overview already shows every
+              team's health to every persona (Q5 unchanged). P1 opens the app
+              to find which team is slipping (02_… §3.4).
+            */}
+            {navHealth[t.id] && (
+              <span
+                className={"status " + navHealth[t.id]}
+                title={labels[navHealth[t.id]]}
+                aria-label={labels[navHealth[t.id]]}
+              >
+                <i />
+              </span>
+            )}
             <span>{t.name}</span>
             <small>{t.members.length}</small>
           </button>
@@ -782,10 +862,20 @@ export default function App() {
                   detail={`${p.teamIds.length} teams · ${active.length} deliverables`}
                   icon="Layers"
                 />
+                {/*
+                  h01 (A/B round 1): the detail line under the launch target now
+                  carries the computed launch forecast instead of "N days from
+                  snapshot". It is the one line on the landing view that answers
+                  P3's "on track or not?" and P1's "does the plan still land?".
+                  The value comes from M.launchForecast (RippleImpact.schedule over
+                  the bundle's dependencies); it compares to the communicated
+                  target only and never reads the privileged hard stop (I-09).
+                  Falls back to the previous text if the schedule cannot run.
+                */}
                 <Metric
                   label="Launch target"
                   value={M.fmt(p.target) + ", " + p.target.slice(0, 4)}
-                  detail={`${M.days(M.SNAPSHOT, p.target)} days from snapshot`}
+                  detail={launchForecastLine}
                   icon="CalendarDays"
                   extra={<Badge variant="secondary">Target</Badge>}
                 />
@@ -836,7 +926,29 @@ export default function App() {
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {p.teamIds.map((id) => {
+                        {/*
+                          h02 (A/B round 1): rows are ordered by computed team
+                          health (blocked, then at risk, then on track, then
+                          complete) instead of by the team definition order in
+                          model.js. Health comes from M.teamHealth, which rolls up
+                          RippleLogic.commitmentStatus over the team's live
+                          commitments, so the order follows the data and is never
+                          stored (invariant I-13). Measured on the Mar 5 snapshot
+                          at 1440 × 900: 4 of 14 rows fit above the fold and 4 of
+                          the 6 flagged teams sat below it, with Product Data, the
+                          team feeding the overdue gate, last at row 14. P1 opens
+                          this table to find which team is slipping (02_… §3.4).
+                          The sort is stable, so teams with equal health keep the
+                          order they had before.
+                        */}
+                        {[...p.teamIds]
+                          .map((id) => ({ id, health: M.teamHealth(id, p.data) }))
+                          .sort(
+                            (a, b) =>
+                              HEALTH_ORDER.indexOf(a.health) -
+                              HEALTH_ORDER.indexOf(b.health),
+                          )
+                          .map(({ id, health }) => {
                           const t = M.team(id),
                             items = active.filter(
                               (c) => c.owner_team_id === id,
@@ -844,8 +956,7 @@ export default function App() {
                             pc = Math.round(
                               items.reduce((s, c) => s + M.pct(c), 0) /
                                 Math.max(1, items.length),
-                            ),
-                            health = M.teamHealth(id, p.data);
+                            );
                           return (
                             <TableRow
                               key={id}
@@ -1082,6 +1193,23 @@ export default function App() {
                     subtitle="The commitments that move this launch forward"
                   >
                     <div className="table-tools">
+                      {/*
+                        h03: the active team filter as a clearable chip, so a
+                        P2 reader can see why the list is short and widen it in
+                        one click (Nielsen #1, visibility of system status).
+                      */}
+                      {effectiveTeamFilter !== "all" && (
+                        <Badge variant="secondary" className="filter-chip">
+                          {M.team(effectiveTeamFilter)?.name}
+                          <button
+                            type="button"
+                            aria-label="Show all teams"
+                            onClick={() => setTeamFilter("all")}
+                          >
+                            <Icon name="X" size={12} />
+                          </button>
+                        </Badge>
+                      )}
                       <div className="input-search">
                         <Icon name="Search" size={16} />
                         <Input
@@ -1116,16 +1244,7 @@ export default function App() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {cs
-                        .filter(
-                          (c) =>
-                            (filter === "all" ||
-                              M.status(c, p.data).level === filter) &&
-                            (c.name + " " + M.team(c.owner_team_id)?.name)
-                              .toLowerCase()
-                              .includes(query.toLowerCase()),
-                        )
-                        .map((c) => (
+                      {visibleDeliverables.map((c) => (
                           <TableRow
                             key={c.id}
                             className="clickable"
@@ -1161,14 +1280,7 @@ export default function App() {
                         ))}
                     </TableBody>
                   </Table>
-                  {!cs.some(
-                    (c) =>
-                      (filter === "all" ||
-                        M.status(c, p.data).level === filter) &&
-                      (c.name + " " + M.team(c.owner_team_id)?.name)
-                        .toLowerCase()
-                        .includes(query.toLowerCase()),
-                  ) && (
+                  {!visibleDeliverables.length && (
                     <div className="empty-inline">
                       No deliverables match your search.
                     </div>
@@ -1211,12 +1323,29 @@ export default function App() {
                         return (
                           <TableRow key={d.id}>
                             <TableCell>
+                              {/*
+                                h04 (A/B round 1): each end of a dependency now
+                                carries the computed status of that deliverable
+                                (RippleLogic.commitmentStatus via M.status), so
+                                a reader can see whether the upstream is late
+                                without opening it. Measured on Aneesh-branch:
+                                41 rows, 0 status cues, one sheet per row to
+                                find out. This is P2's "what am I waiting on,
+                                from whom, and has it slipped?" (02_… §4.4) and
+                                P1's "who owes what" (03_… §1). Level only; the
+                                reason text stays in the sheet (review R-03).
+                              */}
                               <button
                                 className="text-link"
                                 onClick={() => setCommitId(a.id)}
                               >
                                 {a?.name}
-                                <small>{M.team(a?.owner_team_id)?.name}</small>
+                                <small className="dep-meta">
+                                  {M.team(a?.owner_team_id)?.name}
+                                  {a && (
+                                    <Status value={M.status(a, p.data).level} />
+                                  )}
+                                </small>
                               </button>
                             </TableCell>
                             <TableCell>
@@ -1228,7 +1357,12 @@ export default function App() {
                                 onClick={() => setCommitId(b.id)}
                               >
                                 {b?.name}
-                                <small>{M.team(b?.owner_team_id)?.name}</small>
+                                <small className="dep-meta">
+                                  {M.team(b?.owner_team_id)?.name}
+                                  {b && (
+                                    <Status value={M.status(b, p.data).level} />
+                                  )}
+                                </small>
                               </button>
                             </TableCell>
                             <TableCell>

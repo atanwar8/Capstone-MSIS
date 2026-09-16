@@ -306,8 +306,14 @@ button {
   min-height: 35px;
   line-height: 1.3;
 }
-.nav-item > span:not(.count):not(.project-dot) {
+.nav-item > span:not(.count):not(.project-dot):not(.status) {
   flex: 1;
+}
+/* h10 (A/B round 2): the health dot in the sidebar team list is the standard
+   .status dot with its word omitted; no new colour. */
+.team-nav .status {
+  gap: 0;
+  flex-shrink: 0;
 }
 .nav-item svg {
   color: #828282;
@@ -947,6 +953,22 @@ button {
   width: 150px;
   min-height: 34px;
 }
+/* h03 (A/B round 1): the clearable team chip in the Deliverables table tools.
+   Same construction as the handoff badges in the project builder (.edge-list);
+   colours are the existing badge greys. */
+.filter-chip {
+  gap: 8px;
+  font-size: 11px;
+  padding: 6px 9px;
+}
+.filter-chip button {
+  display: grid;
+  place-items: center;
+  color: #bcbcbc;
+}
+.filter-chip button:hover {
+  color: #eee;
+}
 .input-search {
   position: relative;
 }
@@ -999,6 +1021,16 @@ button {
   color: #777;
   font-size: 10px;
   margin-top: 4px;
+}
+/* h04 (A/B round 1): team name and computed status side by side under each end
+   of a dependency row. The dot reuses the existing .status colours. */
+.text-link .dep-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.text-link .dep-meta .status {
+  font-size: 10px;
 }
 .worklogs .card-head {
   padding-bottom: 25px;
@@ -1513,6 +1545,21 @@ button {
   display: block;
   margin-top: 6px;
 }
+/* h33 (A/B round 2, S-5): rows of the team sheet's "Owes and is owed" list.
+   Same row construction as the team deliverables above it; the leading arrow
+   matches the sheet's Connected work rows (down-right = waits on, up-right =
+   owes). Existing greys only. */
+.owes-row > svg:first-child {
+  color: #858585;
+  flex-shrink: 0;
+}
+.owes-row > span:first-of-type {
+  flex: 1;
+}
+.owes-row .amber {
+  font-size: 10px;
+  white-space: nowrap;
+}
 .sheet-body label,
 .builder-settings label {
   display: block;
@@ -1593,6 +1640,13 @@ fieldset:disabled textarea {
   font-size: 12px;
   display: block;
 }
+/* h04 (A/B round 1): linked deliverable name and its computed status on one
+   line in the sheet's Connected work list. */
+.connection-row .connection-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
 .connection-row p {
   font-size: 11px;
   margin-top: 8px;
@@ -1614,6 +1668,16 @@ fieldset:disabled textarea {
   font-size: 27px;
   margin: 12px 0 4px;
   letter-spacing: -1px;
+}
+/* h11 (A/B round 2): the internal-limit line inside the Launch forecast card
+   (P1 and P3 only). Amber only when the scenario lands after the limit; the
+   colour is the existing .amber value, nothing new. */
+.scenario-stats .limit-line {
+  display: block;
+  margin-top: 6px;
+}
+.scenario-stats small.limit-line.amber {
+  color: #e8ad42;
 }
 .impact-row {
   display: flex;

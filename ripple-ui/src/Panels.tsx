@@ -40,6 +40,22 @@ export function TeamPanel({
   if (!t) return null;
   const cap = M.capacity(id, state),
     items = p.data.commitments.filter((c) => c.owner_team_id === id);
+  /*
+   * h33 (A/B round 2; structural item S-5, approved by Aneesh 16 Sep 2026):
+   * what this team waits on and what it owes. RippleLogic.connectTeams splits
+   * every dependency in the project into edges inside the selected team set and
+   * "boundary" edges with exactly one end in it; the boundary edges are the
+   * team's cross-team obligations. direction "waiting_on" = the successor is
+   * ours and the predecessor belongs to another team; "owes_to" = the
+   * predecessor is ours and another team's deliverable waits on it. Nothing is
+   * stored (invariant I-13): the list is recomputed from the bundle's
+   * dependencies, handoffs and commitment states on every render.
+   */
+  const byId = Object.fromEntries(p.data.commitments.map((c) => [c.id, c])),
+    boundary = (window as any).RippleLogic.connectTeams(p.data, [id])
+      .boundaryDeps as any[],
+    waits = boundary.filter((e) => e.direction === "waiting_on" && byId[e.from]),
+    owes = boundary.filter((e) => e.direction === "owes_to" && byId[e.to]);
   return (
     <Sheet open={!!id} onOpenChange={(v) => !v && onClose()}>
       <SheetContent className="detail-sheet team-sheet">
@@ -71,6 +87,80 @@ export function TeamPanel({
             subtitle="Leadership and direct reports"
           />
           <OrgChart key={t.id} t={t} />
+          {/*
+            h33 (A/B round 2, S-5): "Owes and is owed" sits after the org chart,
+            which stays first (round-1 pick on h05: "likes to see the team
+            first"). "Waits on" rows name the other team's deliverable and carry
+            that deliverable's computed status, so the manager can see whether
+            what the team needs has slipped; "Owes" rows name this team's own
+            deliverable and the team waiting on it, with our status. A handoff
+            whose contract changed without re-agreement shows "Review required",
+            as the Dependencies tab does. Each row opens the deliverable it names.
+            This is P2's core question, "what do I owe, what am I owed"
+            (03_decision_rights_and_information_flows.md §1), answered inside the
+            sheet the persona already opens instead of the 41-row Dependencies
+            table. The same information is already visible to every persona on
+            the Dependencies tab, so no new visibility is granted (Q5 unchanged).
+          */}
+          <Head
+            title="Owes and is owed"
+            subtitle={`Waits on ${waits.length} · owes ${owes.length} · ${p.name}`}
+          />
+          {!waits.length && !owes.length && (
+            <div className="empty-inline">
+              No cross-team dependencies for this team.
+            </div>
+          )}
+          {waits.map((e) => {
+            const theirs = byId[e.from],
+              ours = byId[e.to];
+            return (
+              <button
+                key={e.id}
+                className="panel-deliverable owes-row"
+                onClick={() => openCommit(theirs.id)}
+              >
+                <Icon name="ArrowDownRight" size={15} />
+                <span>
+                  <strong>{theirs.name}</strong>
+                  <small>
+                    Waits on {M.team(e.outside_team)?.name} · for {ours.name}
+                    {e.schedule_bearing === false ? " · informational" : ""}
+                  </small>
+                </span>
+                {e.handoffs?.some((h) => h.unagreed) && (
+                  <span className="amber">Review required</span>
+                )}
+                <Status value={M.status(theirs, p.data).level} />
+                <Icon name="ChevronRight" size={15} />
+              </button>
+            );
+          })}
+          {owes.map((e) => {
+            const ours = byId[e.from],
+              theirs = byId[e.to];
+            return (
+              <button
+                key={e.id}
+                className="panel-deliverable owes-row"
+                onClick={() => openCommit(ours.id)}
+              >
+                <Icon name="ArrowUpRight" size={15} />
+                <span>
+                  <strong>{ours.name}</strong>
+                  <small>
+                    Owes {M.team(e.outside_team)?.name} · for {theirs.name}
+                    {e.schedule_bearing === false ? " · informational" : ""}
+                  </small>
+                </span>
+                {e.handoffs?.some((h) => h.unagreed) && (
+                  <span className="amber">Review required</span>
+                )}
+                <Status value={M.status(ours, p.data).level} />
+                <Icon name="ChevronRight" size={15} />
+              </button>
+            );
+          })}
           <Head
             title="Current projects"
             subtitle="Shared work across the workspace"
@@ -491,7 +581,20 @@ export function CommitmentPanel({ id, onClose, p, me, update }: any) {
                   <Icon name={upstream ? "ArrowDownRight" : "ArrowUpRight"} />
                   <div>
                     <small>{upstream ? "Depends on" : "Enables"}</small>
-                    <strong>{other?.name}</strong>
+                    {/*
+                      h04 (A/B round 1): the linked deliverable's computed
+                      status next to its name, so the owner of this deliverable
+                      can see whether what they depend on has slipped without
+                      closing this sheet and opening the other one (02_… §4.4).
+                      Same Status component and colours as everywhere else;
+                      level only, the reason stays on the other sheet.
+                    */}
+                    <span className="connection-title">
+                      <strong>{other?.name}</strong>
+                      {other && (
+                        <Status value={M.status(other, p.data).level} />
+                      )}
+                    </span>
                     {h && (
                       <p>
                         {h.terms_summary}{" "}
@@ -516,17 +619,46 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
     [result, setResult] = useState<any>(null);
   useEffect(() => {
     if (open) {
-      const c = p.data.commitments.find(
-        (c) => !M.done(c) && c.state !== "CANCELLED",
-      );
+      /*
+       * h08 (A/B round 2): the sheet opens on the persona's own first open
+       * deliverable when a P2 team manager is previewing, so the first preview
+       * answers "whom do I hurt if I slip?" (02_… §4.4) instead of another
+       * team's question. M.editable is the same ownership test the deliverable
+       * sheet uses: a P2 whose team owns the commitment. Measured on
+       * Aneesh-branch as Priya Nair (Product Category): the default was C-05,
+       * a Product Data deliverable, and reaching her own took three more
+       * clicks through a 25-item list. P1 and P3 keep the launch-wide default
+       * (first open deliverable in bundle order). The option list, the +7-day
+       * default date and everything below are unchanged.
+       */
+      const candidates = p.data.commitments.filter(
+          (c) => !M.done(c) && c.state !== "CANCELLED",
+        ),
+        c = candidates.find((c) => M.editable(c, me)) || candidates[0];
       setId(c?.id || "");
       setDate(
         c ? M.addDays(c.latest_update?.forecast || c.planned_end, 7) : "",
       );
       setResult(null);
     }
-  }, [open, p.id]);
+  }, [open, p.id, me.id]);
   const cost = hours * rate * weeks;
+  /*
+   * h11 (A/B round 2, re-specified by Aneesh 16 Sep 2026): the internal hard
+   * stop read against the scenario's launch forecast. The constraint record is
+   * PRIVILEGED (invariant I-09), so it is only read for P1 and P3; P2 team
+   * managers get nothing, not even the label. limitBreach > 0 means the
+   * scenario lands after the limit, in calendar days. It lives only in this
+   * sheet and never on the Launch target card: sponsor evidence describes the
+   * hard stop as kept "in the back pocket", and that card is the first thing
+   * on screen in any demo. Computed on every render, never stored (I-13).
+   */
+  const hardStop =
+      me.role !== "P2"
+        ? p.data.constraints?.find((c) => c.kind === "HARD_STOP")
+        : null,
+    limitBreach =
+      result && hardStop ? M.days(hardStop.date_value, result.launchAfter) : 0;
   function preview() {
     try {
       setResult((window as any).RippleImpact.simulate(p.data, id, date));
@@ -622,6 +754,25 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                   <small>Launch forecast</small>
                   <strong>{M.fmt(result.launchAfter)}</strong>
                   <small>Previously {M.fmt(result.launchBefore)}</small>
+                  {/*
+                    h11: the limit sits in the card where the forecast is read,
+                    turns amber and says by how many days when the scenario
+                    lands after it. Replaces the muted "Internal planning limit"
+                    note that sat below the impact list. R-08's threatened-gates
+                    list remains a separate defect fix.
+                  */}
+                  {hardStop && (
+                    <small
+                      className={
+                        "limit-line" + (limitBreach > 0 ? " amber" : "")
+                      }
+                    >
+                      Internal limit {M.fmt(hardStop.date_value)}
+                      {limitBreach > 0
+                        ? ` · exceeded by ${limitBreach} day${limitBreach === 1 ? "" : "s"}`
+                        : ""}
+                    </small>
+                  )}
                 </Card>
               </div>
               <Head
@@ -647,16 +798,6 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                   </span>
                 </div>
               ))}
-              {me.role !== "P2" &&
-                p.data.constraints?.find((c) => c.kind === "HARD_STOP") && (
-                  <p className="permission-note">
-                    Internal planning limit:{" "}
-                    {M.fmt(
-                      p.data.constraints.find((c) => c.kind === "HARD_STOP")
-                        .date_value,
-                    )}
-                  </p>
-                )}
               <Head
                 title="Resource option"
                 subtitle="Estimate additional support for a decision request"

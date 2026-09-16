@@ -370,6 +370,14 @@ export default function App() {
       (c.name + " " + M.team(c.owner_team_id)?.name)
         .toLowerCase()
         .includes(query.toLowerCase()),
+  // h10 (A/B round 2): computed health per team for the sidebar dot. Only teams
+  // that own work in the current project get a dot; a team with nothing to
+  // deliver here has no health to show. M.teamHealth rolls up
+  // RippleLogic.commitmentStatus over the team's live commitments (I-13).
+  const navHealth = Object.fromEntries(
+    p.teamIds
+      .filter((id) => active.some((c) => c.owner_team_id === id))
+      .map((id) => [id, M.teamHealth(id, p.data)]),
   );
   const exportData = () => {
     const exported = M.clone(p);
@@ -491,6 +499,25 @@ export default function App() {
             onClick={() => showTeam(t.id)}
           >
             <Icon name={t.icon} size={17} />
+            {/*
+              h10 (A/B round 2): a health dot before the team name, so the teams
+              that are blocked or at risk can be found from every page without
+              opening the Overview and scrolling its readiness table. Same
+              Status element and colours as everywhere else, word omitted; the
+              word is exposed to assistive technology through the title and
+              aria-label. Shows nothing new: the Overview already shows every
+              team's health to every persona (Q5 unchanged). P1 opens the app
+              to find which team is slipping (02_… §3.4).
+            */}
+            {navHealth[t.id] && (
+              <span
+                className={"status " + navHealth[t.id]}
+                title={labels[navHealth[t.id]]}
+                aria-label={labels[navHealth[t.id]]}
+              >
+                <i />
+              </span>
+            )}
             <span>{t.name}</span>
             <small>{t.members.length}</small>
           </button>

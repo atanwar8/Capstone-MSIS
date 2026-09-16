@@ -1,0 +1,33 @@
+# Ripple UI — decision log
+
+Team decisions that bound UI work. Every entry is a **TEAM DECISION** by the named person on the date shown; none is sponsor-approved. Later entries override earlier ones on the same point. Append; never rewrite history.
+
+## Direction decisions — 15 Sep 2026, Aneesh
+
+| # | Question | Decision | Consequence |
+|---|---|---|---|
+| D1 | Theme | **Dark as built is final.** | No light theme. Token work names the existing values; it does not change them. |
+| D2 | Team count | **14 functional teams is intentional.** | The split currently lives only in `ripple-ui/src/model.js` (alternating member index, line 59). It must become a deliberate, recorded membership in the data package, and shared managers must render as shared. Cross-workstream item; owner Aneesh with Aryan. See review R-04. |
+| D3 | Org chart placement | **Keep the side sheet.** | No master→detail push. The back-path issue (closing a deliverable opened from a team sheet drops to the page) stays a Minor note. |
+| D4 | Authority of `RIPPLE_FRONTEND_SPEC.md` | **AI-generated working artefact; not team-endorsed.** | Only the foundation docs, the Project Charter, the review and this log count as the UI contract. Spec-only wording is background. |
+
+## Scope for the improvement rounds — 15 Sep 2026, Aneesh
+
+| # | Question | Decision | Consequence |
+|---|---|---|---|
+| S1 | Frozen list | **Colour palette & dark theme only.** | Typography (Inter), icons (Lucide), the shell layout and the shadcn component set are *not* frozen, but the "same product, one thing better" rule still applies to them: a change to any of them needs a scored hypothesis like everything else. |
+| S2 | Touchable list | **All four kinds:** hierarchy & density; copy, labels & naming; new small components from shadcn primitives; interaction changes. | — |
+| S3 | Structure (add / merge / remove views) | **Ask per case.** | Present hypothesis, evidence and cost; build only after a yes. |
+| S4 | A/B judging | **Live build Aneesh clicks through.** | Each variant B is a branch `ab/r<n>-h<id>`; Aneesh runs it locally against `main` and decides. Screenshots are captured for the record, not as the test. |
+
+## Reference: the Figma file — 15 Sep 2026
+
+"Linear Design System (Community)" by Decio Emanuel, CC BY 4.0, a 2023 replica of Linear's pre-revamp app, dark only. Pages: *Design System (Dark Mode)*, *App Screens*. Components: Colour Palette, Typography (micro → title1), Shadows, Buttons, Input Fields, Toggle & Checkbox, Tooltips, Filters, Keys, Command Bar, Navigation Sidebar, Icons 16/24, Issue templates. **No AI-native UI elements.** Use: pattern reference for token naming, elevation styles, shortcut chips, filter bar, tooltips. Not a visual identity to copy.
+
+## A/B round log
+
+Append one row per pair per round. "Refuted" is a valid and useful outcome; refuted hypotheses are not re-proposed.
+
+| Round | Hypothesis id | Branch | Pick (A/B) | Reason (Aneesh, one line) | Outcome (confirmed / refuted / modified) | Date |
+|---|---|---|---|---|---|---|
+| | | | | | | |

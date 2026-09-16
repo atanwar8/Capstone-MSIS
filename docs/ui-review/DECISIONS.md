@@ -36,4 +36,10 @@ Append one row per pair per round. "Refuted" is a valid and useful outcome; refu
 
 | Round | Hypothesis id | Branch | Pick (A/B) | Reason (Aneesh, one line) | Outcome (confirmed / refuted / modified) | Date |
 |---|---|---|---|---|---|---|
-| | | | | | | |
+| 1 | h01 | `ab/r1-h01` | B | Gives live status; tells whether everything is on track or not. | confirmed | 16 Sep 2026 |
+| 1 | h02 | `ab/r1-h02` | B | Ordering by health is a good way to diagnose. (Pick went B → A → B the same day; final B.) | confirmed | 16 Sep 2026 |
+| 1 | h03 | `ab/r1-h03` | B | Opens on her team's 4 rows under a removable "Product Category ×" chip, so it does not show the long list all the time and she can still filter. | confirmed | 16 Sep 2026 |
+| 1 | h04 | `ab/r1-h04` | B | A nice small detail that shows the status. | confirmed | 16 Sep 2026 |
+| 1 | h05 | `ab/r1-h05` | A | Likes to see the team first. | refuted — not re-proposed; any later team-sheet addition keeps the org chart first | 16 Sep 2026 |
+
+Round 1 was judged from side-by-side screenshots under S4-r1 (`docs/ui-review/rounds/r1/pairs/`). Confirmed changes h01, h03, h04 (and h02) are assembled on `ui-improvements`.

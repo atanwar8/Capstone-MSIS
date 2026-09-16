@@ -20,3 +20,6 @@ dist/
 # Local environment
 .env
 .env.*
+cd ripple-ui && npm ci && npm i -D playwright axe-core && npx playwright install chromium
+npm run build && npm test && npx tsc --noEmit
+

@@ -666,6 +666,28 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
       toast.error(e.message);
     }
   }
+  /*
+   * h09 (A/B round 3): the preview runs on its own whenever a deliverable and a
+   * complete date are set, 300 ms after the last input, so the ripple appears
+   * as the inputs change and immediately on open (with the default the sheet
+   * chooses) instead of after a further click. Doherty: feedback within 400 ms
+   * of the last input. Measured on Aneesh-branch: every scenario cost four
+   * clicks, one of them "Preview impact"; this removes that one. Partial or
+   * invalid dates are ignored silently, and the button stays for a manual
+   * re-run and for keyboard users; only the button reports errors. Same
+   * RippleImpact.simulate call, same result, nothing stored (I-13).
+   */
+  useEffect(() => {
+    if (!open || !id || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+    const timer = setTimeout(() => {
+      try {
+        setResult((window as any).RippleImpact.simulate(p.data, id, date));
+      } catch {
+        /* invalid input: keep the last result, the button reports errors */
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [open, id, date, p.data]);
   function apply() {
     update((s) => {
       const data = s.projects.find((pr) => pr.id === p.id).data;

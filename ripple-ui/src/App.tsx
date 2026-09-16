@@ -359,6 +359,23 @@ export default function App() {
               : `${-forecast.days} day${forecast.days === -1 ? "" : "s"} early`
         }`
       : `${M.days(M.SNAPSHOT, p.target)} days from snapshot`;
+  // h07 (A/B round 3): counts per computed status for the Deliverables filter
+  // chips, taken over the rows the team chip and the search already allow, so
+  // each count is exactly what clicking that chip will show. Computed live
+  // from RippleLogic.commitmentStatus (I-13).
+  const statusPool = cs.filter(
+      (c) =>
+        (effectiveTeamFilter === "all" ||
+          c.owner_team_id === effectiveTeamFilter) &&
+        (c.name + " " + M.team(c.owner_team_id)?.name)
+          .toLowerCase()
+          .includes(query.toLowerCase()),
+    ),
+    statusCounts = statusPool.reduce((acc, c) => {
+      const level = M.status(c, p.data).level;
+      acc[level] = (acc[level] || 0) + 1;
+      return acc;
+    }, {});
   // h03: the Deliverables rows after the team, status and search filters, in
   // one place so the table body and its empty state cannot disagree. Team
   // first; the status filter and the free-text search are unchanged.
@@ -1219,18 +1236,47 @@ export default function App() {
                           onChange={(e) => setQuery(e.target.value)}
                         />
                       </div>
-                      <Select value={filter} onValueChange={setFilter}>
-                        <SelectTrigger aria-label="Filter deliverables">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="all">All statuses</SelectItem>
-                          <SelectItem value="at_risk">At risk</SelectItem>
-                          <SelectItem value="blocked">Blocked</SelectItem>
-                          <SelectItem value="on_plan">On track</SelectItem>
-                          <SelectItem value="done">Complete</SelectItem>
-                        </SelectContent>
-                      </Select>
+                      {/*
+                        h07 (A/B round 3): the status filter is a row of chips
+                        with live counts instead of a dropdown, the filter-bar
+                        pattern from the Linear reference file. One click reaches
+                        a status (the dropdown needed open + pick), and the
+                        counts answer "how many are at risk?" before anything is
+                        clicked (Hick's law: the choices are visible). Measured on
+                        Aneesh-branch: 9 flagged of 40. Same five options as the
+                        dropdown it replaces; the team chip (h03) and the search
+                        are unchanged.
+                      */}
+                      <div
+                        className="filter-chips"
+                        role="group"
+                        aria-label="Filter deliverables by status"
+                      >
+                        {[
+                          ["all", "All"],
+                          ["at_risk", "At risk"],
+                          ["blocked", "Blocked"],
+                          ["on_plan", "On track"],
+                          ["done", "Complete"],
+                        ].map(([key, label]) => (
+                          <button
+                            key={key}
+                            type="button"
+                            className={
+                              "filter-chip-btn" + (filter === key ? " active" : "")
+                            }
+                            aria-pressed={filter === key}
+                            onClick={() => setFilter(key)}
+                          >
+                            {label}
+                            <small>
+                              {key === "all"
+                                ? statusPool.length
+                                : statusCounts[key] || 0}
+                            </small>
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   </Head>
                   <Table>

@@ -969,6 +969,43 @@ button {
 .filter-chip button:hover {
   color: #eee;
 }
+/* h07 (A/B round 3): status filter chips with counts in the Deliverables
+   toolbar (Linear filter-bar pattern); replaces the status dropdown. Existing
+   greys only; the active chip uses the sidebar's active-item grey. */
+.filter-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.filter-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid #2d2d2d;
+  border-radius: 8px;
+  background: #0d0d0d;
+  color: #bcbcbc;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.filter-chip-btn small {
+  font-size: 10px;
+  color: #8c8c8c;
+}
+.filter-chip-btn:hover {
+  background: #252525;
+  color: #eee;
+}
+.filter-chip-btn.active {
+  background: #282828;
+  border-color: #444;
+  color: #eee;
+}
+.filter-chip-btn.active small {
+  color: #bcbcbc;
+}
 .input-search {
   position: relative;
 }

@@ -20,6 +20,12 @@ Team decisions that bound UI work. Every entry is a **TEAM DECISION** by the nam
 | S3 | Structure (add / merge / remove views) | **Ask per case.** | Present hypothesis, evidence and cost; build only after a yes. |
 | S4 | A/B judging | **Live build Aneesh clicks through.** | Each variant B is a branch `ab/r<n>-h<id>`; Aneesh runs it locally against `main` and decides. Screenshots are captured for the record, not as the test. |
 
+## Round 1 judging — 16 Sep 2026, Aneesh
+
+| # | Question | Decision | Consequence |
+|---|---|---|---|
+| S4-r1 | A/B judging, round 1 | **Screenshots, Aneesh decides.** | For round 1 only, the judge decides from side-by-side screenshots (A left, B right, same persona and width) in `docs/ui-review/rounds/r1/pairs/`, shown one pair at a time, one pick and one reason each. The live branches `ab/r1-h01…h05` stay available for re-checks. S4 (live build) remains the rule for later rounds unless amended. |
+
 ## Reference: the Figma file — 15 Sep 2026
 
 "Linear Design System (Community)" by Decio Emanuel, CC BY 4.0, a 2023 replica of Linear's pre-revamp app, dark only. Pages: *Design System (Dark Mode)*, *App Screens*. Components: Colour Palette, Typography (micro → title1), Shadows, Buttons, Input Fields, Toggle & Checkbox, Tooltips, Filters, Keys, Command Bar, Navigation Sidebar, Icons 16/24, Issue templates. **No AI-native UI elements.** Use: pattern reference for token naming, elevation styles, shortcut chips, filter bar, tooltips. Not a visual identity to copy.

@@ -370,6 +370,7 @@ export default function App() {
       (c.name + " " + M.team(c.owner_team_id)?.name)
         .toLowerCase()
         .includes(query.toLowerCase()),
+  );
   // h10 (A/B round 2): computed health per team for the sidebar dot. Only teams
   // that own work in the current project get a dot; a team with nothing to
   // deliver here has no health to show. M.teamHealth rolls up

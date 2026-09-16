@@ -1539,6 +1539,21 @@ button {
   display: block;
   margin-top: 6px;
 }
+/* h33 (A/B round 2, S-5): rows of the team sheet's "Owes and is owed" list.
+   Same row construction as the team deliverables above it; the leading arrow
+   matches the sheet's Connected work rows (down-right = waits on, up-right =
+   owes). Existing greys only. */
+.owes-row > svg:first-child {
+  color: #858585;
+  flex-shrink: 0;
+}
+.owes-row > span:first-of-type {
+  flex: 1;
+}
+.owes-row .amber {
+  font-size: 10px;
+  white-space: nowrap;
+}
 .sheet-body label,
 .builder-settings label {
   display: block;

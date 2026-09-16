@@ -40,6 +40,22 @@ export function TeamPanel({
   if (!t) return null;
   const cap = M.capacity(id, state),
     items = p.data.commitments.filter((c) => c.owner_team_id === id);
+  /*
+   * h33 (A/B round 2; structural item S-5, approved by Aneesh 16 Sep 2026):
+   * what this team waits on and what it owes. RippleLogic.connectTeams splits
+   * every dependency in the project into edges inside the selected team set and
+   * "boundary" edges with exactly one end in it; the boundary edges are the
+   * team's cross-team obligations. direction "waiting_on" = the successor is
+   * ours and the predecessor belongs to another team; "owes_to" = the
+   * predecessor is ours and another team's deliverable waits on it. Nothing is
+   * stored (invariant I-13): the list is recomputed from the bundle's
+   * dependencies, handoffs and commitment states on every render.
+   */
+  const byId = Object.fromEntries(p.data.commitments.map((c) => [c.id, c])),
+    boundary = (window as any).RippleLogic.connectTeams(p.data, [id])
+      .boundaryDeps as any[],
+    waits = boundary.filter((e) => e.direction === "waiting_on" && byId[e.from]),
+    owes = boundary.filter((e) => e.direction === "owes_to" && byId[e.to]);
   return (
     <Sheet open={!!id} onOpenChange={(v) => !v && onClose()}>
       <SheetContent className="detail-sheet team-sheet">
@@ -71,6 +87,80 @@ export function TeamPanel({
             subtitle="Leadership and direct reports"
           />
           <OrgChart key={t.id} t={t} />
+          {/*
+            h33 (A/B round 2, S-5): "Owes and is owed" sits after the org chart,
+            which stays first (round-1 pick on h05: "likes to see the team
+            first"). "Waits on" rows name the other team's deliverable and carry
+            that deliverable's computed status, so the manager can see whether
+            what the team needs has slipped; "Owes" rows name this team's own
+            deliverable and the team waiting on it, with our status. A handoff
+            whose contract changed without re-agreement shows "Review required",
+            as the Dependencies tab does. Each row opens the deliverable it names.
+            This is P2's core question, "what do I owe, what am I owed"
+            (03_decision_rights_and_information_flows.md §1), answered inside the
+            sheet the persona already opens instead of the 41-row Dependencies
+            table. The same information is already visible to every persona on
+            the Dependencies tab, so no new visibility is granted (Q5 unchanged).
+          */}
+          <Head
+            title="Owes and is owed"
+            subtitle={`Waits on ${waits.length} · owes ${owes.length} · ${p.name}`}
+          />
+          {!waits.length && !owes.length && (
+            <div className="empty-inline">
+              No cross-team dependencies for this team.
+            </div>
+          )}
+          {waits.map((e) => {
+            const theirs = byId[e.from],
+              ours = byId[e.to];
+            return (
+              <button
+                key={e.id}
+                className="panel-deliverable owes-row"
+                onClick={() => openCommit(theirs.id)}
+              >
+                <Icon name="ArrowDownRight" size={15} />
+                <span>
+                  <strong>{theirs.name}</strong>
+                  <small>
+                    Waits on {M.team(e.outside_team)?.name} · for {ours.name}
+                    {e.schedule_bearing === false ? " · informational" : ""}
+                  </small>
+                </span>
+                {e.handoffs?.some((h) => h.unagreed) && (
+                  <span className="amber">Review required</span>
+                )}
+                <Status value={M.status(theirs, p.data).level} />
+                <Icon name="ChevronRight" size={15} />
+              </button>
+            );
+          })}
+          {owes.map((e) => {
+            const ours = byId[e.from],
+              theirs = byId[e.to];
+            return (
+              <button
+                key={e.id}
+                className="panel-deliverable owes-row"
+                onClick={() => openCommit(ours.id)}
+              >
+                <Icon name="ArrowUpRight" size={15} />
+                <span>
+                  <strong>{ours.name}</strong>
+                  <small>
+                    Owes {M.team(e.outside_team)?.name} · for {theirs.name}
+                    {e.schedule_bearing === false ? " · informational" : ""}
+                  </small>
+                </span>
+                {e.handoffs?.some((h) => h.unagreed) && (
+                  <span className="amber">Review required</span>
+                )}
+                <Status value={M.status(ours, p.data).level} />
+                <Icon name="ChevronRight" size={15} />
+              </button>
+            );
+          })}
           <Head
             title="Current projects"
             subtitle="Shared work across the workspace"

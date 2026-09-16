@@ -49,4 +49,6 @@ Append one row per pair per round. "Refuted" is a valid and useful outcome; refu
 
 Round 2 was judged 16 Sep 2026 from the live branches and the side-by-side stills in `docs/ui-review/rounds/r2/pairs/`. Aneesh's verdict was "they are all better"; the one-line reasons above were drafted by Claude at his request, the picks are his. Confirmed changes from both rounds are assembled on `ui-improvements`.
 
+**16 Sep 2026, later the same day:** Aneesh merged `preview/all-rounds` (a viewing branch stacking all nine confirmed changes on `main`) into `main` through PR #3, after PR #1 (docs handoff) and PR #2 (h06). `main` therefore carries every confirmed change from rounds 1 and 2, and `ui-improvements` was reset to `main`. Future accepted changes stack on `ui-improvements` again and reach `main` by pull request.
+
 Round 1 was judged from side-by-side screenshots under S4-r1 (`docs/ui-review/rounds/r1/pairs/`). Confirmed changes h01, h03, h04 (and h02) are assembled on `ui-improvements`.

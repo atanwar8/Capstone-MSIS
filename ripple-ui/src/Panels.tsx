@@ -491,7 +491,20 @@ export function CommitmentPanel({ id, onClose, p, me, update }: any) {
                   <Icon name={upstream ? "ArrowDownRight" : "ArrowUpRight"} />
                   <div>
                     <small>{upstream ? "Depends on" : "Enables"}</small>
-                    <strong>{other?.name}</strong>
+                    {/*
+                      h04 (A/B round 1): the linked deliverable's computed
+                      status next to its name, so the owner of this deliverable
+                      can see whether what they depend on has slipped without
+                      closing this sheet and opening the other one (02_… §4.4).
+                      Same Status component and colours as everywhere else;
+                      level only, the reason stays on the other sheet.
+                    */}
+                    <span className="connection-title">
+                      <strong>{other?.name}</strong>
+                      {other && (
+                        <Status value={M.status(other, p.data).level} />
+                      )}
+                    </span>
                     {h && (
                       <p>
                         {h.terms_summary}{" "}

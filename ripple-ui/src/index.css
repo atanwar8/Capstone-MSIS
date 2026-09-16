@@ -1016,6 +1016,16 @@ button {
   font-size: 10px;
   margin-top: 4px;
 }
+/* h04 (A/B round 1): team name and computed status side by side under each end
+   of a dependency row. The dot reuses the existing .status colours. */
+.text-link .dep-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.text-link .dep-meta .status {
+  font-size: 10px;
+}
 .worklogs .card-head {
   padding-bottom: 25px;
 }
@@ -1608,6 +1618,13 @@ fieldset:disabled textarea {
 .connection-row strong {
   font-size: 12px;
   display: block;
+}
+/* h04 (A/B round 1): linked deliverable name and its computed status on one
+   line in the sheet's Connected work list. */
+.connection-row .connection-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 .connection-row p {
   font-size: 11px;

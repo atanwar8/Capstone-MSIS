@@ -1270,12 +1270,29 @@ export default function App() {
                         return (
                           <TableRow key={d.id}>
                             <TableCell>
+                              {/*
+                                h04 (A/B round 1): each end of a dependency now
+                                carries the computed status of that deliverable
+                                (RippleLogic.commitmentStatus via M.status), so
+                                a reader can see whether the upstream is late
+                                without opening it. Measured on Aneesh-branch:
+                                41 rows, 0 status cues, one sheet per row to
+                                find out. This is P2's "what am I waiting on,
+                                from whom, and has it slipped?" (02_… §4.4) and
+                                P1's "who owes what" (03_… §1). Level only; the
+                                reason text stays in the sheet (review R-03).
+                              */}
                               <button
                                 className="text-link"
                                 onClick={() => setCommitId(a.id)}
                               >
                                 {a?.name}
-                                <small>{M.team(a?.owner_team_id)?.name}</small>
+                                <small className="dep-meta">
+                                  {M.team(a?.owner_team_id)?.name}
+                                  {a && (
+                                    <Status value={M.status(a, p.data).level} />
+                                  )}
+                                </small>
                               </button>
                             </TableCell>
                             <TableCell>
@@ -1287,7 +1304,12 @@ export default function App() {
                                 onClick={() => setCommitId(b.id)}
                               >
                                 {b?.name}
-                                <small>{M.team(b?.owner_team_id)?.name}</small>
+                                <small className="dep-meta">
+                                  {M.team(b?.owner_team_id)?.name}
+                                  {b && (
+                                    <Status value={M.status(b, p.data).level} />
+                                  )}
+                                </small>
                               </button>
                             </TableCell>
                             <TableCell>

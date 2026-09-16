@@ -338,6 +338,18 @@ export default function App() {
         (a, b) =>
           SIGNAL_ORDER.indexOf(M.status(a, p.data).level) -
           SIGNAL_ORDER.indexOf(M.status(b, p.data).level),
+      )
+      // h13 (A/B round 3): for a P2 team manager, the persona's own team's
+      // signals come first, keeping the blocked-first order (h06) inside each
+      // group, so "my problems" are the first rows of the Action queue and the
+      // Inbox instead of somewhere in nine (02_… §4.2: say "I'm causing a
+      // problem here" once). M.editable is the ownership test the deliverable
+      // sheet uses; for P1 and P3 it is always false, so their order is
+      // unchanged. Measured on Aneesh-branch as Amara Diallo (Reliability):
+      // her at-risk deliverable was 8th of 9 in the Inbox and absent from the
+      // Overview's six. Other teams' signals stay visible (Q5 unchanged).
+      .sort(
+        (a, b) => (M.editable(b, me) ? 1 : 0) - (M.editable(a, me) ? 1 : 0),
       );
   const progress = Math.round(
     active.reduce((s, c) => s + M.pct(c), 0) / Math.max(1, active.length),

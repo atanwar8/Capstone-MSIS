@@ -183,6 +183,9 @@ const labels = {
   blocked: "Blocked",
   cancelled: "Cancelled",
 };
+// h06 (A/B round 2): display order for delivery signals, most severe first.
+// A blocker stops a commitment; a risk may (02_… §4.3).
+const SIGNAL_ORDER = ["blocked", "at_risk"];
 export function Icon({ name, size = 18, ...props }: any) {
   const C = Icons[name] || Icons.Circle;
   return <C size={size} strokeWidth={1.65} {...props} />;
@@ -295,9 +298,24 @@ export default function App() {
   };
   const active = cs.filter((c) => c.state !== "CANCELLED"),
     complete = active.filter(M.done).length,
-    risks = active.filter((c) =>
-      ["blocked", "at_risk"].includes(M.status(c, p.data).level),
-    );
+    // h06 (A/B round 2): the signal list that feeds the Overview's Action queue
+    // (first six) and the Inbox's "Needs attention" is ordered blocked first,
+    // then at risk, instead of bundle order. This mirrors the severity ranking
+    // RippleLogic.attentionItems already applies (public/ripple.logic.js) and
+    // the P2 distinction between a blocker and a risk (02_… §4.3). Measured on
+    // Aneesh-branch: the two blocked deliverables sat 5th and 6th of nine in
+    // both lists. The sort is stable, so items of equal severity keep their
+    // bundle order. Same principle as the round-1 pick on h02 ("ordering by
+    // health is a good way to diagnose"). Status is computed live (I-13).
+    risks = active
+      .filter((c) =>
+        ["blocked", "at_risk"].includes(M.status(c, p.data).level),
+      )
+      .sort(
+        (a, b) =>
+          SIGNAL_ORDER.indexOf(M.status(a, p.data).level) -
+          SIGNAL_ORDER.indexOf(M.status(b, p.data).level),
+      );
   const progress = Math.round(
     active.reduce((s, c) => s + M.pct(c), 0) / Math.max(1, active.length),
   );

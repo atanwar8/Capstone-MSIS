@@ -20,6 +20,12 @@ Team decisions that bound UI work. Every entry is a **TEAM DECISION** by the nam
 | S3 | Structure (add / merge / remove views) | **Ask per case.** | Present hypothesis, evidence and cost; build only after a yes. |
 | S4 | A/B judging | **Live build Aneesh clicks through.** | Each variant B is a branch `ab/r<n>-h<id>`; Aneesh runs it locally against `main` and decides. Screenshots are captured for the record, not as the test. |
 
+## Round 1 judging — 16 Sep 2026, Aneesh
+
+| # | Question | Decision | Consequence |
+|---|---|---|---|
+| S4-r1 | A/B judging, round 1 | **Screenshots, Aneesh decides.** | For round 1 only, the judge decides from side-by-side screenshots (A left, B right, same persona and width) in `docs/ui-review/rounds/r1/pairs/`, shown one pair at a time, one pick and one reason each. The live branches `ab/r1-h01…h05` stay available for re-checks. S4 (live build) remains the rule for later rounds unless amended. |
+
 ## Reference: the Figma file — 15 Sep 2026
 
 "Linear Design System (Community)" by Decio Emanuel, CC BY 4.0, a 2023 replica of Linear's pre-revamp app, dark only. Pages: *Design System (Dark Mode)*, *App Screens*. Components: Colour Palette, Typography (micro → title1), Shadows, Buttons, Input Fields, Toggle & Checkbox, Tooltips, Filters, Keys, Command Bar, Navigation Sidebar, Icons 16/24, Issue templates. **No AI-native UI elements.** Use: pattern reference for token naming, elevation styles, shortcut chips, filter bar, tooltips. Not a visual identity to copy.
@@ -30,4 +36,10 @@ Append one row per pair per round. "Refuted" is a valid and useful outcome; refu
 
 | Round | Hypothesis id | Branch | Pick (A/B) | Reason (Aneesh, one line) | Outcome (confirmed / refuted / modified) | Date |
 |---|---|---|---|---|---|---|
-| | | | | | | |
+| 1 | h01 | `ab/r1-h01` | B | Gives live status; tells whether everything is on track or not. | confirmed | 16 Sep 2026 |
+| 1 | h02 | `ab/r1-h02` | B | Ordering by health is a good way to diagnose. (Pick went B → A → B the same day; final B.) | confirmed | 16 Sep 2026 |
+| 1 | h03 | `ab/r1-h03` | B | Opens on her team's 4 rows under a removable "Product Category ×" chip, so it does not show the long list all the time and she can still filter. | confirmed | 16 Sep 2026 |
+| 1 | h04 | `ab/r1-h04` | B | A nice small detail that shows the status. | confirmed | 16 Sep 2026 |
+| 1 | h05 | `ab/r1-h05` | A | Likes to see the team first. | refuted — not re-proposed; any later team-sheet addition keeps the org chart first | 16 Sep 2026 |
+
+Round 1 was judged from side-by-side screenshots under S4-r1 (`docs/ui-review/rounds/r1/pairs/`). Confirmed changes h01, h03, h04 (and h02) are assembled on `ui-improvements`.

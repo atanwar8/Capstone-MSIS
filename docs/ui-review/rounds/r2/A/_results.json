@@ -1,0 +1,164 @@
+{
+  "console": {
+    "P1-1440": [],
+    "P1-375": [],
+    "P2-1440": [],
+    "P2-375": [],
+    "P3-1440": [],
+    "P3-375": []
+  },
+  "overflow": {
+    "001-P1-1440-overview": 0,
+    "002-P1-1440-inbox": 0,
+    "005-P1-375-overview": 0,
+    "006-P1-375-inbox": 0,
+    "009-P2-1440-overview": 0,
+    "010-P2-1440-inbox": 0,
+    "013-P2-375-overview": 0,
+    "014-P2-375-inbox": 0,
+    "017-P3-1440-overview": 0,
+    "018-P3-1440-inbox": 0,
+    "021-P3-375-overview": 0,
+    "022-P3-375-inbox": 0
+  },
+  "targets": {
+    "001-P1-1440-overview": [
+      {
+        "w": 21,
+        "h": 24,
+        "tag": "button",
+        "label": "Build project"
+      },
+      {
+        "w": 104,
+        "h": 15,
+        "tag": "button",
+        "label": "View deliverables"
+      },
+      {
+        "w": 17,
+        "h": 17,
+        "tag": "button",
+        "label": "View all action items"
+      }
+    ],
+    "002-P1-1440-inbox": [
+      {
+        "w": 21,
+        "h": 24,
+        "tag": "button",
+        "label": "Build project"
+      }
+    ],
+    "005-P1-375-overview": [
+      {
+        "w": 96,
+        "h": 14,
+        "tag": "button",
+        "label": "View deliverables"
+      },
+      {
+        "w": 17,
+        "h": 17,
+        "tag": "button",
+        "label": "View all action items"
+      }
+    ],
+    "006-P1-375-inbox": [],
+    "009-P2-1440-overview": [
+      {
+        "w": 21,
+        "h": 24,
+        "tag": "button",
+        "label": "Build project"
+      },
+      {
+        "w": 104,
+        "h": 15,
+        "tag": "button",
+        "label": "View deliverables"
+      },
+      {
+        "w": 17,
+        "h": 17,
+        "tag": "button",
+        "label": "View all action items"
+      }
+    ],
+    "010-P2-1440-inbox": [
+      {
+        "w": 21,
+        "h": 24,
+        "tag": "button",
+        "label": "Build project"
+      }
+    ],
+    "013-P2-375-overview": [
+      {
+        "w": 96,
+        "h": 14,
+        "tag": "button",
+        "label": "View deliverables"
+      },
+      {
+        "w": 17,
+        "h": 17,
+        "tag": "button",
+        "label": "View all action items"
+      }
+    ],
+    "014-P2-375-inbox": [],
+    "017-P3-1440-overview": [
+      {
+        "w": 21,
+        "h": 24,
+        "tag": "button",
+        "label": "Build project"
+      },
+      {
+        "w": 104,
+        "h": 15,
+        "tag": "button",
+        "label": "View deliverables"
+      },
+      {
+        "w": 17,
+        "h": 17,
+        "tag": "button",
+        "label": "View all action items"
+      }
+    ],
+    "018-P3-1440-inbox": [
+      {
+        "w": 21,
+        "h": 24,
+        "tag": "button",
+        "label": "Build project"
+      }
+    ],
+    "021-P3-375-overview": [
+      {
+        "w": 96,
+        "h": 14,
+        "tag": "button",
+        "label": "View deliverables"
+      },
+      {
+        "w": 17,
+        "h": 17,
+        "tag": "button",
+        "label": "View all action items"
+      }
+    ],
+    "022-P3-375-inbox": []
+  },
+  "axe": {},
+  "notes": {
+    "004-P1-1440-whatif-sheet": "SCENARIO PLANNING\nSee the ripple effect\n\nAdjust a delivery date and preview how it changes connected work.\n\nStarting deliverable\nRequired-attribute completeness for channel\nProposed forecast\nPreview impact\nUses calendar-day dependencies and available schedule slack. Resource optimization is not included.\nConnected changes\n3\nLaunch forecast\nApr 23\nPreviously Apr 23\nDownstream impact\n\nChanges after available slack is used\n\nFacets and synonyms configured\nSearch\nMar 22 → Mar 29\n+7 days\nFamily indexed in pre-production\nSearch\nMar 22 → Mar 29\n+7 days\nSearch test exit (T6)\nSearch\nApr 10 → Apr 17\n+7 days\n\nInternal planning limit: May 14\n\nResource option\n\nEstimate additional support for a decision request\n\nHours / week\nHourly rate ($)\nWeeks\nEstimated additional cost\n$7,200\n\nThis cost option does not automatically shorten the schedule.\n\nRequest decision\nApply forecast\nClose",
+    "008-P1-375-whatif-sheet": "SCENARIO PLANNING\nSee the ripple effect\n\nAdjust a delivery date and preview how it changes connected work.\n\nStarting deliverable\nRequired-attribute completeness for channel\nProposed forecast\nPreview impact\nUses calendar-day dependencies and available schedule slack. Resource optimization is not included.\nConnected changes\n3\nLaunch forecast\nApr 23\nPreviously Apr 23\nDownstream impact\n\nChanges after available slack is used\n\nFacets and synonyms configured\nSearch\nMar 22 → Mar 29\n+7 days\nFamily indexed in pre-production\nSearch\nMar 22 → Mar 29\n+7 days\nSearch test exit (T6)\nSearch\nApr 10 → Apr 17\n+7 days\n\nInternal planning limit: May 14\n\nResource option\n\nEstimate additional support for a decision request\n\nHours / week\nHourly rate ($)\nWeeks\nEstimated additional cost\n$7,200\n\nThis cost option does not automatically shorten the schedule.\n\nRequest decision\nApply forecast\nClose",
+    "012-P2-1440-whatif-sheet": "SCENARIO PLANNING\nSee the ripple effect\n\nAdjust a delivery date and preview how it changes connected work.\n\nStarting deliverable\nRequired-attribute completeness for channel\nProposed forecast\nPreview impact\nUses calendar-day dependencies and available schedule slack. Resource optimization is not included.\nConnected changes\n3\nLaunch forecast\nApr 23\nPreviously Apr 23\nDownstream impact\n\nChanges after available slack is used\n\nFacets and synonyms configured\nSearch\nMar 22 → Mar 29\n+7 days\nFamily indexed in pre-production\nSearch\nMar 22 → Mar 29\n+7 days\nSearch test exit (T6)\nSearch\nApr 10 → Apr 17\n+7 days\nResource option\n\nEstimate additional support for a decision request\n\nHours / week\nHourly rate ($)\nWeeks\nEstimated additional cost\n$7,200\n\nThis cost option does not automatically shorten the schedule.\n\nRequest decision\n\nProgram managers can apply forecast changes.\n\nClose",
+    "016-P2-375-whatif-sheet": "SCENARIO PLANNING\nSee the ripple effect\n\nAdjust a delivery date and preview how it changes connected work.\n\nStarting deliverable\nRequired-attribute completeness for channel\nProposed forecast\nPreview impact\nUses calendar-day dependencies and available schedule slack. Resource optimization is not included.\nConnected changes\n3\nLaunch forecast\nApr 23\nPreviously Apr 23\nDownstream impact\n\nChanges after available slack is used\n\nFacets and synonyms configured\nSearch\nMar 22 → Mar 29\n+7 days\nFamily indexed in pre-production\nSearch\nMar 22 → Mar 29\n+7 days\nSearch test exit (T6)\nSearch\nApr 10 → Apr 17\n+7 days\nResource option\n\nEstimate additional support for a decision request\n\nHours / week\nHourly rate ($)\nWeeks\nEstimated additional cost\n$7,200\n\nThis cost option does not automatically shorten the schedule.\n\nRequest decision\n\nProgram managers can apply forecast changes.\n\nClose",
+    "020-P3-1440-whatif-sheet": "SCENARIO PLANNING\nSee the ripple effect\n\nAdjust a delivery date and preview how it changes connected work.\n\nStarting deliverable\nRequired-attribute completeness for channel\nProposed forecast\nPreview impact\nUses calendar-day dependencies and available schedule slack. Resource optimization is not included.\nConnected changes\n3\nLaunch forecast\nApr 23\nPreviously Apr 23\nDownstream impact\n\nChanges after available slack is used\n\nFacets and synonyms configured\nSearch\nMar 22 → Mar 29\n+7 days\nFamily indexed in pre-production\nSearch\nMar 22 → Mar 29\n+7 days\nSearch test exit (T6)\nSearch\nApr 10 → Apr 17\n+7 days\n\nInternal planning limit: May 14\n\nResource option\n\nEstimate additional support for a decision request\n\nHours / week\nHourly rate ($)\nWeeks\nEstimated additional cost\n$7,200\n\nThis cost option does not automatically shorten the schedule.\n\nRequest decision\n\nProgram managers can apply forecast changes.\n\nClose",
+    "024-P3-375-whatif-sheet": "SCENARIO PLANNING\nSee the ripple effect\n\nAdjust a delivery date and preview how it changes connected work.\n\nStarting deliverable\nRequired-attribute completeness for channel\nProposed forecast\nPreview impact\nUses calendar-day dependencies and available schedule slack. Resource optimization is not included.\nConnected changes\n3\nLaunch forecast\nApr 23\nPreviously Apr 23\nDownstream impact\n\nChanges after available slack is used\n\nFacets and synonyms configured\nSearch\nMar 22 → Mar 29\n+7 days\nFamily indexed in pre-production\nSearch\nMar 22 → Mar 29\n+7 days\nSearch test exit (T6)\nSearch\nApr 10 → Apr 17\n+7 days\n\nInternal planning limit: May 14\n\nResource option\n\nEstimate additional support for a decision request\n\nHours / week\nHourly rate ($)\nWeeks\nEstimated additional cost\n$7,200\n\nThis cost option does not automatically shorten the schedule.\n\nRequest decision\n\nProgram managers can apply forecast changes.\n\nClose"
+  }
+}

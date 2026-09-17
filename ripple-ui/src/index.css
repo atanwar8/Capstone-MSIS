@@ -774,6 +774,17 @@ button {
   font-size: 10px;
   margin-top: 4px;
 }
+/* h14 (A/B round 3): team name and computed status on one line under an
+   Action queue item; same Status element as the Inbox row. */
+.action-row .action-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.action-row .action-meta .status {
+  font-size: 10px;
+}
 .action-row [data-slot="button"] {
   font-size: 10px;
   height: 28px;
@@ -969,6 +980,43 @@ button {
 .filter-chip button:hover {
   color: #eee;
 }
+/* h07 (A/B round 3): status filter chips with counts in the Deliverables
+   toolbar (Linear filter-bar pattern); replaces the status dropdown. Existing
+   greys only; the active chip uses the sidebar's active-item grey. */
+.filter-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.filter-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid #2d2d2d;
+  border-radius: 8px;
+  background: #0d0d0d;
+  color: #bcbcbc;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.filter-chip-btn small {
+  font-size: 10px;
+  color: #8c8c8c;
+}
+.filter-chip-btn:hover {
+  background: #252525;
+  color: #eee;
+}
+.filter-chip-btn.active {
+  background: #282828;
+  border-color: #444;
+  color: #eee;
+}
+.filter-chip-btn.active small {
+  color: #bcbcbc;
+}
 .input-search {
   position: relative;
 }
@@ -1031,6 +1079,19 @@ button {
 }
 .text-link .dep-meta .status {
   font-size: 10px;
+}
+/* h12 (A/B round 3): group header rows in the Dependencies table, one per
+   waiting team. Existing greys only. */
+[data-slot="table-row"].group-row [data-slot="table-cell"] {
+  padding: 10px 20px;
+  background: #141414;
+  color: #bcbcbc;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.4px;
+}
+[data-slot="table-row"].group-row:hover {
+  background: transparent;
 }
 .worklogs .card-head {
   padding-bottom: 25px;
@@ -1822,6 +1883,32 @@ fieldset:disabled textarea {
   border-radius: 999px;
   background: #7c6cff;
   color: #fff;
+  font-size: 10.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+/* h17 (A/B round 4): the communicated target date on the timeline board. Same
+   construction as .tl-today, grey and dashed, beneath the cards (z-index 1) so
+   it never draws across card text. Existing greys only; label right-aligned to
+   the line so it stays inside the board at the right edge. */
+.tl-target {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 0;
+  border-left: 2px dashed #737373;
+  pointer-events: none;
+}
+.tl-target span {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  padding: 2px 8px;
+  border: 1px solid #3a3a3a;
+  border-radius: 999px;
+  background: #242424;
+  color: #ededed;
   font-size: 10.5px;
   font-weight: 500;
   white-space: nowrap;
@@ -3050,4 +3137,20 @@ fieldset:disabled textarea {
   float: none;
   margin-top: 3px;
   flex-shrink: 0;
+}
+
+/* h18 (A/B round 4): the status word takes its dot's colour and a 500 weight
+   for at-risk and blocked, so a flagged row stands out in a 14-row table
+   (Von Restorff; Refactoring UI: emphasis by weight and colour, not size).
+   The values are the frozen status colours, unchanged (#efa520, #fa4758);
+   on-track, complete and cancelled keep their grey word. Contrast on the card
+   surface #171717: amber 8.6:1, red 5.3:1. Placed last so it applies wherever
+   the Status element is rendered with its word. */
+.status.at_risk {
+  color: #efa520;
+  font-weight: 500;
+}
+.status.blocked {
+  color: #fa4758;
+  font-weight: 500;
 }

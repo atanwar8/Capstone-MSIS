@@ -303,6 +303,21 @@ export default function TimelineBoard({ p, state, update, open }: any) {
                 <span>Today · {M.fmt(M.SNAPSHOT)}</span>
               </div>
             )}
+            {/*
+              h17 (A/B round 4): the communicated target date as a marker on
+              the board, built like the today line but grey, dashed and beneath
+              the cards. Measured on the baseline at 1440: the target sat 283 px
+              past the right edge at the initial scroll and appeared nowhere on
+              the board, so no phase card could be read against the advertised
+              date (P1: never let the advertised date drift, 02_… §3.2; P3: on
+              track against the advertised date, §5.4). p.target is the
+              TARGET_DATE constraint, visibility ALL; the privileged hard stop
+              is deliberately not drawn (I-09). The board always spans to
+              p.target plus padding, so the marker is always inside it.
+            */}
+            <div className="tl-target" style={{ left: x(p.target) + px / 2 }}>
+              <span>Target · {M.fmt(p.target)}</span>
+            </div>
             {chunks.map((c) => {
               const w = Math.max(24, (M.days(c.start, c.end) + 1) * px - 4),
                 left = x(c.start) + 2,

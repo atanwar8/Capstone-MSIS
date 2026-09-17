@@ -338,6 +338,18 @@ export default function App() {
         (a, b) =>
           SIGNAL_ORDER.indexOf(M.status(a, p.data).level) -
           SIGNAL_ORDER.indexOf(M.status(b, p.data).level),
+      )
+      // h13 (A/B round 3): for a P2 team manager, the persona's own team's
+      // signals come first, keeping the blocked-first order (h06) inside each
+      // group, so "my problems" are the first rows of the Action queue and the
+      // Inbox instead of somewhere in nine (02_… §4.2: say "I'm causing a
+      // problem here" once). M.editable is the ownership test the deliverable
+      // sheet uses; for P1 and P3 it is always false, so their order is
+      // unchanged. Measured on Aneesh-branch as Amara Diallo (Reliability):
+      // her at-risk deliverable was 8th of 9 in the Inbox and absent from the
+      // Overview's six. Other teams' signals stay visible (Q5 unchanged).
+      .sort(
+        (a, b) => (M.editable(b, me) ? 1 : 0) - (M.editable(a, me) ? 1 : 0),
       );
   const progress = Math.round(
     active.reduce((s, c) => s + M.pct(c), 0) / Math.max(1, active.length),
@@ -359,6 +371,44 @@ export default function App() {
               : `${-forecast.days} day${forecast.days === -1 ? "" : "s"} early`
         }`
       : `${M.days(M.SNAPSHOT, p.target)} days from snapshot`;
+  // h07 (A/B round 3): counts per computed status for the Deliverables filter
+  // chips, taken over the rows the team chip and the search already allow, so
+  // each count is exactly what clicking that chip will show. Computed live
+  // from RippleLogic.commitmentStatus (I-13).
+  const statusPool = cs.filter(
+      (c) =>
+        (effectiveTeamFilter === "all" ||
+          c.owner_team_id === effectiveTeamFilter) &&
+        (c.name + " " + M.team(c.owner_team_id)?.name)
+          .toLowerCase()
+          .includes(query.toLowerCase()),
+    ),
+    statusCounts = statusPool.reduce((acc, c) => {
+      const level = M.status(c, p.data).level;
+      acc[level] = (acc[level] || 0) + 1;
+      return acc;
+    }, {});
+  /*
+   * h12 (A/B round 3): the Dependencies table grouped by the team that waits,
+   * that is the owner of the downstream deliverable, in the sidebar's team
+   * order. Each group answers "what does this team wait on, and from whom?"
+   * (P2, 02_… §4.4) and, read across groups, P1's "who owes what" (03_… §1).
+   * Measured on Aneesh-branch: 41 flat rows over four screens with no grouping.
+   * Rows keep their bundle order inside a group; nothing is stored (I-13).
+   */
+  const depGroups = (() => {
+    const byTeam: Record<string, any[]> = {};
+    for (const d of p.data.dependencies) {
+      const succ = cs.find((c) => c.id === d.successor);
+      const key = succ?.owner_team_id || "other";
+      (byTeam[key] = byTeam[key] || []).push(d);
+    }
+    const ordered: [string, string, any[]][] = M.teams
+      .filter((t) => byTeam[t.id])
+      .map((t) => [String(t.id), String(t.name), byTeam[t.id]]);
+    if (byTeam.other) ordered.push(["other", "Other", byTeam.other]);
+    return ordered;
+  })();
   // h03: the Deliverables rows after the team, status and search filters, in
   // one place so the table body and its empty state cannot disagree. Team
   // first; the status filter and the free-text search are unchanged.
@@ -920,7 +970,15 @@ export default function App() {
                           <TableHead className="readiness-progress">
                             Progress
                           </TableHead>
-                          <TableHead>Work</TableHead>
+                          {/*
+                            h20 (A/B round 4): "Work" was the one column label in
+                            this table a reader had to infer (it is the count of
+                            the team's deliverables in this launch, the same
+                            items the Deliverables tab lists). Refactoring UI:
+                            label only where the value is ambiguous, and then
+                            with the word the rest of the product uses.
+                          */}
+                          <TableHead>Deliverables</TableHead>
                           <TableHead>Status</TableHead>
                           <TableHead />
                         </TableRow>
@@ -1035,7 +1093,21 @@ export default function App() {
                           </div>
                           <div>
                             <strong>{c.name}</strong>
-                            <p>{M.team(c.owner_team_id)?.name}</p>
+                            {/*
+                              h14 (A/B round 3): the computed status word and
+                              dot beside the team name, as the Inbox row already
+                              shows for the same list. Before, the Action queue
+                              encoded severity only in its icon (octagon for
+                              blocked, clock for at risk), so a reader had to
+                              decode two icons that the Inbox spells out
+                              (Nielsen #4, consistency; #6, recognition over
+                              recall). Level only, computed live (I-13); the
+                              reason stays in the sheet (review R-03).
+                            */}
+                            <p className="action-meta">
+                              {M.team(c.owner_team_id)?.name}
+                              <Status value={M.status(c, p.data).level} />
+                            </p>
                           </div>
                           <Button
                             variant="outline"
@@ -1054,11 +1126,18 @@ export default function App() {
                       )}
                       <div className="card-foot">
                         <span>Based on the Mar 5 snapshot</span>
-                        <button
-                          onClick={() => setPage("inbox")}
-                          aria-label="View all action items"
-                        >
-                          <Icon name="ArrowUpRight" size={17} />
+                        {/*
+                          h15 (A/B round 4): the card shows the first six signals
+                          of a longer list; the way to the rest was a 17 × 17 px
+                          arrow with no count. This text link says how many there
+                          are and where they live, the same construction as the
+                          "View deliverables" link on the Team readiness card
+                          (Nielsen #6, recognition over recall). risks.length is
+                          computed live from RippleLogic (I-13).
+                        */}
+                        <button onClick={() => setPage("inbox")}>
+                          View all {risks.length} in Inbox
+                          <Icon name="ArrowRight" size={14} />
                         </button>
                       </div>
                     </Card>
@@ -1184,7 +1263,7 @@ export default function App() {
                 </div>
               )}
               {view === "workload" && (
-                <Workload p={p} state={state} showTeam={showTeam} />
+                <Workload p={p} state={state} showTeam={showTeam} me={me} />
               )}
               {view === "deliverables" && (
                 <Card className="deliverables">
@@ -1219,18 +1298,47 @@ export default function App() {
                           onChange={(e) => setQuery(e.target.value)}
                         />
                       </div>
-                      <Select value={filter} onValueChange={setFilter}>
-                        <SelectTrigger aria-label="Filter deliverables">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="all">All statuses</SelectItem>
-                          <SelectItem value="at_risk">At risk</SelectItem>
-                          <SelectItem value="blocked">Blocked</SelectItem>
-                          <SelectItem value="on_plan">On track</SelectItem>
-                          <SelectItem value="done">Complete</SelectItem>
-                        </SelectContent>
-                      </Select>
+                      {/*
+                        h07 (A/B round 3): the status filter is a row of chips
+                        with live counts instead of a dropdown, the filter-bar
+                        pattern from the Linear reference file. One click reaches
+                        a status (the dropdown needed open + pick), and the
+                        counts answer "how many are at risk?" before anything is
+                        clicked (Hick's law: the choices are visible). Measured on
+                        Aneesh-branch: 9 flagged of 40. Same five options as the
+                        dropdown it replaces; the team chip (h03) and the search
+                        are unchanged.
+                      */}
+                      <div
+                        className="filter-chips"
+                        role="group"
+                        aria-label="Filter deliverables by status"
+                      >
+                        {[
+                          ["all", "All"],
+                          ["at_risk", "At risk"],
+                          ["blocked", "Blocked"],
+                          ["on_plan", "On track"],
+                          ["done", "Complete"],
+                        ].map(([key, label]) => (
+                          <button
+                            key={key}
+                            type="button"
+                            className={
+                              "filter-chip-btn" + (filter === key ? " active" : "")
+                            }
+                            aria-pressed={filter === key}
+                            onClick={() => setFilter(key)}
+                          >
+                            {label}
+                            <small>
+                              {key === "all"
+                                ? statusPool.length
+                                : statusCounts[key] || 0}
+                            </small>
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   </Head>
                   <Table>
@@ -1316,7 +1424,18 @@ export default function App() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {p.data.dependencies.map((d) => {
+                      {/*
+                        h12: one header row per waiting team ("Search · waits on
+                        5"), then that team's dependency rows, unchanged. The
+                        header uses the sheet-eyebrow grey; no new colour.
+                      */}
+                      {depGroups.flatMap(([teamId, teamName, deps]) => [
+                        <TableRow key={"group-" + teamId} className="group-row">
+                          <TableCell colSpan={5}>
+                            {teamName} · waits on {deps.length}
+                          </TableCell>
+                        </TableRow>,
+                        ...deps.map((d) => {
                         const a = cs.find((c) => c.id === d.predecessor),
                           b = cs.find((c) => c.id === d.successor),
                           h = M.latestHandoff(p.data, d.id);
@@ -1381,7 +1500,8 @@ export default function App() {
                             </TableCell>
                           </TableRow>
                         );
-                      })}
+                        }),
+                      ])}
                     </TableBody>
                   </Table>
                 </Card>
@@ -1553,9 +1673,21 @@ export default function App() {
     </div>
   );
 }
-function Workload({ p, state, showTeam }: any) {
+function Workload({ p, state, showTeam, me }: any) {
+  /*
+   * h26 (A/B round 4): the team filter opens on the P2 persona's own team, the
+   * same default the Deliverables tab adopted in round 1 (h03). A team manager
+   * comes here to check "is my capacity statement still true?" (02_… §4.4);
+   * before, the table opened on all 43 people and units across 14 teams and
+   * the persona had to pick her team from the dropdown. "All teams" is one
+   * pick away in the same dropdown. P1 and P3 keep the full list. Re-derived
+   * when the persona changes; not persisted.
+   */
+  const ownTeam = () =>
+    me?.role === "P2" && p.teamIds.includes(me.id) ? me.id : "all";
   const [week, setWeek] = useState("2027-03-01"),
-    [selected, setSelected] = useState("all");
+    [selected, setSelected] = useState(ownTeam);
+  useEffect(() => setSelected(ownTeam()), [me?.id]);
   const dates = Array.from({ length: 7 }, (_, i) => M.addDays(week, i)),
     list = M.teams
       .filter(

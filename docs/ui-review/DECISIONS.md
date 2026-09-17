@@ -51,6 +51,13 @@ Append one row per pair per round. "Refuted" is a valid and useful outcome; refu
 | 3 | h12 | `ab/r3-h12` | B | One header per waiting team turns 41 rows into 12 readable groups without changing a single row. Grouped by the team that waits; grouping by the team that owes would be a new hypothesis, not a reversal. | confirmed | 17 Sep 2026 |
 | 3 | h13 | `ab/r3-h13` | B | A team manager sees her own problem first, which is the moment she has to say it once. | confirmed | 17 Sep 2026 |
 | 3 | h14 | `ab/r3-h14` | B | The same list as the Inbox, now spelled the same way; no icon to decode. | confirmed | 17 Sep 2026 |
+| 4 | h15 | `ab/r4-h15` | B | The link says how many signals are hidden and where they are; the arrow said neither. | confirmed | 17 Sep 2026 |
+| 4 | h17 | `ab/r4-h17` | B | The advertised date is now on the board the phases are read against; the hard stop stays off it. | confirmed | 17 Sep 2026 |
+| 4 | h18 | `ab/r4-h18` | B | A flagged row reads as flagged from the word, not only from a six-pixel dot; no colour was added, the frozen values are reused. | confirmed | 17 Sep 2026 |
+| 4 | h20 | `ab/r4-h20` | B | The column now uses the product's own word for what it counts. | confirmed | 17 Sep 2026 |
+| 4 | h26 | `ab/r4-h26` | B | A team manager sees her own team's week first, the default that already worked for Deliverables. | confirmed | 17 Sep 2026 |
+
+Round 4 was judged 17 Sep 2026 from the live branches and `docs/ui-review/rounds/r4/pairs/`, against `ui-improvements` (main plus round 3) because round 3 had not yet reached `main`. Aneesh's verdict was "the changes look good"; the one-line reasons above were drafted by Claude at his request, the picks are his. Rounds 3 and 4 are assembled together on `ui-improvements` and reach `main` by one pull request.
 
 Round 3 was judged 17 Sep 2026 from the live branches and `docs/ui-review/rounds/r3/pairs/`. Aneesh's verdict was "the changes look good"; the one-line reasons above were drafted by Claude at his request, the picks are his. The five confirmed changes are assembled on `ui-improvements` on top of `main` and reach `main` by one pull request.
 

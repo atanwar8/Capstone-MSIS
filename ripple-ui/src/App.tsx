@@ -1263,7 +1263,7 @@ export default function App() {
                 </div>
               )}
               {view === "workload" && (
-                <Workload p={p} state={state} showTeam={showTeam} />
+                <Workload p={p} state={state} showTeam={showTeam} me={me} />
               )}
               {view === "deliverables" && (
                 <Card className="deliverables">
@@ -1673,9 +1673,21 @@ export default function App() {
     </div>
   );
 }
-function Workload({ p, state, showTeam }: any) {
+function Workload({ p, state, showTeam, me }: any) {
+  /*
+   * h26 (A/B round 4): the team filter opens on the P2 persona's own team, the
+   * same default the Deliverables tab adopted in round 1 (h03). A team manager
+   * comes here to check "is my capacity statement still true?" (02_… §4.4);
+   * before, the table opened on all 43 people and units across 14 teams and
+   * the persona had to pick her team from the dropdown. "All teams" is one
+   * pick away in the same dropdown. P1 and P3 keep the full list. Re-derived
+   * when the persona changes; not persisted.
+   */
+  const ownTeam = () =>
+    me?.role === "P2" && p.teamIds.includes(me.id) ? me.id : "all";
   const [week, setWeek] = useState("2027-03-01"),
-    [selected, setSelected] = useState("all");
+    [selected, setSelected] = useState(ownTeam);
+  useEffect(() => setSelected(ownTeam()), [me?.id]);
   const dates = Array.from({ length: 7 }, (_, i) => M.addDays(week, i)),
     list = M.teams
       .filter(

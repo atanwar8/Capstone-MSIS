@@ -970,7 +970,15 @@ export default function App() {
                           <TableHead className="readiness-progress">
                             Progress
                           </TableHead>
-                          <TableHead>Work</TableHead>
+                          {/*
+                            h20 (A/B round 4): "Work" was the one column label in
+                            this table a reader had to infer (it is the count of
+                            the team's deliverables in this launch, the same
+                            items the Deliverables tab lists). Refactoring UI:
+                            label only where the value is ambiguous, and then
+                            with the word the rest of the product uses.
+                          */}
+                          <TableHead>Deliverables</TableHead>
                           <TableHead>Status</TableHead>
                           <TableHead />
                         </TableRow>

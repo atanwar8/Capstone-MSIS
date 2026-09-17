@@ -366,6 +366,20 @@ function OrgChart({ t }: any) {
     </div>
   );
 }
+// h19 (A/B round 5): display labels for the commitment lifecycle states. The
+// stored values stay the bundle's enums (PROPOSED … CANCELLED, 07_… lifecycle);
+// only what the owner reads in the Delivery state control changes, from
+// "IN PROGRESS" to "In progress", matching every other status word in the
+// product (Nielsen #4). Extends the label dictionary review R-12 asks for on
+// handoff states; those are untouched here.
+const STATE_LABELS = {
+  PROPOSED: "Proposed",
+  ACCEPTED: "Accepted",
+  IN_PROGRESS: "In progress",
+  DELIVERED: "Delivered",
+  CLOSED: "Closed",
+  CANCELLED: "Cancelled",
+};
 export function CommitmentPanel({ id, onClose, p, me, update }: any) {
   const c = p.data.commitments.find((c) => c.id === id),
     [form, setForm] = useState<any>({});
@@ -510,7 +524,7 @@ export function CommitmentPanel({ id, onClose, p, me, update }: any) {
                         "CANCELLED",
                       ].map((v) => (
                         <SelectItem key={v} value={v}>
-                          {v.replaceAll("_", " ")}
+                          {STATE_LABELS[v] || v}
                         </SelectItem>
                       ))}
                     </SelectContent>

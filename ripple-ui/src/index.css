@@ -453,6 +453,20 @@ button {
   height: 29px;
   font-size: 9px;
 }
+/* h21 (A/B round 5): team and computed status at the right of a ⌘K deliverable
+   row. Existing greys; the dot reuses the status colours. */
+.cmdk-meta {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: #8c8c8c;
+  white-space: nowrap;
+}
+.cmdk-meta .status {
+  font-size: 10px;
+}
 .persona-menu {
   width: 300px;
   max-height: 500px;
@@ -568,6 +582,23 @@ button {
 .view-bar [data-slot="tabs-trigger"][data-state="active"] {
   color: #f0f0f0;
 }
+/* h24 (A/B round 5): shortcut chip on each view tab. Existing greys; hidden
+   under 800 px where the tab row scrolls and the keyboard is unlikely. */
+.view-bar [data-slot="tabs-trigger"] kbd {
+  margin-left: 6px;
+  padding: 2px 4px;
+  border: 1px solid #2d2d2d;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 10px;
+  line-height: 1;
+  color: #8c8c8c;
+}
+@media (max-width: 800px) {
+  .view-bar [data-slot="tabs-trigger"] kbd {
+    display: none;
+  }
+}
 .view-bar [data-slot="tabs-trigger"]:after {
   background: #eee;
   height: 2px;
@@ -619,8 +650,14 @@ button {
 .metric-label svg {
   color: #797979;
 }
+/* h23 (A/B round 5): the four headline values step from 15 px to 17 px at
+   1440, the size the ≥ 1600 px rule already gives them. Measured: at 1440 the
+   launch date was 15 px next to a 29 px page title and a 30 px labour figure,
+   so the numbers P3 comes for were smaller than table body copy (Refactoring
+   UI: the primary was under-sized, not the secondary over-sized). The
+   ≤ 1200 px rule (13 px) is unchanged. */
 .metric > strong {
-  font-size: 15px;
+  font-size: 17px;
   letter-spacing: -0.25px;
   white-space: nowrap;
 }
@@ -1175,6 +1212,13 @@ button {
 }
 .team-summary .card-head svg {
   width: 19px;
+}
+/* h22 (A/B round 5): status and icon side by side in a capacity card head. */
+.team-summary-health {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
 }
 .team-summary > .person {
   margin-bottom: 23px;

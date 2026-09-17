@@ -582,6 +582,23 @@ button {
 .view-bar [data-slot="tabs-trigger"][data-state="active"] {
   color: #f0f0f0;
 }
+/* h24 (A/B round 5): shortcut chip on each view tab. Existing greys; hidden
+   under 800 px where the tab row scrolls and the keyboard is unlikely. */
+.view-bar [data-slot="tabs-trigger"] kbd {
+  margin-left: 6px;
+  padding: 2px 4px;
+  border: 1px solid #2d2d2d;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 10px;
+  line-height: 1;
+  color: #8c8c8c;
+}
+@media (max-width: 800px) {
+  .view-bar [data-slot="tabs-trigger"] kbd {
+    display: none;
+  }
+}
 .view-bar [data-slot="tabs-trigger"]:after {
   background: #eee;
   height: 2px;

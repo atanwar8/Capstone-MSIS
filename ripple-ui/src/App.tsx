@@ -186,6 +186,16 @@ const labels = {
 // h06 (A/B round 2): display order for delivery signals, most severe first.
 // A blocker stops a commitment; a risk may (02_… §4.3).
 const SIGNAL_ORDER = ["blocked", "at_risk"];
+// h24 (A/B round 5): the six project views in tab order; the index is also the
+// keyboard shortcut (1–6), so the list lives in one place.
+const VIEW_TABS = [
+  ["overview", "Overview"],
+  ["workload", "Workload"],
+  ["deliverables", "Deliverables"],
+  ["timeline", "Timeline"],
+  ["dependencies", "Dependencies"],
+  ["activity", "Activity"],
+];
 // h02 (A/B round 1): display order for computed team health, most urgent first.
 // Used by the Team readiness table on the Overview so a program manager sees the
 // teams that need a conversation before the teams that do not.
@@ -289,6 +299,33 @@ export default function App() {
     window.addEventListener("keydown", fn);
     return () => window.removeEventListener("keydown", fn);
   }, []);
+  /*
+   * h24 (A/B round 5): single-key shortcuts 1–6 switch the project views, the
+   * way Linear, Jira and Asana users expect (Jakob's law), and the check-in
+   * walks all six views. Ignored while typing in a field, while any sheet or
+   * dialog is open, with a modifier held, or outside the project pages, so
+   * the digits never steal keystrokes from a form. The kbd chips on the tabs
+   * make the shortcut discoverable without a help screen (Nielsen #10).
+   */
+  useEffect(() => {
+    const fn = (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || page !== "projects") return;
+      const t = e.target as HTMLElement | null;
+      if (
+        t &&
+        (["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName) ||
+          t.isContentEditable)
+      )
+        return;
+      if (document.querySelector("[role=dialog][data-state=open]")) return;
+      const i = "123456".indexOf(e.key);
+      if (i < 0) return;
+      e.preventDefault();
+      setView(VIEW_TABS[i][0]);
+    };
+    window.addEventListener("keydown", fn);
+    return () => window.removeEventListener("keydown", fn);
+  }, [page]);
   function update(fn, message) {
     setState((s) => {
       const next = M.clone(s);
@@ -878,16 +915,10 @@ export default function App() {
               <div className="view-bar">
                 <Tabs value={view} onValueChange={setView}>
                   <TabsList variant="line">
-                    {[
-                      ["overview", "Overview"],
-                      ["workload", "Workload"],
-                      ["deliverables", "Deliverables"],
-                      ["timeline", "Timeline"],
-                      ["dependencies", "Dependencies"],
-                      ["activity", "Activity"],
-                    ].map(([id, label]) => (
+                    {VIEW_TABS.map(([id, label], i) => (
                       <TabsTrigger key={id} value={id}>
                         {label}
+                        <kbd aria-hidden="true">{i + 1}</kbd>
                       </TabsTrigger>
                     ))}
                   </TabsList>

@@ -1,5 +1,6 @@
 import source from "./data/ripple.bundle.json";
 import assignments from "./data/assignments.json";
+import history from "./data/ripple.history.json";
 export const clone = (x) => JSON.parse(JSON.stringify(x));
 export const SOURCE = source;
 export const ASSIGNMENTS = assignments;
@@ -533,4 +534,463 @@ export function launchForecast(p) {
   ].reduce((latest, d) => (d > latest ? d : latest));
   // days > 0 means the forecast lands after the communicated target.
   return { date, days: days(p.target, date), computed: true };
+}
+
+/*
+ * ---------------------------------------------------------------------------
+ * PKG-0002 history (added 17 Sep 2026 for the wireframe build; see
+ * tools/derive-history.mjs and docs/ui-review/23_…).
+ *
+ * The frontend bundle is one snapshot. src/data/ripple.history.json carries the
+ * PKG-0002 collections that the bundle never had: every state change
+ * (status_history), the check-in trail per commitment (progress_updates), who
+ * holds which role (role_assignments, including the GATE_APPROVER required on
+ * each gate), and the approvals with their approver. Everything below is a
+ * pure read over that file joined to the bundle by record id; nothing is
+ * stored, and status is still computed live (invariant I-13).
+ * ---------------------------------------------------------------------------
+ */
+export const HISTORY = history;
+// Distinct check-in dates in the progress trail (weekly Fridays, Jan 15 → Mar 5).
+export const CHECKINS = [
+  ...new Set(history.progress_updates.map((u) => u.as_of.slice(0, 10))),
+].sort();
+const STATE_WORDS = {
+  DRAFT: "Draft",
+  PROPOSED: "Proposed",
+  ACCEPTED: "Accepted",
+  IN_PROGRESS: "In progress",
+  DELIVERED: "Delivered",
+  CLOSED: "Closed",
+  CANCELLED: "Cancelled",
+  DECLARED: "Declared",
+  ACKNOWLEDGED: "Acknowledged",
+  CONFIRMED: "Confirmed",
+  SATISFIED: "Satisfied",
+  REJECTED: "Rejected",
+  PLANNED: "Planned",
+  OPEN: "Open",
+  PASSED: "Passed",
+  FAILED: "Failed",
+  WAIVED: "Waived",
+  REACHED: "Reached",
+  MET: "Met",
+  NOT_MET: "Not met",
+  AGREED: "Agreed",
+  CHANGED: "Changed",
+  RETIRED: "Retired",
+  ESCALATED: "Escalated",
+  RESOLVED: "Resolved",
+  PENDING: "Pending",
+  RECEIVED: "Received",
+  DISPUTED: "Disputed",
+  APPROVED: "Approved",
+  QUALIFIED: "Qualified",
+  DEFINED: "Defined",
+  COMMITTED: "Committed",
+  ACTIVE: "Active",
+};
+// Display word for a stored state code; the code itself is never changed.
+export const stateWord = (s) =>
+  s ? STATE_WORDS[s] || s.replaceAll("_", " ").toLowerCase() : "—";
+export const REASON_WORDS = {
+  ON_PLAN: "On plan",
+  SCOPE_GREW: "Scope grew",
+  CAPACITY_LOST: "Capacity lost",
+  DEPENDENCY_LATE: "Dependency late",
+  QUALITY_REWORK: "Quality rework",
+  EXTERNAL_INPUT_LATE: "External input late",
+  ESTIMATE_REVISED: "Estimate revised",
+  OTHER: "Other",
+};
+export const AVAILABILITY_WORDS = {
+  PTO: "PTO",
+  LEAVE: "Leave",
+  TRAINING: "Training",
+  ONBOARDING: "Onboarding",
+  PARTIAL_ALLOCATION: "Part-time",
+  OTHER: "Away",
+};
+const ROLE_WORDS = {
+  PROGRAM_MANAGER: "Program manager",
+  TEAM_MANAGER: "Team manager",
+  LEADERSHIP: "Leadership",
+  LAUNCH_SCOPE_OWNER: "Launch scope owner",
+  GATE_APPROVER: "Gate approver",
+  CUTOVER_LEAD: "Cutover lead",
+  REVIEWER: "Reviewer",
+};
+/*
+ * PKG-0002 users are role labels ("Team manager, Product Data"), not people.
+ * The frontend already carries a synthetic person per team manager
+ * (source.teams[].manager) and per persona, so a history row is shown with
+ * that name: the program manager is the P1 persona, leadership the P3
+ * persona, each TEAM_MANAGER assignment its team's manager. The one manager
+ * whose assignment ended (Content, 21 Feb) is labelled as the previous
+ * manager so the handover stays visible.
+ */
+const NAME_BY_USER = (() => {
+  const m = {
+    "USR-000": "Ripple (rule)",
+    "USR-001": personas[0].name,
+    "USR-002": personas.find((x) => x.role === "P3").name,
+    "USR-003": "Sponsor reviewer",
+  };
+  for (const a of history.role_assignments)
+    if (a.role === "TEAM_MANAGER") {
+      const t = source.teams.find((t) => t.id === a.team_id);
+      if (t) m[a.user_id] = a.to ? `Previous manager, ${t.name}` : t.manager;
+    }
+  return m;
+})();
+export const userName = (id) =>
+  NAME_BY_USER[id] || history.users.find((u) => u.id === id)?.name || id;
+export const roleAssignment = (id) =>
+  history.role_assignments.find((a) => a.id === id);
+// The source team a user manages (current assignment preferred), or null.
+export function userSourceTeam(userId) {
+  const as = history.role_assignments.filter(
+      (a) => a.user_id === userId && a.role === "TEAM_MANAGER",
+    ),
+    a = as.find((x) => !x.to) || as[0];
+  return a ? source.teams.find((t) => t.id === a.team_id) || null : null;
+}
+export function userTitle(userId) {
+  const t = userSourceTeam(userId);
+  if (t) return t.manager_title;
+  const r = history.role_assignments.find(
+    (a) => a.user_id === userId && a.role !== "GATE_APPROVER",
+  );
+  return r ? ROLE_WORDS[r.role] : "";
+}
+// Functional team ids (model.js teams) that a source team id maps to.
+export const teamsOfSource = (sourceId) =>
+  teams.filter((t) => t.sourceId === sourceId).map((t) => t.id);
+/*
+ * Gate sign-offs (wireframe proposal P8). The signers a gate requires are the
+ * GATE_APPROVER role assignments on that milestone in PKG-0002 (one per
+ * accountable team; G4 has three, G2C two, most gates one). A signer's state
+ * is the outcome of their latest GATE_OUTCOME approval on the gate, or
+ * PENDING when they have not recorded one. Computed on every call, never
+ * stored (I-13); no sponsor approval is implied by any synthetic row.
+ */
+export function gateSignoffs(ms) {
+  const required = history.role_assignments.filter(
+    (a) =>
+      a.role === "GATE_APPROVER" &&
+      a.milestone_id === ms.id &&
+      (!a.to || a.to >= SNAPSHOT),
+  );
+  const rows = required.map((a) => {
+    const apr = history.approvals
+        .filter(
+          (x) =>
+            x.kind === "GATE_OUTCOME" &&
+            x.target_id === ms.id &&
+            x.approver === a.id,
+        )
+        .sort((p, q) => q.as_of.localeCompare(p.as_of))[0],
+      t = userSourceTeam(a.user_id),
+      other = history.role_assignments.find(
+        (x) => x.user_id === a.user_id && x.role !== "GATE_APPROVER",
+      );
+    return {
+      id: a.id,
+      user_id: a.user_id,
+      name: userName(a.user_id),
+      title: userTitle(a.user_id),
+      teamName: t ? t.name : other ? ROLE_WORDS[other.role] : "Program",
+      teamIds: t ? teamsOfSource(t.id) : [],
+      state: apr ? apr.outcome : "PENDING",
+      at: apr ? apr.as_of : null,
+      rationale: apr ? apr.rationale : null,
+    };
+  });
+  return {
+    required: rows,
+    total: rows.length,
+    signed: rows.filter((r) => r.state === "APPROVED").length,
+    qualified: rows.filter((r) => r.state === "QUALIFIED").length,
+    pending: rows.filter((r) => r.state === "PENDING").length,
+    computed: true,
+  };
+}
+// The check-in trail of one commitment, oldest first (proposal P11).
+export const forecastHistory = (commitmentId) =>
+  history.progress_updates.filter((u) => u.commitment_id === commitmentId);
+/*
+ * Every recorded change as a readable event, newest first (proposals P11 and
+ * P20). Sources: status_history rows resolved against the project's records,
+ * plus forecast and progress moves derived from consecutive progress updates.
+ * `since` / `until` are ISO timestamps or dates; a row is included when
+ * since < at <= until. severity: 3 needs attention now, 2 worth a look,
+ * 1 routine. Rows whose record is not in this project are skipped, so a new
+ * project built in the app (no history) simply gets an empty list.
+ */
+export function historyEvents(data, since, until) {
+  const cs = Object.fromEntries(data.commitments.map((c) => [c.id, c])),
+    ms = Object.fromEntries((data.milestones || []).map((m) => [m.id, m])),
+    deps = Object.fromEntries((data.dependencies || []).map((d) => [d.id, d])),
+    hos = Object.fromEntries((data.handoffs || []).map((h) => [h.id, h])),
+    imps = Object.fromEntries((data.impediments || []).map((i) => [i.id, i])),
+    cons = Object.fromEntries(history.consumers.map((c) => [c.id, c])),
+    crit = {};
+  data.commitments.forEach((c) =>
+    (c.acceptance_criteria || []).forEach(
+      (a) => (crit[a.id] = { text: a.text, commitment_id: c.id }),
+    ),
+  );
+  (data.milestones || []).forEach((m) =>
+    (m.criteria || []).forEach(
+      (a) => (crit[a.id] = { text: a.text, milestone_id: m.id }),
+    ),
+  );
+  const sourceTeamName = (id) =>
+      source.teams.find((t) => t.id === id)?.name || id,
+    inWindow = (at) => (!since || at > since) && (!until || at <= until),
+    out = [];
+  for (const h of history.status_history) {
+    if (!inWindow(h.at)) continue;
+    const ev = {
+      id: h.id,
+      at: h.at,
+      source: h.source,
+      by: h.by,
+      byName: userName(h.by),
+      note: h.note,
+      from: h.from,
+      to: h.to,
+      entity: h.entity,
+      record_id: h.record_id,
+      severity: 1,
+      kind: "other",
+      title: `${h.entity.replaceAll("_", " ").toLowerCase()} ${h.record_id}`,
+      detail: `${stateWord(h.from)} → ${stateWord(h.to)}`,
+    };
+    if (h.entity === "COMMITMENT") {
+      const c = cs[h.record_id];
+      if (!c) continue;
+      Object.assign(ev, {
+        kind: "state",
+        commitment_id: c.id,
+        title: `${c.label} ${c.name}`,
+        severity: ["DELIVERED", "CLOSED"].includes(h.to) ? 1 : 2,
+      });
+    } else if (h.entity === "DEPENDENCY") {
+      const d = deps[h.record_id];
+      if (!d) continue;
+      const a = cs[d.predecessor],
+        b = cs[d.successor];
+      Object.assign(ev, {
+        kind: "dependency",
+        commitment_id: b?.id,
+        title: `Dependency ${a?.label} → ${b?.label}`,
+        severity: h.to === "REJECTED" ? 3 : 1,
+      });
+    } else if (h.entity === "COMMITMENT_CONSUMER") {
+      const cc = cons[h.record_id],
+        c = cc && cs[cc.commitment_id];
+      if (!c) continue;
+      const verb =
+        {
+          ACKNOWLEDGED: "acknowledged",
+          RECEIVED: "confirmed receipt of",
+          DISPUTED: "disputes",
+          PENDING: "has not acknowledged",
+        }[h.to] || h.to;
+      Object.assign(ev, {
+        kind: "ack",
+        commitment_id: c.id,
+        team_id: cc.team_id,
+        title: `${sourceTeamName(cc.team_id)} ${verb} ${c.label} ${c.name}`,
+        detail: h.note || `${stateWord(h.from)} → ${stateWord(h.to)}`,
+        severity: h.to === "DISPUTED" ? 3 : 1,
+      });
+    } else if (h.entity === "MILESTONE") {
+      const m = ms[h.record_id];
+      if (!m) continue;
+      Object.assign(ev, {
+        kind: "gate",
+        milestone_id: m.id,
+        title: `Gate ${m.label} ${m.name}`,
+        severity: h.to === "FAILED" ? 3 : h.to === "OPEN" ? 2 : 1,
+      });
+    } else if (h.entity === "ACCEPTANCE_CRITERION") {
+      const a = crit[h.record_id];
+      if (!a) continue;
+      Object.assign(ev, {
+        kind: "criterion",
+        commitment_id: a.commitment_id,
+        milestone_id: a.milestone_id,
+        title: `Criterion ${stateWord(h.to).toLowerCase()}: ${a.text}`,
+        detail: a.commitment_id
+          ? `${cs[a.commitment_id].label} ${cs[a.commitment_id].name}`
+          : ms[a.milestone_id]?.name,
+        severity: 1,
+      });
+    } else if (h.entity === "HANDOFF") {
+      const ho = hos[h.record_id];
+      if (!ho) continue;
+      const d = deps[ho.dependency_id],
+        b = d && cs[d.successor];
+      Object.assign(ev, {
+        kind: "handoff",
+        commitment_id: b?.id,
+        handoff_id: ho.id,
+        title: ho.name,
+        detail: h.note || `${stateWord(h.from)} → ${stateWord(h.to)}`,
+        severity: h.to === "CHANGED" ? 3 : 1,
+      });
+    } else if (h.entity === "IMPEDIMENT") {
+      const im = imps[h.record_id];
+      if (!im) continue;
+      const word =
+        h.to === "OPEN" && !h.from ? "raised" : stateWord(h.to).toLowerCase();
+      Object.assign(ev, {
+        kind: "impediment",
+        commitment_id: im.commitment_id,
+        impediment_id: im.id,
+        title: `${im.kind === "BLOCKER" ? "Blocker" : "Risk"} ${word}: ${im.name}`,
+        detail: im.description,
+        severity:
+          h.to === "RESOLVED"
+            ? 1
+            : im.kind === "BLOCKER" || h.to === "ESCALATED"
+              ? 3
+              : 2,
+      });
+    }
+    out.push(ev);
+  }
+  const trail = {};
+  for (const u of history.progress_updates)
+    (trail[u.commitment_id] = trail[u.commitment_id] || []).push(u);
+  for (const [cid, list] of Object.entries(trail)) {
+    const c = cs[cid];
+    if (!c) continue;
+    for (let i = 1; i < list.length; i++) {
+      const prev = list[i - 1],
+        u = list[i];
+      if (!inWindow(u.as_of)) continue;
+      const ra = roleAssignment(u.by_role),
+        byName = ra ? userName(ra.user_id) : team(c.owner_team_id)?.manager;
+      if (u.forecast !== prev.forecast) {
+        const delta = days(prev.forecast, u.forecast);
+        out.push({
+          id: u.id + ":forecast",
+          at: u.as_of,
+          source: "ENTERED",
+          byName,
+          kind: "forecast",
+          commitment_id: c.id,
+          title: `${c.label} ${c.name}`,
+          detail: `Forecast ${fmt(prev.forecast)} → ${fmt(u.forecast)} (${delta > 0 ? "+" : ""}${delta} days)`,
+          from: prev.forecast,
+          to: u.forecast,
+          delta,
+          reason: u.reason,
+          note: u.narrative,
+          severity: delta > 0 ? 2 : 1,
+        });
+      } else if (u.done !== prev.done) {
+        out.push({
+          id: u.id + ":progress",
+          at: u.as_of,
+          source: "ENTERED",
+          byName,
+          kind: "progress",
+          commitment_id: c.id,
+          title: `${c.label} ${c.name}`,
+          detail: `${prev.done} → ${u.done} of ${u.total} ${u.unit.toLowerCase().replaceAll("_", " ")}s`,
+          from: prev.done,
+          to: u.done,
+          reason: u.reason,
+          note: u.narrative,
+          severity: 1,
+        });
+      }
+    }
+  }
+  return out.sort((a, b) => b.at.localeCompare(a.at) || b.id.localeCompare(a.id));
+}
+/*
+ * Check-in summary (proposal P11): what moved since a date, grouped the way
+ * a program manager reads a check-in (03_… §5.2: the agenda is what changed).
+ */
+export function checkinSummary(data, since) {
+  const evs = historyEvents(data, since);
+  return {
+    since,
+    computed: true,
+    forecasts: evs.filter((e) => e.kind === "forecast"),
+    delivered: evs.filter(
+      (e) => e.kind === "state" && ["DELIVERED", "CLOSED"].includes(e.to),
+    ),
+    started: evs.filter((e) => e.kind === "state" && e.to === "IN_PROGRESS"),
+    signals: evs.filter(
+      (e) =>
+        e.kind === "impediment" ||
+        e.kind === "handoff" ||
+        (e.kind === "ack" && e.to === "DISPUTED"),
+    ),
+    gates: evs.filter((e) => e.kind === "gate"),
+    acks: evs.filter((e) => e.kind === "ack" && e.to !== "DISPUTED"),
+    progress: evs.filter((e) => e.kind === "progress"),
+    total: evs.length,
+  };
+}
+/*
+ * Who an event is sent to (proposal P20). The rule from the 17 Sep evaluation:
+ * the affected team managers always (the owner and every team that waits on
+ * the deliverable or consumes it); the program manager when a gate, a
+ * contract or the launch date moves, or a dispute or escalation is raised;
+ * leadership only for decision requests. The rule text is returned so the
+ * notification can show why it was sent (P1 trust need, 03_… §3.10).
+ */
+export function eventRecipients(ev, data) {
+  const c = ev.commitment_id
+      ? data.commitments.find((x) => x.id === ev.commitment_id)
+      : null,
+    teamIds = new Set(),
+    why = [];
+  if (c) {
+    teamIds.add(c.owner_team_id);
+    for (const d of data.dependencies)
+      if (d.predecessor === c.id) {
+        const s = data.commitments.find((x) => x.id === d.successor);
+        if (s) teamIds.add(s.owner_team_id);
+      }
+    for (const cc of c.consumers || [])
+      teamsOfSource(cc.team_id).forEach((t) => teamIds.add(t));
+    why.push("the owner and every team downstream");
+  }
+  if (ev.team_id) teamsOfSource(ev.team_id).forEach((t) => teamIds.add(t));
+  const feedsGate = !!(c && (c.feeds_milestones || []).length),
+    pm =
+      ev.kind === "gate" ||
+      ev.kind === "handoff" ||
+      (ev.kind === "ack" && ev.to === "DISPUTED") ||
+      (ev.kind === "impediment" && ev.severity === 3) ||
+      (ev.kind === "forecast" && ev.delta > 0 && feedsGate),
+    leadership = ev.kind === "decision";
+  if (pm)
+    why.push(
+      ev.kind === "gate"
+        ? "the program manager because a gate moved"
+        : ev.kind === "handoff"
+          ? "the program manager because a contract changed"
+          : ev.kind === "ack"
+            ? "the program manager because a dispute was raised"
+            : ev.kind === "impediment"
+              ? "the program manager because a blocker or escalation was raised"
+              : "the program manager because a gate-feeding forecast slipped",
+    );
+  if (leadership) why.push("leadership because a decision is requested");
+  return {
+    teamIds: [...teamIds],
+    pm,
+    leadership,
+    rule: why.join("; ") || "no one: routine change kept in the activity log",
+    computed: true,
+  };
 }

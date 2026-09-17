@@ -693,7 +693,19 @@ export default function App() {
                   return (
                     <Card key={t.id} className="team-summary">
                       <Head title={t.name} subtitle={t.purpose}>
-                        <Icon name={t.icon} />
+                        {/*
+                          h22 (A/B round 5): the team's computed health in the
+                          card head, so the People & capacity page shows which
+                          teams are slipping as well as how loaded they are. P1
+                          chases teams from here (02_… §3.5); before, the page
+                          carried load only. navHealth is the same live roll-up
+                          the sidebar dot uses (h10); teams with no work in the
+                          current project show no status.
+                        */}
+                        <span className="team-summary-health">
+                          {navHealth[t.id] && <Status value={navHealth[t.id]} />}
+                          <Icon name={t.icon} />
+                        </span>
                       </Head>
                       <Person name={t.manager} title={t.title} />
                       <div className="capacity-summary">

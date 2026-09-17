@@ -1190,6 +1190,13 @@ button {
 .team-summary .card-head svg {
   width: 19px;
 }
+/* h22 (A/B round 5): status and icon side by side in a capacity card head. */
+.team-summary-health {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
 .team-summary > .person {
   margin-bottom: 23px;
 }

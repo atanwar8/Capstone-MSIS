@@ -3138,3 +3138,19 @@ fieldset:disabled textarea {
   margin-top: 3px;
   flex-shrink: 0;
 }
+
+/* h18 (A/B round 4): the status word takes its dot's colour and a 500 weight
+   for at-risk and blocked, so a flagged row stands out in a 14-row table
+   (Von Restorff; Refactoring UI: emphasis by weight and colour, not size).
+   The values are the frozen status colours, unchanged (#efa520, #fa4758);
+   on-track, complete and cancelled keep their grey word. Contrast on the card
+   surface #171717: amber 8.6:1, red 5.3:1. Placed last so it applies wherever
+   the Status element is rendered with its word. */
+.status.at_risk {
+  color: #efa520;
+  font-weight: 500;
+}
+.status.blocked {
+  color: #fa4758;
+  font-weight: 500;
+}

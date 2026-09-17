@@ -176,6 +176,7 @@ import * as M from "./model";
 import Builder from "./Builder";
 import { TeamPanel, CommitmentPanel, ScenarioPanel } from "./Panels";
 import TimelineBoard from "./TimelineBoard";
+import DesignLab from "./DesignLab";
 const labels = {
   done: "Complete",
   on_plan: "On track",
@@ -253,7 +254,11 @@ export function Metric({ label, value, detail, icon, extra }: any) {
 }
 export default function App() {
   const [state, setState] = useState<any>(M.initial),
-    [page, setPage] = useState("projects"),
+    [page, setPage] = useState(() =>
+      // Design lab (docs/ui-review/lab): variant sheets for the wireframe
+      // build, reachable only through ?lab in the URL. Not a product view.
+      new URLSearchParams(window.location.search).has("lab") ? "lab" : "projects",
+    ),
     [view, setView] = useState("overview"),
     [teamId, setTeamId] = useState<any>(null),
     [commitId, setCommitId] = useState<string | null>(null),
@@ -665,7 +670,9 @@ export default function App() {
           <span>Workspace</span>
           <Icon name="ChevronRight" size={14} />
           <strong>
-            {page === "builder"
+            {page === "lab"
+              ? "Design lab"
+              : page === "builder"
               ? "New project"
               : page === "capacity"
                 ? "People & capacity"
@@ -694,7 +701,9 @@ export default function App() {
           </div>
         </header>
         <div className="content">
-          {page === "builder" ? (
+          {page === "lab" ? (
+            <DesignLab p={p} state={state} me={me} />
+          ) : page === "builder" ? (
             <Builder
               me={me}
               p={p}

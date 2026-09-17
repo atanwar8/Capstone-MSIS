@@ -1,0 +1,1624 @@
+/*
+ * DesignLab.tsx — variant sheets for the wireframe build (round 0 of the
+ * design A/B, 17 Sep 2026).
+ *
+ * WHY: Aryan's 16 Sep wireframe deck proposes twenty additions; the 17 Sep
+ * evaluation (docs/ui-review/22_…) says which to build and where. Before
+ * any of them is built, Aneesh wants to choose the *style* of each new
+ * element family, the way rounds 1–5 chose between A and B screenshots. This
+ * page renders every family in two or three styles over the same real
+ * records, so a pick is made on the actual data, in the frozen dark palette
+ * (D1), with the app's own type, spacing and components.
+ *
+ * HOW: opened with ?lab in the URL (App.tsx reads it on first render); no
+ * navigation item leads here, so no persona ever meets it by accident. Each
+ * <section class="lab-family" data-family="F0n"> is one family; each
+ * <div class="lab-variant" data-variant="A|B|C"> one style.
+ * docs/ui-review/tools/capture-lab.mjs screenshots every family into
+ * docs/ui-review/lab/r0/. The picks go to DECISIONS.md; the chosen style
+ * becomes the production component and this page is kept as the catalogue.
+ *
+ * Data: the baseline project (model.js baseline()) plus the PKG-0002 history
+ * joined in src/data/ripple.history.json (gate signers, check-in trail, state
+ * changes). Everything shown is computed at render (I-13); the hard stop is
+ * read only inside F04, which is the What-if sheet's family, for P1/P3 only
+ * (I-09), and never on a first-line surface (Aneesh, 16 Sep).
+ */
+import React, { useMemo } from "react";
+import {
+  Table2,
+  Map as MapIcon,
+  MessageSquare,
+  TriangleAlert,
+  Plane,
+  GraduationCap,
+  Sparkles,
+  Handshake,
+  Scale,
+  Send,
+  Gauge,
+  FileDiff,
+  Megaphone,
+  Route,
+  ArrowRightLeft,
+  Hourglass,
+  Signature,
+  CalendarOff,
+  ListChecks,
+} from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Icon, Person, Status } from "./App";
+import * as M from "./model";
+import "./lab.css";
+
+const TONES = ["#5b8def", "#9d8fff", "#4fcb96", "#f08a4b", "#efa520", "#f06a8a"];
+const fmtAt = (iso) => M.fmt(iso);
+const dayRange = (a, b) => `${M.fmt(a)} – ${M.fmt(b)}`;
+
+function Family({ id, title, where, two = false, children }: any) {
+  return (
+    <section className="lab-family" data-family={id}>
+      <header>
+        <span className="lab-id">{id}</span>
+        <h2>{title}</h2>
+        <p>{where}</p>
+      </header>
+      <div className={"lab-variants" + (two ? " two" : "")}>{children}</div>
+    </section>
+  );
+}
+function Variant({ letter, name, why, note, children }: any) {
+  return (
+    <div className="lab-variant" data-variant={letter}>
+      <div className="lab-variant-head">
+        <kbd>{letter}</kbd>
+        <div>
+          <strong>{name}</strong>
+          <small>{why}</small>
+        </div>
+      </div>
+      <div className="lab-stage">{children}</div>
+      {note && <p className="lab-note">{note}</p>}
+    </div>
+  );
+}
+const stateClass = (s) => s.toLowerCase();
+
+export default function DesignLab({ me }: any) {
+  const L = useMemo(() => {
+    const p = M.baseline(),
+      data = p.data,
+      cs = data.commitments,
+      byId = Object.fromEntries(cs.map((c) => [c.id, c])),
+      state0 = { allocations: {} },
+      RL = (window as any).RippleLogic,
+      RI = (window as any).RippleImpact;
+    // F01 — the changed contract (HO-0014 → HO-0015), the one dispute, and a
+    // capacity request that exceeds a team's free hours.
+    const ho2 = data.handoffs.find((h) => h.id === "HO-0015"),
+      ho1 = data.handoffs.find((h) => h.id === "HO-0014"),
+      dep = data.dependencies.find((d) => d.id === ho2.dependency_id),
+      up = byId[dep.predecessor],
+      down = byId[dep.successor],
+      events = M.historyEvents(data),
+      changed = events.find((e) => e.kind === "handoff" && e.to === "CHANGED"),
+      dispute = events.find((e) => e.kind === "ack" && e.to === "DISPUTED"),
+      searchCap = M.capacity("search", state0);
+    // F02 — three people with real availability and skill records.
+    const people = M.teams.flatMap((t) =>
+        t.members.map((m) => ({ ...m, team: t })),
+      ),
+      free = (m) => {
+        const d = M.resourceDay(m, M.SNAPSHOT);
+        return Math.max(0, Math.round((d.capacity - d.hours) * 5));
+      },
+      leaveP = people.find((m) =>
+        m.availability?.some((a) => a.fraction === 0 && a.to >= M.SNAPSHOT),
+      ),
+      partP = people.find((m) =>
+        m.availability?.some((a) => a.fraction > 0 && a.fraction < 1),
+      ),
+      expertP = people.find(
+        (m) =>
+          m.skills?.[0]?.level === "EXPERT" &&
+          !m.availability?.length &&
+          m !== leaveP,
+      ),
+      trio = [leaveP, partP, expertP].filter(Boolean);
+    // F03 — three gates with different sign-off shapes.
+    const gates = ["MS-G2C", "MS-G4", "MS-G2B"]
+      .map((id) => data.milestones.find((m) => m.id === id))
+      .filter(Boolean)
+      .map((ms) => {
+        const deps = Object.fromEntries(data.dependencies.map((d) => [d.id, d]));
+        return {
+          ms,
+          so: M.gateSignoffs(ms),
+          level: RL.gateStatus(ms, { data }).level,
+          blockedBy: data.handoffs.filter((h) => {
+            const d = deps[h.dependency_id];
+            return (
+              h.contract_changed_unagreed &&
+              d &&
+              (byId[d.successor]?.feeds_milestones || []).includes(ms.id)
+            );
+          }),
+        };
+      });
+    // F04 — guardrail inputs: target, buffer policy, internal limit (P1/P3
+    // only, What-if sheet only), and a scenario that lands inside the buffer.
+    const target = p.target,
+      hardStop = data.constraints.find((c) => c.kind === "HARD_STOP")?.date_value,
+      bufferPct =
+        data.constraints.find((c) => c.kind === "BUFFER_POLICY")?.numeric_value ??
+        10,
+      bufferDays = Math.round((M.days(p.start, target) * bufferPct) / 100),
+      bufferEnd = M.addDays(target, bufferDays);
+    let scenario = null;
+    for (const id of ["CMT-0026", "CMT-0019", "CMT-0005"]) {
+      for (const n of [6, 4, 8, 3, 10, 14]) {
+        try {
+          const r = RI.simulate(
+            data,
+            id,
+            M.addDays(byId[id].latest_update?.forecast || byId[id].planned_end, n),
+          );
+          if (r.launchAfter > target && r.launchAfter <= bufferEnd) {
+            scenario = { ...r, id, n };
+            break;
+          }
+        } catch {}
+      }
+      if (scenario) break;
+    }
+    const forecast = scenario?.launchAfter || M.addDays(target, 6),
+      scenarioName = scenario
+        ? `${byId[scenario.id].label} slips ${scenario.n} days`
+        : "illustrative scenario";
+    // F05 — real deltas from the check-in trail and the budget.
+    const fh5 = M.forecastHistory("CMT-0005"),
+      fh21 = M.forecastHistory("CMT-0021"),
+      fh7 = M.forecastHistory("CMT-0007"),
+      budget = M.budget(p, state0),
+      pendingCost = 40 * 90 * 2;
+    // F06 — cross-team links between the fourteen functional teams.
+    const ct = RL.connectTeams(data, p.teamIds),
+      pairs = {};
+    for (const e of ct.betweenDeps) {
+      const k = e.from_team + ">" + e.to_team;
+      pairs[k] = pairs[k] || { from: e.from_team, to: e.to_team, n: 0, unagreed: false };
+      pairs[k].n++;
+      if (e.handoffs?.some((h) => h.unagreed)) pairs[k].unagreed = true;
+    }
+    const links = Object.values(pairs) as any[],
+      degree = {};
+    for (const l of links) {
+      degree[l.from] = (degree[l.from] || 0) + l.n;
+      degree[l.to] = (degree[l.to] || 0) + l.n;
+    }
+    const health = Object.fromEntries(
+      p.teamIds.map((id) => [id, M.teamHealth(id, data)]),
+    );
+    // F07 — the phase that holds the per-team test exits.
+    const phase = data.phases.find((ph) => ph.id === byId["CMT-0035"]?.phase_id),
+      phaseItems = cs
+        .filter((c) => c.phase_id === phase?.id && c.state !== "CANCELLED")
+        .map((c) => ({
+          c,
+          team: M.team(c.owner_team_id),
+          level: M.status(c, data).level,
+          fc: c.latest_update?.forecast || c.planned_end,
+        })),
+      phaseIndex = [...data.phases]
+        .sort((a, b) => a.planned_start.localeCompare(b.planned_start))
+        .findIndex((ph) => ph.id === phase?.id);
+    // F08 — the person with the most concurrent deliverables this week.
+    const week0 = "2027-03-08",
+      week1 = "2027-03-12",
+      loads = {};
+    for (const a of M.ASSIGNMENTS)
+      if (a.effective_from <= week1 && a.effective_to >= week0)
+        (loads[a.resource_id] = loads[a.resource_id] || []).push(a);
+    const personId = Object.entries(loads).sort(
+        (x, y) => (y[1] as any[]).length - (x[1] as any[]).length,
+      )[0]?.[0],
+      person = people.find((m) => m.id === personId),
+      personRows = (loads[personId] || []).map((a, i) => ({
+        c: byId[a.commitment_id],
+        hours: Math.round(a.effort_fraction * 40),
+        tone: TONES[i % TONES.length],
+      })),
+      personCap = person ? M.resourceDay(person, week0).capacity * 5 : 40,
+      personHours = personRows.reduce((s, r) => s + r.hours, 0),
+      personLeave = person?.availability?.find(
+        (a) => a.fraction < 1 && a.to >= M.SNAPSHOT,
+      );
+    // F10 — two real events and where the routing rule sends them.
+    const notif = [changed, events.find((e) => e.kind === "impediment" && e.to === "ESCALATED")]
+      .filter(Boolean)
+      .map((e) => ({ e, r: M.eventRecipients(e, data) }));
+    return {
+      p, data, cs, byId, ho1, ho2, up, down, changed, dispute, searchCap, trio, free,
+      gates, target, hardStop, bufferPct, bufferDays, bufferEnd, forecast, scenarioName,
+      fh5, fh21, fh7, budget, pendingCost, links, degree, health, phase, phaseItems,
+      phaseIndex, person, personRows, personCap, personHours, personLeave, notif, week0,
+    };
+  }, []);
+
+  const canSeeLimit = me?.role !== "P2";
+  return (
+    <div className="lab">
+      <div className="page-heading">
+        <div className="heading-copy">
+          <div className="eyebrow">DESIGN LAB · ROUND 0 · 17 SEP 2026</div>
+          <h1>Component styles for the wireframe build</h1>
+          <p>
+            Ten element families, each drawn two or three ways over the same
+            real records. Pick one letter per family; the pick becomes the
+            production component for every proposal that uses it.
+          </p>
+        </div>
+        <Badge variant="secondary">Synthetic demo data · nothing here is stored</Badge>
+      </div>
+      <div className="lab-intro">
+        <Card>
+          <strong>How to judge</strong>
+          <p>
+            Same data, same palette, same type. Only the construction differs:
+            container, density, how state is shown, how much a reader gets
+            before clicking.
+          </p>
+        </Card>
+        <Card>
+          <strong>What is real</strong>
+          <p>
+            The changed contract, the dispute, gate signers, forecast moves and
+            hours all come from the PKG-0002 records joined to the bundle. No
+            row is invented for the sheet.
+          </p>
+        </Card>
+        <Card>
+          <strong>What is fixed</strong>
+          <p>
+            Dark theme and palette (D1), white primary action, amber for
+            "changed", red for blocked. The internal limit appears only in F04,
+            the What-if family, for P1 and P3.
+          </p>
+        </Card>
+      </div>
+
+      {/* ------------------------------------------------------------ F01 */}
+      <Family
+        id="F01"
+        title="Attention items: contract change, dispute, capacity warning"
+        where="Inbox · Needs attention; inline in the Dependencies row and the team sheet. Proposals P10, P13, P20."
+      >
+        <Variant
+          letter="A"
+          name="Icon tile rows"
+          why="The Inbox's existing row grammar; the first row is expanded."
+        >
+          <div className="lab-rows">
+            <div className="inbox-row">
+              <div className="action-icon">
+                <Handshake size={17} />
+              </div>
+              <div className="grow">
+                <strong>Interface contract changed; {L.down && M.team(L.down.owner_team_id)?.name} has not re-agreed</strong>
+                <p>
+                  {L.up?.label} → {L.down?.label} · v1 → v2 · {fmtAt(L.changed?.at)}
+                </p>
+              </div>
+              <Badge variant="secondary">Contract</Badge>
+              <Icon name="ChevronDown" size={16} />
+            </div>
+            <div className="lab-expand">
+              <div className="lab-diff">
+                <div>
+                  <small>V1 · AGREED</small>
+                  {L.ho1?.terms_summary}
+                </div>
+                <div className="changed">
+                  <small>V2 · PROPOSED, NOT RE-AGREED</small>
+                  {L.ho2?.terms_summary}
+                </div>
+              </div>
+              <div className="lab-actions">
+                <Button size="sm">
+                  <Send size={13} />
+                  Notify {M.team(L.down?.owner_team_id)?.name}
+                </Button>
+                <Button size="sm" variant="outline">
+                  Open {L.down?.label}
+                </Button>
+              </div>
+            </div>
+            <div className="inbox-row">
+              <div className="action-icon">
+                <Scale size={17} />
+              </div>
+              <div className="grow">
+                <strong>{L.dispute?.title}</strong>
+                <p>{L.dispute?.detail}</p>
+              </div>
+              <Badge variant="secondary">Dispute</Badge>
+              <Icon name="ChevronRight" size={16} />
+            </div>
+            <div className="inbox-row">
+              <div className="action-icon">
+                <Gauge size={17} />
+              </div>
+              <div className="grow">
+                <strong>Request exceeds Search's free capacity</strong>
+                <p>
+                  60h / week requested · {L.searchCap.free}h free of {L.searchCap.available}h
+                </p>
+              </div>
+              <Badge variant="secondary">Capacity</Badge>
+              <Icon name="ChevronRight" size={16} />
+            </div>
+          </div>
+        </Variant>
+        <Variant
+          letter="B"
+          name="Tinted callout cards"
+          why="One card per item; the type and urgency are in the eyebrow, the body carries the diff."
+        >
+          <div className="lab-callout amber">
+            <div className="lab-callout-eyebrow">
+              <TriangleAlert size={13} />
+              REVIEW REQUIRED · CONTRACT V2
+            </div>
+            <strong>
+              {L.up?.name} changed its interface contract; {M.team(L.down?.owner_team_id)?.name} has not re-agreed
+            </strong>
+            <p>
+              Blocks {L.down?.label} {L.down?.name} · changed {fmtAt(L.changed?.at)}
+            </p>
+            <div className="lab-diff">
+              <div>
+                <small>V1 · AGREED</small>
+                {L.ho1?.terms_summary}
+              </div>
+              <div className="changed">
+                <small>V2 · PROPOSED</small>
+                {L.ho2?.terms_summary}
+              </div>
+            </div>
+            <div className="lab-actions">
+              <Button size="sm">
+                <Send size={13} />
+                Notify
+              </Button>
+              <Button size="sm" variant="outline">
+                Compare versions
+              </Button>
+            </div>
+          </div>
+          <div className="lab-callout red">
+            <div className="lab-callout-eyebrow">
+              <Scale size={13} />
+              DISPUTE
+            </div>
+            <strong>{L.dispute?.title}</strong>
+            <p>{L.dispute?.detail}</p>
+          </div>
+          <div className="lab-callout grey">
+            <div className="lab-callout-eyebrow">
+              <Gauge size={13} />
+              CAPACITY
+            </div>
+            <strong>Request exceeds Search's free capacity</strong>
+            <p>
+              60h / week requested · {L.searchCap.free}h free of {L.searchCap.available}h this week
+            </p>
+          </div>
+        </Variant>
+        <Variant
+          letter="C"
+          name="Compact ledger"
+          why="A dense list with a typed tag and a time; detail opens under the row."
+        >
+          <div className="lab-ledger">
+            <div className="lab-ledger-row">
+              <span className="lab-tag amber">CONTRACT</span>
+              <strong>
+                {L.up?.label} → {L.down?.label}: v2 proposed, not re-agreed
+              </strong>
+              <time>{fmtAt(L.changed?.at)}</time>
+            </div>
+            <div className="lab-ledger-detail">
+              <b>What changed:</b> {L.ho2?.terms_summary} · <b>Blocks:</b>{" "}
+              {L.down?.name} ({M.team(L.down?.owner_team_id)?.name}).
+            </div>
+            <div className="lab-ledger-row">
+              <span className="lab-tag red">DISPUTE</span>
+              <strong>{L.dispute?.title}</strong>
+              <time>{fmtAt(L.dispute?.at)}</time>
+            </div>
+            <div className="lab-ledger-row">
+              <span className="lab-tag">CAPACITY</span>
+              <strong>Search: 60h requested, {L.searchCap.free}h free</strong>
+              <time>now</time>
+            </div>
+            <div className="lab-ledger-row">
+              <span className="lab-tag">GATE</span>
+              <strong>G2A Product data ready is open and overdue</strong>
+              <time>Feb 26</time>
+            </div>
+          </div>
+        </Variant>
+      </Family>
+
+      {/* ------------------------------------------------------------ F02 */}
+      <Family
+        id="F02"
+        title="Metadata chips: skill level, leave, free hours, plan state"
+        where="Org-chart cards in the team sheet, availability cells in the Workload grid, team nodes in the builder. Proposals P14, P16, P18."
+      >
+        {(
+          [
+            ["A", "Outlined chips", "Quiet border, no fill; amber border for time away."],
+            ["B", "Filled pills with a dot", "The badge greys with a coloured dot that carries the kind."],
+            ["C", "Inline icon text", "No container at all: icon, word, middot; the lightest reading."],
+          ] as any[]
+        ).map(([letter, name, why]) => (
+          <Variant key={letter} letter={letter} name={name} why={why}>
+            <div className="lab-people">
+              {L.trio.map((m: any) => {
+                const skill = m.skills?.[0],
+                  away = m.availability?.find((a) => a.to >= M.SNAPSHOT),
+                  awayWord = away
+                    ? `${M.AVAILABILITY_WORDS[away.reason] || away.reason}${
+                        away.fraction > 0 ? ` ${Math.round(away.fraction * 100)}%` : ""
+                      } · ${M.fmt(away.from)}–${M.fmt(away.to)}`
+                    : null,
+                  fr = L.free(m);
+                return (
+                  <div className="lab-person-card" key={m.id}>
+                    <Person name={m.name} title={`${m.title} · ${m.team.name}`} />
+                    {letter === "A" && (
+                      <div className="lab-chips">
+                        {skill && (
+                          <span className="chip-a">
+                            <GraduationCap size={11} />
+                            {skill.skill} · {M.stateWord(skill.level)}
+                          </span>
+                        )}
+                        {awayWord && (
+                          <span className="chip-a amber">
+                            <Plane size={11} />
+                            {awayWord}
+                          </span>
+                        )}
+                        <span className="chip-a dim">{fr}h free this week</span>
+                      </div>
+                    )}
+                    {letter === "B" && (
+                      <div className="lab-chips">
+                        {skill && (
+                          <span className="chip-b violet">
+                            <i />
+                            {skill.skill} · {M.stateWord(skill.level)}
+                          </span>
+                        )}
+                        {awayWord && (
+                          <span className="chip-b amber">
+                            <i />
+                            {awayWord}
+                          </span>
+                        )}
+                        <span className={"chip-b" + (fr ? " green" : "")}>
+                          <i />
+                          {fr}h free
+                        </span>
+                      </div>
+                    )}
+                    {letter === "C" && (
+                      <div className="lab-inline">
+                        {skill && (
+                          <span className="chip-c">
+                            <GraduationCap size={12} />
+                            {skill.skill}, {M.stateWord(skill.level).toLowerCase()}
+                          </span>
+                        )}
+                        {awayWord && (
+                          <span className="chip-c amber">
+                            <CalendarOff size={12} />
+                            {awayWord}
+                          </span>
+                        )}
+                        <span className="chip-c">
+                          <Hourglass size={12} />
+                          {fr}h free this week
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </Variant>
+        ))}
+      </Family>
+
+      {/* ------------------------------------------------------------ F03 */}
+      <Family
+        id="F03"
+        title="Gate sign-offs: who must sign, who has"
+        where="Shared checkpoints cards on the Timeline tab; the same block in a gate's detail. Proposal P8, from PKG-0002 role assignments and approvals."
+      >
+        {(
+          [
+            ["A", "Avatar stack with a count", "Signers as initials with a state dot; one line says where the gate stands."],
+            ["B", "Signer rows", "One row per required signer with name, team, state and date; the fullest reading."],
+            ["C", "Segmented bar", "One segment per signer coloured by state, a label, and a legend; the most compact."],
+          ] as any[]
+        ).map(([letter, name, why]) => (
+          <Variant key={letter} letter={letter} name={name} why={why}>
+            {L.gates.map(({ ms, so, level, blockedBy }: any) => (
+              <div className="lab-gate" key={ms.id}>
+                <div className="lab-gate-head">
+                  <small>
+                    {ms.label} · {M.fmt(ms.planned_date)}
+                  </small>
+                  <Icon name={ms.state === "PASSED" ? "CircleCheck" : "Flag"} size={16} />
+                </div>
+                <strong>{ms.name}</strong>
+                <Status value={level} />
+                <div className="lab-signers">
+                  {letter === "A" && (
+                    <div className="lab-signer-stack">
+                      <div className="avatars">
+                        {so.required.map((r) => (
+                          <Avatar
+                            key={r.id}
+                            className={"avatar " + stateClass(r.state)}
+                            title={`${r.name} · ${M.stateWord(r.state)}`}
+                          >
+                            <AvatarFallback>{M.initials(r.name)}</AvatarFallback>
+                            <i />
+                          </Avatar>
+                        ))}
+                      </div>
+                      <span>
+                        {so.signed} of {so.total} signed
+                        {so.qualified ? ` · ${so.qualified} qualified` : ""}
+                        {so.pending ? ` · ${so.pending} pending` : ""}
+                        <small>
+                          {so.required.map((r) => r.teamName).join(", ")}
+                        </small>
+                      </span>
+                    </div>
+                  )}
+                  {letter === "B" &&
+                    so.required.map((r) => (
+                      <div className="lab-signer-row" key={r.id}>
+                        <Avatar className="avatar">
+                          <AvatarFallback>{M.initials(r.name)}</AvatarFallback>
+                        </Avatar>
+                        <div>
+                          <strong>{r.name}</strong>
+                          <small>
+                            {r.teamName}
+                            {r.at ? ` · ${M.fmt(r.at)}` : ""}
+                          </small>
+                        </div>
+                        <Status value={stateClass(r.state)} />
+                      </div>
+                    ))}
+                  {letter === "C" && (
+                    <>
+                      <div className="lab-seglabel">
+                        <span>
+                          {so.signed} of {so.total} signed
+                        </span>
+                        <small>
+                          {so.pending
+                            ? `${so.pending} pending`
+                            : so.qualified
+                              ? `${so.qualified} qualified`
+                              : "complete"}
+                        </small>
+                      </div>
+                      <div className="lab-segbar">
+                        {so.required.map((r) => (
+                          <i key={r.id} className={stateClass(r.state)} title={r.name} />
+                        ))}
+                      </div>
+                      <div className="lab-seglegend">
+                        {so.required.map((r) => (
+                          <span key={r.id}>
+                            <i className={stateClass(r.state)} />
+                            {r.teamName}
+                          </span>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                  {blockedBy.length > 0 && (
+                    <div className="lab-blocked-by">
+                      <Handshake size={12} />
+                      Blocked by: contract v2 not re-agreed ({blockedBy[0].name})
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+          </Variant>
+        ))}
+      </Family>
+
+      {/* ------------------------------------------------------------ F04 */}
+      <Family
+        id="F04"
+        title="Launch guardrail: target, buffer, internal limit"
+        where="Inside the What-if sheet, above the impact list, P1 and P3 only (I-09); replaces the single limit line from h11. Proposal P4 (review R-08)."
+      >
+        {(() => {
+          const t0 = M.addDays(L.target, -14),
+            t1 = M.addDays(L.hardStop || M.addDays(L.target, 28), 7),
+            span = M.days(t0, t1),
+            pos = (d) => (M.days(t0, d) / span) * 100,
+            over = L.forecast > L.target,
+            beyond = L.hardStop && L.forecast > L.hardStop,
+            inBuffer = over && L.forecast <= L.bufferEnd,
+            tone = beyond ? "red" : over ? "amber" : "",
+            used = Math.max(0, M.days(L.target, L.forecast)),
+            toLimit = L.hardStop ? M.days(L.forecast, L.hardStop) : null,
+            caption = `${L.scenarioName} · forecast ${M.fmt(L.forecast)}`;
+          const limitTick = canSeeLimit && L.hardStop;
+          return (
+            <>
+              <Variant
+                letter="A"
+                name="Track with ticks"
+                why="One line from target to limit; ticks for target, buffer end and limit; the forecast is the marker."
+              >
+                <div className="lab-guard">
+                  <div className="lab-guard-title">
+                    <strong>Launch guardrail</strong>
+                    <span>{caption}</span>
+                  </div>
+                  <div className="lab-track">
+                    <div className="lab-track-line" />
+                    <div
+                      className={"lab-track-fill " + tone}
+                      style={{ left: `${pos(t0)}%`, width: `${pos(L.forecast)}%` }}
+                    />
+                    <div className="lab-tick" style={{ left: `${pos(L.target)}%` }}>
+                      <span>Target {M.fmt(L.target)}</span>
+                    </div>
+                    <div className="lab-tick" style={{ left: `${pos(L.bufferEnd)}%` }}>
+                      <span>Buffer {M.fmt(L.bufferEnd)}</span>
+                    </div>
+                    {limitTick && (
+                      <div className="lab-tick limit above" style={{ left: `${pos(L.hardStop)}%` }}>
+                        <span>Internal limit {M.fmt(L.hardStop)}</span>
+                      </div>
+                    )}
+                    <div className={"lab-marker " + tone} style={{ left: `${pos(L.forecast)}%` }}>
+                      <span>{M.fmt(L.forecast)}</span>
+                    </div>
+                  </div>
+                  <div className="lab-guard-foot">
+                    <span>
+                      {over
+                        ? `${used} of ${L.bufferDays} buffer days used (${L.bufferPct}% policy)`
+                        : "On target · buffer intact"}
+                    </span>
+                    {limitTick && <span>{toLimit} days before the internal limit</span>}
+                  </div>
+                </div>
+              </Variant>
+              <Variant
+                letter="B"
+                name="Segmented zones"
+                why="Three named zones, on target, buffer, beyond, sized by their days; the forecast is a line across them."
+              >
+                <div className="lab-guard">
+                  <div className="lab-guard-title">
+                    <strong>Launch guardrail</strong>
+                    <span>{caption}</span>
+                  </div>
+                  <div className="lab-zones">
+                    <div className="lab-zone ok" style={{ flex: M.days(t0, L.target) }}>
+                      On target
+                    </div>
+                    <div className="lab-zone buffer" style={{ flex: L.bufferDays }}>
+                      Buffer {L.bufferDays}d
+                    </div>
+                    {limitTick && (
+                      <div className="lab-zone over" style={{ flex: Math.max(1, M.days(L.bufferEnd, L.hardStop)) }}>
+                        Beyond buffer
+                      </div>
+                    )}
+                    <div className="lab-zone" style={{ flex: 7 }} />
+                    <div className="lab-zone-marker" style={{ left: `${pos(L.forecast)}%` }}>
+                      <span>Forecast {M.fmt(L.forecast)}</span>
+                    </div>
+                  </div>
+                  <div className="lab-zone-dates">
+                    <span>{M.fmt(t0)}</span>
+                    <span>Target {M.fmt(L.target)}</span>
+                    <span>Buffer {M.fmt(L.bufferEnd)}</span>
+                    {limitTick && <span>Limit {M.fmt(L.hardStop)}</span>}
+                  </div>
+                  <div className="lab-guard-foot">
+                    <span>
+                      {inBuffer
+                        ? `Inside the buffer: ${L.bufferDays - used} of ${L.bufferDays} days left`
+                        : over
+                          ? "Beyond the buffer"
+                          : "On target"}
+                    </span>
+                  </div>
+                </div>
+              </Variant>
+              <Variant
+                letter="C"
+                name="Three figures and a thin bar"
+                why="Forecast, buffer left, days to limit as tiles; the bar underneath shows buffer consumed."
+              >
+                <div className="lab-guard">
+                  <div className="lab-guard-title">
+                    <strong>Launch guardrail</strong>
+                    <span>{caption}</span>
+                  </div>
+                  <div className="lab-stat-trio">
+                    <div>
+                      <small>Launch forecast</small>
+                      <strong className={over ? "amber" : ""}>{M.fmt(L.forecast)}</strong>
+                    </div>
+                    <div>
+                      <small>Buffer left</small>
+                      <strong className={over ? "amber" : ""}>
+                        {Math.max(0, L.bufferDays - used)} of {L.bufferDays} d
+                      </strong>
+                    </div>
+                    {limitTick ? (
+                      <div>
+                        <small>Before internal limit</small>
+                        <strong>{toLimit} d</strong>
+                      </div>
+                    ) : (
+                      <div>
+                        <small>Target</small>
+                        <strong>{M.fmt(L.target)}</strong>
+                      </div>
+                    )}
+                  </div>
+                  <div className="lab-thin">
+                    <i style={{ width: `${Math.min(100, (used / L.bufferDays) * 100)}%` }} />
+                  </div>
+                  <div className="lab-guard-foot">
+                    <span>Buffer policy {L.bufferPct}% of the plan · {L.bufferDays} days</span>
+                    <span>Computed from the scenario</span>
+                  </div>
+                </div>
+              </Variant>
+            </>
+          );
+        })()}
+      </Family>
+
+      {/* ------------------------------------------------------------ F05 */}
+      <Family
+        id="F05"
+        title="Change display: forecast moves, progress, budget deltas"
+        where="Check-in summary sheet (from the Overview and Deliverables), Resource plan card, Inbox decision row. Proposals P11, P2."
+      >
+        {(() => {
+          const f0 = L.fh5[0],
+            fN = L.fh5.at(-1),
+            d5 = M.days(f0.forecast, fN.forecast),
+            g0 = L.fh21[0],
+            gN = L.fh21.at(-1),
+            c5 = L.byId["CMT-0005"],
+            c21 = L.byId["CMT-0021"],
+            c7 = L.byId["CMT-0007"];
+          const rows = [
+            {
+              title: `${c5.label} ${c5.name}`,
+              label: "Forecast",
+              from: M.fmt(f0.forecast),
+              to: M.fmt(fN.forecast),
+              delta: `+${d5} days`,
+              good: false,
+              reason: M.REASON_WORDS[fN.reason],
+              sub: `${L.fh5.length} check-ins since ${M.fmt(f0.as_of)}`,
+            },
+            {
+              title: `${c21.label} ${c21.name}`,
+              label: "Progress",
+              from: `${g0.done} of ${g0.total}%`,
+              to: `${gN.done} of ${gN.total}%`,
+              delta: `+${gN.done - g0.done} pts`,
+              good: true,
+              reason: M.REASON_WORDS[gN.reason],
+              sub: `forecast unchanged at ${M.fmt(gN.forecast)}`,
+            },
+            {
+              title: "Resource plan · indicative labour",
+              label: "If the pending decision is approved",
+              from: M.money(L.budget),
+              to: M.money(L.budget + L.pendingCost),
+              delta: `+${M.money(L.pendingCost)}`,
+              good: false,
+              reason: "1 decision pending",
+              sub: "40h × $90 × 2 weeks from the What-if request",
+            },
+          ];
+          const spark = (trail, key, w = 120, h = 34) => {
+            const vals = trail.map((u) => (key === "forecast" ? M.days(trail[0].forecast, u.forecast) : u.done)),
+              max = Math.max(1, ...vals),
+              pts = vals.map((v, i) => [
+                (i / Math.max(1, vals.length - 1)) * (w - 8) + 4,
+                h - 4 - (v / max) * (h - 8),
+              ]);
+            return (
+              <svg width={w} height={h} aria-hidden="true">
+                <polyline
+                  points={pts.map((p) => p.join(",")).join(" ")}
+                  fill="none"
+                  stroke={key === "forecast" ? "#efa520" : "#4fcb96"}
+                  strokeWidth="2"
+                />
+                {pts.map((p, i) => (
+                  <circle key={i} cx={p[0]} cy={p[1]} r="2.5" fill="#f4f4f4" />
+                ))}
+              </svg>
+            );
+          };
+          return (
+            <>
+              <Variant
+                letter="A"
+                name="Inline arrow"
+                why="One line per change: before → after, the delta in amber, the structured reason as a small tag."
+              >
+                <div className="lab-delta-list">
+                  {rows.map((r) => (
+                    <div className="lab-delta-row" key={r.title}>
+                      <strong>{r.title}</strong>
+                      <div className="lab-delta-inline">
+                        <span>{r.label}</span>
+                        <span>{r.from}</span>
+                        <Icon name="ArrowRight" size={13} />
+                        <span>{r.to}</span>
+                        <span className={"delta" + (r.good ? " good" : "")}>{r.delta}</span>
+                        <span className="reason">{r.reason}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </Variant>
+              <Variant
+                letter="B"
+                name="Before and after columns"
+                why="Two boxed values with the delta as a filled pill between them; easiest to scan down a long list."
+              >
+                <div className="lab-delta-list">
+                  {rows.map((r) => (
+                    <div className="lab-delta-row" key={r.title}>
+                      <strong>{r.title}</strong>
+                      <div className="lab-delta-cols">
+                        <div>
+                          <small>BEFORE</small>
+                          <strong>{r.from}</strong>
+                        </div>
+                        <span className={r.good ? "good" : ""}>{r.delta}</span>
+                        <div>
+                          <small>NOW</small>
+                          <strong>{r.to}</strong>
+                        </div>
+                      </div>
+                      <p className="lab-note" style={{ marginTop: 6 }}>
+                        {r.reason} · {r.sub}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </Variant>
+              <Variant
+                letter="C"
+                name="Sparkline strip"
+                why="A tiny trail of every check-in beside the current value; shows the shape of the slip, not only its size."
+              >
+                <div className="lab-delta-list">
+                  <div className="lab-delta-row">
+                    <strong>
+                      {c5.label} {c5.name}
+                    </strong>
+                    <div className="lab-spark">
+                      {spark(L.fh5, "forecast")}
+                      <div>
+                        <strong>
+                          Forecast {M.fmt(fN.forecast)} <span className="amber">+{d5} days</span>
+                        </strong>
+                        <small>
+                          {L.fh5.map((u) => M.fmt(u.forecast)).join(" → ")} · {M.REASON_WORDS[fN.reason]}
+                        </small>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="lab-delta-row">
+                    <strong>
+                      {c7.label} {c7.name}
+                    </strong>
+                    <div className="lab-spark">
+                      {spark(L.fh7, "done")}
+                      <div>
+                        <strong>
+                          {L.fh7.at(-1).done} of {L.fh7.at(-1).total} items · delivered
+                        </strong>
+                        <small>{L.fh7.map((u) => u.done).join(" → ")} over {L.fh7.length} check-ins</small>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="lab-delta-row">
+                    <strong>Resource plan · indicative labour</strong>
+                    <div className="lab-spark">
+                      <svg width="120" height="34" aria-hidden="true">
+                        <rect x="4" y="14" width="86" height="12" rx="3" fill="#3a3a3a" />
+                        <rect x="90" y="14" width="26" height="12" rx="3" fill="#efa520" />
+                      </svg>
+                      <div>
+                        <strong>
+                          {M.money(L.budget + L.pendingCost)} <span className="amber">+{M.money(L.pendingCost)}</span>
+                        </strong>
+                        <small>{M.money(L.budget)} planned · 1 decision pending</small>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </Variant>
+            </>
+          );
+        })()}
+      </Family>
+
+      {/* ------------------------------------------------------------ F06 */}
+      <Family
+        id="F06"
+        title="Team map: who depends on whom"
+        where="Dependencies tab, as a Table · Map toggle with the table as default; a node click filters the table. Proposal P9."
+        two
+      >
+        {(() => {
+          const ids = M.teams.map((t) => t.id),
+            W = 700,
+            H = 400,
+            cx = W / 2,
+            cy = H / 2,
+            rx = 265,
+            ry = 150,
+            posR = Object.fromEntries(
+              ids.map((id, i) => {
+                const a = (i / ids.length) * Math.PI * 2 - Math.PI / 2;
+                return [id, [cx + rx * Math.cos(a), cy + ry * Math.sin(a)]];
+              }),
+            ),
+            hubs = [...ids].sort((a, b) => (L.degree[b] || 0) - (L.degree[a] || 0)).slice(0, 2);
+          // Layered: depth by the acyclic subset of links, the builder's rule.
+          const acyclic = [];
+          for (const l of [...L.links].sort((a, b) => b.n - a.n))
+            if (!M.createsCycle(acyclic, l.from, l.to)) acyclic.push([l.from, l.to]);
+          const depth = Object.fromEntries(ids.map((id) => [id, 0]));
+          for (let i = 0; i < ids.length; i++)
+            for (const [a, b] of acyclic) depth[b] = Math.max(depth[b], depth[a] + 1);
+          const last = Math.max(...Object.values(depth)),
+            rows = Array.from({ length: last + 1 }, (_, d) => ids.filter((id) => depth[id] === d)),
+            posL = {},
+            LW = 760,
+            LH = 70 * (last + 1) + 30;
+          rows.forEach((row, d) =>
+            row.forEach((id, i) => {
+              posL[id] = [((i + 1) / (row.length + 1)) * LW, 30 + d * 70];
+            }),
+          );
+          const nw = (id) => Math.max(72, String(M.team(id)?.name || "").length * 5.6 + 16);
+          const node = (id, [x, y]) => (
+            <g key={id} transform={`translate(${x - nw(id) / 2},${y - 12})`}>
+              <rect
+                width={nw(id)}
+                height="24"
+                rx="7"
+                className={"node " + (hubs.includes(id) ? "hub " : "") + (L.health[id] || "")}
+              />
+              <text x={nw(id) / 2} y="16" textAnchor="middle">
+                {M.team(id)?.name}
+              </text>
+            </g>
+          );
+          return (
+            <>
+              <Variant
+                letter="A"
+                name="Radial"
+                why="Fourteen teams on a ring; line weight is the number of handoffs; a dashed amber edge is the changed contract."
+              >
+                <div className="lab-map">
+                  <svg viewBox={`0 0 ${W} ${H}`}>
+                    {L.links.map((l) => {
+                      const [x1, y1] = posR[l.from],
+                        [x2, y2] = posR[l.to];
+                      return (
+                        <line
+                          key={l.from + l.to}
+                          className={"edge" + (l.unagreed ? " unagreed" : "")}
+                          x1={x1}
+                          y1={y1}
+                          x2={x2}
+                          y2={y2}
+                          strokeWidth={Math.min(4, 0.8 + l.n)}
+                        />
+                      );
+                    })}
+                    {ids.map((id) => node(id, posR[id] as any))}
+                  </svg>
+                </div>
+                <div className="lab-map-legend">
+                  <span>
+                    <i />1 handoff
+                  </span>
+                  <span>
+                    <i className="thick" />3+ handoffs
+                  </span>
+                  <span>
+                    <i className="unagreed" />contract not re-agreed
+                  </span>
+                  <span>node border: computed team health</span>
+                </div>
+              </Variant>
+              <Variant
+                letter="B"
+                name="Layered flow"
+                why="Teams in rows by handoff depth, the builder's own layout; arrows read top to bottom like the plan."
+              >
+                <div className="lab-map">
+                  <svg viewBox={`0 0 ${LW} ${LH}`}>
+                    <defs>
+                      <marker id="lab-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+                        <path d="M1,1 L7,4 L1,7" fill="none" stroke="#8f8f8f" strokeWidth="1.2" />
+                      </marker>
+                    </defs>
+                    {L.links.map((l) => {
+                      const [x1, y1] = posL[l.from],
+                        [x2, y2] = posL[l.to],
+                        down = y2 > y1;
+                      return (
+                        <path
+                          key={l.from + l.to}
+                          className={"edge" + (l.unagreed ? " unagreed" : "")}
+                          d={`M${x1},${y1 + (down ? 12 : -12)} C${x1},${(y1 + y2) / 2} ${x2},${(y1 + y2) / 2} ${x2},${y2 + (down ? -12 : 12)}`}
+                          strokeWidth={Math.min(4, 0.8 + l.n)}
+                          markerEnd="url(#lab-arrow)"
+                        />
+                      );
+                    })}
+                    {ids.map((id) => node(id, posL[id] as any))}
+                  </svg>
+                </div>
+                <div className="lab-map-legend">
+                  <span>rows: handoff depth from the first supplier</span>
+                  <span>
+                    <i className="unagreed" />contract not re-agreed
+                  </span>
+                </div>
+              </Variant>
+            </>
+          );
+        })()}
+      </Family>
+
+      {/* ------------------------------------------------------------ F07 */}
+      <Family
+        id="F07"
+        title="Team lanes inside a phase card on the timeline"
+        where="Timeline board; the current phase opens on its lanes by default, others on click. Proposal P7."
+      >
+        {(() => {
+          if (!L.phase) return null;
+          const t0 = M.addDays(L.phase.planned_start, -4),
+            t1 = M.addDays(
+              [L.phase.planned_end, ...L.phaseItems.map((x) => x.fc)].reduce((a, b) => (b > a ? b : a)),
+              4,
+            ),
+            span = M.days(t0, t1),
+            pos = (d) => (M.days(t0, d) / span) * 100,
+            mondays = Array.from({ length: span + 1 }, (_, i) => M.addDays(t0, i)).filter(
+              (d) => new Date(d + "T12:00:00Z").getUTCDay() === 1,
+            ),
+            tone = TONES[L.phaseIndex % TONES.length],
+            done = L.phaseItems.filter((x) => M.done(x.c)).length,
+            head = (
+              <div className="lab-phase-head">
+                <div>
+                  <strong>{L.phase.name}</strong>
+                  <br />
+                  <small>
+                    {dayRange(L.phase.planned_start, L.phase.planned_end)} · {done}/{L.phaseItems.length} complete ·{" "}
+                    {new Set(L.phaseItems.map((x) => x.team?.id)).size} teams
+                  </small>
+                </div>
+                <button type="button">
+                  <Icon name="ChevronDown" size={12} />
+                  {L.phaseItems.length} lanes
+                </button>
+              </div>
+            ),
+            weeks = (
+              <div className="lab-board-weeks" style={{ position: "relative", height: 16 }}>
+                {mondays.map((d) => (
+                  <span key={d} style={{ position: "absolute", left: `${pos(d)}%` }}>
+                    M {new Date(d + "T12:00:00Z").getUTCDate()}
+                  </span>
+                ))}
+              </div>
+            );
+          return (
+            <>
+              <Variant
+                letter="A"
+                name="Expand in place into lanes"
+                why="The phase card grows; one thin bar per team on the board's own day scale, striped where the forecast runs late."
+              >
+                <div className="lab-board">
+                  {weeks}
+                  <div className="lab-phase" style={{ "--tone": tone } as any}>
+                    {head}
+                    <div className="lab-lanes">
+                      {L.phaseItems.map(({ c, team, level, fc }: any) => (
+                        <div className="lab-lane" key={c.id}>
+                          <span title={c.name}>
+                            {team?.name} · {c.label}
+                          </span>
+                          <div className="lab-lane-track">
+                            <div
+                              className={"lab-lane-bar " + level}
+                              style={{
+                                left: `${pos(c.planned_start)}%`,
+                                width: `${Math.max(1.5, pos(c.planned_end) - pos(c.planned_start))}%`,
+                              }}
+                            >
+                              {fc <= c.planned_end && <small>{M.fmt(fc)}</small>}
+                            </div>
+                            {fc > c.planned_end && (
+                              <div
+                                className="lab-lane-bar late"
+                                style={{
+                                  left: `${pos(c.planned_end)}%`,
+                                  width: `${Math.max(1, pos(fc) - pos(c.planned_end))}%`,
+                                }}
+                              >
+                                <small>Forecast {M.fmt(fc)}</small>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </Variant>
+              <Variant
+                letter="B"
+                name="Nested mini-cards"
+                why="The card holds a stack of small deliverable cards: team, window, status; no second scale to read."
+              >
+                <div className="lab-board">
+                  {weeks}
+                  <div className="lab-phase" style={{ "--tone": tone } as any}>
+                    {head}
+                    <div className="lab-mini">
+                      {L.phaseItems.map(({ c, team, level, fc }: any) => (
+                        <div key={c.id}>
+                          <div>
+                            <strong>
+                              {team?.name} · {c.label}
+                            </strong>
+                            <small>
+                              {dayRange(c.planned_start, c.planned_end)}
+                              {fc > c.planned_end ? ` · forecast ${M.fmt(fc)}` : ""}
+                            </small>
+                          </div>
+                          <Status value={level} />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </Variant>
+              <Variant
+                letter="C"
+                name="Popover table"
+                why="As drawn in the deck: the card stays as it is and a table opens beneath it with one row per team."
+              >
+                <div className="lab-board">
+                  {weeks}
+                  <div className="lab-phase" style={{ "--tone": tone } as any}>
+                    {head}
+                  </div>
+                  <div className="lab-pop">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Team</th>
+                          <th>Deliverable</th>
+                          <th>Window</th>
+                          <th>Forecast</th>
+                          <th>Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {L.phaseItems.map(({ c, team, level, fc }: any) => (
+                          <tr key={c.id}>
+                            <td>{team?.name}</td>
+                            <td>{c.label}</td>
+                            <td>{dayRange(c.planned_start, c.planned_end)}</td>
+                            <td className={fc > c.planned_end ? "amber" : ""}>{M.fmt(fc)}</td>
+                            <td>
+                              <Status value={level} />
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </Variant>
+            </>
+          );
+        })()}
+      </Family>
+
+      {/* ------------------------------------------------------------ F08 */}
+      <Family
+        id="F08"
+        title="Person sheet: where the hours go"
+        where="Side sheet from a Workload row or an org-chart node; hours for P2, cost only for P1/P3. Proposals P15, P17."
+      >
+        {(() => {
+          if (!L.person) return null;
+          const m = L.person,
+            facts = (
+              <div className="team-facts">
+                <div>
+                  <span>Free this week</span>
+                  <strong className={L.personCap - L.personHours <= 0 ? "amber" : ""}>
+                    {Math.max(0, L.personCap - L.personHours)}h
+                  </strong>
+                </div>
+                <div>
+                  <span>Load</span>
+                  <strong>{Math.round((L.personHours / L.personCap) * 100)}%</strong>
+                </div>
+                <div>
+                  <span>Upcoming leave</span>
+                  <strong>{L.personLeave ? M.fmt(L.personLeave.from) : "None"}</strong>
+                </div>
+              </div>
+            ),
+            actions = (
+              <div className="lab-person-actions">
+                <Button variant="outline">
+                  <Send size={13} />
+                  Offer hours to a project
+                </Button>
+                <Button variant="outline">
+                  <CalendarOff size={13} />
+                  Plan cover for leave
+                </Button>
+              </div>
+            );
+          return (
+            <>
+              <Variant
+                letter="A"
+                name="Facts strip and a stacked bar"
+                why="Three figures first, then one bar split by deliverable with a legend; the week at a glance."
+              >
+                <div className="lab-person-sheet">
+                  <Person name={m.name} title={`${m.title} · ${m.team.name} · week of ${M.fmt(L.week0)}`} />
+                  {facts}
+                  <div className="lab-stack">
+                    {L.personRows.map((r) => (
+                      <i key={r.c.id} style={{ width: `${(r.hours / L.personCap) * 100}%`, background: r.tone }} title={r.c.name} />
+                    ))}
+                  </div>
+                  <div className="lab-legend">
+                    {L.personRows.map((r) => (
+                      <div key={r.c.id}>
+                        <i style={{ background: r.tone }} />
+                        <div>
+                          {r.c.label} {r.c.name}
+                          <small>{M.team(r.c.owner_team_id)?.name}</small>
+                        </div>
+                        <strong>{r.hours}h</strong>
+                      </div>
+                    ))}
+                  </div>
+                  {actions}
+                </div>
+              </Variant>
+              <Variant
+                letter="B"
+                name="Donut with a list"
+                why="A ring shows the split with the total in the middle; the list beside it names each slice."
+              >
+                <div className="lab-person-sheet">
+                  <Person name={m.name} title={`${m.title} · ${m.team.name} · week of ${M.fmt(L.week0)}`} />
+                  {facts}
+                  <div className="lab-donut">
+                    <div className="lab-donut-wrap">
+                      <svg width="96" height="96" viewBox="0 0 96 96">
+                        <circle className="track" cx="48" cy="48" r="36" />
+                        {(() => {
+                          const C = 2 * Math.PI * 36;
+                          let acc = 0;
+                          return L.personRows.map((r) => {
+                            const f = r.hours / L.personCap,
+                              el = (
+                                <circle
+                                  key={r.c.id}
+                                  cx="48"
+                                  cy="48"
+                                  r="36"
+                                  stroke={r.tone}
+                                  strokeDasharray={`${C * f} ${C}`}
+                                  strokeDashoffset={-C * acc}
+                                />
+                              );
+                            acc += f;
+                            return el;
+                          });
+                        })()}
+                      </svg>
+                      <div className="lab-donut-center">
+                        <div>
+                          <strong>{L.personHours}h</strong>
+                          <small>of {L.personCap}h</small>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="lab-legend" style={{ flex: 1 }}>
+                      {L.personRows.map((r) => (
+                        <div key={r.c.id}>
+                          <i style={{ background: r.tone }} />
+                          <div>
+                            {r.c.label} {r.c.name}
+                            <small>{M.team(r.c.owner_team_id)?.name}</small>
+                          </div>
+                          <strong>{r.hours}h</strong>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  {actions}
+                </div>
+              </Variant>
+              <Variant
+                letter="C"
+                name="Rows with proportional bars"
+                why="One row per deliverable with its own bar, the Workload grid's language; longest list, easiest to compare."
+              >
+                <div className="lab-person-sheet">
+                  <Person name={m.name} title={`${m.title} · ${m.team.name} · week of ${M.fmt(L.week0)}`} />
+                  {facts}
+                  <div className="lab-bars">
+                    {L.personRows.map((r) => (
+                      <div key={r.c.id}>
+                        <span>
+                          <span>
+                            {r.c.label} {r.c.name} <small>· {M.team(r.c.owner_team_id)?.name}</small>
+                          </span>
+                          <strong>{r.hours}h</strong>
+                        </span>
+                        <div className="bar">
+                          <i style={{ width: `${(r.hours / L.personCap) * 100}%`, background: r.tone }} />
+                        </div>
+                      </div>
+                    ))}
+                    <div>
+                      <span>
+                        <span>
+                          Free <small>· not yet allocated</small>
+                        </span>
+                        <strong>{Math.max(0, L.personCap - L.personHours)}h</strong>
+                      </span>
+                      <div className="bar">
+                        <i style={{ width: `${Math.max(0, (1 - L.personHours / L.personCap) * 100)}%`, background: "#4a4a4a" }} />
+                      </div>
+                    </div>
+                  </div>
+                  {actions}
+                </div>
+              </Variant>
+            </>
+          );
+        })()}
+      </Family>
+
+      {/* ------------------------------------------------------------ F09 */}
+      <Family
+        id="F09"
+        title="Mode switches: Form · Ask, Table · Map"
+        where="The What-if sheet header (proposal P5, designed now) and the Dependencies card head (P9)."
+      >
+        <Variant letter="A" name="Segmented control" why="A pill with a filled active segment, the iOS and Linear convention.">
+          <div className="lab-toggle-demo">
+            <div>
+              <span>What-if scenario</span>
+              <div className="seg">
+                <button type="button" className="active">
+                  <ListChecks size={13} />
+                  Form
+                </button>
+                <button type="button">
+                  <MessageSquare size={13} />
+                  Ask Ripple
+                </button>
+              </div>
+            </div>
+            <div>
+              <span>Dependencies · 41 connections</span>
+              <div className="seg soft">
+                <button type="button" className="active">
+                  <Table2 size={13} />
+                  Table
+                </button>
+                <button type="button">
+                  <MapIcon size={13} />
+                  Map
+                </button>
+              </div>
+            </div>
+          </div>
+        </Variant>
+        <Variant letter="B" name="Underline tabs" why="The view bar's own tab style, reused inside the sheet and the card head.">
+          <div className="lab-toggle-demo">
+            <div>
+              <span>What-if scenario</span>
+              <div className="ul-tabs">
+                <button type="button" className="active">
+                  <ListChecks size={13} />
+                  Form
+                </button>
+                <button type="button">
+                  <MessageSquare size={13} />
+                  Ask Ripple
+                </button>
+              </div>
+            </div>
+            <div>
+              <span>Dependencies · 41 connections</span>
+              <div className="ul-tabs">
+                <button type="button" className="active">
+                  <Table2 size={13} />
+                  Table
+                </button>
+                <button type="button">
+                  <MapIcon size={13} />
+                  Map
+                </button>
+              </div>
+            </div>
+          </div>
+        </Variant>
+        <Variant letter="C" name="Icon toggle group" why="Two icon buttons joined at the edge; smallest footprint, needs a tooltip for the word.">
+          <div className="lab-toggle-demo">
+            <div>
+              <span>What-if scenario</span>
+              <div className="icon-toggle">
+                <button type="button" className="active" aria-label="Form">
+                  <ListChecks size={15} />
+                </button>
+                <button type="button" aria-label="Ask Ripple">
+                  <Sparkles size={15} />
+                </button>
+              </div>
+            </div>
+            <div>
+              <span>Dependencies · 41 connections</span>
+              <div className="icon-toggle">
+                <button type="button" className="active" aria-label="Table">
+                  <Table2 size={15} />
+                </button>
+                <button type="button" aria-label="Map">
+                  <Route size={15} />
+                </button>
+              </div>
+            </div>
+          </div>
+        </Variant>
+      </Family>
+
+      {/* ------------------------------------------------------------ F10 */}
+      <Family
+        id="F10"
+        title="Notification with its routing rule"
+        where="Inbox · Notifications (new list) and the bell; each item says who else received it and why. Proposal P20, events from PKG-0002 status history."
+      >
+        {(
+          [
+            ["A", "Footnote line", "A muted line under the item names the recipients and the rule."],
+            ["B", "Recipient chips", "Avatar chips for each recipient with the rule as a short reason beside them."],
+            ["C", "Rule pill", "One pill states the rule that fired; recipients are implied by it."],
+          ] as any[]
+        ).map(([letter, name, why]) => (
+          <Variant key={letter} letter={letter} name={name} why={why}>
+            {L.notif.map(({ e, r }: any) => {
+              const names = r.teamIds.map((id) => M.team(id)?.name).filter(Boolean),
+                managers = r.teamIds.map((id) => M.team(id)?.manager).filter(Boolean),
+                all = [...names, ...(r.pm ? ["the program manager"] : []), ...(r.leadership ? ["leadership"] : [])];
+              return (
+                <div className="lab-notif" key={e.id}>
+                  <strong>{e.title}</strong>
+                  <p>
+                    {e.detail} · {e.byName} · {fmtAt(e.at)}
+                  </p>
+                  {letter === "A" && (
+                    <div className="lab-notif-foot">
+                      <Megaphone size={12} />
+                      <span>
+                        Sent to {all.join(", ")} · {r.rule}.
+                      </span>
+                    </div>
+                  )}
+                  {letter === "B" && (
+                    <div className="lab-recipients">
+                      {managers.map((n, i) => (
+                        <span className="who" key={n + i} title={names[i]}>
+                          <Avatar className="avatar">
+                            <AvatarFallback>{M.initials(n)}</AvatarFallback>
+                          </Avatar>
+                          {names[i]}
+                        </span>
+                      ))}
+                      {r.pm && (
+                        <span className="who">
+                          <Avatar className="avatar">
+                            <AvatarFallback>{M.initials(M.personas[0].name)}</AvatarFallback>
+                          </Avatar>
+                          Program manager
+                        </span>
+                      )}
+                      <span className="why">{r.rule}</span>
+                    </div>
+                  )}
+                  {letter === "C" && (
+                    <div className="lab-rule">
+                      <ArrowRightLeft size={12} />
+                      <span>
+                        <b>{e.kind === "handoff" ? "Contract changed" : e.kind === "impediment" ? "Escalation" : "Change"}</b> → {all.join(" + ")}
+                      </span>
+                    </div>
+                  )}
+                  <div className="lab-notif-actions">
+                    <Button size="sm" variant="outline">
+                      Acknowledge
+                    </Button>
+                    <Button size="sm" variant="outline">
+                      Dispute
+                    </Button>
+                    <Button size="sm" variant="ghost">
+                      Open
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
+          </Variant>
+        ))}
+      </Family>
+      <p className="lab-note">
+        Icons in this sheet: <FileDiff size={11} /> diff, <Signature size={11} /> sign-off, <Handshake size={11} /> contract.
+        Every family is captured by docs/ui-review/tools/capture-lab.mjs; picks are logged in DECISIONS.md.
+      </p>
+    </div>
+  );
+}

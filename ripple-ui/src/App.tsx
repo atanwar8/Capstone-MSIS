@@ -1118,11 +1118,18 @@ export default function App() {
                       )}
                       <div className="card-foot">
                         <span>Based on the Mar 5 snapshot</span>
-                        <button
-                          onClick={() => setPage("inbox")}
-                          aria-label="View all action items"
-                        >
-                          <Icon name="ArrowUpRight" size={17} />
+                        {/*
+                          h15 (A/B round 4): the card shows the first six signals
+                          of a longer list; the way to the rest was a 17 × 17 px
+                          arrow with no count. This text link says how many there
+                          are and where they live, the same construction as the
+                          "View deliverables" link on the Team readiness card
+                          (Nielsen #6, recognition over recall). risks.length is
+                          computed live from RippleLogic (I-13).
+                        */}
+                        <button onClick={() => setPage("inbox")}>
+                          View all {risks.length} in Inbox
+                          <Icon name="ArrowRight" size={14} />
                         </button>
                       </div>
                     </Card>

@@ -41,5 +41,35 @@ Append one row per pair per round. "Refuted" is a valid and useful outcome; refu
 | 1 | h03 | `ab/r1-h03` | B | Opens on her team's 4 rows under a removable "Product Category ×" chip, so it does not show the long list all the time and she can still filter. | confirmed | 16 Sep 2026 |
 | 1 | h04 | `ab/r1-h04` | B | A nice small detail that shows the status. | confirmed | 16 Sep 2026 |
 | 1 | h05 | `ab/r1-h05` | A | Likes to see the team first. | refuted — not re-proposed; any later team-sheet addition keeps the org chart first | 16 Sep 2026 |
+| 2 | h33 (S-5) | `ab/r2-h33` | B | Answers what the team is owed and owes inside the sheet it already opens; the org chart stays first. | confirmed | 16 Sep 2026 |
+| 2 | h06 | `ab/r2-h06` | B | Blockers stop work, so they belong at the top of both lists. (Reached `main` early through PR #2, before the pick was logged.) | confirmed | 16 Sep 2026 |
+| 2 | h11 | `ab/r2-h11` | B | The limit is read where the forecast is read, for P1 and P3 only, and only turns amber when a scenario breaches it; never on the Launch target card. | confirmed | 16 Sep 2026 |
+| 2 | h10 | `ab/r2-h10` | B | The slipping teams are visible from every page without opening the Overview. | confirmed | 16 Sep 2026 |
+| 2 | h08 | `ab/r2-h08` | B | The sheet opens on the team manager's own work, so the first preview answers her own question. | confirmed | 16 Sep 2026 |
+| 3 | h07 | `ab/r3-h07` | B | The counts answer "how many are at risk?" before any click, and one click filters; the dropdown hid both. | confirmed | 17 Sep 2026 |
+| 3 | h09 | `ab/r3-h09` | B | The sheet answers as the inputs change; a scenario no longer needs a fourth click. | confirmed | 17 Sep 2026 |
+| 3 | h12 | `ab/r3-h12` | B | One header per waiting team turns 41 rows into 12 readable groups without changing a single row. Grouped by the team that waits; grouping by the team that owes would be a new hypothesis, not a reversal. | confirmed | 17 Sep 2026 |
+| 3 | h13 | `ab/r3-h13` | B | A team manager sees her own problem first, which is the moment she has to say it once. | confirmed | 17 Sep 2026 |
+| 3 | h14 | `ab/r3-h14` | B | The same list as the Inbox, now spelled the same way; no icon to decode. | confirmed | 17 Sep 2026 |
+| 4 | h15 | `ab/r4-h15` | B | The link says how many signals are hidden and where they are; the arrow said neither. | confirmed | 17 Sep 2026 |
+| 4 | h17 | `ab/r4-h17` | B | The advertised date is now on the board the phases are read against; the hard stop stays off it. | confirmed | 17 Sep 2026 |
+| 4 | h18 | `ab/r4-h18` | B | A flagged row reads as flagged from the word, not only from a six-pixel dot; no colour was added, the frozen values are reused. | confirmed | 17 Sep 2026 |
+| 4 | h20 | `ab/r4-h20` | B | The column now uses the product's own word for what it counts. | confirmed | 17 Sep 2026 |
+| 4 | h26 | `ab/r4-h26` | B | A team manager sees her own team's week first, the default that already worked for Deliverables. | confirmed | 17 Sep 2026 |
+| 5 | h19 | `ab/r5-h19` | B | The control now reads like the rest of the sheet; the stored value is untouched. | confirmed | 17 Sep 2026 |
+| 5 | h21 | `ab/r5-h21` | B | A search result can be judged before it is opened, and a team name now finds its work. | confirmed | 17 Sep 2026 |
+| 5 | h22 | `ab/r5-h22` | B | The capacity page shows who is slipping next to who is loaded, which is what chasing needs. | confirmed | 17 Sep 2026 |
+| 5 | h23 | `ab/r5-h23` | B | The numbers leadership comes for are no longer smaller than table text. | confirmed | 17 Sep 2026 |
+| 5 | h24 | `ab/r5-h24` | B | One key per view for a check-in that walks all six, and the chip on the tab teaches it. | confirmed | 17 Sep 2026 |
+
+Round 5 was judged 17 Sep 2026 from the live branches and `docs/ui-review/rounds/r5/pairs/`, against `ui-improvements` (main plus rounds 3 and 4). Aneesh's verdict was "the changes look good"; the one-line reasons above were drafted by Claude at his request, the picks are his. Rounds 3, 4 and 5 (fifteen changes) are assembled on `ui-improvements` and reach `main` by one pull request. With round 5 the backlog's score-7 and score-6 hypotheses are exhausted; the next improvement pass starts with a fresh `/ui-improve` on the new baseline.
+
+Round 4 was judged 17 Sep 2026 from the live branches and `docs/ui-review/rounds/r4/pairs/`, against `ui-improvements` (main plus round 3) because round 3 had not yet reached `main`. Aneesh's verdict was "the changes look good"; the one-line reasons above were drafted by Claude at his request, the picks are his. Rounds 3 and 4 are assembled together on `ui-improvements` and reach `main` by one pull request.
+
+Round 3 was judged 17 Sep 2026 from the live branches and `docs/ui-review/rounds/r3/pairs/`. Aneesh's verdict was "the changes look good"; the one-line reasons above were drafted by Claude at his request, the picks are his. The five confirmed changes are assembled on `ui-improvements` on top of `main` and reach `main` by one pull request.
+
+Round 2 was judged 16 Sep 2026 from the live branches and the side-by-side stills in `docs/ui-review/rounds/r2/pairs/`. Aneesh's verdict was "they are all better"; the one-line reasons above were drafted by Claude at his request, the picks are his. Confirmed changes from both rounds are assembled on `ui-improvements`.
+
+**16 Sep 2026, later the same day:** Aneesh merged `preview/all-rounds` (a viewing branch stacking all nine confirmed changes on `main`) into `main` through PR #3, after PR #1 (docs handoff) and PR #2 (h06). `main` therefore carries every confirmed change from rounds 1 and 2, and `ui-improvements` was reset to `main`. Future accepted changes stack on `ui-improvements` again and reach `main` by pull request.
 
 Round 1 was judged from side-by-side screenshots under S4-r1 (`docs/ui-review/rounds/r1/pairs/`). Confirmed changes h01, h03, h04 (and h02) are assembled on `ui-improvements`.

@@ -1247,8 +1247,7 @@ export default function DesignLab({ me }: any) {
                     <table>
                       <thead>
                         <tr>
-                          <th>Team</th>
-                          <th>Deliverable</th>
+                          <th>Team · deliverable</th>
                           <th>Window</th>
                           <th>Forecast</th>
                           <th>Status</th>
@@ -1257,9 +1256,12 @@ export default function DesignLab({ me }: any) {
                       <tbody>
                         {L.phaseItems.map(({ c, team, level, fc }: any) => (
                           <tr key={c.id}>
-                            <td>{team?.name}</td>
-                            <td>{c.label}</td>
-                            <td>{dayRange(c.planned_start, c.planned_end)}</td>
+                            <td>
+                              {team?.name} · {c.label}
+                            </td>
+                            <td>
+                              {M.fmt(c.planned_start)}–{M.fmt(c.planned_end)}
+                            </td>
                             <td className={fc > c.planned_end ? "amber" : ""}>{M.fmt(fc)}</td>
                             <td>
                               <Status value={level} />

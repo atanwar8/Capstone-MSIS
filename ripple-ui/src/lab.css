@@ -71,6 +71,19 @@
 .lab-variants.two {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+/* stacked: one variant per row at the real width of an Inbox card, for row
+   constructions that only read at full width (Linear issue rows, tables). */
+.lab-variants.stack {
+  grid-template-columns: 1fr;
+}
+.lab-variants.stack .lab-variant {
+  border-right: 0;
+  border-bottom: 1px solid #222;
+  max-width: 980px;
+}
+.lab-variants.stack .lab-variant:last-child {
+  border-bottom: 0;
+}
 .lab-variant {
   padding: 18px 22px 24px;
   border-right: 1px solid #222;

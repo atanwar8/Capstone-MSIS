@@ -1,0 +1,27 @@
+{
+  "width": 1440,
+  "scale": 2,
+  "families": [
+    {
+      "id": "F01",
+      "title": "Attention items: contract change, dispute, capacity warning",
+      "variants": [
+        "A",
+        "B",
+        "C"
+      ],
+      "file": "F01-attention-items-contract-change-dispute-capacity.png"
+    },
+    {
+      "id": "F02",
+      "title": "Metadata chips: skill level, leave, free hours, plan state",
+      "variants": [
+        "A",
+        "B",
+        "C"
+      ],
+      "file": "F02-metadata-chips-skill-level-leave-free-hours-plan.png"
+    }
+  ],
+  "errors": []
+}

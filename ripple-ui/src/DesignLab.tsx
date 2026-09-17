@@ -45,11 +45,46 @@ import {
   Signature,
   CalendarOff,
   ListChecks,
+  CircleAlert,
+  CircleDashed,
+  ChevronDown,
+  ChevronRight,
+  Plus,
+  X,
+  ListFilter,
+  Clock3,
+  UserRound,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
+import {
+  Item,
+  ItemMedia,
+  ItemContent,
+  ItemTitle,
+  ItemDescription,
+  ItemActions,
+  ItemGroup,
+  ItemSeparator,
+} from "@/components/ui/item";
+import { ButtonGroup } from "@/components/ui/button-group";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
+import { Separator } from "@/components/ui/separator";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Icon, Person, Status } from "./App";
 import * as M from "./model";
 import "./lab.css";
@@ -58,7 +93,18 @@ const TONES = ["#5b8def", "#9d8fff", "#4fcb96", "#f08a4b", "#efa520", "#f06a8a"]
 const fmtAt = (iso) => M.fmt(iso);
 const dayRange = (a, b) => `${M.fmt(a)} – ${M.fmt(b)}`;
 
-function Family({ id, title, where, two = false, children }: any) {
+// ?lab=F01,F02 limits the sheet to the named families, so a round can be
+// judged two pictures at a time (Aneesh, 17 Sep: "2 pictures at a time").
+const ONLY = (() => {
+  try {
+    const v = new URLSearchParams(window.location.search).get("lab") || "";
+    return v.split(",").map((x) => x.trim().toUpperCase()).filter(Boolean);
+  } catch {
+    return [];
+  }
+})();
+function Family({ id, title, where, two = false, stack = false, children }: any) {
+  if (ONLY.length && !ONLY.includes(id)) return null;
   return (
     <section className="lab-family" data-family={id}>
       <header>
@@ -66,7 +112,9 @@ function Family({ id, title, where, two = false, children }: any) {
         <h2>{title}</h2>
         <p>{where}</p>
       </header>
-      <div className={"lab-variants" + (two ? " two" : "")}>{children}</div>
+      <div className={"lab-variants" + (two ? " two" : "") + (stack ? " stack" : "")}>
+        {children}
+      </div>
     </section>
   );
 }
@@ -86,6 +134,362 @@ function Variant({ letter, name, why, note, children }: any) {
   );
 }
 const stateClass = (s) => s.toLowerCase();
+
+
+/*
+ * F01 / F02 rebuilt on 17 Sep 2026 after Aneesh's note that the first
+ * sheet looked hand-drawn: every construction below is a shadcn/ui component
+ * pulled with the CLI (Item, Alert, Badge, Table, Collapsible, ButtonGroup,
+ * Avatar, Separator) arranged the way the Linear Design System lays out its
+ * issue rows, label pills, property rows and filter bar. Nothing is custom
+ * beyond a coloured dot and the frozen palette values.
+ */
+// Linear label dot: a 6 px circle in one of the frozen status colours.
+const Dot = ({ color }: { color: string }) => (
+  <span
+    aria-hidden="true"
+    className="inline-block size-1.5 shrink-0 rounded-full"
+    style={{ background: color }}
+  />
+);
+const AMBER = "#efa520",
+  RED = "#fa4758",
+  GREEN = "#4fcb96",
+  VIOLET = "#9d8fff",
+  GREY = "#737373";
+
+function FamilyF01({ L }: any) {
+  const receiver = M.team(L.down?.owner_team_id),
+    changer = M.team(L.up?.owner_team_id),
+    when = fmtAt(L.changed?.at);
+  const rows = [
+    {
+      id: L.ho2?.id,
+      icon: <CircleAlert className="size-4" style={{ color: AMBER }} />,
+      title: `Interface contract changed; ${receiver?.name} has not re-agreed`,
+      meta: `${L.up?.label} → ${L.down?.label} · v1 → v2`,
+      label: "Contract",
+      color: AMBER,
+      who: changer?.manager,
+      when,
+    },
+    {
+      id: "CC-0028",
+      icon: <CircleAlert className="size-4" style={{ color: RED }} />,
+      title: L.dispute?.title,
+      meta: L.dispute?.detail,
+      label: "Dispute",
+      color: RED,
+      who: M.teams.find((t) => t.sourceId === L.dispute?.team_id)?.manager,
+      when: fmtAt(L.dispute?.at),
+    },
+    {
+      id: "search",
+      icon: <CircleDashed className="size-4 text-muted-foreground" />,
+      title: "Request exceeds Search's free capacity",
+      meta: `60h / week requested · ${L.searchCap.free}h free of ${L.searchCap.available}h`,
+      label: "Capacity",
+      color: GREY,
+      who: M.team("search")?.manager,
+      when: "now",
+    },
+  ];
+  return (
+    <Family
+      id="F01"
+      title="Attention items: contract change, dispute, capacity warning"
+      where="Inbox · Needs attention; inline in the Dependencies row and the team sheet. Proposals P10, P13, P20. Built from shadcn Item, Alert, Badge, Table, Collapsible, ButtonGroup. Shown at the Inbox card's real width."
+      stack
+    >
+      <Variant
+        letter="A"
+        name="Linear issue rows (shadcn Item)"
+        why="Status icon, muted identifier, title, label pill, assignee, date; the first row is open on its properties."
+      >
+        <ItemGroup className="rounded-lg border">
+          {rows.map((r, i) => (
+            <React.Fragment key={r.id}>
+              {i > 0 && <ItemSeparator />}
+              <Collapsible defaultOpen={i === 0}>
+                <Item size="sm" className="gap-3">
+                  <ItemMedia>{r.icon}</ItemMedia>
+                  <ItemContent className="gap-0.5">
+                    <ItemTitle className="text-[13px]">
+                      <span className="text-[11px] whitespace-nowrap text-muted-foreground tabular-nums">
+                        {r.id}
+                      </span>
+                      {r.title}
+                    </ItemTitle>
+                    <ItemDescription className="text-[11px]">{r.meta}</ItemDescription>
+                  </ItemContent>
+                  <ItemActions className="gap-3">
+                    <Badge variant="outline" className="gap-1.5 text-[11px] font-normal">
+                      <Dot color={r.color} />
+                      {r.label}
+                    </Badge>
+                    <Avatar className="avatar small" title={r.who}>
+                      <AvatarFallback>{M.initials(r.who || "?")}</AvatarFallback>
+                    </Avatar>
+                    <span className="text-[11px] text-muted-foreground tabular-nums">{r.when}</span>
+                    <CollapsibleTrigger asChild>
+                      <Button variant="ghost" size="icon-xs" aria-label="Details">
+                        <ChevronDown className="size-3.5" />
+                      </Button>
+                    </CollapsibleTrigger>
+                  </ItemActions>
+                </Item>
+                {i === 0 && (
+                  <CollapsibleContent>
+                    <div className="grid grid-cols-[96px_1fr] gap-x-3 gap-y-1.5 px-4 pb-3 pl-11 text-[11.5px]">
+                      <span className="text-muted-foreground">Changed by</span>
+                      <span>{changer?.manager} · {changer?.name} · {when}</span>
+                      <span className="text-muted-foreground">Receiver</span>
+                      <span>{receiver?.name} · has not re-agreed</span>
+                      <span className="text-muted-foreground">Blocks</span>
+                      <span>{L.down?.label} {L.down?.name}</span>
+                      <span className="text-muted-foreground">v1 · agreed</span>
+                      <span className="text-muted-foreground">{L.ho1?.terms_summary}</span>
+                      <span className="text-muted-foreground">v2 · proposed</span>
+                      <span>{L.ho2?.terms_summary}</span>
+                    </div>
+                    <div className="px-4 pb-4 pl-11">
+                      <ButtonGroup>
+                        <Button size="sm">
+                          <Send className="size-3.5" />
+                          Notify {receiver?.name}
+                        </Button>
+                        <Button size="sm" variant="outline">
+                          Open {L.down?.label}
+                        </Button>
+                        <Button size="sm" variant="outline">
+                          Compare versions
+                        </Button>
+                      </ButtonGroup>
+                    </div>
+                  </CollapsibleContent>
+                )}
+              </Collapsible>
+            </React.Fragment>
+          ))}
+        </ItemGroup>
+      </Variant>
+      <Variant
+        letter="B"
+        name="shadcn Alert stack"
+        why="The canonical Alert (icon, title, description) per item; destructive variant for the dispute; actions as small buttons."
+      >
+        <Alert>
+          <TriangleAlert style={{ color: AMBER }} />
+          <AlertTitle>
+            Interface contract changed; {receiver?.name} has not re-agreed
+          </AlertTitle>
+          <AlertDescription>
+            <p>
+              {L.up?.label} {L.up?.name} moved to v2 on {when}: {L.ho2?.terms_summary}
+            </p>
+            <p>Blocks {L.down?.label} {L.down?.name}.</p>
+            <div className="mt-2 flex gap-2">
+              <Button size="sm">
+                <Send className="size-3.5" />
+                Notify {receiver?.name}
+              </Button>
+              <Button size="sm" variant="outline">
+                Compare v1 and v2
+              </Button>
+            </div>
+          </AlertDescription>
+        </Alert>
+        <Alert variant="destructive">
+          <CircleAlert />
+          <AlertTitle>{L.dispute?.title}</AlertTitle>
+          <AlertDescription>
+            <p>{L.dispute?.detail}</p>
+            <div className="mt-2 flex gap-2">
+              <Button size="sm" variant="outline" className="text-foreground">
+                Open C-07
+              </Button>
+            </div>
+          </AlertDescription>
+        </Alert>
+        <Alert>
+          <Gauge />
+          <AlertTitle>Request exceeds Search's free capacity</AlertTitle>
+          <AlertDescription>
+            60h / week requested · {L.searchCap.free}h free of {L.searchCap.available}h this week.
+          </AlertDescription>
+        </Alert>
+      </Variant>
+      <Variant
+        letter="C"
+        name="Linear filter bar + shadcn Table"
+        why="Filter chips above a dense table: type, item, team, when; the row's action is a ghost button."
+      >
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Badge variant="outline" className="h-7 gap-1.5 rounded-md px-2 text-[11px] font-normal">
+            <ListFilter className="size-3" />
+            Type
+            <span className="text-muted-foreground">is</span>
+            Contract, Dispute
+            <X className="size-3 text-muted-foreground" />
+          </Badge>
+          <Badge variant="outline" className="h-7 gap-1.5 rounded-md px-2 text-[11px] font-normal">
+            Team
+            <span className="text-muted-foreground">is any</span>
+            <X className="size-3 text-muted-foreground" />
+          </Badge>
+          <Button variant="ghost" size="sm" className="h-7 px-2 text-[11px]">
+            <Plus className="size-3" />
+            Filter
+          </Button>
+        </div>
+        <div className="overflow-hidden rounded-lg border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="h-9 px-3 text-[11px]">Type</TableHead>
+                <TableHead className="h-9 px-3 text-[11px]">Item</TableHead>
+                <TableHead className="h-9 px-3 text-[11px]">Team</TableHead>
+                <TableHead className="h-9 px-3 text-right text-[11px]">When</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((r) => (
+                <TableRow key={r.id}>
+                  <TableCell className="px-3 py-2.5">
+                    <Badge variant="outline" className="gap-1.5 text-[11px] font-normal">
+                      <Dot color={r.color} />
+                      {r.label}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="max-w-[260px] truncate px-3 py-2.5 text-[12px]" title={r.title}>
+                    {r.title}
+                  </TableCell>
+                  <TableCell className="px-3 py-2.5 text-[11.5px] text-muted-foreground">
+                    {r.id === "search" ? "Search" : r.id === "CC-0028" ? "Commerce Experience & Platform" : changer?.name}
+                  </TableCell>
+                  <TableCell className="px-3 py-2.5 text-right text-[11px] text-muted-foreground tabular-nums">
+                    {r.when}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      </Variant>
+    </Family>
+  );
+}
+
+function FamilyF02({ L }: any) {
+  const facts = (m) => {
+    const skill = m.skills?.[0],
+      away = m.availability?.find((a) => a.to >= M.SNAPSHOT),
+      awayWord = away
+        ? `${M.AVAILABILITY_WORDS[away.reason] || away.reason}${
+            away.fraction > 0 ? ` ${Math.round(away.fraction * 100)}%` : ""
+          } · ${M.fmt(away.from)}–${M.fmt(away.to)}`
+        : null,
+      fr = L.free(m);
+    return { skill, awayWord, fr };
+  };
+  const card = (m, body) => (
+    <Item key={m.id} variant="outline" size="sm" className="flex-col items-stretch gap-2.5">
+      <Person name={m.name} title={`${m.title} · ${m.team.name}`} />
+      {body}
+    </Item>
+  );
+  return (
+    <Family
+      id="F02"
+      title="Metadata chips: skill level, leave, free hours, plan state"
+      where="Org-chart cards in the team sheet, availability cells in the Workload grid, team nodes in the builder. Proposals P14, P16, P18. Built from shadcn Badge, Item, Separator."
+    >
+      <Variant
+        letter="A"
+        name="Linear label pills"
+        why="shadcn Badge outline, rounded-full, with Linear's coloured dot for the kind: violet skill, amber away, green free."
+      >
+        {L.trio.map((m: any) => {
+          const { skill, awayWord, fr } = facts(m);
+          return card(
+            m,
+            <div className="flex flex-wrap gap-1.5">
+              {skill && (
+                <Badge variant="outline" className="gap-1.5 text-[11px] font-normal">
+                  <Dot color={VIOLET} />
+                  {skill.skill} · {M.stateWord(skill.level)}
+                </Badge>
+              )}
+              {awayWord && (
+                <Badge variant="outline" className="gap-1.5 text-[11px] font-normal">
+                  <Dot color={AMBER} />
+                  {awayWord}
+                </Badge>
+              )}
+              <Badge variant="outline" className="gap-1.5 text-[11px] font-normal">
+                <Dot color={fr ? GREEN : GREY} />
+                {fr}h free this week
+              </Badge>
+            </div>,
+          );
+        })}
+      </Variant>
+      <Variant
+        letter="B"
+        name="shadcn Badge with icons"
+        why="Badge secondary with a Lucide icon inside, the shadcn docs' own construction; no dots, no colour except amber text for time away."
+      >
+        {L.trio.map((m: any) => {
+          const { skill, awayWord, fr } = facts(m);
+          return card(
+            m,
+            <div className="flex flex-wrap gap-1.5">
+              {skill && (
+                <Badge variant="secondary" className="text-[11px] font-normal">
+                  <GraduationCap />
+                  {skill.skill} · {M.stateWord(skill.level)}
+                </Badge>
+              )}
+              {awayWord && (
+                <Badge variant="secondary" className="text-[11px] font-normal" style={{ color: AMBER }}>
+                  <Plane />
+                  {awayWord}
+                </Badge>
+              )}
+              <Badge variant="secondary" className="text-[11px] font-normal">
+                <Hourglass />
+                {fr}h free this week
+              </Badge>
+            </div>,
+          );
+        })}
+      </Variant>
+      <Variant
+        letter="C"
+        name="Linear property rows"
+        why="The issue side panel's property list: muted label, value; one row per fact, separated by hairlines."
+      >
+        {L.trio.map((m: any) => {
+          const { skill, awayWord, fr } = facts(m);
+          const row = (label, value, tone?) => (
+            <div className="grid grid-cols-[92px_1fr] items-center gap-2 py-1.5 text-[11.5px]">
+              <span className="text-muted-foreground">{label}</span>
+              <span style={tone ? { color: tone } : undefined}>{value}</span>
+            </div>
+          );
+          return card(
+            m,
+            <div className="divide-y divide-border">
+              {skill && row("Skill", `${skill.skill} · ${M.stateWord(skill.level)}`)}
+              {row("Availability", awayWord || "Full week", awayWord ? AMBER : undefined)}
+              {row("Free this week", `${fr}h`)}
+            </div>,
+          );
+        })}
+      </Variant>
+    </Family>
+  );
+}
 
 export default function DesignLab({ me }: any) {
   const L = useMemo(() => {
@@ -290,260 +694,8 @@ export default function DesignLab({ me }: any) {
         </Card>
       </div>
 
-      {/* ------------------------------------------------------------ F01 */}
-      <Family
-        id="F01"
-        title="Attention items: contract change, dispute, capacity warning"
-        where="Inbox · Needs attention; inline in the Dependencies row and the team sheet. Proposals P10, P13, P20."
-      >
-        <Variant
-          letter="A"
-          name="Icon tile rows"
-          why="The Inbox's existing row grammar; the first row is expanded."
-        >
-          <div className="lab-rows">
-            <div className="inbox-row">
-              <div className="action-icon">
-                <Handshake size={17} />
-              </div>
-              <div className="grow">
-                <strong>Interface contract changed; {L.down && M.team(L.down.owner_team_id)?.name} has not re-agreed</strong>
-                <p>
-                  {L.up?.label} → {L.down?.label} · v1 → v2 · {fmtAt(L.changed?.at)}
-                </p>
-              </div>
-              <Badge variant="secondary">Contract</Badge>
-              <Icon name="ChevronDown" size={16} />
-            </div>
-            <div className="lab-expand">
-              <div className="lab-diff">
-                <div>
-                  <small>V1 · AGREED</small>
-                  {L.ho1?.terms_summary}
-                </div>
-                <div className="changed">
-                  <small>V2 · PROPOSED, NOT RE-AGREED</small>
-                  {L.ho2?.terms_summary}
-                </div>
-              </div>
-              <div className="lab-actions">
-                <Button size="sm">
-                  <Send size={13} />
-                  Notify {M.team(L.down?.owner_team_id)?.name}
-                </Button>
-                <Button size="sm" variant="outline">
-                  Open {L.down?.label}
-                </Button>
-              </div>
-            </div>
-            <div className="inbox-row">
-              <div className="action-icon">
-                <Scale size={17} />
-              </div>
-              <div className="grow">
-                <strong>{L.dispute?.title}</strong>
-                <p>{L.dispute?.detail}</p>
-              </div>
-              <Badge variant="secondary">Dispute</Badge>
-              <Icon name="ChevronRight" size={16} />
-            </div>
-            <div className="inbox-row">
-              <div className="action-icon">
-                <Gauge size={17} />
-              </div>
-              <div className="grow">
-                <strong>Request exceeds Search's free capacity</strong>
-                <p>
-                  60h / week requested · {L.searchCap.free}h free of {L.searchCap.available}h
-                </p>
-              </div>
-              <Badge variant="secondary">Capacity</Badge>
-              <Icon name="ChevronRight" size={16} />
-            </div>
-          </div>
-        </Variant>
-        <Variant
-          letter="B"
-          name="Tinted callout cards"
-          why="One card per item; the type and urgency are in the eyebrow, the body carries the diff."
-        >
-          <div className="lab-callout amber">
-            <div className="lab-callout-eyebrow">
-              <TriangleAlert size={13} />
-              REVIEW REQUIRED · CONTRACT V2
-            </div>
-            <strong>
-              {L.up?.name} changed its interface contract; {M.team(L.down?.owner_team_id)?.name} has not re-agreed
-            </strong>
-            <p>
-              Blocks {L.down?.label} {L.down?.name} · changed {fmtAt(L.changed?.at)}
-            </p>
-            <div className="lab-diff">
-              <div>
-                <small>V1 · AGREED</small>
-                {L.ho1?.terms_summary}
-              </div>
-              <div className="changed">
-                <small>V2 · PROPOSED</small>
-                {L.ho2?.terms_summary}
-              </div>
-            </div>
-            <div className="lab-actions">
-              <Button size="sm">
-                <Send size={13} />
-                Notify
-              </Button>
-              <Button size="sm" variant="outline">
-                Compare versions
-              </Button>
-            </div>
-          </div>
-          <div className="lab-callout red">
-            <div className="lab-callout-eyebrow">
-              <Scale size={13} />
-              DISPUTE
-            </div>
-            <strong>{L.dispute?.title}</strong>
-            <p>{L.dispute?.detail}</p>
-          </div>
-          <div className="lab-callout grey">
-            <div className="lab-callout-eyebrow">
-              <Gauge size={13} />
-              CAPACITY
-            </div>
-            <strong>Request exceeds Search's free capacity</strong>
-            <p>
-              60h / week requested · {L.searchCap.free}h free of {L.searchCap.available}h this week
-            </p>
-          </div>
-        </Variant>
-        <Variant
-          letter="C"
-          name="Compact ledger"
-          why="A dense list with a typed tag and a time; detail opens under the row."
-        >
-          <div className="lab-ledger">
-            <div className="lab-ledger-row">
-              <span className="lab-tag amber">CONTRACT</span>
-              <strong>
-                {L.up?.label} → {L.down?.label}: v2 proposed, not re-agreed
-              </strong>
-              <time>{fmtAt(L.changed?.at)}</time>
-            </div>
-            <div className="lab-ledger-detail">
-              <b>What changed:</b> {L.ho2?.terms_summary} · <b>Blocks:</b>{" "}
-              {L.down?.name} ({M.team(L.down?.owner_team_id)?.name}).
-            </div>
-            <div className="lab-ledger-row">
-              <span className="lab-tag red">DISPUTE</span>
-              <strong>{L.dispute?.title}</strong>
-              <time>{fmtAt(L.dispute?.at)}</time>
-            </div>
-            <div className="lab-ledger-row">
-              <span className="lab-tag">CAPACITY</span>
-              <strong>Search: 60h requested, {L.searchCap.free}h free</strong>
-              <time>now</time>
-            </div>
-            <div className="lab-ledger-row">
-              <span className="lab-tag">GATE</span>
-              <strong>G2A Product data ready is open and overdue</strong>
-              <time>Feb 26</time>
-            </div>
-          </div>
-        </Variant>
-      </Family>
-
-      {/* ------------------------------------------------------------ F02 */}
-      <Family
-        id="F02"
-        title="Metadata chips: skill level, leave, free hours, plan state"
-        where="Org-chart cards in the team sheet, availability cells in the Workload grid, team nodes in the builder. Proposals P14, P16, P18."
-      >
-        {(
-          [
-            ["A", "Outlined chips", "Quiet border, no fill; amber border for time away."],
-            ["B", "Filled pills with a dot", "The badge greys with a coloured dot that carries the kind."],
-            ["C", "Inline icon text", "No container at all: icon, word, middot; the lightest reading."],
-          ] as any[]
-        ).map(([letter, name, why]) => (
-          <Variant key={letter} letter={letter} name={name} why={why}>
-            <div className="lab-people">
-              {L.trio.map((m: any) => {
-                const skill = m.skills?.[0],
-                  away = m.availability?.find((a) => a.to >= M.SNAPSHOT),
-                  awayWord = away
-                    ? `${M.AVAILABILITY_WORDS[away.reason] || away.reason}${
-                        away.fraction > 0 ? ` ${Math.round(away.fraction * 100)}%` : ""
-                      } · ${M.fmt(away.from)}–${M.fmt(away.to)}`
-                    : null,
-                  fr = L.free(m);
-                return (
-                  <div className="lab-person-card" key={m.id}>
-                    <Person name={m.name} title={`${m.title} · ${m.team.name}`} />
-                    {letter === "A" && (
-                      <div className="lab-chips">
-                        {skill && (
-                          <span className="chip-a">
-                            <GraduationCap size={11} />
-                            {skill.skill} · {M.stateWord(skill.level)}
-                          </span>
-                        )}
-                        {awayWord && (
-                          <span className="chip-a amber">
-                            <Plane size={11} />
-                            {awayWord}
-                          </span>
-                        )}
-                        <span className="chip-a dim">{fr}h free this week</span>
-                      </div>
-                    )}
-                    {letter === "B" && (
-                      <div className="lab-chips">
-                        {skill && (
-                          <span className="chip-b violet">
-                            <i />
-                            {skill.skill} · {M.stateWord(skill.level)}
-                          </span>
-                        )}
-                        {awayWord && (
-                          <span className="chip-b amber">
-                            <i />
-                            {awayWord}
-                          </span>
-                        )}
-                        <span className={"chip-b" + (fr ? " green" : "")}>
-                          <i />
-                          {fr}h free
-                        </span>
-                      </div>
-                    )}
-                    {letter === "C" && (
-                      <div className="lab-inline">
-                        {skill && (
-                          <span className="chip-c">
-                            <GraduationCap size={12} />
-                            {skill.skill}, {M.stateWord(skill.level).toLowerCase()}
-                          </span>
-                        )}
-                        {awayWord && (
-                          <span className="chip-c amber">
-                            <CalendarOff size={12} />
-                            {awayWord}
-                          </span>
-                        )}
-                        <span className="chip-c">
-                          <Hourglass size={12} />
-                          {fr}h free this week
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </Variant>
-        ))}
-      </Family>
+      <FamilyF01 L={L} />
+      <FamilyF02 L={L} />
 
       {/* ------------------------------------------------------------ F03 */}
       <Family

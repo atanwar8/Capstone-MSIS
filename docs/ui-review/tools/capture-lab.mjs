@@ -10,6 +10,7 @@
 //   node ../docs/ui-review/tools/capture-lab.mjs --out ../docs/ui-review/lab/r0
 //
 // Options: --dist ./dist  --width 1440  --scale 2  --out ../docs/ui-review/lab/r0
+//          --families F01,F02   capture only these families (the page hides the rest)
 import { createRequire } from "node:module";
 import fs from "node:fs";
 import path from "node:path";
@@ -46,7 +47,7 @@ const server = http.createServer((req, res) => {
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const port = server.address().port;
-const url = `http://127.0.0.1:${port}/?lab`;
+const url = `http://127.0.0.1:${port}/?lab${args.families ? "=" + args.families : ""}`;
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: WIDTH, height: 900 }, deviceScaleFactor: SCALE });

@@ -56,6 +56,13 @@ Append one row per pair per round. "Refuted" is a valid and useful outcome; refu
 | 4 | h18 | `ab/r4-h18` | B | A flagged row reads as flagged from the word, not only from a six-pixel dot; no colour was added, the frozen values are reused. | confirmed | 17 Sep 2026 |
 | 4 | h20 | `ab/r4-h20` | B | The column now uses the product's own word for what it counts. | confirmed | 17 Sep 2026 |
 | 4 | h26 | `ab/r4-h26` | B | A team manager sees her own team's week first, the default that already worked for Deliverables. | confirmed | 17 Sep 2026 |
+| 5 | h19 | `ab/r5-h19` | B | The control now reads like the rest of the sheet; the stored value is untouched. | confirmed | 17 Sep 2026 |
+| 5 | h21 | `ab/r5-h21` | B | A search result can be judged before it is opened, and a team name now finds its work. | confirmed | 17 Sep 2026 |
+| 5 | h22 | `ab/r5-h22` | B | The capacity page shows who is slipping next to who is loaded, which is what chasing needs. | confirmed | 17 Sep 2026 |
+| 5 | h23 | `ab/r5-h23` | B | The numbers leadership comes for are no longer smaller than table text. | confirmed | 17 Sep 2026 |
+| 5 | h24 | `ab/r5-h24` | B | One key per view for a check-in that walks all six, and the chip on the tab teaches it. | confirmed | 17 Sep 2026 |
+
+Round 5 was judged 17 Sep 2026 from the live branches and `docs/ui-review/rounds/r5/pairs/`, against `ui-improvements` (main plus rounds 3 and 4). Aneesh's verdict was "the changes look good"; the one-line reasons above were drafted by Claude at his request, the picks are his. Rounds 3, 4 and 5 (fifteen changes) are assembled on `ui-improvements` and reach `main` by one pull request. With round 5 the backlog's score-7 and score-6 hypotheses are exhausted; the next improvement pass starts with a fresh `/ui-improve` on the new baseline.
 
 Round 4 was judged 17 Sep 2026 from the live branches and `docs/ui-review/rounds/r4/pairs/`, against `ui-improvements` (main plus round 3) because round 3 had not yet reached `main`. Aneesh's verdict was "the changes look good"; the one-line reasons above were drafted by Claude at his request, the picks are his. Rounds 3 and 4 are assembled together on `ui-improvements` and reach `main` by one pull request.
 

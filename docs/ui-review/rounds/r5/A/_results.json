@@ -1,0 +1,108 @@
+{
+  "console": {
+    "P1-1440": [],
+    "P1-375": [],
+    "P2-1440": [],
+    "P2-375": []
+  },
+  "overflow": {
+    "001-P1-1440-overview": 0,
+    "002-P1-1440-capacity": 0,
+    "005-P1-375-overview": 0,
+    "006-P1-375-capacity": 0,
+    "009-P2-1440-overview": 0,
+    "010-P2-1440-capacity": 0,
+    "013-P2-375-overview": 0,
+    "014-P2-375-capacity": 0
+  },
+  "targets": {
+    "001-P1-1440-overview": [
+      {
+        "w": 21,
+        "h": 24,
+        "tag": "button",
+        "label": "Build project"
+      },
+      {
+        "w": 104,
+        "h": 15,
+        "tag": "button",
+        "label": "View deliverables"
+      },
+      {
+        "w": 106,
+        "h": 15,
+        "tag": "button",
+        "label": "View all 9 in Inbox"
+      }
+    ],
+    "002-P1-1440-capacity": [
+      {
+        "w": 21,
+        "h": 24,
+        "tag": "button",
+        "label": "Build project"
+      }
+    ],
+    "005-P1-375-overview": [
+      {
+        "w": 96,
+        "h": 14,
+        "tag": "button",
+        "label": "View deliverables"
+      },
+      {
+        "w": 98,
+        "h": 14,
+        "tag": "button",
+        "label": "View all 9 in Inbox"
+      }
+    ],
+    "006-P1-375-capacity": [],
+    "009-P2-1440-overview": [
+      {
+        "w": 21,
+        "h": 24,
+        "tag": "button",
+        "label": "Build project"
+      },
+      {
+        "w": 104,
+        "h": 15,
+        "tag": "button",
+        "label": "View deliverables"
+      },
+      {
+        "w": 106,
+        "h": 15,
+        "tag": "button",
+        "label": "View all 9 in Inbox"
+      }
+    ],
+    "010-P2-1440-capacity": [
+      {
+        "w": 21,
+        "h": 24,
+        "tag": "button",
+        "label": "Build project"
+      }
+    ],
+    "013-P2-375-overview": [
+      {
+        "w": 96,
+        "h": 14,
+        "tag": "button",
+        "label": "View deliverables"
+      },
+      {
+        "w": 98,
+        "h": 14,
+        "tag": "button",
+        "label": "View all 9 in Inbox"
+      }
+    ],
+    "014-P2-375-capacity": []
+  },
+  "axe": {},
+  "notes": {}
+}

@@ -633,8 +633,14 @@ button {
 .metric-label svg {
   color: #797979;
 }
+/* h23 (A/B round 5): the four headline values step from 15 px to 17 px at
+   1440, the size the ≥ 1600 px rule already gives them. Measured: at 1440 the
+   launch date was 15 px next to a 29 px page title and a 30 px labour figure,
+   so the numbers P3 comes for were smaller than table body copy (Refactoring
+   UI: the primary was under-sized, not the secondary over-sized). The
+   ≤ 1200 px rule (13 px) is unchanged. */
 .metric > strong {
-  font-size: 15px;
+  font-size: 17px;
   letter-spacing: -0.25px;
   white-space: nowrap;
 }

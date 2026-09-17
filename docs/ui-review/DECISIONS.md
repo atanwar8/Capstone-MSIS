@@ -73,3 +73,24 @@ Round 2 was judged 16 Sep 2026 from the live branches and the side-by-side still
 **16 Sep 2026, later the same day:** Aneesh merged `preview/all-rounds` (a viewing branch stacking all nine confirmed changes on `main`) into `main` through PR #3, after PR #1 (docs handoff) and PR #2 (h06). `main` therefore carries every confirmed change from rounds 1 and 2, and `ui-improvements` was reset to `main`. Future accepted changes stack on `ui-improvements` again and reach `main` by pull request.
 
 Round 1 was judged from side-by-side screenshots under S4-r1 (`docs/ui-review/rounds/r1/pairs/`). Confirmed changes h01, h03, h04 (and h02) are assembled on `ui-improvements`.
+
+## 17 Sep 2026 — wireframe build: branch, data join, design lab round 0
+
+- **Branch.** All wireframe-build work lives on `Annesh-proposed-changes-development` (spelling as Aneesh requested), created from `ui-improvements` (`main` plus rounds 3–5). Nothing from it is pushed to `main` until Aneesh says so.
+- **DP-1 (proposed by Claude, pending Aneesh).** The PKG-0002 history collections (`status_history`, `progress_updates`, `role_assignments`, `users`, `approvals` with approver, `commitment_consumers`) are joined to the frontend's PKG-0001 bundle by record id (`ripple-ui/tools/derive-history.mjs` → `src/data/ripple.history.json`) instead of migrating the bundle. Verified 17 Sep: every shared record carries the same id, dates and states in both packages; only the eight intra-team handoffs (AM-24) and the launch naming differ. See `23_pkg0002_readiness_and_build_plan_17Sep2026.md` §2 for DP-2…DP-4 (naming, test-exit names, dropping the eight handoffs).
+- **P8, P11, P20/P12 are unblocked by PKG-0002** (gate signers from `GATE_APPROVER` role assignments plus `GATE_OUTCOME` approvals; the check-in trail and the state history; the event feed). They are built with the rest.
+- **Design lab, round 0.** Before any proposal is built, ten element families are rendered in two or three styles over real records (`ripple-ui/src/DesignLab.tsx`, opened with `?lab`; captures in `docs/ui-review/lab/r0/`, catalogue and pick form in its README). Judged under S4-r1 (screenshots, Aneesh decides). Picks are logged in the table below when made; Claude's recommendations are in the README and are not picks.
+- **Hard stop rule reaffirmed.** The internal limit appears in one lab family only (F04, the What-if sheet, P1 and P3) and on no first-line surface.
+
+| Family | Feeds | Pick (Aneesh) | Reason (one line) | Date |
+|---|---|---|---|---|
+| F01 Attention items | P10, P13, P20 | — | | |
+| F02 Metadata chips | P14, P16, P18 | — | | |
+| F03 Gate sign-offs | P8 | — | | |
+| F04 Launch guardrail | P4 | — | | |
+| F05 Change display | P11, P2 | — | | |
+| F06 Team map | P9 | — | | |
+| F07 Team lanes | P7 | — | | |
+| F08 Person sheet | P15, P17 | — | | |
+| F09 Mode switches | P5, P9 | — | | |
+| F10 Routing note | P20 | — | | |

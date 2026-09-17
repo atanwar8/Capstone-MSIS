@@ -453,6 +453,20 @@ button {
   height: 29px;
   font-size: 9px;
 }
+/* h21 (A/B round 5): team and computed status at the right of a ⌘K deliverable
+   row. Existing greys; the dot reuses the status colours. */
+.cmdk-meta {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: #8c8c8c;
+  white-space: nowrap;
+}
+.cmdk-meta .status {
+  font-size: 10px;
+}
 .persona-menu {
   width: 300px;
   max-height: 500px;

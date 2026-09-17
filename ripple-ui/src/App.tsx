@@ -1636,6 +1636,20 @@ export default function App() {
               >
                 <Icon name="CircleCheck" />
                 {c.name}
+                {/*
+                  h21 (A/B round 5): the owning team and the computed status
+                  beside each deliverable in the search palette, so a result can
+                  be chosen without opening it (Nielsen #6, recognition over
+                  recall; the Linear reference file's command-bar rows carry
+                  status). Because cmdk matches on the row's text, typing a team
+                  name now also finds that team's deliverables, the same rule the
+                  Deliverables search already applies. Status is computed live
+                  by M.status (RippleLogic, I-13).
+                */}
+                <span className="cmdk-meta">
+                  {M.team(c.owner_team_id)?.name}
+                  <Status value={M.status(c, p.data).level} />
+                </span>
               </CommandItem>
             ))}
           </CommandGroup>

@@ -86,8 +86,8 @@ Round 1 was judged from side-by-side screenshots under S4-r1 (`docs/ui-review/ro
 |---|---|---|---|---|
 | F01 Attention items | P10, P13, P20 | C (round 1: Linear filter bar + shadcn Table) | A dense table with a filter bar reads like the Deliverables tab; the type chip and the team column answer the question without opening a row. | 17 Sep 2026 |
 | F02 Metadata chips | P14, P16, P18 | C (round 1: Linear property rows) | One row per fact with the label spelled out: nothing to decode, and it is the construction the person sheet already needs. | 17 Sep 2026 |
-| F03 Gate sign-offs | P8 | — | | |
-| F04 Launch guardrail | P4 | — | | |
+| F03 Gate sign-offs | P8 | A (round 2: Linear property rows in the card) | Who has not signed is readable on the card itself, in the same row construction picked for F02. | 17 Sep 2026 |
+| F04 Launch guardrail | P4 | C (round 2: dashboard-4 status-board day bars) | The buffer is a position between target and limit, and the day bars show that position in the status board's own idiom. | 17 Sep 2026 |
 | F05 Change display | P11, P2 | — | | |
 | F06 Team map | P9 | — | | |
 | F07 Team lanes | P7 | — | | |

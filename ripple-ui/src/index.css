@@ -4058,3 +4058,75 @@ fieldset:disabled textarea {
   outline: 2px solid #aaa;
   outline-offset: 3px;
 }
+
+/* P12 / P13 (wireframe build): the resource-change block inside the update
+   form, its suggested re-forecast marked as an assumption, and the
+   over-capacity warning on the team sheet's allocation form. */
+.resource-change {
+  padding: 16px 0 4px;
+  border-top: 1px solid #2a2a2a;
+  border-bottom: 1px solid #2a2a2a;
+  margin-bottom: 18px;
+}
+.cover-suggestion {
+  border: 1px solid #353535;
+  border-radius: 10px;
+  background: #1c1c1c;
+  padding: 14px;
+  margin-bottom: 16px;
+}
+.cover-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.cover-head svg {
+  color: #999;
+}
+.cover-head strong {
+  font-size: 12px;
+}
+.assumption-tag {
+  margin-left: auto;
+  font-size: 9px;
+  letter-spacing: 0.8px;
+  color: #e8ad42;
+  border: 1px solid #efa52055;
+  border-radius: 5px;
+  padding: 2px 6px;
+  white-space: nowrap;
+}
+.cover-suggestion p {
+  font-size: 11px;
+  margin: 8px 0 0;
+}
+.cover-suggestion [data-slot="button"] {
+  margin-top: 12px;
+}
+.capacity-warning {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-top: 14px;
+  padding: 12px 13px;
+  border: 1px solid #efa52055;
+  border-radius: 10px;
+  background: #1f1b12;
+}
+.capacity-warning svg {
+  color: #e8ad42;
+  margin-top: 1px;
+}
+.capacity-warning strong {
+  display: block;
+  font-size: 12px;
+  color: #e8ad42;
+}
+.capacity-warning small {
+  display: block;
+  font-size: 11px;
+  color: #b3b3b3;
+  margin-top: 5px;
+  line-height: 1.55;
+}

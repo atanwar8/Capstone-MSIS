@@ -1301,3 +1301,61 @@ export function planRollup(state, teamIds, start, target) {
     computed: true,
   };
 }
+/*
+ * Resource-change re-forecast (wireframe proposal P12; 18 Sep 2026). The
+ * sponsors' own worked example, 28 Aug: a senior goes on leave, a junior
+ * covers, and the deliverable takes longer. The bundle carries the pieces —
+ * availability periods with a reason, seniority on each resource, and the
+ * CAPACITY_LOST reason code on an update — but the size of the delay is a
+ * rule, not a record. So this returns a *suggestion* with its rule shown,
+ * and the owning team manager confirms or edits it before anything is saved
+ * (the forecast is theirs, 03_… §4.3). The rule is stated in words so a
+ * reader can disagree with it: a junior covering a senior adds half the
+ * covered days, rounded up to whole working days.
+ */
+export const COVER_FACTOR = { LEAD: 0.5, SENIOR: 0.5, MID: 0.25, JUNIOR: 0 };
+export function coverSuggestion(c, person, cover, from, to) {
+  if (!c || !person || !from || !to) return null;
+  const awayDays = Math.max(0, days(from, to) + 1),
+    working = Math.round((awayDays * 5) / 7),
+    factor = cover ? Math.max(0, (COVER_FACTOR[person.seniority] ?? 0.25) - (COVER_FACTOR[cover.seniority] ?? 0.25)) : (COVER_FACTOR[person.seniority] ?? 0.25),
+    addDaysCount = Math.ceil(working * factor),
+    current = c.latest_update?.forecast || c.planned_end;
+  return {
+    awayDays,
+    workingDays: working,
+    addDays: addDaysCount,
+    from: current,
+    to: addDays(current, addDaysCount),
+    rule: cover
+      ? `${cover.seniority.toLowerCase()} covering a ${person.seniority.toLowerCase()}: ${Math.round(factor * 100)}% of ${working} working days`
+      : `no cover for a ${person.seniority.toLowerCase()}: ${Math.round(factor * 100)}% of ${working} working days`,
+    assumption: true,
+    computed: true,
+  };
+}
+/*
+ * Over-capacity check (wireframe proposal P13; 18 Sep 2026). The sponsors'
+ * "siren": a request that would push a team past the hours it has. capacity()
+ * already computes available, assigned and free for a team from the bundle's
+ * assignments and availability; this compares a proposed weekly figure
+ * against it and says by how much. Cross-team suggestions are deliberately
+ * not offered: the fourteen functional teams are a frontend split of ten
+ * source teams (review R-04), so "the team next door has hours" would point
+ * at an artefact until that split is a record in the data package.
+ */
+export function capacityCheck(teamId, state, proposedHours) {
+  const cap = capacity(teamId, state),
+    proposed = Number(proposedHours) || 0,
+    over = proposed - cap.free;
+  return {
+    ...cap,
+    proposed,
+    over: Math.max(0, Math.round(over)),
+    exceeds: over > 0,
+    loadAfter: cap.available
+      ? Math.round(((cap.assigned + proposed) / cap.available) * 100)
+      : 0,
+    computed: true,
+  };
+}

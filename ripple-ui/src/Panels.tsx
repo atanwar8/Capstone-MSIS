@@ -48,6 +48,12 @@ export function TeamPanel({
   );
   if (!t) return null;
   const cap = M.capacity(id, state),
+    // P13: the proposed figure against the hours this team has free.
+    check = M.capacityCheck(
+      id,
+      state,
+      Math.max(0, Number(allocation) - (state.allocations[p.id + ":" + id] || 0)),
+    ),
     items = p.data.commitments.filter((c) => c.owner_team_id === id);
   /*
    * h33 (A/B round 2; structural item S-5, approved by Aneesh 16 Sep 2026):
@@ -229,12 +235,39 @@ export function TeamPanel({
                     id="allocation"
                     type="number"
                     min="0"
-                    max={cap.free + (state.allocations[p.id + ":" + id] || 0)}
                     value={allocation}
                     onChange={(e) => setAllocation(Number(e.target.value))}
                   />
                   <Button type="submit">Save allocation</Button>
                 </div>
+                {/*
+                  P13 (wireframe build, 18 Sep 2026): the sponsors' "siren".
+                  The figure is checked against the hours the team actually
+                  has (M.capacityCheck over capacity(), which already reads
+                  the bundle's assignments and availability) and says by how
+                  much it would overrun before anything is saved. The max
+                  attribute was removed so the warning can be seen: the form
+                  still refuses to save an overrun, but it now explains it.
+                  No cross-team suggestion is offered, because the fourteen
+                  functional teams are a frontend split of ten source teams
+                  (review R-04) and "the team next door has hours" would point
+                  at an artefact.
+                */}
+                {check.exceeds && (
+                  <div className="capacity-warning">
+                    <Icon name="OctagonAlert" size={15} />
+                    <span>
+                      <strong>
+                        {check.over}h over what {t.name} has free
+                      </strong>
+                      <small>
+                        {check.free}h free of {check.available}h · this request would
+                        take the team to {check.loadAfter}% allocated. Reduce the hours,
+                        or ask the program manager to move the work.
+                      </small>
+                    </span>
+                  </div>
+                )}
               </form>
             ) : (
               <div className="permission-note">
@@ -443,6 +476,119 @@ const STATE_LABELS = {
   CLOSED: "Closed",
   CANCELLED: "Cancelled",
 };
+/*
+ * P12: who is away, who covers, and the re-forecast that follows — offered,
+ * never applied on its own. The people are the owning team's members; the
+ * dates default to the away person's own availability record when there is
+ * one, so the common case needs no typing.
+ */
+function ResourceChange({ c, form, setForm, disabled }: any) {
+  const team = M.team(c.owner_team_id),
+    members = team?.members || [],
+    away = members.find((m) => m.id === form.awayId) || null,
+    cover = members.find((m) => m.id === form.coverId) || null,
+    record = away?.availability?.find((a) => a.to >= M.SNAPSHOT) || away?.availability?.[0] || null,
+    from = form.awayFrom || record?.from || "",
+    to = form.awayTo || record?.to || "",
+    suggestion = M.coverSuggestion(c, away, cover, from, to);
+  return (
+    <div className="resource-change">
+      <div className="form-grid">
+        <label>
+          Who is away
+          <Select
+            value={form.awayId || ""}
+            onValueChange={(v) => setForm({ ...form, awayId: v, awayFrom: "", awayTo: "" })}
+            disabled={disabled}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Choose a person" />
+            </SelectTrigger>
+            <SelectContent>
+              {members.map((m) => (
+                <SelectItem key={m.id} value={m.id}>
+                  {m.name} · {m.seniority.toLowerCase()}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </label>
+        <label>
+          Who covers
+          <Select
+            value={form.coverId || "none"}
+            onValueChange={(v) => setForm({ ...form, coverId: v === "none" ? "" : v })}
+            disabled={disabled}
+          >
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">No cover</SelectItem>
+              {members
+                .filter((m) => m.id !== form.awayId)
+                .map((m) => (
+                  <SelectItem key={m.id} value={m.id}>
+                    {m.name} · {m.seniority.toLowerCase()}
+                  </SelectItem>
+                ))}
+            </SelectContent>
+          </Select>
+        </label>
+        <label>
+          Away from
+          <Input
+            type="date"
+            value={from}
+            disabled={disabled}
+            onChange={(e) => setForm({ ...form, awayFrom: e.target.value })}
+          />
+        </label>
+        <label>
+          Away to
+          <Input
+            type="date"
+            value={to}
+            disabled={disabled}
+            onChange={(e) => setForm({ ...form, awayTo: e.target.value })}
+          />
+        </label>
+      </div>
+      {suggestion ? (
+        <div className="cover-suggestion">
+          <div className="cover-head">
+            <Icon name="Info" size={15} />
+            <strong>
+              Suggested re-forecast {M.fmt(suggestion.from)} → {M.fmt(suggestion.to)}
+              {suggestion.addDays ? ` · +${suggestion.addDays} day${suggestion.addDays === 1 ? "" : "s"}` : " · no change"}
+            </strong>
+            <span className="assumption-tag">Assumption</span>
+          </div>
+          <p>
+            {suggestion.rule}. {record && !form.awayFrom
+              ? `Dates from ${away.name}'s availability record. `
+              : ""}
+            The forecast is yours: apply this, or set your own date above.
+          </p>
+          {!disabled && suggestion.addDays > 0 && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => setForm({ ...form, forecast: suggestion.to })}
+            >
+              Apply the suggested date
+            </Button>
+          )}
+        </div>
+      ) : (
+        <p className="permission-note">
+          Choose who is away and the dates to see a suggested re-forecast.
+        </p>
+      )}
+    </div>
+  );
+}
 export function CommitmentPanel({ id, onClose, p, me, update }: any) {
   const c = p.data.commitments.find((c) => c.id === id),
     [form, setForm] = useState<any>({});
@@ -492,6 +638,19 @@ export function CommitmentPanel({ id, onClose, p, me, update }: any) {
         as_of: p.data.meta.snapshot_at,
       };
       item.acceptance_criteria = form.criteria;
+      // P12: the resource change is recorded alongside the update that
+      // carries it, so the narrative and the reason code are not the only
+      // trace of why the date moved.
+      if (form.reason === "CAPACITY_LOST" && form.awayId) {
+        const team = M.team(item.owner_team_id),
+          who = (n) => team?.members.find((m) => m.id === n)?.name || null;
+        item.latest_update.resource_change = {
+          away: who(form.awayId),
+          cover: who(form.coverId) || null,
+          from: form.awayFrom || null,
+          to: form.awayTo || null,
+        };
+      }
     }, "Deliverable update saved");
     onClose();
   }
@@ -594,6 +753,46 @@ export function CommitmentPanel({ id, onClose, p, me, update }: any) {
                   </Select>
                 </label>
               </div>
+              {/*
+                P12 (wireframe build, 18 Sep 2026): log a resource change.
+                The sponsors' own worked example (28 Aug) is a senior going on
+                leave with a junior covering, and the deliverable taking
+                longer. Choosing a reason of "capacity lost" opens this block:
+                who is away, who covers, and the dates. The re-forecast is
+                offered as a suggestion with its rule in plain words, because
+                the size of a delay is an assumption, not a record, and the
+                forecast belongs to the owning team manager (03_… §4.3) —
+                nothing moves until they apply it, and they can edit the date
+                afterwards. The availability record and seniority come from
+                the bundle; M.coverSuggestion holds the rule.
+              */}
+              <label>
+                Reason
+                <Select
+                  value={form.reason || "ON_PLAN"}
+                  onValueChange={(reason) => setForm({ ...form, reason })}
+                  disabled={!can}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(M.REASON_WORDS).map(([v, label]) => (
+                      <SelectItem key={v} value={v}>
+                        {label as string}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </label>
+              {form.reason === "CAPACITY_LOST" && (
+                <ResourceChange
+                  c={c}
+                  form={form}
+                  setForm={setForm}
+                  disabled={!can}
+                />
+              )}
               <label>
                 Team update
                 <Textarea

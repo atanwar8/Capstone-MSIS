@@ -2301,7 +2301,10 @@ fieldset:disabled textarea {
 .builder-node {
   position: absolute;
   width: 210px;
-  height: 115px;
+  /* P18 (wireframe build): the card grew by one line for the plan state;
+     this height matches NODE_H in Builder.tsx, which the layout and the
+     connector routing use. */
+  height: 128px;
   padding: 14px !important;
   border-radius: 11px !important;
   background: #1d1d1d;
@@ -2329,7 +2332,7 @@ fieldset:disabled textarea {
 .builder-node > small {
   font-size: 11px;
   color: #b0b0b0;
-  margin: 9px 0 13px;
+  margin: 8px 0 9px;
   display: block;
 }
 .connect-button {
@@ -3604,7 +3607,7 @@ fieldset:disabled textarea {
   color: #e8ad42;
 }
 .builder-node .plan-state {
-  margin: 0 0 9px;
+  margin: 0 0 8px;
 }
 .plan-card {
   margin-top: 20px;
@@ -3725,4 +3728,14 @@ fieldset:disabled textarea {
   .checkin-counts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* P19 (wireframe build): the program manager's note on a resource-plan
+   decision, so leadership reads the reasoning with the number. */
+.decision-note {
+  margin-top: 6px !important;
+  font-size: 11px;
+  color: #a8a8a8;
+  max-width: 620px;
+  white-space: normal;
 }

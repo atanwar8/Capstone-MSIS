@@ -146,6 +146,9 @@ export function initial() {
         // being built, and the program manager's roll-up note.
         plans: s.plans || {},
         planNote: s.planNote || "",
+        // P18/P19: the project on the builder canvas, so the plan flow
+        // survives the persona switch it depends on.
+        draft: s.draft || null,
       };
   } catch {}
   return {
@@ -160,6 +163,7 @@ export function initial() {
     acks: {},
     plans: {},
     planNote: "",
+    draft: null,
   };
 }
 export const status = (c, data) =>

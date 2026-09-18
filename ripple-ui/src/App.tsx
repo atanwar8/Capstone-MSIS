@@ -747,6 +747,7 @@ export default function App() {
                   s.current = project.id;
                   s.plans = {};
                   s.planNote = "";
+                  s.draft = null;
                 }, "Project created");
                 setPage("projects");
                 setView("overview");
@@ -837,14 +838,27 @@ export default function App() {
                       </div>
                       <div className="grow">
                         <strong>{d.name}</strong>
+                        {/*
+                          P19: a resource plan sent by the program manager
+                          reads as what leadership is approving — the rolled-up
+                          labour, the teams that are in, and the note the
+                          program manager wrote. A scenario support request
+                          keeps the cost wording and P2's if-approved total.
+                        */}
                         <p>
-                          {d.person} · {M.money(d.cost)} estimated additional
-                          cost
-                          {/* P2: the labour figure if this decision is approved. */}
-                          {d.state === "Pending" && d.projectId === p.id
-                            ? ` · if approved ${M.money(M.budget(p, state) + d.cost)}`
-                            : ""}
+                          {d.kind === "plan"
+                            ? `${d.person} · ${M.money(d.cost)} indicative labour${
+                                d.teams?.length ? ` · ${d.teams.join(" · ")}` : ""
+                              }`
+                            : `${d.person} · ${M.money(d.cost)} estimated additional cost${
+                                d.state === "Pending" && d.projectId === p.id
+                                  ? ` · if approved ${M.money(M.budget(p, state) + d.cost)}`
+                                  : ""
+                              }`}
                         </p>
+                        {d.kind === "plan" && d.note && (
+                          <p className="decision-note">“{d.note}”</p>
+                        )}
                       </div>
                       <Badge variant="secondary">{d.state}</Badge>
                       {me.role === "P3" && d.state === "Pending" && (

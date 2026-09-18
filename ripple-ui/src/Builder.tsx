@@ -24,7 +24,7 @@ import {
 } from "./ProjectFlow";
 import * as M from "./model";
 const NODE_W = 210,
-  NODE_H = 138,
+  NODE_H = 128,
   ROW_H = 190,
   extraSize = { owner: [OWNER_W, OWNER_H], analytics: [ANALYTICS_W, ANALYTICS_H] },
   normal = { top: [0, -1], bottom: [0, 1], left: [-1, 0], right: [1, 0] },
@@ -342,17 +342,34 @@ function ResourcePlan({ me, state, update, draft }: any) {
   );
 }
 export default function Builder({ me, onCreate, p, state, update }: any) {
-  const [draft, setDraft] = useState<any>({
-      name: "",
-      target: "2027-06-04",
-      nodes: [],
-      edges: [],
-      extras: [],
-    }),
+  /*
+   * P18/P19 (17 Sep 2026): the canvas is kept in app state, not only in this
+   * component. The plan flow the sponsors described runs across personas —
+   * the program manager asks a team for a plan, the team manager states the
+   * hours — and every persona switch remounts the page. Interaction stays
+   * local so dragging is smooth; the draft is written back after each change.
+   */
+  const [draft, setDraft] = useState<any>(
+      () =>
+        state.draft || {
+          name: "",
+          target: "2027-06-04",
+          nodes: [],
+          edges: [],
+          extras: [],
+        },
+    ),
     [from, setFrom] = useState<string | null>(null),
     [link, setLink] = useState<any>(null),
     [selected, setSelected] = useState("category");
   const canvas = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      if (JSON.stringify(state.draft) !== JSON.stringify(draft))
+        update((s) => (s.draft = draft), null);
+    }, 400);
+    return () => clearTimeout(t);
+  }, [draft]);
   useEffect(() => {
     if (draft.nodes.some((n) => n.id === selected))
       setSelected(

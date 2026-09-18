@@ -1218,6 +1218,363 @@ function FamilyF06({ L }: any) {
   );
 }
 
+
+/*
+ * F07 / F08, round 4 (17 Sep 2026): the phase card's team lanes as the
+ * board's own bars, a collapsible shadcn Table, or nested Item rows; the
+ * person sheet as Linear property rows with shadcn Progress per deliverable,
+ * a shadcn Table of assignments, or dashboard-01 section cards. Palette
+ * unchanged.
+ */
+function PhaseHead({ L, done, teams }: any) {
+  return (
+    <CardHeader className="px-4">
+      <CardDescription className="text-[11px]">
+        {dayRange(L.phase.planned_start, L.phase.planned_end)} · {done}/{L.phaseItems.length} complete · {teams} teams
+      </CardDescription>
+      <CardTitle className="text-[13px] font-medium">{L.phase.name}</CardTitle>
+      <CardAction>
+        <Badge variant="outline" className="text-[10.5px] font-normal">
+          <ChevronDown />
+          {L.phaseItems.length} deliverables
+        </Badge>
+      </CardAction>
+    </CardHeader>
+  );
+}
+function FamilyF07({ L }: any) {
+  if (!L.phase) return null;
+  const t0 = M.addDays(
+      [L.phase.planned_start, ...L.phaseItems.map((x) => x.c.planned_start)].reduce((a, b) => (b < a ? b : a)),
+      -4,
+    ),
+    t1 = M.addDays(
+      [L.phase.planned_end, ...L.phaseItems.map((x) => x.fc)].reduce((a, b) => (b > a ? b : a)),
+      4,
+    ),
+    span = M.days(t0, t1),
+    pos = (d) => (M.days(t0, d) / span) * 100,
+    mondays = Array.from({ length: span + 1 }, (_, i) => M.addDays(t0, i)).filter(
+      (d) => new Date(d + "T12:00:00Z").getUTCDay() === 1,
+    ),
+    tone = TONES[L.phaseIndex % TONES.length],
+    done = L.phaseItems.filter((x) => M.done(x.c)).length,
+    teams = new Set(L.phaseItems.map((x) => x.team?.id)).size,
+    weeks = (
+      <div className="relative mb-2 h-4 border-b border-border text-[10px] text-muted-foreground">
+        {mondays.map((d) => (
+          <span key={d} className="absolute" style={{ left: `${pos(d)}%` }}>
+            M {new Date(d + "T12:00:00Z").getUTCDate()}
+          </span>
+        ))}
+      </div>
+    );
+  return (
+    <Family
+      id="F07"
+      title="Team lanes inside a phase card on the timeline"
+      where="Timeline board; the current phase opens on its lanes by default, others on click. Proposal P7. Built from the board's own bars (TimelineBoard.tsx), shadcn Card, Collapsible, Table, Item."
+      stack
+    >
+      <Variant
+        letter="A"
+        name="The board's own bars, one lane per deliverable"
+        why="The phase card grows; each team's window is a bar on the board's day scale, striped where the forecast runs late."
+      >
+        {weeks}
+        <Card className="gap-3 py-4" style={{ borderLeft: `3px solid ${tone}` }}>
+          <PhaseHead L={L} done={done} teams={teams} />
+          <CardContent className="px-4">
+            <div className="lab-lanes" style={{ borderTop: 0, paddingTop: 0 }}>
+              {L.phaseItems.map(({ c, team, level, fc }: any) => (
+                <div className="lab-lane" key={c.id}>
+                  <span title={c.name}>
+                    {team?.name} · {c.label}
+                  </span>
+                  <div className="lab-lane-track">
+                    <div
+                      className={"lab-lane-bar " + level}
+                      style={{ left: `${pos(c.planned_start)}%`, width: `${Math.max(1.5, pos(c.planned_end) - pos(c.planned_start))}%` }}
+                    >
+                      {fc <= c.planned_end && <small>{M.fmt(fc)}</small>}
+                    </div>
+                    {fc > c.planned_end && (
+                      <div
+                        className="lab-lane-bar late"
+                        style={{ left: `${pos(c.planned_end)}%`, width: `${Math.max(1, pos(fc) - pos(c.planned_end))}%` }}
+                      >
+                        <small>Forecast {M.fmt(fc)}</small>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      </Variant>
+      <Variant
+        letter="B"
+        name="Collapsible card with a shadcn Table"
+        why="The card header opens a table beneath it: team · deliverable, window, forecast, status; the F01 and F05 construction."
+      >
+        {weeks}
+        <Collapsible defaultOpen>
+          <Card className="gap-3 py-4" style={{ borderLeft: `3px solid ${tone}` }}>
+            <CollapsibleTrigger asChild>
+              <button type="button" className="w-full text-left">
+                <PhaseHead L={L} done={done} teams={teams} />
+              </button>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <CardContent className="px-4">
+                <div className="overflow-hidden rounded-md border">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="h-8 px-2.5 text-[10.5px]">Team · deliverable</TableHead>
+                        <TableHead className="h-8 px-2.5 text-[10.5px]">Window</TableHead>
+                        <TableHead className="h-8 px-2.5 text-[10.5px]">Forecast</TableHead>
+                        <TableHead className="h-8 px-2.5 text-[10.5px]">Status</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {L.phaseItems.map(({ c, team, level, fc }: any) => (
+                        <TableRow key={c.id}>
+                          <TableCell className="px-2.5 py-2 text-[11.5px]">
+                            {team?.name} · {c.label}
+                          </TableCell>
+                          <TableCell className="px-2.5 py-2 text-[11px] text-muted-foreground tabular-nums">
+                            {M.fmt(c.planned_start)}–{M.fmt(c.planned_end)}
+                          </TableCell>
+                          <TableCell className="px-2.5 py-2 text-[11px] tabular-nums" style={fc > c.planned_end ? { color: AMBER } : undefined}>
+                            {M.fmt(fc)}
+                          </TableCell>
+                          <TableCell className="px-2.5 py-2">
+                            <Status value={level} />
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </CardContent>
+            </CollapsibleContent>
+          </Card>
+        </Collapsible>
+      </Variant>
+      <Variant
+        letter="C"
+        name="Nested Item rows"
+        why="A shadcn ItemGroup inside the card: one small row per deliverable with team, window and status; no second scale."
+      >
+        {weeks}
+        <Card className="gap-3 py-4" style={{ borderLeft: `3px solid ${tone}` }}>
+          <PhaseHead L={L} done={done} teams={teams} />
+          <CardContent className="px-4">
+            <ItemGroup className="rounded-md border">
+              {L.phaseItems.map(({ c, team, level, fc }: any, i) => (
+                <React.Fragment key={c.id}>
+                  {i > 0 && <ItemSeparator />}
+                  <Item size="sm" className="gap-3 py-2">
+                    <ItemContent className="gap-0">
+                      <ItemTitle className="text-[11.5px]">
+                        {team?.name} · {c.label}
+                      </ItemTitle>
+                      <ItemDescription className="text-[10.5px]">
+                        {dayRange(c.planned_start, c.planned_end)}
+                        {fc > c.planned_end ? ` · forecast ${M.fmt(fc)}` : ""}
+                      </ItemDescription>
+                    </ItemContent>
+                    <ItemActions>
+                      <Status value={level} />
+                    </ItemActions>
+                  </Item>
+                </React.Fragment>
+              ))}
+            </ItemGroup>
+          </CardContent>
+        </Card>
+      </Variant>
+    </Family>
+  );
+}
+
+function FamilyF08({ L }: any) {
+  if (!L.person) return null;
+  const m = L.person,
+    free = Math.max(0, L.personCap - L.personHours),
+    load = Math.round((L.personHours / L.personCap) * 100),
+    header = <Person name={m.name} title={`${m.title} · ${m.team.name} · week of ${M.fmt(L.week0)}`} />,
+    actions = (
+      <ButtonGroup className="mt-3">
+        <Button size="sm" variant="outline">
+          <Send className="size-3.5" />
+          Offer hours to a project
+        </Button>
+        <Button size="sm" variant="outline">
+          <CalendarOff className="size-3.5" />
+          Plan cover for leave
+        </Button>
+      </ButtonGroup>
+    ),
+    prow = (label, value, tone?) => (
+      <div className="grid grid-cols-[120px_1fr] items-center gap-2 py-1.5 text-[11.5px]">
+        <span className="text-muted-foreground">{label}</span>
+        <span style={tone ? { color: tone } : undefined}>{value}</span>
+      </div>
+    );
+  return (
+    <Family
+      id="F08"
+      title="Person sheet: where the hours go"
+      where="Side sheet from a Workload row or an org-chart node; hours for P2, cost only for P1/P3. Proposals P15, P17. Built from shadcn Card, Progress, Table, Item, ButtonGroup. Shown at the sheet's real width."
+      stack
+      narrow
+    >
+      <Variant
+        letter="A"
+        name="Linear property rows + shadcn Progress per deliverable"
+        why="Three facts as property rows, then each deliverable with its hours and a progress bar for its share of the week."
+      >
+        <Card className="gap-3 py-4">
+          <CardHeader className="px-4">{header}</CardHeader>
+          <CardContent className="px-4">
+            <div className="divide-y divide-border">
+              {prow("Free this week", `${free}h of ${L.personCap}h`, free ? undefined : AMBER)}
+              {prow("Load", `${load}%`)}
+              {prow("Upcoming leave", L.personLeave ? `${M.AVAILABILITY_WORDS[L.personLeave.reason]} · ${M.fmt(L.personLeave.from)}–${M.fmt(L.personLeave.to)}` : "None recorded")}
+            </div>
+            <div className="mt-3 flex flex-col gap-2.5">
+              {L.personRows.map((r) => (
+                <div key={r.c.id}>
+                  <div className="mb-1 flex items-center justify-between gap-2 text-[11.5px]">
+                    <span className="truncate">
+                      {r.c.label} {r.c.name}
+                      <span className="text-muted-foreground"> · {M.team(r.c.owner_team_id)?.name}</span>
+                    </span>
+                    <span className="tabular-nums">{r.hours}h</span>
+                  </div>
+                  <Progress value={(r.hours / L.personCap) * 100} />
+                </div>
+              ))}
+            </div>
+            {actions}
+          </CardContent>
+        </Card>
+      </Variant>
+      <Variant
+        letter="B"
+        name="shadcn Table of assignments"
+        why="Facts in the header, then a table: deliverable, team, hours, share; the row grammar of the Workload grid."
+      >
+        <Card className="gap-3 py-4">
+          <CardHeader className="px-4">
+            {header}
+            <CardAction>
+              <Badge variant="outline" className="text-[10.5px] font-normal" style={free ? undefined : { color: AMBER }}>
+                {free}h free · {load}% load
+              </Badge>
+            </CardAction>
+          </CardHeader>
+          <CardContent className="px-4">
+            <div className="overflow-hidden rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="h-8 px-2.5 text-[10.5px]">Deliverable</TableHead>
+                    <TableHead className="h-8 px-2.5 text-right text-[10.5px]">Hours</TableHead>
+                    <TableHead className="h-8 px-2.5 text-[10.5px]">Share</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {L.personRows.map((r) => (
+                    <TableRow key={r.c.id}>
+                      <TableCell className="max-w-[190px] px-2.5 py-2">
+                        <div className="truncate text-[11.5px]">
+                          {r.c.label} {r.c.name}
+                        </div>
+                        <div className="text-[10px] text-muted-foreground">{M.team(r.c.owner_team_id)?.name}</div>
+                      </TableCell>
+                      <TableCell className="px-2.5 py-2 text-right text-[11.5px] tabular-nums">{r.hours}h</TableCell>
+                      <TableCell className="w-[90px] px-2.5 py-2">
+                        <Progress value={(r.hours / L.personCap) * 100} />
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                  <TableRow>
+                    <TableCell className="px-2.5 py-2 text-[11.5px] text-muted-foreground">Free · not yet allocated</TableCell>
+                    <TableCell className="px-2.5 py-2 text-right text-[11.5px] tabular-nums">{free}h</TableCell>
+                    <TableCell className="px-2.5 py-2">
+                      <Progress value={(free / L.personCap) * 100} />
+                    </TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+            </div>
+            {actions}
+          </CardContent>
+        </Card>
+      </Variant>
+      <Variant
+        letter="C"
+        name="Section cards + Item list"
+        why="Three dashboard-01 metric cards (free, load, leave), then a shadcn ItemGroup of the deliverables with their hours."
+      >
+        <div className="grid grid-cols-3 gap-2">
+          <Card className="gap-1 py-3">
+            <CardHeader className="px-3">
+              <CardDescription className="text-[10.5px]">Free this week</CardDescription>
+              <CardTitle className="text-lg font-semibold tabular-nums" style={free ? undefined : { color: AMBER }}>{free}h</CardTitle>
+            </CardHeader>
+          </Card>
+          <Card className="gap-1 py-3">
+            <CardHeader className="px-3">
+              <CardDescription className="text-[10.5px]">Load</CardDescription>
+              <CardTitle className="text-lg font-semibold tabular-nums">{load}%</CardTitle>
+            </CardHeader>
+          </Card>
+          <Card className="gap-1 py-3">
+            <CardHeader className="px-3">
+              <CardDescription className="text-[10.5px]">Upcoming leave</CardDescription>
+              <CardTitle className="text-lg font-semibold tabular-nums">{L.personLeave ? M.fmt(L.personLeave.from) : "None"}</CardTitle>
+            </CardHeader>
+          </Card>
+        </div>
+        <Card className="gap-3 py-4">
+          <CardHeader className="px-4">{header}</CardHeader>
+          <CardContent className="px-4">
+            <ItemGroup className="rounded-md border">
+              {L.personRows.map((r, i) => (
+                <React.Fragment key={r.c.id}>
+                  {i > 0 && <ItemSeparator />}
+                  <Item size="sm" className="gap-3 py-2">
+                    <ItemMedia>
+                      <Icon name={M.team(r.c.owner_team_id)?.icon} size={15} />
+                    </ItemMedia>
+                    <ItemContent className="gap-0">
+                      <ItemTitle className="text-[11.5px]">
+                        {r.c.label} {r.c.name}
+                      </ItemTitle>
+                      <ItemDescription className="text-[10.5px]">{M.team(r.c.owner_team_id)?.name}</ItemDescription>
+                    </ItemContent>
+                    <ItemActions>
+                      <Badge variant="outline" className="text-[10.5px] font-normal tabular-nums">
+                        {r.hours}h
+                      </Badge>
+                    </ItemActions>
+                  </Item>
+                </React.Fragment>
+              ))}
+            </ItemGroup>
+            {actions}
+          </CardContent>
+        </Card>
+      </Variant>
+    </Family>
+  );
+}
+
 export default function DesignLab({ me }: any) {
   const L = useMemo(() => {
     const p = M.baseline(),
@@ -1430,335 +1787,8 @@ export default function DesignLab({ me }: any) {
       <FamilyF05 L={L} />
       <FamilyF06 L={L} />
 
-      {/* ------------------------------------------------------------ F07 */}
-      <Family
-        id="F07"
-        title="Team lanes inside a phase card on the timeline"
-        where="Timeline board; the current phase opens on its lanes by default, others on click. Proposal P7."
-      >
-        {(() => {
-          if (!L.phase) return null;
-          const t0 = M.addDays(L.phase.planned_start, -4),
-            t1 = M.addDays(
-              [L.phase.planned_end, ...L.phaseItems.map((x) => x.fc)].reduce((a, b) => (b > a ? b : a)),
-              4,
-            ),
-            span = M.days(t0, t1),
-            pos = (d) => (M.days(t0, d) / span) * 100,
-            mondays = Array.from({ length: span + 1 }, (_, i) => M.addDays(t0, i)).filter(
-              (d) => new Date(d + "T12:00:00Z").getUTCDay() === 1,
-            ),
-            tone = TONES[L.phaseIndex % TONES.length],
-            done = L.phaseItems.filter((x) => M.done(x.c)).length,
-            head = (
-              <div className="lab-phase-head">
-                <div>
-                  <strong>{L.phase.name}</strong>
-                  <br />
-                  <small>
-                    {dayRange(L.phase.planned_start, L.phase.planned_end)} · {done}/{L.phaseItems.length} complete ·{" "}
-                    {new Set(L.phaseItems.map((x) => x.team?.id)).size} teams
-                  </small>
-                </div>
-                <button type="button">
-                  <Icon name="ChevronDown" size={12} />
-                  {L.phaseItems.length} lanes
-                </button>
-              </div>
-            ),
-            weeks = (
-              <div className="lab-board-weeks" style={{ position: "relative", height: 16 }}>
-                {mondays.map((d) => (
-                  <span key={d} style={{ position: "absolute", left: `${pos(d)}%` }}>
-                    M {new Date(d + "T12:00:00Z").getUTCDate()}
-                  </span>
-                ))}
-              </div>
-            );
-          return (
-            <>
-              <Variant
-                letter="A"
-                name="Expand in place into lanes"
-                why="The phase card grows; one thin bar per team on the board's own day scale, striped where the forecast runs late."
-              >
-                <div className="lab-board">
-                  {weeks}
-                  <div className="lab-phase" style={{ "--tone": tone } as any}>
-                    {head}
-                    <div className="lab-lanes">
-                      {L.phaseItems.map(({ c, team, level, fc }: any) => (
-                        <div className="lab-lane" key={c.id}>
-                          <span title={c.name}>
-                            {team?.name} · {c.label}
-                          </span>
-                          <div className="lab-lane-track">
-                            <div
-                              className={"lab-lane-bar " + level}
-                              style={{
-                                left: `${pos(c.planned_start)}%`,
-                                width: `${Math.max(1.5, pos(c.planned_end) - pos(c.planned_start))}%`,
-                              }}
-                            >
-                              {fc <= c.planned_end && <small>{M.fmt(fc)}</small>}
-                            </div>
-                            {fc > c.planned_end && (
-                              <div
-                                className="lab-lane-bar late"
-                                style={{
-                                  left: `${pos(c.planned_end)}%`,
-                                  width: `${Math.max(1, pos(fc) - pos(c.planned_end))}%`,
-                                }}
-                              >
-                                <small>Forecast {M.fmt(fc)}</small>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </Variant>
-              <Variant
-                letter="B"
-                name="Nested mini-cards"
-                why="The card holds a stack of small deliverable cards: team, window, status; no second scale to read."
-              >
-                <div className="lab-board">
-                  {weeks}
-                  <div className="lab-phase" style={{ "--tone": tone } as any}>
-                    {head}
-                    <div className="lab-mini">
-                      {L.phaseItems.map(({ c, team, level, fc }: any) => (
-                        <div key={c.id}>
-                          <div>
-                            <strong>
-                              {team?.name} · {c.label}
-                            </strong>
-                            <small>
-                              {dayRange(c.planned_start, c.planned_end)}
-                              {fc > c.planned_end ? ` · forecast ${M.fmt(fc)}` : ""}
-                            </small>
-                          </div>
-                          <Status value={level} />
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </Variant>
-              <Variant
-                letter="C"
-                name="Popover table"
-                why="As drawn in the deck: the card stays as it is and a table opens beneath it with one row per team."
-              >
-                <div className="lab-board">
-                  {weeks}
-                  <div className="lab-phase" style={{ "--tone": tone } as any}>
-                    {head}
-                  </div>
-                  <div className="lab-pop">
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>Team · deliverable</th>
-                          <th>Window</th>
-                          <th>Forecast</th>
-                          <th>Status</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {L.phaseItems.map(({ c, team, level, fc }: any) => (
-                          <tr key={c.id}>
-                            <td>
-                              {team?.name} · {c.label}
-                            </td>
-                            <td>
-                              {M.fmt(c.planned_start)}–{M.fmt(c.planned_end)}
-                            </td>
-                            <td className={fc > c.planned_end ? "amber" : ""}>{M.fmt(fc)}</td>
-                            <td>
-                              <Status value={level} />
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </Variant>
-            </>
-          );
-        })()}
-      </Family>
-
-      {/* ------------------------------------------------------------ F08 */}
-      <Family
-        id="F08"
-        title="Person sheet: where the hours go"
-        where="Side sheet from a Workload row or an org-chart node; hours for P2, cost only for P1/P3. Proposals P15, P17."
-      >
-        {(() => {
-          if (!L.person) return null;
-          const m = L.person,
-            facts = (
-              <div className="team-facts">
-                <div>
-                  <span>Free this week</span>
-                  <strong className={L.personCap - L.personHours <= 0 ? "amber" : ""}>
-                    {Math.max(0, L.personCap - L.personHours)}h
-                  </strong>
-                </div>
-                <div>
-                  <span>Load</span>
-                  <strong>{Math.round((L.personHours / L.personCap) * 100)}%</strong>
-                </div>
-                <div>
-                  <span>Upcoming leave</span>
-                  <strong>{L.personLeave ? M.fmt(L.personLeave.from) : "None"}</strong>
-                </div>
-              </div>
-            ),
-            actions = (
-              <div className="lab-person-actions">
-                <Button variant="outline">
-                  <Send size={13} />
-                  Offer hours to a project
-                </Button>
-                <Button variant="outline">
-                  <CalendarOff size={13} />
-                  Plan cover for leave
-                </Button>
-              </div>
-            );
-          return (
-            <>
-              <Variant
-                letter="A"
-                name="Facts strip and a stacked bar"
-                why="Three figures first, then one bar split by deliverable with a legend; the week at a glance."
-              >
-                <div className="lab-person-sheet">
-                  <Person name={m.name} title={`${m.title} · ${m.team.name} · week of ${M.fmt(L.week0)}`} />
-                  {facts}
-                  <div className="lab-stack">
-                    {L.personRows.map((r) => (
-                      <i key={r.c.id} style={{ width: `${(r.hours / L.personCap) * 100}%`, background: r.tone }} title={r.c.name} />
-                    ))}
-                  </div>
-                  <div className="lab-legend">
-                    {L.personRows.map((r) => (
-                      <div key={r.c.id}>
-                        <i style={{ background: r.tone }} />
-                        <div>
-                          {r.c.label} {r.c.name}
-                          <small>{M.team(r.c.owner_team_id)?.name}</small>
-                        </div>
-                        <strong>{r.hours}h</strong>
-                      </div>
-                    ))}
-                  </div>
-                  {actions}
-                </div>
-              </Variant>
-              <Variant
-                letter="B"
-                name="Donut with a list"
-                why="A ring shows the split with the total in the middle; the list beside it names each slice."
-              >
-                <div className="lab-person-sheet">
-                  <Person name={m.name} title={`${m.title} · ${m.team.name} · week of ${M.fmt(L.week0)}`} />
-                  {facts}
-                  <div className="lab-donut">
-                    <div className="lab-donut-wrap">
-                      <svg width="96" height="96" viewBox="0 0 96 96">
-                        <circle className="track" cx="48" cy="48" r="36" />
-                        {(() => {
-                          const C = 2 * Math.PI * 36;
-                          let acc = 0;
-                          return L.personRows.map((r) => {
-                            const f = r.hours / L.personCap,
-                              el = (
-                                <circle
-                                  key={r.c.id}
-                                  cx="48"
-                                  cy="48"
-                                  r="36"
-                                  stroke={r.tone}
-                                  strokeDasharray={`${C * f} ${C}`}
-                                  strokeDashoffset={-C * acc}
-                                />
-                              );
-                            acc += f;
-                            return el;
-                          });
-                        })()}
-                      </svg>
-                      <div className="lab-donut-center">
-                        <div>
-                          <strong>{L.personHours}h</strong>
-                          <small>of {L.personCap}h</small>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="lab-legend" style={{ flex: 1 }}>
-                      {L.personRows.map((r) => (
-                        <div key={r.c.id}>
-                          <i style={{ background: r.tone }} />
-                          <div>
-                            {r.c.label} {r.c.name}
-                            <small>{M.team(r.c.owner_team_id)?.name}</small>
-                          </div>
-                          <strong>{r.hours}h</strong>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                  {actions}
-                </div>
-              </Variant>
-              <Variant
-                letter="C"
-                name="Rows with proportional bars"
-                why="One row per deliverable with its own bar, the Workload grid's language; longest list, easiest to compare."
-              >
-                <div className="lab-person-sheet">
-                  <Person name={m.name} title={`${m.title} · ${m.team.name} · week of ${M.fmt(L.week0)}`} />
-                  {facts}
-                  <div className="lab-bars">
-                    {L.personRows.map((r) => (
-                      <div key={r.c.id}>
-                        <span>
-                          <span>
-                            {r.c.label} {r.c.name} <small>· {M.team(r.c.owner_team_id)?.name}</small>
-                          </span>
-                          <strong>{r.hours}h</strong>
-                        </span>
-                        <div className="bar">
-                          <i style={{ width: `${(r.hours / L.personCap) * 100}%`, background: r.tone }} />
-                        </div>
-                      </div>
-                    ))}
-                    <div>
-                      <span>
-                        <span>
-                          Free <small>· not yet allocated</small>
-                        </span>
-                        <strong>{Math.max(0, L.personCap - L.personHours)}h</strong>
-                      </span>
-                      <div className="bar">
-                        <i style={{ width: `${Math.max(0, (1 - L.personHours / L.personCap) * 100)}%`, background: "#4a4a4a" }} />
-                      </div>
-                    </div>
-                  </div>
-                  {actions}
-                </div>
-              </Variant>
-            </>
-          );
-        })()}
-      </Family>
+      <FamilyF07 L={L} />
+      <FamilyF08 L={L} />
 
       {/* ------------------------------------------------------------ F09 */}
       <Family

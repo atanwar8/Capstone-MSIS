@@ -1876,71 +1876,55 @@ function Workload({ p, state, showTeam, me }: any) {
                       onClick={() => showTeam(r.functionalTeam.id)}
                     >
                       <Person name={r.name} title={r.title} />
-                      {M.labVariant("p14") === "d" &&
-                        (() => {
-                          const a = r.availability?.find(
-                            (x) => x.from <= dates[6] && x.to >= dates[0],
-                          );
-                          return a ? (
-                            <small className={"person-avail" + (a.fraction === 0 ? " amber" : "")}>
-                              {M.availabilityWord(a)} · {M.fmt(a.from)}–{M.fmt(a.to)}
-                            </small>
-                          ) : null;
-                        })()}
+                      {/* P14: the availability record that touches this week, once. */}
+                      {(() => {
+                        const a = r.availability?.find(
+                          (x) => x.from <= dates[6] && x.to >= dates[0],
+                        );
+                        return a ? (
+                          <small className={"person-avail" + (a.fraction === 0 ? " amber" : "")}>
+                            {M.availabilityWord(a)} · {M.fmt(a.from)}–{M.fmt(a.to)}
+                          </small>
+                        ) : null;
+                      })()}
                     </button>
                   </TableCell>
                   {dates.map((d) => {
                     const h = value(r, d),
                       /*
-                       * P14 (wireframe build, 17 Sep 2026): the cell names the
-                       * availability record that covers the day instead of a
-                       * silent "0h · Available". The six kinds in the bundle
-                       * (PTO, leave, training, onboarding, part-time, other)
-                       * come from M.availabilityOn; a day fully away is amber,
-                       * a partial day keeps the grey word with its percentage.
-                       * This also fixes review R-06: "Off" no longer relies on
-                       * opacity alone, the word carries it. P2 reads the grid to
-                       * check "is my capacity statement still true?" (02_… §4.4).
+                       * P14 (wireframe build, 17 Sep 2026): a day covered by an
+                       * availability record says "Away" (fraction 0) or its
+                       * percentage instead of a silent "0h · Available"; the
+                       * record itself (kind and dates) is shown once under the
+                       * person's name in the People column (Aneesh's pick from
+                       * three in-place alternatives: least repetition, and the
+                       * dates are the fact a manager needs). Six kinds exist in
+                       * the bundle (PTO, leave, training, onboarding, part-time,
+                       * other), via M.availabilityOn. Also closes review R-06:
+                       * "Off" no longer relies on opacity alone. P2 reads the
+                       * grid to check "is my capacity statement still true?"
+                       * (02_… §4.4).
                        */
                       av = workday(r, d) ? M.availabilityOn(r, d) : null,
-                      away = av && av.fraction === 0,
-                      partial = av && av.fraction > 0 && av.fraction < 1;
-                    const v14 = M.labVariant("p14");
+                      away = av && av.fraction === 0;
                     return (
                       <TableCell
                         key={d}
-                        className={
-                          "day-cell" +
-                          (!workday(r, d) ? " off" : "") +
-                          (away ? " away" : partial ? " partial" : "") +
-                          (v14 === "b" && av ? " fill" : "") +
-                          (v14 === "d" ? " quiet" : "")
-                        }
+                        className={"day-cell" + (!workday(r, d) ? " off" : "") + (away ? " away" : "")}
                       >
                         <strong>{h ? `${Number(h.toFixed(1))}h` : "–"}</strong>
-                        {!(v14 === "c" && away) && (
-                          <Progress value={Math.min(100, (h / 8) * 100)} />
-                        )}
-                        {v14 === "c" && av ? (
-                          <small className="cell-pill">
-                            <i />
-                            {M.availabilityWord(av)}
-                          </small>
-                        ) : (
-                          <small>
-                            {!workday(r, d)
-                              ? "Off"
-                              : av
-                                ? v14 === "d"
-                                  ? away
-                                    ? "Away"
-                                    : `${Math.round(av.fraction * 100)}%`
-                                  : M.availabilityWord(av)
-                                : h
-                                  ? "Assigned"
-                                  : "Available"}
-                          </small>
-                        )}
+                        <Progress value={Math.min(100, (h / 8) * 100)} />
+                        <small>
+                          {!workday(r, d)
+                            ? "Off"
+                            : av
+                              ? away
+                                ? "Away"
+                                : `${Math.round(av.fraction * 100)}%`
+                              : h
+                                ? "Assigned"
+                                : "Available"}
+                        </small>
                       </TableCell>
                     );
                   })}

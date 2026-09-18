@@ -275,69 +275,34 @@ export function ZoomControls({ zoom, setZoom, onFit }: any) {
     </div>
   );
 }
-// Skill, availability and free hours for one org-chart node (P16).
+// Availability, free hours and skill for one org-chart node (P16).
 function OrgProps({ r }: any) {
   const skill = r.skills?.[0],
     away = r.availability?.find((a) => a.to >= M.SNAPSHOT),
     day = M.resourceDay(r, M.SNAPSHOT),
     free = Math.max(0, Math.round((day.capacity - day.hours) * 5));
-  const v16 = M.labVariant("p16"),
-    awayWord = away
-      ? `${M.availabilityWord(away)} · ${M.fmt(away.from)}–${M.fmt(away.to)}`
-      : null;
-  if (v16 === "b")
-    return (
-      <div className="org-pills">
-        {skill && (
-          <>
-            <span className="chip">
-              <i className="violet" />
-              {skill.skill}
-            </span>
-            <span className="chip">{M.stateWord(skill.level)}</span>
-          </>
-        )}
-        {awayWord && (
-          <span className="chip amber">
-            <i />
-            {awayWord}
-          </span>
-        )}
-        <span className="chip">
-          <i className={free ? "green" : ""} />
-          {free}h free
-        </span>
-      </div>
-    );
-  if (v16 === "c")
-    return (
-      <div className="org-lines">
-        <span className={awayWord ? "amber" : ""}>{awayWord || "Full week available"}</span>
-        <span>
-          {free}h free · {skill ? `${M.stateWord(skill.level)} in ${skill.skill}` : "Shared service"}
-        </span>
-      </div>
-    );
+  /*
+   * Aneesh's pick (17 Sep, from the property rows and two in-place
+   * alternatives): only the availability is a label pill, amber when a
+   * record exists, so it is the one thing that stands out on the card; free
+   * hours and skill level follow as a plain muted line.
+   */
   return (
-    <div className="org-props">
-      <div>
-        <span>Skill</span>
-        <span>
-          {skill ? `${skill.skill} · ${M.stateWord(skill.level)}` : "Shared service"}
+    <div className="org-lines">
+      {away ? (
+        <span className="chip amber">
+          <i />
+          {M.availabilityWord(away)} · {M.fmt(away.from)}–{M.fmt(away.to)}
         </span>
-      </div>
-      <div>
-        <span>Availability</span>
-        <span className={away ? "amber" : ""}>
-          {away
-            ? `${M.availabilityWord(away)} · ${M.fmt(away.from)}–${M.fmt(away.to)}`
-            : "Full week"}
+      ) : (
+        <span className="chip">
+          <i />
+          Full week available
         </span>
-      </div>
-      <div>
-        <span>Free</span>
-        <span>{free}h this week</span>
-      </div>
+      )}
+      <span>
+        {free}h free · {skill ? `${M.stateWord(skill.level)} in ${skill.skill}` : "Shared service"}
+      </span>
     </div>
   );
 }
@@ -405,16 +370,15 @@ function OrgChart({ t }: any) {
                   >
                     <Person name={r.name} title={r.title} />
                     {/*
-                      P16 (wireframe build, 17 Sep 2026): three property rows
-                      under each direct report, in the Linear side-panel
-                      construction Aneesh picked in design-lab round 1 (F02 C):
-                      Skill · level (resource_skills, EXPERT … AWARE), Availability
-                      (the next availability record on or after the snapshot,
-                      amber when it exists) and Free hours this week (capacity
-                      minus assigned hours at the snapshot, M.resourceDay). A
-                      team manager opens a person card to ask "can I move this
+                      P16 (wireframe build, 17 Sep 2026): under each direct
+                      report, the availability record as an amber label pill
+                      (the next record on or after the snapshot; "Full week
+                      available" otherwise), then free hours this week (capacity
+                      minus assigned hours at the snapshot, M.resourceDay) and
+                      the skill level (resource_skills, EXPERT … AWARE). A team
+                      manager opens a person card to ask "can I move this
                       person?" (03_… §2; sponsors 11 Sep): availability answers
-                      it first, then skill, then load. Hidden under 800 px where
+                      it first, then load, then skill. Hidden under 800 px where
                       the org chart is already cramped.
                     */}
                     <OrgProps r={r} />

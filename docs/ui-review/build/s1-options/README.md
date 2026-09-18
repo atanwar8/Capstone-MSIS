@@ -9,3 +9,5 @@ Aneesh asked for other options for the three built changes. Each option is rende
 | **P16** Org-chart node | Three property rows | **Label pills**: skill, level, availability, free hours as pills | **Two lines**: availability first (amber when away), then free hours and skill level | — |
 
 Pictures: `p10-b.png` `p10-c.png` `p10-d.png` · `p14-b.png` `p14-c.png` `p14-d.png` · `p16-b.png` `p16-c.png`; the built "a" pictures are in `../s1/`.
+
+Picks (Aneesh, 17 Sep 2026): **P10 c** · **P14 d** · **P16** availability pill only, amber, with one muted line (a merge of b and c). Applied on the branch; the `?v=` switch and the unpicked constructions were removed.

@@ -1172,20 +1172,3 @@ export function attentionRows(data) {
     return row;
   });
 }
-/*
- * In-situ variant switch for the wireframe build (17 Sep 2026). ?v=p10:c,p14:b
- * selects an alternative construction of a built proposal so Aneesh can judge
- * options on the real screen; the default ("a") is what ships. Removed once
- * the picks are made.
- */
-export const LAB = (() => {
-  try {
-    const v = new URLSearchParams(window.location.search).get("v") || "";
-    return Object.fromEntries(
-      v.split(",").filter(Boolean).map((x) => x.split(":").map((y) => y.trim())),
-    );
-  } catch {
-    return {};
-  }
-})();
-export const labVariant = (key, fallback = "a") => LAB[key] || fallback;

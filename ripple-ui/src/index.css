@@ -1191,17 +1191,11 @@ button {
 .day-cell.off {
   opacity: 0.38;
 }
-/* P14 (wireframe build): a day fully away (PTO, leave, training, other) is
-   labelled in the status amber; a partial day (onboarding, part-time) keeps
-   the grey word with its percentage. Colours are the frozen values. */
-.day-cell.away small {
-  color: #e8ad42;
-}
+/* P14 (wireframe build): a day covered by an availability record says
+   "Away" or its percentage in the cell; the record itself sits once under
+   the person's name (.person-avail), amber when fully away. */
 .day-cell.away strong {
   color: #8c8c8c;
-}
-.day-cell.partial small {
-  color: #cfcfcf;
 }
 .worklogs [data-slot="table-row"] {
   border: 0;
@@ -1542,39 +1536,51 @@ button {
 .org-node-foot span:last-child {
   color: #d6d6d6;
 }
-/* P16 (wireframe build): Linear-style property rows on an org-chart node
-   (label, value), replacing the two-line foot. Existing greys; the
-   availability value uses the status amber when a record exists. */
-.org-props {
+/* P16 (wireframe build): the availability label pill and one muted line
+   under an org-chart node. Existing greys; the pill uses the status amber
+   when a record exists. */
+.org-lines {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
   margin-top: 12px;
-  padding-top: 6px;
+  padding-top: 10px;
   border-top: 1px solid #272727;
   font-size: 10.5px;
+  color: #a8a8a8;
   line-height: 1.45;
 }
-.org-props > div {
-  display: grid;
-  grid-template-columns: 58px minmax(0, 1fr);
-  gap: 6px;
-  padding: 4px 0;
-  border-bottom: 1px solid #222;
+.org-lines .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 2px 8px;
+  border: 1px solid #2d2d2d;
+  border-radius: 999px;
+  font-size: 10px;
+  color: #cfcfcf;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.org-props > div:last-child {
-  border-bottom: 0;
+.org-lines .chip i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #8c8c8c;
+  flex-shrink: 0;
 }
-.org-props span:first-child {
-  color: #8c8c8c;
-}
-.org-props span:last-child {
-  color: #d6d6d6;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-.org-props .amber {
+.org-lines .chip.amber {
   color: #e8ad42;
+  border-color: #efa52055;
+}
+.org-lines .chip.amber i {
+  background: #efa520;
 }
 @media (max-width: 800px) {
-  .org-props {
+  .org-lines {
     display: none;
   }
 }
@@ -3285,27 +3291,6 @@ fieldset:disabled textarea {
   margin-left: auto;
   color: #8c8c8c;
 }
-.attention-item strong {
-  display: block;
-  font-size: 12px;
-  white-space: normal;
-  max-width: 520px;
-  line-height: 1.45;
-}
-.attention-item small {
-  display: block;
-  margin-top: 3px;
-  font-size: 10.5px;
-  color: #8c8c8c;
-  white-space: normal;
-  max-width: 460px;
-}
-.attention-when {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: #8c8c8c;
-}
 .review-toggle {
   display: inline-flex;
   align-items: center;
@@ -3321,8 +3306,8 @@ fieldset:disabled textarea {
 }
 /* The contract detail is an inset panel: a Linear property list (label
    column, value column, one hairline per row) and the actions beneath. In the
-   Inbox it sits inside the Item column under the title; on the Dependencies
-   tab it sits in its own row. Width is capped so the terms read as text. */
+   Inbox it fills the split pane; on the Dependencies tab it sits in its own
+   row. Width is capped so the terms read as text. */
 .contract-detail {
   display: flex;
   flex-direction: column;
@@ -3363,13 +3348,6 @@ fieldset:disabled textarea {
 .contract-detail .permission-note {
   margin-top: 0;
 }
-/* An open row keeps its badge, team and date on the title line. */
-[data-slot="table-row"].attention-open [data-slot="table-cell"] {
-  vertical-align: top;
-}
-[data-slot="table-row"].attention-open .attention-when {
-  margin-top: 2px;
-}
 [data-slot="table-row"].detail-row .contract-detail {
   margin-top: 0;
 }
@@ -3390,44 +3368,7 @@ fieldset:disabled textarea {
   }
 }
 
-/* ---- In-situ variants for the slice-1 review (17 Sep 2026; ?v=…). The
-   unpicked ones are removed after Aneesh's picks. ---- */
-/* P14 b: away and partial days get a tinted cell. */
-.day-cell.fill {
-  background: #efa52012;
-  box-shadow: inset 0 0 0 1px #efa52033;
-  border-radius: 8px;
-}
-.day-cell.partial.fill {
-  background: #ffffff06;
-  box-shadow: inset 0 0 0 1px #ffffff14;
-}
-/* P14 c: a Linear label pill in the cell. */
-.day-cell .cell-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin-top: 8px;
-  padding: 2px 7px;
-  border: 1px solid #2d2d2d;
-  border-radius: 999px;
-  font-size: 10px;
-  color: #cfcfcf;
-}
-.day-cell .cell-pill i {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: #cfcfcf;
-}
-.day-cell.away .cell-pill {
-  color: #e8ad42;
-  border-color: #efa52055;
-}
-.day-cell.away .cell-pill i {
-  background: #efa520;
-}
-/* P14 d: the record once, under the person; cells stay quiet. */
+/* P14: the availability record under the person's name in the People column. */
 .person-avail {
   display: block;
   margin: 4px 0 0 41px;
@@ -3437,75 +3378,7 @@ fieldset:disabled textarea {
 .person-avail.amber {
   color: #e8ad42;
 }
-.day-cell.quiet.away small {
-  color: #818181;
-}
-/* P16 b: Linear label pills on the node. */
-.org-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid #272727;
-}
-.org-pills .chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  max-width: 100%;
-  padding: 2px 7px;
-  border: 1px solid #2d2d2d;
-  border-radius: 999px;
-  font-size: 10px;
-  color: #cfcfcf;
-  white-space: nowrap;
-}
-.org-pills .chip i {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: #8c8c8c;
-  flex-shrink: 0;
-}
-.org-pills .chip i.violet {
-  background: #9d8fff;
-}
-.org-pills .chip i.green {
-  background: #4fcb96;
-}
-.org-pills .chip.amber {
-  color: #e8ad42;
-  border-color: #efa52055;
-}
-.org-pills .chip.amber i {
-  background: #efa520;
-}
-/* P16 c: two lines, availability first. */
-.org-lines {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid #272727;
-  font-size: 10.5px;
-  color: #a8a8a8;
-  line-height: 1.45;
-}
-.org-lines span:first-child {
-  color: #d6d6d6;
-}
-.org-lines .amber {
-  color: #e8ad42;
-}
-/* P10 b: group header per type. */
-.group-kind {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-}
-/* P10 c: split pane. */
+/* P10: the split pane (list left, detail right) and its selected row. */
 .attention-split {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 440px;
@@ -3568,39 +3441,4 @@ fieldset:disabled textarea {
 }
 .attention-detail .contract-props {
   margin: 14px 0;
-}
-/* P10 d: incident cards. */
-.attention-cards {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 0 21px 21px;
-}
-.attention-card {
-  padding: 14px 16px !important;
-  border-radius: 12px !important;
-}
-.attention-card-head {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
-  gap: 12px;
-  align-items: center;
-}
-.attention-card-head strong {
-  font-size: 12.5px;
-  white-space: normal;
-}
-.attention-card-head .attention-row-meta {
-  grid-column: auto;
-}
-.attention-card-head svg {
-  color: #8c8c8c;
-}
-.attention-card > p {
-  margin: 6px 0 0 0;
-  font-size: 11px;
-  max-width: 720px;
-}
-.attention-card .contract-detail {
-  margin-top: 12px;
 }

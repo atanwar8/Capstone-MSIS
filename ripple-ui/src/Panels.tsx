@@ -281,6 +281,43 @@ function OrgProps({ r }: any) {
     away = r.availability?.find((a) => a.to >= M.SNAPSHOT),
     day = M.resourceDay(r, M.SNAPSHOT),
     free = Math.max(0, Math.round((day.capacity - day.hours) * 5));
+  const v16 = M.labVariant("p16"),
+    awayWord = away
+      ? `${M.availabilityWord(away)} · ${M.fmt(away.from)}–${M.fmt(away.to)}`
+      : null;
+  if (v16 === "b")
+    return (
+      <div className="org-pills">
+        {skill && (
+          <>
+            <span className="chip">
+              <i className="violet" />
+              {skill.skill}
+            </span>
+            <span className="chip">{M.stateWord(skill.level)}</span>
+          </>
+        )}
+        {awayWord && (
+          <span className="chip amber">
+            <i />
+            {awayWord}
+          </span>
+        )}
+        <span className="chip">
+          <i className={free ? "green" : ""} />
+          {free}h free
+        </span>
+      </div>
+    );
+  if (v16 === "c")
+    return (
+      <div className="org-lines">
+        <span className={awayWord ? "amber" : ""}>{awayWord || "Full week available"}</span>
+        <span>
+          {free}h free · {skill ? `${M.stateWord(skill.level)} in ${skill.skill}` : "Shared service"}
+        </span>
+      </div>
+    );
   return (
     <div className="org-props">
       <div>

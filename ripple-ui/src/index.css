@@ -3389,3 +3389,218 @@ fieldset:disabled textarea {
     margin-bottom: 6px;
   }
 }
+
+/* ---- In-situ variants for the slice-1 review (17 Sep 2026; ?v=…). The
+   unpicked ones are removed after Aneesh's picks. ---- */
+/* P14 b: away and partial days get a tinted cell. */
+.day-cell.fill {
+  background: #efa52012;
+  box-shadow: inset 0 0 0 1px #efa52033;
+  border-radius: 8px;
+}
+.day-cell.partial.fill {
+  background: #ffffff06;
+  box-shadow: inset 0 0 0 1px #ffffff14;
+}
+/* P14 c: a Linear label pill in the cell. */
+.day-cell .cell-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+  padding: 2px 7px;
+  border: 1px solid #2d2d2d;
+  border-radius: 999px;
+  font-size: 10px;
+  color: #cfcfcf;
+}
+.day-cell .cell-pill i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #cfcfcf;
+}
+.day-cell.away .cell-pill {
+  color: #e8ad42;
+  border-color: #efa52055;
+}
+.day-cell.away .cell-pill i {
+  background: #efa520;
+}
+/* P14 d: the record once, under the person; cells stay quiet. */
+.person-avail {
+  display: block;
+  margin: 4px 0 0 41px;
+  font-size: 10px;
+  color: #8c8c8c;
+}
+.person-avail.amber {
+  color: #e8ad42;
+}
+.day-cell.quiet.away small {
+  color: #818181;
+}
+/* P16 b: Linear label pills on the node. */
+.org-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #272727;
+}
+.org-pills .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 2px 7px;
+  border: 1px solid #2d2d2d;
+  border-radius: 999px;
+  font-size: 10px;
+  color: #cfcfcf;
+  white-space: nowrap;
+}
+.org-pills .chip i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #8c8c8c;
+  flex-shrink: 0;
+}
+.org-pills .chip i.violet {
+  background: #9d8fff;
+}
+.org-pills .chip i.green {
+  background: #4fcb96;
+}
+.org-pills .chip.amber {
+  color: #e8ad42;
+  border-color: #efa52055;
+}
+.org-pills .chip.amber i {
+  background: #efa520;
+}
+/* P16 c: two lines, availability first. */
+.org-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #272727;
+  font-size: 10.5px;
+  color: #a8a8a8;
+  line-height: 1.45;
+}
+.org-lines span:first-child {
+  color: #d6d6d6;
+}
+.org-lines .amber {
+  color: #e8ad42;
+}
+/* P10 b: group header per type. */
+.group-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+/* P10 c: split pane. */
+.attention-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 440px;
+  border-top: 1px solid #242424;
+}
+.attention-list {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid #242424;
+}
+.attention-row {
+  display: grid;
+  grid-template-columns: 118px minmax(0, 1fr);
+  gap: 3px 12px;
+  align-items: center;
+  padding: 12px 20px;
+  border-bottom: 1px solid #242424;
+  text-align: left;
+}
+.attention-row:hover {
+  background: #ffffff04;
+}
+.attention-row.selected {
+  background: #1b1b1b;
+  box-shadow: inset 3px 0 0 #e8ad42;
+}
+.attention-row-title {
+  font-size: 12px;
+  color: #ededed;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.attention-row-meta {
+  grid-column: 2;
+  font-size: 10.5px;
+  color: #8c8c8c;
+  white-space: nowrap;
+}
+.attention-pane {
+  padding: 20px 22px 24px;
+  position: sticky;
+  top: 0;
+  align-self: start;
+}
+.attention-pane h4,
+.attention-detail h4 {
+  margin: 10px 0 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+.attention-pane .contract-detail {
+  max-width: none;
+  margin-top: 14px;
+}
+.attention-detail p {
+  margin-top: 8px;
+  font-size: 11.5px;
+}
+.attention-detail .contract-props {
+  margin: 14px 0;
+}
+/* P10 d: incident cards. */
+.attention-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 21px 21px;
+}
+.attention-card {
+  padding: 14px 16px !important;
+  border-radius: 12px !important;
+}
+.attention-card-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: 12px;
+  align-items: center;
+}
+.attention-card-head strong {
+  font-size: 12.5px;
+  white-space: normal;
+}
+.attention-card-head .attention-row-meta {
+  grid-column: auto;
+}
+.attention-card-head svg {
+  color: #8c8c8c;
+}
+.attention-card > p {
+  margin: 6px 0 0 0;
+  font-size: 11px;
+  max-width: 720px;
+}
+.attention-card .contract-detail {
+  margin-top: 12px;
+}

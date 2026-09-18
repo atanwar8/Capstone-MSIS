@@ -1876,6 +1876,17 @@ function Workload({ p, state, showTeam, me }: any) {
                       onClick={() => showTeam(r.functionalTeam.id)}
                     >
                       <Person name={r.name} title={r.title} />
+                      {M.labVariant("p14") === "d" &&
+                        (() => {
+                          const a = r.availability?.find(
+                            (x) => x.from <= dates[6] && x.to >= dates[0],
+                          );
+                          return a ? (
+                            <small className={"person-avail" + (a.fraction === 0 ? " amber" : "")}>
+                              {M.availabilityWord(a)} · {M.fmt(a.from)}–{M.fmt(a.to)}
+                            </small>
+                          ) : null;
+                        })()}
                     </button>
                   </TableCell>
                   {dates.map((d) => {
@@ -1894,26 +1905,42 @@ function Workload({ p, state, showTeam, me }: any) {
                       av = workday(r, d) ? M.availabilityOn(r, d) : null,
                       away = av && av.fraction === 0,
                       partial = av && av.fraction > 0 && av.fraction < 1;
+                    const v14 = M.labVariant("p14");
                     return (
                       <TableCell
                         key={d}
                         className={
                           "day-cell" +
                           (!workday(r, d) ? " off" : "") +
-                          (away ? " away" : partial ? " partial" : "")
+                          (away ? " away" : partial ? " partial" : "") +
+                          (v14 === "b" && av ? " fill" : "") +
+                          (v14 === "d" ? " quiet" : "")
                         }
                       >
                         <strong>{h ? `${Number(h.toFixed(1))}h` : "–"}</strong>
-                        <Progress value={Math.min(100, (h / 8) * 100)} />
-                        <small>
-                          {!workday(r, d)
-                            ? "Off"
-                            : av
-                              ? M.availabilityWord(av)
-                              : h
-                                ? "Assigned"
-                                : "Available"}
-                        </small>
+                        {!(v14 === "c" && away) && (
+                          <Progress value={Math.min(100, (h / 8) * 100)} />
+                        )}
+                        {v14 === "c" && av ? (
+                          <small className="cell-pill">
+                            <i />
+                            {M.availabilityWord(av)}
+                          </small>
+                        ) : (
+                          <small>
+                            {!workday(r, d)
+                              ? "Off"
+                              : av
+                                ? v14 === "d"
+                                  ? away
+                                    ? "Away"
+                                    : `${Math.round(av.fraction * 100)}%`
+                                  : M.availabilityWord(av)
+                                : h
+                                  ? "Assigned"
+                                  : "Available"}
+                          </small>
+                        )}
                       </TableCell>
                     );
                   })}

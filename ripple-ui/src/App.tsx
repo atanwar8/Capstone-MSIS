@@ -2038,12 +2038,9 @@ function Workload({ p, state, showTeam, me, openPerson }: any) {
           p.teamIds.includes(t.id) && (selected === "all" || t.id === selected),
       )
       .flatMap((t) => t.members.map((r) => ({ ...r, functionalTeam: t })));
-  const workday = (r, d) => {
-    const dow = new Date(d + "T12:00:00Z").getUTCDay();
-    return r.functionalTeam.id === "reliability"
-      ? ![5, 6].includes(dow)
-      : ![0, 6].includes(dow);
-  };
+  // The working-week rule now lives in model.js, so the Workload grid and
+  // the person sheet (P15/P17) cannot drift apart.
+  const workday = (r, d) => M.isWorkday(r.functionalTeam.id, d);
   const value = (r, d) => (workday(r, d) ? M.resourceDay(r, d).hours : 0);
   const total = list.reduce(
     (s, r) => s + dates.reduce((sum, d) => sum + value(r, d), 0),

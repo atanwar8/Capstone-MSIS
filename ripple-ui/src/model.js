@@ -1359,3 +1359,39 @@ export function capacityCheck(teamId, state, proposedHours) {
     computed: true,
   };
 }
+/*
+ * Working days and per-day assigned hours (P15/P17, 18 Sep 2026). The
+ * Workload grid already applies both rules; the person sheet needs the same
+ * ones, so they live here rather than being written twice. Reliability works
+ * Sunday to Thursday (the bundle's working_week_pattern on that team); every
+ * other team works Monday to Friday. A day the person is fully away carries
+ * no hours, however the assignment is dated.
+ */
+export const personTeam = (person) =>
+  teams.find((t) => t.members.some((m) => m.id === person.id)) || null;
+export function isWorkday(functionalTeamId, date) {
+  const dow = new Date(date + "T12:00:00Z").getUTCDay();
+  return functionalTeamId === "reliability"
+    ? ![5, 6].includes(dow)
+    : ![0, 6].includes(dow);
+}
+// Hours one assignment contributes in a week, counted day by day, so an
+// assignment that covers two days of the week contributes two days of hours.
+export function assignmentHours(a, person, dates) {
+  const teamId = personTeam(person)?.id;
+  return dates.reduce((sum, d) => {
+    if (!isWorkday(teamId, d)) return sum;
+    if (a.effective_from > d || a.effective_to < d) return sum;
+    const av = availabilityOn(person, d);
+    if (av && av.fraction === 0) return sum;
+    return sum + a.effort_fraction * 8;
+  }, 0);
+}
+// The hours a person actually has in a week, after availability.
+export function personCapacity(person, dates) {
+  const teamId = personTeam(person)?.id;
+  return dates.reduce(
+    (sum, d) => (isWorkday(teamId, d) ? sum + resourceDay(person, d).capacity : sum),
+    0,
+  );
+}

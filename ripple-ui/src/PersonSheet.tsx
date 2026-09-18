@@ -12,10 +12,11 @@
  * HOW: the construction Aneesh picked in design-lab round 4 (F08 B): the
  * facts as a badge in the header, then a table of the person's assignments
  * for the chosen week — deliverable, team, hours, and a share bar — with a
- * Free row for what is not allocated. Hours come from the bundle's
- * assignments joined to the person's availability for that week
- * (M.resourceDay), so a part-time or absent week reduces capacity rather
- * than pretending 40 hours exist.
+ * Free row for what is not allocated. Hours are counted day by day
+ * (M.assignmentHours), so an assignment that covers two days of the week
+ * contributes two days of hours and a day the person is away carries none;
+ * capacity follows the availability record (M.personCapacity) rather than
+ * assuming forty hours. Both rules are shared with the Workload grid.
  *
  * Decision rights (03_… §2, 17 Sep evaluation §2.5): a team manager sees
  * hours, never cost; the program manager and leadership see the indicative
@@ -57,10 +58,10 @@ export function PersonSheet({ person, week, onClose, p, me, update, openCommit }
       dates = Array.from({ length: 7 }, (_, i) => M.addDays(start, i)),
       // Capacity across the week from the person's availability record, so a
       // PTO or part-time week shows the hours they actually have.
-      capacity = dates.reduce((sum, d) => {
-        const dow = new Date(d + "T12:00:00Z").getUTCDay();
-        return sum + ([0, 6].includes(dow) ? 0 : M.resourceDay(person, d).capacity);
-      }, 0),
+      capacity = M.personCapacity(person, dates),
+      // Hours are counted day by day (M.assignmentHours): an assignment that
+      // covers two days of this week contributes two days of hours, not a
+      // full week, and a day the person is away carries none.
       rows = M.ASSIGNMENTS.filter(
         (a) =>
           a.resource_id === person.id &&
@@ -72,10 +73,10 @@ export function PersonSheet({ person, week, onClose, p, me, update, openCommit }
           id: a.assignment_id,
           c,
           team: c ? M.team(c.owner_team_id) : null,
-          hours: Math.round(a.effort_fraction * 8 * 5),
+          hours: Math.round(M.assignmentHours(a, person, dates)),
           level: c ? M.status(c, p.data).level : null,
         };
-      }).sort((x, y) => y.hours - x.hours),
+      }).filter((r) => r.hours > 0).sort((x, y) => y.hours - x.hours),
       assigned = rows.reduce((sum, r) => sum + r.hours, 0),
       away = person.availability?.find((a) => a.from <= dates[6] && a.to >= dates[0]) || null,
       rate = RATES[person.seniority] || 90;
@@ -164,8 +165,8 @@ export function PersonSheet({ person, week, onClose, p, me, update, openCommit }
             title="Where the hours go"
             subtitle={
               view.rows.length
-                ? "The deliverables this person is allocated to in this week"
-                : "No allocations in this week"
+                ? "The deliverables this person is allocated to in this week, counted day by day"
+                : "No hours fall in this week"
             }
           />
           {view.rows.length > 0 && (

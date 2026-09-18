@@ -1542,6 +1542,42 @@ button {
 .org-node-foot span:last-child {
   color: #d6d6d6;
 }
+/* P16 (wireframe build): Linear-style property rows on an org-chart node
+   (label, value), replacing the two-line foot. Existing greys; the
+   availability value uses the status amber when a record exists. */
+.org-props {
+  margin-top: 12px;
+  padding-top: 6px;
+  border-top: 1px solid #272727;
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+.org-props > div {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  gap: 6px;
+  padding: 4px 0;
+  border-bottom: 1px solid #222;
+}
+.org-props > div:last-child {
+  border-bottom: 0;
+}
+.org-props span:first-child {
+  color: #8c8c8c;
+}
+.org-props span:last-child {
+  color: #d6d6d6;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.org-props .amber {
+  color: #e8ad42;
+}
+@media (max-width: 800px) {
+  .org-props {
+    display: none;
+  }
+}
 .org-chart .dim {
   opacity: 0.3;
 }

@@ -275,6 +275,35 @@ export function ZoomControls({ zoom, setZoom, onFit }: any) {
     </div>
   );
 }
+// Skill, availability and free hours for one org-chart node (P16).
+function OrgProps({ r }: any) {
+  const skill = r.skills?.[0],
+    away = r.availability?.find((a) => a.to >= M.SNAPSHOT),
+    day = M.resourceDay(r, M.SNAPSHOT),
+    free = Math.max(0, Math.round((day.capacity - day.hours) * 5));
+  return (
+    <div className="org-props">
+      <div>
+        <span>Skill</span>
+        <span>
+          {skill ? `${skill.skill} · ${M.stateWord(skill.level)}` : "Shared service"}
+        </span>
+      </div>
+      <div>
+        <span>Availability</span>
+        <span className={away ? "amber" : ""}>
+          {away
+            ? `${M.availabilityWord(away)} · ${M.fmt(away.from)}–${M.fmt(away.to)}`
+            : "Full week"}
+        </span>
+      </div>
+      <div>
+        <span>Free</span>
+        <span>{free}h this week</span>
+      </div>
+    </div>
+  );
+}
 function OrgChart({ t }: any) {
   const [zoom, setZoom] = useState(1),
     [query, setQuery] = useState(""),
@@ -338,12 +367,20 @@ function OrgChart({ t }: any) {
                     }
                   >
                     <Person name={r.name} title={r.title} />
-                    <div className="org-node-foot">
-                      <span>{r.skills?.[0]?.skill || "Shared service"}</span>
-                      <span>
-                        {M.resourceDay(r, M.SNAPSHOT).capacity * 5}h / week
-                      </span>
-                    </div>
+                    {/*
+                      P16 (wireframe build, 17 Sep 2026): three property rows
+                      under each direct report, in the Linear side-panel
+                      construction Aneesh picked in design-lab round 1 (F02 C):
+                      Skill · level (resource_skills, EXPERT … AWARE), Availability
+                      (the next availability record on or after the snapshot,
+                      amber when it exists) and Free hours this week (capacity
+                      minus assigned hours at the snapshot, M.resourceDay). A
+                      team manager opens a person card to ask "can I move this
+                      person?" (03_… §2; sponsors 11 Sep): availability answers
+                      it first, then skill, then load. Hidden under 800 px where
+                      the org chart is already cramped.
+                    */}
+                    <OrgProps r={r} />
                   </div>
                 </div>
               ))}

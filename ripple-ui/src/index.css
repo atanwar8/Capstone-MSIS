@@ -3826,3 +3826,102 @@ fieldset:disabled textarea {
 .map-legend i.unagreed {
   border-top: 2px dashed #efa520;
 }
+
+/* P7 (wireframe build): one lane per deliverable under the selected phase,
+   on the phase's own day scale. The solid bar is the planned window in the
+   deliverable's computed status colour; the striped amber tail is the owning
+   team's forecast running past it. Frozen status values only. */
+.tl-lanes {
+  margin-top: 4px;
+}
+.tl-lane-ticks {
+  position: relative;
+  height: 16px;
+  margin-left: 178px;
+  border-bottom: 1px solid #262626;
+  margin-bottom: 8px;
+}
+.tl-lane-ticks span {
+  position: absolute;
+  font-size: 9.5px;
+  color: #8c8c8c;
+  white-space: nowrap;
+}
+.tl-lane {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr) 82px;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  padding: 5px 0;
+  text-align: left;
+}
+.tl-lane:hover {
+  background: #ffffff05;
+}
+.tl-lane-name {
+  font-size: 11px;
+  color: #cfcfcf;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tl-lane-track {
+  position: relative;
+  display: block;
+  height: 15px;
+}
+.tl-lane-bar {
+  position: absolute;
+  top: 0;
+  height: 15px;
+  border-radius: 4px;
+  background: #4fcb9640;
+  border: 1px solid #4fcb9680;
+}
+.tl-lane-bar.at_risk {
+  background: #efa52040;
+  border-color: #efa52090;
+}
+.tl-lane-bar.blocked {
+  background: #fa475840;
+  border-color: #fa475890;
+}
+.tl-lane-bar.done {
+  background: #c9c9c930;
+  border-color: #c9c9c960;
+}
+.tl-lane-bar.late {
+  border-radius: 0 4px 4px 0;
+  border-left: 0;
+  border-color: #efa52090;
+  background: repeating-linear-gradient(
+    135deg,
+    #efa52050 0 3px,
+    transparent 3px 6px
+  );
+}
+.tl-lane-bar.late small {
+  position: absolute;
+  left: 100%;
+  top: 0;
+  margin-left: 7px;
+  font-size: 9.5px;
+  color: #e8ad42;
+  white-space: nowrap;
+}
+.tl-lane .status {
+  font-size: 10.5px;
+  justify-self: end;
+}
+@media (max-width: 800px) {
+  .tl-lane {
+    grid-template-columns: 110px minmax(0, 1fr);
+  }
+  .tl-lane .status {
+    display: none;
+  }
+  .tl-lane-ticks {
+    margin-left: 118px;
+  }
+}

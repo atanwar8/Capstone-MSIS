@@ -86,6 +86,97 @@ function pack(list, first) {
     .forEach((c) => place(c, 0));
   return { lane: out, count: Math.max(1, lanes.length) };
 }
+/*
+ * Team lanes for the selected phase (wireframe proposal P7; built 17 Sep
+ * 2026 in the construction Aneesh picked in design-lab round 4, F07 A).
+ *
+ * WHY: the sponsors said it twice — integration and testing appear as one
+ * bar on the board, so the team that is late is invisible until the phase
+ * itself slips. The phase's own deliverables are one per team (the test-exit
+ * commitments, plus the security and resilience checks), so the information
+ * is there; the board just never split it.
+ *
+ * HOW: one thin bar per deliverable on the phase's own day scale, the board's
+ * grammar rather than a second list: the planned window is the solid bar
+ * coloured by the deliverable's computed status, and where the owning team's
+ * forecast runs past its planned end, a striped amber tail carries the
+ * forecast date. Week ticks above, the phase window as the frame. Clicking a
+ * lane opens that deliverable. Status is computed live (I-13).
+ */
+function PhaseLanes({ phase, p, open }: any) {
+  const items = phase.items.map((c) => ({
+      c,
+      team: M.team(c.owner_team_id),
+      level: M.status(c, p.data).level,
+      fc: c.latest_update?.forecast || c.planned_end,
+    })),
+    t0 = M.addDays(
+      earliest([phase.start, ...items.map((x) => x.c.planned_start)]),
+      -3,
+    ),
+    t1 = M.addDays(latest([phase.end, ...items.map((x) => x.fc)]), 3),
+    span = Math.max(1, M.days(t0, t1)),
+    pos = (d) => (M.days(t0, d) / span) * 100,
+    mondays = Array.from({ length: span + 1 }, (_, i) => M.addDays(t0, i)).filter(
+      (d) => utc(d).getUTCDay() === 1,
+    );
+  return (
+    <div className="tl-detail" style={{ "--tone": phase.tone } as any}>
+      <div className="tl-detail-head">
+        <i />
+        <strong>
+          {phase.label} · {phase.name}
+        </strong>
+        <span>
+          {M.fmt(phase.start)} – {M.fmt(phase.end)} · {phase.done} of{" "}
+          {items.length} complete · {phase.teams} teams
+        </span>
+      </div>
+      <div className="tl-lanes">
+        <div className="tl-lane-ticks">
+          {mondays.map((d) => (
+            <span key={d} style={{ left: `${pos(d)}%` }}>
+              M {utc(d).getUTCDate()}
+            </span>
+          ))}
+        </div>
+        {items.map(({ c, team, level, fc }) => (
+          <button
+            key={c.id}
+            className="tl-lane"
+            onClick={() => open(c.id)}
+            title={`${c.name} · ${team?.name}`}
+          >
+            <span className="tl-lane-name">
+              {team?.name} · {c.label}
+            </span>
+            <span className="tl-lane-track">
+              <span
+                className={"tl-lane-bar " + level}
+                style={{
+                  left: `${pos(c.planned_start)}%`,
+                  width: `${Math.max(1.5, pos(c.planned_end) - pos(c.planned_start))}%`,
+                }}
+              />
+              {fc > c.planned_end && (
+                <span
+                  className="tl-lane-bar late"
+                  style={{
+                    left: `${pos(c.planned_end)}%`,
+                    width: `${Math.max(1, pos(fc) - pos(c.planned_end))}%`,
+                  }}
+                >
+                  <small>Forecast {M.fmt(fc)}</small>
+                </span>
+              )}
+            </span>
+            <Status value={level} />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 export default function TimelineBoard({ p, state, update, open }: any) {
   const [zoom, setZoomRaw] = useState(1),
     [drag, setDrag] = useState<any>(null),
@@ -407,38 +498,7 @@ export default function TimelineBoard({ p, state, update, open }: any) {
           }}
         />
       </div>
-      {selected && (
-        <div className="tl-detail" style={{ "--tone": selected.tone } as any}>
-          <div className="tl-detail-head">
-            <i />
-            <strong>
-              {selected.label} · {selected.name}
-            </strong>
-            <span>
-              {M.fmt(selected.start)} – {M.fmt(selected.end)} · {selected.done}{" "}
-              of {selected.items.length} complete
-            </span>
-          </div>
-          {selected.items.map((c) => (
-            <button
-              key={c.id}
-              className="panel-deliverable"
-              onClick={() => open(c.id)}
-            >
-              <span>
-                <strong>{c.name}</strong>
-                <small>
-                  {M.team(c.owner_team_id)?.name} ·{" "}
-                  {M.fmt(c.latest_update?.forecast || c.planned_end)} ·{" "}
-                  {M.pct(c)}% complete
-                </small>
-              </span>
-              <Status value={M.status(c, p.data).level} />
-              <Icon name="ChevronRight" size={15} />
-            </button>
-          ))}
-        </div>
-      )}
+      {selected && <PhaseLanes phase={selected} p={p} open={open} />}
     </>
   );
 }

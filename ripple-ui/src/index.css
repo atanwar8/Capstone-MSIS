@@ -4015,3 +4015,46 @@ fieldset:disabled textarea {
   float: none;
   color: currentColor;
 }
+
+/* P15 / P17 (wireframe build): the person sheet opened from a Workload row
+   or an org-chart node. The table is the F08 B construction Aneesh picked:
+   deliverable, hours, cost (P1/P3 only) and a share bar. */
+.person-load {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.person-table {
+  border: 1px solid #262626;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.person-item strong {
+  display: block;
+  font-size: 12px;
+  white-space: normal;
+  max-width: 250px;
+  line-height: 1.45;
+}
+.person-item small {
+  font-size: 10px;
+  color: #8c8c8c;
+}
+.person-item .status {
+  font-size: 10px;
+}
+.person-share {
+  width: 90px;
+}
+.person-rate-note {
+  font-size: 11px;
+  margin-top: 12px;
+}
+.org-node.clickable {
+  cursor: pointer;
+}
+.org-node.clickable:focus-visible {
+  outline: 2px solid #aaa;
+  outline-offset: 3px;
+}

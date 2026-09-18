@@ -38,6 +38,7 @@ export function TeamPanel({
   p,
   update,
   openCommit,
+  openPerson,
 }: any) {
   const t = M.team(id),
     [allocation, setAllocation] = useState(0);
@@ -94,7 +95,7 @@ export function TeamPanel({
             title="Team structure"
             subtitle="Leadership and direct reports"
           />
-          <OrgChart key={t.id} t={t} />
+          <OrgChart key={t.id} t={t} openPerson={openPerson} />
           {/*
             h33 (A/B round 2, S-5): "Owes and is owed" sits after the org chart,
             which stays first (round-1 pick on h05: "likes to see the team
@@ -314,7 +315,7 @@ function OrgProps({ r }: any) {
     </div>
   );
 }
-function OrgChart({ t }: any) {
+function OrgChart({ t, openPerson }: any) {
   const [zoom, setZoom] = useState(1),
     [query, setQuery] = useState(""),
     scroll = useRef<HTMLDivElement>(null);
@@ -368,9 +369,25 @@ function OrgChart({ t }: any) {
             >
               {t.members.map((r) => (
                 <div className="org-branch" key={r.id}>
+                  {/*
+                    P17 (wireframe build, 18 Sep 2026): the node opens the
+                    person sheet (the same sheet a Workload row opens, P15),
+                    on the snapshot week.
+                  */}
                   <div
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Open ${r.name}`}
+                    onClick={() => openPerson?.(r, M.SNAPSHOT)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        openPerson?.(r, M.SNAPSHOT);
+                      }
+                    }}
                     className={
                       "org-node" +
+                      (openPerson ? " clickable" : "") +
                       (matches(r.name, r.title, r.skills?.[0]?.skill)
                         ? ""
                         : " dim")

@@ -184,6 +184,7 @@ import { AttentionTable, ContractDetail } from "./Attention";
 import { NotificationList } from "./Notifications";
 import { CheckinSheet } from "./Checkin";
 import { TeamMap } from "./TeamMap";
+import { PersonSheet } from "./PersonSheet";
 const labels = {
   done: "Complete",
   on_plan: "On track",
@@ -288,7 +289,11 @@ export default function App() {
     // P9: Table · Map on the Dependencies tab, and the team a map click
     // filtered the table to (null = every team).
     [depView, setDepView] = useState("table"),
-    [depTeam, setDepTeam] = useState<string | null>(null);
+    [depTeam, setDepTeam] = useState<string | null>(null),
+    // P15/P17: the person whose sheet is open, and the week it reads, so a
+    // Workload row opens the week on screen and an org node opens the
+    // snapshot week.
+    [personSheet, setPersonSheet] = useState<any>(null);
   const p =
       state.projects.find((p) => p.id === state.current) || state.projects[0],
     me = M.personas.find((p) => p.id === state.personaId) || M.personas[0],
@@ -1462,7 +1467,13 @@ export default function App() {
                 </div>
               )}
               {view === "workload" && (
-                <Workload p={p} state={state} showTeam={showTeam} me={me} />
+                <Workload
+                  p={p}
+                  state={state}
+                  showTeam={showTeam}
+                  me={me}
+                  openPerson={(person, week) => setPersonSheet({ person, week })}
+                />
               )}
               {view === "deliverables" && (
                 <Card className="deliverables">
@@ -1853,6 +1864,10 @@ export default function App() {
       </main>
       <TeamPanel
         id={teamId}
+        openPerson={(person, week) => {
+          setTeamId(null);
+          setPersonSheet({ person, week });
+        }}
         onClose={() => setTeamId(null)}
         state={state}
         me={me}
@@ -1869,6 +1884,18 @@ export default function App() {
         p={p}
         me={me}
         update={update}
+      />
+      <PersonSheet
+        person={personSheet?.person}
+        week={personSheet?.week}
+        onClose={() => setPersonSheet(null)}
+        p={p}
+        me={me}
+        update={update}
+        openCommit={(id) => {
+          setPersonSheet(null);
+          setCommitId(id);
+        }}
       />
       <CheckinSheet
         open={checkin}
@@ -1989,7 +2016,7 @@ export default function App() {
     </div>
   );
 }
-function Workload({ p, state, showTeam, me }: any) {
+function Workload({ p, state, showTeam, me, openPerson }: any) {
   /*
    * h26 (A/B round 4): the team filter opens on the P2 persona's own team, the
    * same default the Deliverables tab adopted in round 1 (h03). A team manager
@@ -2095,9 +2122,16 @@ function Workload({ p, state, showTeam, me }: any) {
               return (
                 <TableRow key={r.id}>
                   <TableCell>
+                    {/*
+                      P15 (wireframe build, 18 Sep 2026): the row opens the
+                      person, not their team. "Can I move this person?" is the
+                      question the grid raises and the team sheet could not
+                      answer; the team is still one click away from the sheet.
+                    */}
                     <button
                       className="team-cell"
-                      onClick={() => showTeam(r.functionalTeam.id)}
+                      onClick={() => openPerson(r, week)}
+                      aria-label={`Open ${r.name}'s week`}
                     >
                       <Person name={r.name} title={r.title} />
                       {/* P14: the availability record that touches this week, once. */}

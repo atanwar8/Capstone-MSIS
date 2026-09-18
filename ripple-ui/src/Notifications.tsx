@@ -101,7 +101,17 @@ export function NotificationList({ p, state, me, update, openCommit }: any) {
         {visible.map((n, i) => {
           const IconC = ICON[n.kind] || Megaphone,
             teams = n.teamIds.map((id) => M.team(id)).filter(Boolean),
-            total = teams.length + (n.pm ? 1 : 0) + (n.leadership ? 1 : 0),
+            // One avatar per person: a manager who runs two functional
+            // teams (model.js R-04 split) is one recipient, both teams named.
+            people = Object.values(
+              teams.reduce((acc, t) => {
+                (acc[t.manager] = acc[t.manager] || { name: t.manager, teams: [] }).teams.push(t.name);
+                return acc;
+              }, {} as Record<string, { name: string; teams: string[] }>),
+            ) as { name: string; teams: string[] }[],
+            total = people.length + (n.pm ? 1 : 0) + (n.leadership ? 1 : 0),
+            shown = people.slice(0, 3),
+            more = people.length - shown.length,
             ack = acks[n.id],
             forMe = M.notifiedTo(n, me),
             canAct = me.role !== "P3" && forMe && !ack;
@@ -122,12 +132,17 @@ export function NotificationList({ p, state, me, update, openCommit }: any) {
                   <HoverCard openDelay={100}>
                     <HoverCardTrigger asChild>
                       <button type="button" className="notif-recipients" aria-label="Recipients and routing rule">
-                        <span className="flex -space-x-1">
-                          {teams.map((t) => (
-                            <Avatar key={t.id} className="size-6 border-2 border-card text-[9px]" title={`${t.manager} · ${t.name}`}>
-                              <AvatarFallback>{M.initials(t.manager)}</AvatarFallback>
+                        <span className="flex -space-x-1.5">
+                          {shown.map((x) => (
+                            <Avatar key={x.name} className="size-6 border-2 border-card text-[9px]" title={`${x.name} · ${x.teams.join(", ")}`}>
+                              <AvatarFallback>{M.initials(x.name)}</AvatarFallback>
                             </Avatar>
                           ))}
+                          {more > 0 && (
+                            <span className="notif-more" title={people.slice(3).map((x) => x.name).join(", ")}>
+                              +{more}
+                            </span>
+                          )}
                           {n.pm && pm && (
                             <Avatar className="size-6 border-2 border-card text-[9px]" title={`${pm.name} · Program manager`}>
                               <AvatarFallback>{M.initials(pm.name)}</AvatarFallback>
@@ -147,12 +162,14 @@ export function NotificationList({ p, state, me, update, openCommit }: any) {
                     </HoverCardTrigger>
                     <HoverCardContent align="end" className="w-80 p-3 text-[11px]">
                       <div className="mb-2 font-medium">Why they received it</div>
-                      <p className="text-muted-foreground">{n.rule}.</p>
+                      <p className="text-muted-foreground">
+                        {n.rule.charAt(0).toUpperCase() + n.rule.slice(1)}.
+                      </p>
                       <div className="mt-2 divide-y divide-border">
-                        {teams.map((t) => (
-                          <div key={t.id} className="flex items-center justify-between py-1.5">
-                            <span>{t.manager}</span>
-                            <span className="text-muted-foreground">{t.name}</span>
+                        {people.map((x) => (
+                          <div key={x.name} className="flex items-center justify-between gap-3 py-1.5">
+                            <span>{x.name}</span>
+                            <span className="text-right text-muted-foreground">{x.teams.join(", ")}</span>
                           </div>
                         ))}
                         {n.pm && pm && (

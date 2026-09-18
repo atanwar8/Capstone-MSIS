@@ -776,11 +776,14 @@ export function historyEvents(data, since, until) {
     if (h.entity === "COMMITMENT") {
       const c = cs[h.record_id];
       if (!c) continue;
+      // Delivered and cancelled are worth a look downstream (the thing a
+      // team waits on arrived, or will not); proposed / accepted / started
+      // are routine and stay in the history only.
       Object.assign(ev, {
         kind: "state",
         commitment_id: c.id,
         title: `${c.label} ${c.name}`,
-        severity: ["DELIVERED", "CLOSED"].includes(h.to) ? 1 : 2,
+        severity: h.to === "CANCELLED" ? 3 : h.to === "DELIVERED" ? 2 : 1,
       });
     } else if (h.entity === "DEPENDENCY") {
       const d = deps[h.record_id];

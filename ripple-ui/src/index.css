@@ -3550,6 +3550,17 @@ fieldset:disabled textarea {
   align-items: center;
   gap: 8px;
 }
+.notif-more {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--card);
+  background: #282828;
+  font-size: 9px;
+  color: #bcbcbc;
+}
 .bell-button {
   position: relative;
 }

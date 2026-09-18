@@ -179,6 +179,7 @@ import TimelineBoard from "./TimelineBoard";
 import DesignLab from "./DesignLab";
 import { AttentionTable, ContractDetail } from "./Attention";
 import { NotificationList } from "./Notifications";
+import { CheckinSheet } from "./Checkin";
 const labels = {
   done: "Complete",
   on_plan: "On track",
@@ -276,7 +277,10 @@ export default function App() {
     [teamFilter, setTeamFilter] = useState<string | null>(null),
     // P10: the handoff whose contract change is open in place on the
     // Dependencies tab (null = none).
-    [openHandoff, setOpenHandoff] = useState<string | null>(null);
+    [openHandoff, setOpenHandoff] = useState<string | null>(null),
+    // P11: the check-in summary sheet, opened from the Overview and from
+    // the Deliverables card head.
+    [checkin, setCheckin] = useState(false);
   const p =
       state.projects.find((p) => p.id === state.current) || state.projects[0],
     me = M.personas.find((p) => p.id === state.personaId) || M.personas[0],
@@ -477,6 +481,14 @@ export default function App() {
       .filter((id) => active.some((c) => c.owner_team_id === id))
       .map((id) => [id, M.teamHealth(id, p.data)]),
   );
+  /*
+   * P11: the last check-in date in the package's own trail before the
+   * snapshot, and how many changes were recorded since. Both drive the
+   * links to the check-in summary sheet.
+   */
+  const lastCheckin =
+      M.CHECKINS.filter((d) => d < M.SNAPSHOT).at(-1) || M.CHECKINS[0],
+    checkinCount = M.checkinSummary(p.data, lastCheckin).total;
   // P20: unread notifications routed to this persona (bell badge).
   const bellCount = M.notificationFeed(p.data, state, p.id).filter(
     (n) => M.notifiedTo(n, me) && !(state.acks || {})[n.id],
@@ -1154,8 +1166,18 @@ export default function App() {
                         <i className="live-dot" />
                         Computed from team updates
                       </span>
-                      <button onClick={() => setView("deliverables")}>
-                        View deliverables
+                      {/*
+                        P11 (wireframe build, 17 Sep 2026): the link to the
+                        check-in summary. The 17 Sep evaluation kept the
+                        leadership strip off the Overview but said this one
+                        element deserved a place: P3's second question is
+                        "what changed since I last looked?" (02_… §5.4) and
+                        nothing answered it. The count is the recorded
+                        changes since the last check-in in the package
+                        history, computed live (I-13).
+                      */}
+                      <button onClick={() => setCheckin(true)}>
+                        What changed since {M.fmt(lastCheckin)} ({checkinCount})
                         <Icon name="ArrowRight" size={14} />
                       </button>
                     </div>
@@ -1390,6 +1412,16 @@ export default function App() {
                     subtitle="The commitments that move this launch forward"
                   >
                     <div className="table-tools">
+                      {/* P11: the same check-in summary, from the table P1 runs the check-in on. */}
+                      <button
+                        type="button"
+                        className="filter-chip-btn"
+                        onClick={() => setCheckin(true)}
+                      >
+                        <Icon name="CalendarDays" size={14} />
+                        Check-in summary
+                        <small>{checkinCount}</small>
+                      </button>
                       {/*
                         h03: the active team filter as a clearable chip, so a
                         P2 reader can see why the list is short and widen it in
@@ -1726,6 +1758,15 @@ export default function App() {
         p={p}
         me={me}
         update={update}
+      />
+      <CheckinSheet
+        open={checkin}
+        onClose={() => setCheckin(false)}
+        p={p}
+        openCommit={(id) => {
+          setCheckin(false);
+          setCommitId(id);
+        }}
       />
       <ScenarioPanel
         open={scenario}

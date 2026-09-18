@@ -1191,6 +1191,18 @@ button {
 .day-cell.off {
   opacity: 0.38;
 }
+/* P14 (wireframe build): a day fully away (PTO, leave, training, other) is
+   labelled in the status amber; a partial day (onboarding, part-time) keeps
+   the grey word with its percentage. Colours are the frozen values. */
+.day-cell.away small {
+  color: #e8ad42;
+}
+.day-cell.away strong {
+  color: #8c8c8c;
+}
+.day-cell.partial small {
+  color: #cfcfcf;
+}
 .worklogs [data-slot="table-row"] {
   border: 0;
 }

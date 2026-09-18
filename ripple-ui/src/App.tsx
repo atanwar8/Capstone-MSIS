@@ -1853,20 +1853,40 @@ function Workload({ p, state, showTeam, me }: any) {
                     </button>
                   </TableCell>
                   {dates.map((d) => {
-                    const h = value(r, d);
+                    const h = value(r, d),
+                      /*
+                       * P14 (wireframe build, 17 Sep 2026): the cell names the
+                       * availability record that covers the day instead of a
+                       * silent "0h · Available". The six kinds in the bundle
+                       * (PTO, leave, training, onboarding, part-time, other)
+                       * come from M.availabilityOn; a day fully away is amber,
+                       * a partial day keeps the grey word with its percentage.
+                       * This also fixes review R-06: "Off" no longer relies on
+                       * opacity alone, the word carries it. P2 reads the grid to
+                       * check "is my capacity statement still true?" (02_… §4.4).
+                       */
+                      av = workday(r, d) ? M.availabilityOn(r, d) : null,
+                      away = av && av.fraction === 0,
+                      partial = av && av.fraction > 0 && av.fraction < 1;
                     return (
                       <TableCell
                         key={d}
-                        className={!workday(r, d) ? "day-cell off" : "day-cell"}
+                        className={
+                          "day-cell" +
+                          (!workday(r, d) ? " off" : "") +
+                          (away ? " away" : partial ? " partial" : "")
+                        }
                       >
                         <strong>{h ? `${Number(h.toFixed(1))}h` : "–"}</strong>
                         <Progress value={Math.min(100, (h / 8) * 100)} />
                         <small>
                           {!workday(r, d)
                             ? "Off"
-                            : h
-                              ? "Assigned"
-                              : "Available"}
+                            : av
+                              ? M.availabilityWord(av)
+                              : h
+                                ? "Assigned"
+                                : "Available"}
                         </small>
                       </TableCell>
                     );

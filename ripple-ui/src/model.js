@@ -994,3 +994,20 @@ export function eventRecipients(ev, data) {
     computed: true,
   };
 }
+/*
+ * Availability record covering a date (wireframe proposal P14, 17 Sep 2026).
+ * The bundle's resources carry availability periods with a reason (PTO,
+ * LEAVE, TRAINING, ONBOARDING, PARTIAL_ALLOCATION, OTHER) and a fraction of
+ * the normal day; resourceDay already applies the fraction to capacity, but
+ * the Workload grid showed the result as a silent "0h · Available". This
+ * returns the record itself so a cell can say why.
+ */
+export const availabilityOn = (r, date) =>
+  r.availability?.find((a) => a.from <= date && a.to >= date) || null;
+// Short label for an availability record: "PTO", "Part-time 50%", "Training".
+export const availabilityWord = (a) =>
+  a
+    ? `${AVAILABILITY_WORDS[a.reason] || a.reason}${
+        a.fraction > 0 && a.fraction < 1 ? ` ${Math.round(a.fraction * 100)}%` : ""
+      }`
+    : "";

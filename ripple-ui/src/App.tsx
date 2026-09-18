@@ -809,6 +809,10 @@ export default function App() {
                         <p>
                           {d.person} · {M.money(d.cost)} estimated additional
                           cost
+                          {/* P2: the labour figure if this decision is approved. */}
+                          {d.state === "Pending" && d.projectId === p.id
+                            ? ` · if approved ${M.money(M.budget(p, state) + d.cost)}`
+                            : ""}
                         </p>
                       </div>
                       <Badge variant="secondary">{d.state}</Badge>
@@ -1281,6 +1285,36 @@ export default function App() {
                       {M.money(M.budget(p, state))}
                     </div>
                     <p>Based on planned allocations and demo role rates.</p>
+                    {/*
+                      P2 (wireframe build, 17 Sep 2026): the budget impact of
+                      the decisions waiting in the Inbox, inside the card that
+                      already carries the labour figure instead of a second
+                      panel over the readiness table. Each pending decision
+                      carries the cost the What-if sheet estimated (hours ×
+                      rate × weeks); "If approved" is the labour figure plus
+                      that sum. P3 approves in the Inbox, where the same
+                      figure is repeated on the row (sponsors, 11 Sep).
+                    */}
+                    {(() => {
+                      const pending = state.decisions.filter(
+                          (d) => d.projectId === p.id && d.state === "Pending",
+                        ),
+                        extra = pending.reduce((sum, d) => sum + (d.cost || 0), 0);
+                      return pending.length ? (
+                        <>
+                          <div className="budget-line">
+                            <span>
+                              Pending decision{pending.length === 1 ? "" : "s"} ({pending.length})
+                            </span>
+                            <strong className="amber">+{M.money(extra)}</strong>
+                          </div>
+                          <div className="budget-line">
+                            <span>If approved</span>
+                            <strong>{M.money(M.budget(p, state) + extra)}</strong>
+                          </div>
+                        </>
+                      ) : null;
+                    })()}
                     <div className="budget-line">
                       <span>Next checkpoint</span>
                       <strong>

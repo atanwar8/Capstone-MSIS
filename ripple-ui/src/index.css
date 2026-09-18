@@ -3522,3 +3522,55 @@ fieldset:disabled textarea {
 .guardrail-legend i.over {
   background: #fa4758;
 }
+
+/* P20 (wireframe build): the notification feed (shadcn Item rows, avatar
+   group + count badge with the rule in a HoverCard, design lab F10 B) and
+   the unread count on the bell. */
+.notif-list {
+  border-top: 1px solid #242424;
+}
+.notif-item {
+  padding: 14px 21px;
+  gap: 14px;
+}
+.notif-title {
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: normal;
+}
+.notif-desc {
+  font-size: 11px;
+}
+.notif-actions {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.notif-recipients {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.bell-button {
+  position: relative;
+}
+.bell-count {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  display: grid;
+  place-items: center;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: #efa520;
+  color: #161616;
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1;
+}
+@media (max-width: 800px) {
+  .notif-item {
+    padding: 14px 16px;
+  }
+}

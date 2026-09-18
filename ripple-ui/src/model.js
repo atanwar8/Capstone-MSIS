@@ -138,8 +138,10 @@ export function initial() {
         activity: s.activity || [],
         decisions: s.decisions || [],
         timeline: s.timeline || {},
-        // P10/P20 (wireframe build): impact notifications raised in the app.
+        // P10/P20 (wireframe build): impact notifications raised in the app,
+        // and each persona's acknowledgements or disputes of a notification.
         notifications: s.notifications || [],
+        acks: s.acks || {},
       };
   } catch {}
   return {
@@ -151,6 +153,7 @@ export function initial() {
     decisions: [],
     timeline: {},
     notifications: [],
+    acks: {},
   };
 }
 export const status = (c, data) =>
@@ -1172,3 +1175,58 @@ export function attentionRows(data) {
     return row;
   });
 }
+/*
+ * Notification feed (wireframe proposal P20; 17 Sep 2026). Two sources,
+ * merged newest first: notifications raised in this session by an action
+ * (Notify on a contract change, a scenario request …), stored in
+ * state.notifications; and the events the package history already records
+ * (PKG-0002 status_history and the check-in trail through historyEvents)
+ * in the two weeks before the snapshot, kept when they are worth a look
+ * (severity 2 or 3) or a forecast moved. Each item carries who it was routed
+ * to and why (eventRecipients), so the Inbox can show the rule. Nothing is
+ * stored for the history side; the acknowledgement a persona records in the
+ * app lives in state.acks under the item id.
+ */
+export function notificationFeed(data, state, projectId, since) {
+  const app = (state.notifications || [])
+    .filter((n) => n.projectId === projectId)
+    .map((n) => ({
+      id: "n:" + n.id,
+      source: "app",
+      at: n.at,
+      kind: n.kind || "decision",
+      title: n.title,
+      detail: n.detail || null,
+      byName: n.by || null,
+      teamIds: n.teamIds || [],
+      pm: !!n.pm,
+      leadership: !!n.leadership,
+      rule: n.rule || "",
+      commitId: n.commitId || null,
+      severity: 3,
+    }));
+  const sys = historyEvents(data, since || addDays(SNAPSHOT, -14))
+    .filter((e) => e.severity >= 2 || e.kind === "forecast")
+    .map((e) => {
+      const r = eventRecipients(e, data);
+      return {
+        id: "e:" + e.id,
+        source: "history",
+        at: e.at,
+        kind: e.kind,
+        title: e.title,
+        detail: e.detail || null,
+        byName: e.byName || null,
+        teamIds: r.teamIds,
+        pm: r.pm,
+        leadership: r.leadership,
+        rule: r.rule,
+        commitId: e.commitId || null,
+        severity: e.severity,
+      };
+    });
+  return [...app, ...sys].sort((a, b) => b.at.localeCompare(a.at));
+}
+// Whether the routing rule sends a notification to this persona.
+export const notifiedTo = (n, me) =>
+  me.role === "P1" ? n.pm : me.role === "P3" ? n.leadership : n.teamIds.includes(me.id);

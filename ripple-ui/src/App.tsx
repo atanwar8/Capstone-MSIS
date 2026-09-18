@@ -178,6 +178,7 @@ import { TeamPanel, CommitmentPanel, ScenarioPanel } from "./Panels";
 import TimelineBoard from "./TimelineBoard";
 import DesignLab from "./DesignLab";
 import { AttentionTable, ContractDetail } from "./Attention";
+import { NotificationList } from "./Notifications";
 const labels = {
   done: "Complete",
   on_plan: "On track",
@@ -476,6 +477,10 @@ export default function App() {
       .filter((id) => active.some((c) => c.owner_team_id === id))
       .map((id) => [id, M.teamHealth(id, p.data)]),
   );
+  // P20: unread notifications routed to this persona (bell badge).
+  const bellCount = M.notificationFeed(p.data, state, p.id).filter(
+    (n) => M.notifiedTo(n, me) && !(state.acks || {})[n.id],
+  ).length;
   const exportData = () => {
     const exported = M.clone(p);
     if (me.role === "P2")
@@ -694,13 +699,19 @@ export default function App() {
             >
               <Icon name="Search" />
             </Button>
+            {/*
+              P20: the bell counts the notifications the rule routed to this
+              persona that have not been acknowledged or disputed yet.
+            */}
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Open inbox"
+              className="bell-button"
+              aria-label={`Open inbox${bellCount ? `, ${bellCount} unread notification${bellCount === 1 ? "" : "s"}` : ""}`}
               onClick={() => navigate("inbox")}
             >
               <Icon name="Bell" />
+              {bellCount > 0 && <span className="bell-count">{bellCount}</span>}
             </Button>
           </div>
         </header>
@@ -854,6 +865,25 @@ export default function App() {
                     No pending decisions. Run a what-if scenario to prepare one.
                   </div>
                 )}
+              </Card>
+              <Card className="inbox-card">
+                <Head
+                  title="Notifications"
+                  subtitle="Routed by rule: affected managers always; the program manager when a gate, a contract or a gate-feeding forecast moves, or a dispute or escalation is raised; leadership for decisions."
+                />
+                {/*
+                  P20 (wireframe build, 17 Sep 2026): the impact notification
+                  feed with its routing rule (Notifications.tsx). key={me.id}
+                  resets the "Recipient is me" chip when the persona changes.
+                */}
+                <NotificationList
+                  key={me.id}
+                  p={p}
+                  state={state}
+                  me={me}
+                  update={update}
+                  openCommit={setCommitId}
+                />
               </Card>
               <Card>
                 <Head

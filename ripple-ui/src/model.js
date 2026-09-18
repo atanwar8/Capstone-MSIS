@@ -1132,7 +1132,9 @@ export function attentionRows(data) {
     } else if (it.type.startsWith("approval_")) {
       const m = ms[it.ref],
         apr = (data.approvals || []).find(
-          (a) => a.target_id === it.ref && (a.outcome === "QUALIFIED" || a.outcome === "WAIVED"),
+          (a) =>
+            a.target_id === it.ref &&
+            a.outcome === (it.type === "approval_waived" ? "WAIVED" : "QUALIFIED"),
         );
       row.milestoneId = m ? it.ref : null;
       row.when = apr ? apr.as_of : null;

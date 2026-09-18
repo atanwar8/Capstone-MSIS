@@ -212,7 +212,9 @@ export function AttentionTable({ p, me, update, openCommit }: any) {
             return (
               <React.Fragment key={r.id}>
                 <TableRow
-                  className={expandable || r.commitId ? "clickable" : ""}
+                  className={
+                    (expandable || r.commitId ? "clickable" : "") + (isOpen ? " attention-open" : "")
+                  }
                   onClick={activate}
                   aria-expanded={expandable ? isOpen : undefined}
                 >
@@ -222,6 +224,17 @@ export function AttentionTable({ p, me, update, openCommit }: any) {
                   <TableCell className="attention-item">
                     <strong>{r.title}</strong>
                     {r.detail && !expandable && <small>{r.detail}</small>}
+                    {/*
+                      The contract detail opens inside the Item column, so its
+                      property rows line up with the title above them instead
+                      of spanning the whole card (Aneesh, 17 Sep: the full-width
+                      row read as cluttered and misaligned).
+                    */}
+                    {expandable && isOpen && (
+                      <div onClick={(e) => e.stopPropagation()}>
+                        <ContractDetail contract={r.contract} p={p} me={me} update={update} openCommit={openCommit} />
+                      </div>
+                    )}
                   </TableCell>
                   <TableCell className="muted">{r.teamName}</TableCell>
                   <TableCell className="right muted">
@@ -235,13 +248,6 @@ export function AttentionTable({ p, me, update, openCommit }: any) {
                     </span>
                   </TableCell>
                 </TableRow>
-                {expandable && isOpen && (
-                  <TableRow className="detail-row">
-                    <TableCell colSpan={4}>
-                      <ContractDetail contract={r.contract} p={p} me={me} update={update} openCommit={openCommit} />
-                    </TableCell>
-                  </TableRow>
-                )}
               </React.Fragment>
             );
           })}

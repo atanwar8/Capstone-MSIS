@@ -19,6 +19,14 @@ import {
   SelectContent,
   SelectItem,
 } from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { Icon, Person, Status, Head } from "./App";
 import * as M from "./model";
@@ -662,13 +670,111 @@ export function CommitmentPanel({ id, onClose, p, me, update }: any) {
     </Sheet>
   );
 }
+/*
+ * Launch guardrail (wireframe proposal P4, review R-08; built 17 Sep 2026 in
+ * the construction Aneesh picked in design-lab round 2, F04 C: status-board
+ * day bars). One bar per day from two weeks before the communicated target
+ * to a week after the internal limit: green up to the target, amber inside
+ * the schedule buffer, red beyond it up to the limit, grey outside; the
+ * scenario's launch forecast is the white bar. The buffer is the package's
+ * BUFFER_POLICY (10 % of the plan, visibility ALL); the internal limit is the
+ * HARD_STOP constraint, PRIVILEGED (I-09): it is passed in only for P1 and
+ * P3, so a team manager sees target and buffer but no limit and no red zone.
+ * It lives only inside the What-if sheet (Aneesh, 16 Sep) and is recomputed
+ * from the scenario on every render (I-13).
+ */
+function Guardrail({ p, result, hardStop }: any) {
+  const target = p.target,
+    forecast = result.launchAfter,
+    pct =
+      p.data.constraints?.find((c) => c.kind === "BUFFER_POLICY")?.numeric_value ?? 10,
+    bufferDays = Math.max(1, Math.round((M.days(p.start, target) * pct) / 100)),
+    bufferEnd = M.addDays(target, bufferDays),
+    limit = hardStop ? hardStop.date_value : null,
+    used = Math.max(0, M.days(target, forecast)),
+    left = Math.max(0, bufferDays - used),
+    over = forecast > target,
+    beyondBuffer = forecast > bufferEnd,
+    toLimit = limit ? M.days(forecast, limit) : null,
+    t0 = M.addDays(target, -14),
+    t1 = M.addDays(limit || bufferEnd, 7),
+    days = Array.from({ length: M.days(t0, t1) + 1 }, (_, i) => M.addDays(t0, i));
+  return (
+    <div className="guardrail">
+      <div className="guardrail-head">
+        <strong>Launch guardrail</strong>
+        <span className={beyondBuffer ? "amber" : ""}>
+          {over ? `${used} of ${bufferDays} buffer days used` : "On target · buffer intact"}
+        </span>
+      </div>
+      <div
+        className="guardrail-bars"
+        role="img"
+        aria-label={`Forecast ${M.fmt(forecast)}; target ${M.fmt(target)}; buffer to ${M.fmt(bufferEnd)}${limit ? `; internal limit ${M.fmt(limit)}` : ""}`}
+      >
+        {days.map((d) => {
+          const fc = d === forecast,
+            cls = fc
+              ? "fc"
+              : d <= target
+                ? "ok"
+                : d <= bufferEnd
+                  ? "buffer"
+                  : limit && d <= limit
+                    ? "over"
+                    : "none";
+          return (
+            <i
+              key={d}
+              className={cls}
+              title={M.fmt(d)}
+              style={{ opacity: fc || d <= forecast ? 1 : 0.55 }}
+            />
+          );
+        })}
+      </div>
+      <div className="guardrail-dates">
+        <span>{M.fmt(t0)}</span>
+        <span>Target {M.fmt(target)}</span>
+        <span>Buffer {M.fmt(bufferEnd)}</span>
+        {limit && <span>Limit {M.fmt(limit)}</span>}
+      </div>
+      <div className="guardrail-legend">
+        <span>
+          <i className="fc" />
+          Forecast {M.fmt(forecast)}
+        </span>
+        <span>
+          <i className="ok" />
+          On target
+        </span>
+        <span>
+          <i className="buffer" />
+          Buffer {pct}% · {bufferDays} days{over ? ` · ${left} left` : ""}
+        </span>
+        {limit && (
+          <span className={beyondBuffer ? "amber" : ""}>
+            <i className="over" />
+            {toLimit >= 0
+              ? `${toLimit} day${toLimit === 1 ? "" : "s"} to the internal limit`
+              : `${-toLimit} day${toLimit === -1 ? "" : "s"} past the internal limit`}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
 export function ScenarioPanel({ open, onClose, p, me, update }: any) {
   const [id, setId] = useState(""),
     [date, setDate] = useState(""),
     [hours, setHours] = useState(40),
     [rate, setRate] = useState(90),
     [weeks, setWeeks] = useState(2),
-    [result, setResult] = useState<any>(null);
+    [result, setResult] = useState<any>(null),
+    // P4: confirmation before applying a forecast that lands past the
+    // internal limit (a confirmation, not a block: relief is leadership's
+    // decision, 03_… §5.3).
+    [confirm, setConfirm] = useState(false);
   useEffect(() => {
     if (open) {
       /*
@@ -829,26 +935,13 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                   <strong>{M.fmt(result.launchAfter)}</strong>
                   <small>Previously {M.fmt(result.launchBefore)}</small>
                   {/*
-                    h11: the limit sits in the card where the forecast is read,
-                    turns amber and says by how many days when the scenario
-                    lands after it. Replaces the muted "Internal planning limit"
-                    note that sat below the impact list. R-08's threatened-gates
-                    list remains a separate defect fix.
+                    h11 (round 2) put the internal limit here as one line; P4
+                    replaces it with the guardrail below, which shows the same
+                    limit as a position among the buffer days (P1/P3 only).
                   */}
-                  {hardStop && (
-                    <small
-                      className={
-                        "limit-line" + (limitBreach > 0 ? " amber" : "")
-                      }
-                    >
-                      Internal limit {M.fmt(hardStop.date_value)}
-                      {limitBreach > 0
-                        ? ` · exceeded by ${limitBreach} day${limitBreach === 1 ? "" : "s"}`
-                        : ""}
-                    </small>
-                  )}
                 </Card>
               </div>
+              <Guardrail p={p} result={result} hardStop={hardStop} />
               <Head
                 title="Downstream impact"
                 subtitle={
@@ -935,7 +1028,7 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                   Request decision
                 </Button>
                 {me.role === "P1" && (
-                  <Button onClick={apply}>
+                  <Button onClick={() => (limitBreach > 0 ? setConfirm(true) : apply())}>
                     Apply forecast
                     <Icon name="Check" />
                   </Button>
@@ -946,6 +1039,33 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                   Program managers can apply forecast changes.
                 </p>
               )}
+              <Dialog open={confirm} onOpenChange={setConfirm}>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Apply a forecast past the internal limit?</DialogTitle>
+                    <DialogDescription>
+                      This scenario lands on {M.fmt(result.launchAfter)},{" "}
+                      {limitBreach} day{limitBreach === 1 ? "" : "s"} after the internal limit of{" "}
+                      {hardStop ? M.fmt(hardStop.date_value) : "—"}. Relief from the limit is
+                      leadership's decision; applying records the forecast, it does not grant
+                      relief.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <DialogFooter>
+                    <Button variant="outline" onClick={() => setConfirm(false)}>
+                      Cancel
+                    </Button>
+                    <Button
+                      onClick={() => {
+                        setConfirm(false);
+                        apply();
+                      }}
+                    >
+                      Apply anyway
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
             </>
           )}
         </div>

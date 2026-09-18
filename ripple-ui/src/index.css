@@ -3428,3 +3428,97 @@ fieldset:disabled textarea {
     white-space: normal;
   }
 }
+
+/* P4 (wireframe build): the launch guardrail inside the What-if sheet, the
+   status-board day bars Aneesh picked (design lab F04 C). Green on target,
+   amber in the buffer, red beyond it (P1/P3 only), white forecast day. */
+.guardrail {
+  margin-top: 14px;
+  padding: 16px 18px 14px;
+  border: 1px solid #2b2b2b;
+  border-radius: 12px;
+  background: #171717;
+}
+.guardrail-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+.guardrail-head strong {
+  font-size: 12.5px;
+}
+.guardrail-head span {
+  font-size: 10.5px;
+  color: #8c8c8c;
+}
+.guardrail-head span.amber,
+.guardrail-legend span.amber {
+  color: #e8ad42;
+}
+.guardrail-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 32px;
+}
+.guardrail-bars i {
+  flex: 1;
+  height: 22px;
+  border-radius: 2px;
+  background: #2c2c2c;
+}
+.guardrail-bars i.ok {
+  background: #4fcb96;
+}
+.guardrail-bars i.buffer {
+  background: #efa520;
+}
+.guardrail-bars i.over {
+  background: #fa4758;
+}
+.guardrail-bars i.fc {
+  height: 32px;
+  background: #f4f4f4;
+}
+.guardrail-dates {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-size: 10px;
+  color: #8c8c8c;
+  font-variant-numeric: tabular-nums;
+}
+.guardrail-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 12px;
+  font-size: 11px;
+  color: #cfcfcf;
+}
+.guardrail-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.guardrail-legend i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #2c2c2c;
+}
+.guardrail-legend i.fc {
+  background: #f4f4f4;
+}
+.guardrail-legend i.ok {
+  background: #4fcb96;
+}
+.guardrail-legend i.buffer {
+  background: #efa520;
+}
+.guardrail-legend i.over {
+  background: #fa4758;
+}

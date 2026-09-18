@@ -45,6 +45,8 @@ import {
   Signature,
   CalendarOff,
   ListChecks,
+  CircleCheck,
+  TrendingUp,
   CircleAlert,
   CircleDashed,
   ChevronDown,
@@ -55,7 +57,21 @@ import {
   Clock3,
   UserRound,
 } from "lucide-react";
-import { Card } from "@/components/ui/card";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardAction,
+  CardContent,
+  CardFooter,
+} from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import {
+  HoverCard,
+  HoverCardTrigger,
+  HoverCardContent,
+} from "@/components/ui/hover-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -491,6 +507,361 @@ function FamilyF02({ L }: any) {
   );
 }
 
+
+/*
+ * F03 / F04, round 2 (17 Sep 2026): shadcn Card (header, title, description,
+ * action, content, footer), Table, Progress, HoverCard, Avatar and Badge,
+ * arranged as Linear property rows, a signer table, an avatar group with a
+ * hover card, the dashboard-01 section cards, and the status-board day bars
+ * of the React Bits "Dashboard 4" brief. Palette unchanged.
+ */
+// Linear-style state icon for a signer: filled check (approved), amber alert
+// (qualified), dashed circle (pending). Word beside it, never colour alone.
+function SignerState({ state }: any) {
+  const s = String(state || "PENDING").toLowerCase();
+  return (
+    <span className="inline-flex items-center gap-1.5 text-[11px]">
+      {s === "approved" ? (
+        <CircleCheck className="size-3.5" style={{ color: GREEN }} />
+      ) : s === "qualified" ? (
+        <CircleAlert className="size-3.5" style={{ color: AMBER }} />
+      ) : (
+        <CircleDashed className="size-3.5 text-muted-foreground" />
+      )}
+      <span style={s === "qualified" ? { color: AMBER } : undefined}>{M.stateWord(state)}</span>
+    </span>
+  );
+}
+function GateCard({ ms, level, children, action }: any) {
+  return (
+    <Card className="gap-3 py-4">
+      <CardHeader className="px-4">
+        <CardDescription className="text-[11px]">
+          {ms.label} · {M.fmt(ms.planned_date)}
+        </CardDescription>
+        <CardTitle className="text-[13px] font-medium">{ms.name}</CardTitle>
+        <CardAction>{action || <Status value={level} />}</CardAction>
+      </CardHeader>
+      <CardContent className="px-4">{children}</CardContent>
+    </Card>
+  );
+}
+function BlockedBy({ list }: any) {
+  return list.length ? (
+    <div className="mt-3 flex items-center gap-1.5 text-[11px]" style={{ color: AMBER }}>
+      <Handshake className="size-3.5" />
+      Blocked by: contract v2 not re-agreed ({list[0].name})
+    </div>
+  ) : null;
+}
+function FamilyF03({ L }: any) {
+  return (
+    <Family
+      id="F03"
+      title="Gate sign-offs: who must sign, who has"
+      where="Shared checkpoints cards on the Timeline tab; the same block in a gate's detail. Proposal P8, from PKG-0002 role assignments and approvals. Built from shadcn Card, Table, Avatar, HoverCard, Badge."
+    >
+      <Variant
+        letter="A"
+        name="Linear property rows in the card"
+        why="One row per required signer: state icon, team, person and date; the state word at the right."
+      >
+        {L.gates.map(({ ms, so, level, blockedBy }: any) => (
+          <GateCard key={ms.id} ms={ms} level={level}>
+            <div className="divide-y divide-border">
+              {so.required.map((r) => (
+                <div key={r.id} className="grid grid-cols-[1fr_auto] items-center gap-3 py-2 text-[11.5px]">
+                  <div className="min-w-0">
+                    <div className="truncate">{r.teamName}</div>
+                    <div className="truncate text-[10.5px] text-muted-foreground">
+                      {r.name}
+                      {r.at ? ` · ${M.fmt(r.at)}` : " · not yet recorded"}
+                    </div>
+                  </div>
+                  <SignerState state={r.state} />
+                </div>
+              ))}
+            </div>
+            <BlockedBy list={blockedBy} />
+          </GateCard>
+        ))}
+      </Variant>
+      <Variant
+        letter="B"
+        name="shadcn Table of signers"
+        why="A compact table inside the card: signer, team, state, date; the same grammar as the Deliverables tab."
+      >
+        {L.gates.map(({ ms, so, level, blockedBy }: any) => (
+          <GateCard key={ms.id} ms={ms} level={level}>
+            <div className="overflow-hidden rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="h-8 px-2.5 text-[10.5px]">Signer</TableHead>
+                    <TableHead className="h-8 px-2.5 text-right text-[10.5px]">State · date</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {so.required.map((r) => (
+                    <TableRow key={r.id}>
+                      <TableCell className="max-w-[170px] px-2.5 py-2 text-[11px]">
+                        <div className="truncate">{r.name}</div>
+                        <div className="truncate text-[10px] text-muted-foreground">{r.teamName}</div>
+                      </TableCell>
+                      <TableCell className="px-2.5 py-2 text-right">
+                        <SignerState state={r.state} />
+                        <div className="text-[10px] text-muted-foreground tabular-nums">
+                          {r.at ? M.fmt(r.at) : "not yet recorded"}
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            <BlockedBy list={blockedBy} />
+          </GateCard>
+        ))}
+      </Variant>
+      <Variant
+        letter="C"
+        name="Avatar group + HoverCard"
+        why="The card shows an avatar group and a count badge; the list opens in a hover card (shown open on the last gate)."
+      >
+        {L.gates.map(({ ms, so, level, blockedBy }: any, i) => (
+          <GateCard
+            key={ms.id}
+            ms={ms}
+            level={level}
+            action={
+              <HoverCard open={i === L.gates.length - 1 ? true : undefined} openDelay={100}>
+                <HoverCardTrigger asChild>
+                  <button type="button" className="flex items-center gap-2" aria-label="Sign-offs">
+                    <span className="flex -space-x-1.5">
+                      {so.required.map((r) => (
+                        <Avatar key={r.id} className="size-6 border-2 border-card text-[9px]">
+                          <AvatarFallback>{M.initials(r.name)}</AvatarFallback>
+                        </Avatar>
+                      ))}
+                    </span>
+                    <Badge variant="outline" className="text-[10.5px] font-normal">
+                      {so.signed}/{so.total} signed
+                    </Badge>
+                  </button>
+                </HoverCardTrigger>
+                <HoverCardContent align="end" className="w-72 p-3">
+                  <div className="mb-2 text-[11px] font-medium">
+                    {ms.label} {ms.name} · sign-offs
+                  </div>
+                  <div className="divide-y divide-border">
+                    {so.required.map((r) => (
+                      <div key={r.id} className="grid grid-cols-[1fr_auto] items-center gap-3 py-1.5 text-[11px]">
+                        <div className="min-w-0">
+                          <div className="truncate">{r.name}</div>
+                          <div className="truncate text-[10px] text-muted-foreground">{r.teamName}</div>
+                        </div>
+                        <SignerState state={r.state} />
+                      </div>
+                    ))}
+                  </div>
+                </HoverCardContent>
+              </HoverCard>
+            }
+          >
+            <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+              <Status value={level} />
+              <span>·</span>
+              <span>
+                {so.signed} of {so.total} signed
+                {so.qualified ? ` · ${so.qualified} qualified` : ""}
+                {so.pending ? ` · ${so.pending} pending` : ""}
+              </span>
+            </div>
+            <BlockedBy list={blockedBy} />
+          </GateCard>
+        ))}
+      </Variant>
+    </Family>
+  );
+}
+
+function FamilyF04({ L, canSeeLimit }: any) {
+  const over = L.forecast > L.target,
+    used = Math.max(0, M.days(L.target, L.forecast)),
+    left = Math.max(0, L.bufferDays - used),
+    limit = canSeeLimit && L.hardStop,
+    toLimit = limit ? M.days(L.forecast, L.hardStop) : null,
+    delta = M.days(L.target, L.forecast),
+    scenario = <Badge variant="outline" className="text-[10.5px] font-normal">{L.scenarioName}</Badge>;
+  const row = (label, value, tone?) => (
+    <div className="grid grid-cols-[120px_1fr] items-center gap-2 py-1.5 text-[11.5px]">
+      <span className="text-muted-foreground">{label}</span>
+      <span style={tone ? { color: tone } : undefined}>{value}</span>
+    </div>
+  );
+  // C: one bar per day from two weeks before the target to a week after the
+  // limit, the status-board idiom: green on target, amber inside the buffer,
+  // red beyond it (P1/P3 only), grey outside; the forecast day is white.
+  const t0 = M.addDays(L.target, -14),
+    t1 = M.addDays(limit ? L.hardStop : L.bufferEnd, 7),
+    days = Array.from({ length: M.days(t0, t1) + 1 }, (_, i) => M.addDays(t0, i));
+  return (
+    <Family
+      id="F04"
+      title="Launch guardrail: target, buffer, internal limit"
+      where="Inside the What-if sheet, above the impact list, P1 and P3 only (I-09); replaces the single limit line from h11. Proposal P4 (review R-08). Built from shadcn Card, Progress, Badge; dashboard-01 section cards; dashboard-4 status bars."
+    >
+      <Variant
+        letter="A"
+        name="shadcn Progress + Linear property rows"
+        why="A progress bar for buffer consumed, then one row per fact: target, forecast, buffer left, internal limit."
+      >
+        <Card className="gap-3 py-4">
+          <CardHeader className="px-4">
+            <CardDescription className="text-[11px]">What-if scenario</CardDescription>
+            <CardTitle className="text-[13px] font-medium">Launch guardrail</CardTitle>
+            <CardAction>{scenario}</CardAction>
+          </CardHeader>
+          <CardContent className="px-4">
+            <div className="mb-1 flex items-center justify-between text-[11px]">
+              <span className="text-muted-foreground">Buffer consumed</span>
+              <span style={over ? { color: AMBER } : undefined}>
+                {used} of {L.bufferDays} days
+              </span>
+            </div>
+            <Progress value={Math.min(100, (used / L.bufferDays) * 100)} className={over ? "warn-progress" : ""} />
+            <div className="mt-3 divide-y divide-border">
+              {row("Target", M.fmt(L.target))}
+              {row("Forecast", `${M.fmt(L.forecast)}${delta ? ` (${delta > 0 ? "+" : ""}${delta} days)` : " · on target"}`, over ? AMBER : undefined)}
+              {row("Buffer left", `${left} of ${L.bufferDays} days (${L.bufferPct}% policy)`)}
+              {limit && row("Internal limit", `${M.fmt(L.hardStop)} · ${toLimit} days after the forecast`)}
+            </div>
+          </CardContent>
+        </Card>
+      </Variant>
+      <Variant
+        letter="B"
+        name="Section cards (shadcn dashboard-01)"
+        why="Three metric cards with a delta badge in the action slot and a footnote, the dashboard block's own construction."
+      >
+        <div className="grid grid-cols-1 gap-2">
+          <Card className="gap-1 py-3">
+            <CardHeader className="px-4">
+              <CardDescription className="text-[11px]">Launch forecast</CardDescription>
+              <CardTitle className="text-xl font-semibold tabular-nums">{M.fmt(L.forecast)}</CardTitle>
+              <CardAction>
+                <Badge variant="outline" className="text-[10.5px] font-normal" style={over ? { color: AMBER } : undefined}>
+                  <TrendingUp />
+                  {delta > 0 ? "+" : ""}
+                  {delta} d
+                </Badge>
+              </CardAction>
+            </CardHeader>
+            <CardFooter className="px-4 text-[11px] text-muted-foreground">
+              Target {M.fmt(L.target)} · {L.scenarioName}
+            </CardFooter>
+          </Card>
+          <Card className="gap-1 py-3">
+            <CardHeader className="px-4">
+              <CardDescription className="text-[11px]">Buffer left</CardDescription>
+              <CardTitle className="text-xl font-semibold tabular-nums">
+                {left} of {L.bufferDays} days
+              </CardTitle>
+              <CardAction>
+                <Badge variant="outline" className="text-[10.5px] font-normal">
+                  {L.bufferPct}% policy
+                </Badge>
+              </CardAction>
+            </CardHeader>
+            <CardFooter className="px-4 text-[11px] text-muted-foreground">
+              Buffer ends {M.fmt(L.bufferEnd)}
+            </CardFooter>
+          </Card>
+          {limit && (
+            <Card className="gap-1 py-3">
+              <CardHeader className="px-4">
+                <CardDescription className="text-[11px]">Before the internal limit</CardDescription>
+                <CardTitle className="text-xl font-semibold tabular-nums">{toLimit} days</CardTitle>
+                <CardAction>
+                  <Badge variant="outline" className="text-[10.5px] font-normal">
+                    {M.fmt(L.hardStop)}
+                  </Badge>
+                </CardAction>
+              </CardHeader>
+              <CardFooter className="px-4 text-[11px] text-muted-foreground">
+                Visible to program manager and leadership only
+              </CardFooter>
+            </Card>
+          )}
+        </div>
+      </Variant>
+      <Variant
+        letter="C"
+        name="Status-board day bars (dashboard-4)"
+        why="One bar per day, the status board's uptime idiom: green on target, amber in the buffer, red beyond; the forecast day is white."
+      >
+        <Card className="gap-3 py-4">
+          <CardHeader className="px-4">
+            <CardDescription className="text-[11px]">What-if scenario</CardDescription>
+            <CardTitle className="text-[13px] font-medium">Launch guardrail</CardTitle>
+            <CardAction>{scenario}</CardAction>
+          </CardHeader>
+          <CardContent className="px-4">
+            <div className="flex h-8 items-end gap-[3px]">
+              {days.map((d) => {
+                const fc = d === L.forecast,
+                  color = fc
+                    ? "#f4f4f4"
+                    : d <= L.target
+                      ? GREEN
+                      : d <= L.bufferEnd
+                        ? AMBER
+                        : limit && d <= L.hardStop
+                          ? RED
+                          : "#2c2c2c";
+                return (
+                  <span
+                    key={d}
+                    title={M.fmt(d)}
+                    className="flex-1 rounded-[2px]"
+                    style={{ background: color, height: fc ? 32 : 22, opacity: fc || d <= L.forecast ? 1 : 0.55 }}
+                  />
+                );
+              })}
+            </div>
+            <div className="mt-2 flex justify-between text-[10.5px] text-muted-foreground tabular-nums">
+              <span>{M.fmt(t0)}</span>
+              <span>Target {M.fmt(L.target)}</span>
+              <span>Buffer {M.fmt(L.bufferEnd)}</span>
+              {limit && <span>Limit {M.fmt(L.hardStop)}</span>}
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px]">
+              <span className="inline-flex items-center gap-1.5">
+                <Dot color="#f4f4f4" />
+                Forecast {M.fmt(L.forecast)}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Dot color={GREEN} />
+                On target
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Dot color={AMBER} />
+                Buffer · {used} of {L.bufferDays} days used
+              </span>
+              {limit && (
+                <span className="inline-flex items-center gap-1.5">
+                  <Dot color={RED} />
+                  Beyond buffer · {toLimit} days to the limit
+                </span>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      </Variant>
+    </Family>
+  );
+}
+
 export default function DesignLab({ me }: any) {
   const L = useMemo(() => {
     const p = M.baseline(),
@@ -697,265 +1068,8 @@ export default function DesignLab({ me }: any) {
       <FamilyF01 L={L} />
       <FamilyF02 L={L} />
 
-      {/* ------------------------------------------------------------ F03 */}
-      <Family
-        id="F03"
-        title="Gate sign-offs: who must sign, who has"
-        where="Shared checkpoints cards on the Timeline tab; the same block in a gate's detail. Proposal P8, from PKG-0002 role assignments and approvals."
-      >
-        {(
-          [
-            ["A", "Avatar stack with a count", "Signers as initials with a state dot; one line says where the gate stands."],
-            ["B", "Signer rows", "One row per required signer with name, team, state and date; the fullest reading."],
-            ["C", "Segmented bar", "One segment per signer coloured by state, a label, and a legend; the most compact."],
-          ] as any[]
-        ).map(([letter, name, why]) => (
-          <Variant key={letter} letter={letter} name={name} why={why}>
-            {L.gates.map(({ ms, so, level, blockedBy }: any) => (
-              <div className="lab-gate" key={ms.id}>
-                <div className="lab-gate-head">
-                  <small>
-                    {ms.label} · {M.fmt(ms.planned_date)}
-                  </small>
-                  <Icon name={ms.state === "PASSED" ? "CircleCheck" : "Flag"} size={16} />
-                </div>
-                <strong>{ms.name}</strong>
-                <Status value={level} />
-                <div className="lab-signers">
-                  {letter === "A" && (
-                    <div className="lab-signer-stack">
-                      <div className="avatars">
-                        {so.required.map((r) => (
-                          <Avatar
-                            key={r.id}
-                            className={"avatar " + stateClass(r.state)}
-                            title={`${r.name} · ${M.stateWord(r.state)}`}
-                          >
-                            <AvatarFallback>{M.initials(r.name)}</AvatarFallback>
-                            <i />
-                          </Avatar>
-                        ))}
-                      </div>
-                      <span>
-                        {so.signed} of {so.total} signed
-                        {so.qualified ? ` · ${so.qualified} qualified` : ""}
-                        {so.pending ? ` · ${so.pending} pending` : ""}
-                        <small>
-                          {so.required.map((r) => r.teamName).join(", ")}
-                        </small>
-                      </span>
-                    </div>
-                  )}
-                  {letter === "B" &&
-                    so.required.map((r) => (
-                      <div className="lab-signer-row" key={r.id}>
-                        <Avatar className="avatar">
-                          <AvatarFallback>{M.initials(r.name)}</AvatarFallback>
-                        </Avatar>
-                        <div>
-                          <strong>{r.name}</strong>
-                          <small>
-                            {r.teamName}
-                            {r.at ? ` · ${M.fmt(r.at)}` : ""}
-                          </small>
-                        </div>
-                        <Status value={stateClass(r.state)} />
-                      </div>
-                    ))}
-                  {letter === "C" && (
-                    <>
-                      <div className="lab-seglabel">
-                        <span>
-                          {so.signed} of {so.total} signed
-                        </span>
-                        <small>
-                          {so.pending
-                            ? `${so.pending} pending`
-                            : so.qualified
-                              ? `${so.qualified} qualified`
-                              : "complete"}
-                        </small>
-                      </div>
-                      <div className="lab-segbar">
-                        {so.required.map((r) => (
-                          <i key={r.id} className={stateClass(r.state)} title={r.name} />
-                        ))}
-                      </div>
-                      <div className="lab-seglegend">
-                        {so.required.map((r) => (
-                          <span key={r.id}>
-                            <i className={stateClass(r.state)} />
-                            {r.teamName}
-                          </span>
-                        ))}
-                      </div>
-                    </>
-                  )}
-                  {blockedBy.length > 0 && (
-                    <div className="lab-blocked-by">
-                      <Handshake size={12} />
-                      Blocked by: contract v2 not re-agreed ({blockedBy[0].name})
-                    </div>
-                  )}
-                </div>
-              </div>
-            ))}
-          </Variant>
-        ))}
-      </Family>
-
-      {/* ------------------------------------------------------------ F04 */}
-      <Family
-        id="F04"
-        title="Launch guardrail: target, buffer, internal limit"
-        where="Inside the What-if sheet, above the impact list, P1 and P3 only (I-09); replaces the single limit line from h11. Proposal P4 (review R-08)."
-      >
-        {(() => {
-          const t0 = M.addDays(L.target, -14),
-            t1 = M.addDays(L.hardStop || M.addDays(L.target, 28), 7),
-            span = M.days(t0, t1),
-            pos = (d) => (M.days(t0, d) / span) * 100,
-            over = L.forecast > L.target,
-            beyond = L.hardStop && L.forecast > L.hardStop,
-            inBuffer = over && L.forecast <= L.bufferEnd,
-            tone = beyond ? "red" : over ? "amber" : "",
-            used = Math.max(0, M.days(L.target, L.forecast)),
-            toLimit = L.hardStop ? M.days(L.forecast, L.hardStop) : null,
-            caption = `${L.scenarioName} · forecast ${M.fmt(L.forecast)}`;
-          const limitTick = canSeeLimit && L.hardStop;
-          return (
-            <>
-              <Variant
-                letter="A"
-                name="Track with ticks"
-                why="One line from target to limit; ticks for target, buffer end and limit; the forecast is the marker."
-              >
-                <div className="lab-guard">
-                  <div className="lab-guard-title">
-                    <strong>Launch guardrail</strong>
-                    <span>{caption}</span>
-                  </div>
-                  <div className="lab-track">
-                    <div className="lab-track-line" />
-                    <div
-                      className={"lab-track-fill " + tone}
-                      style={{ left: `${pos(t0)}%`, width: `${pos(L.forecast)}%` }}
-                    />
-                    <div className="lab-tick" style={{ left: `${pos(L.target)}%` }}>
-                      <span>Target {M.fmt(L.target)}</span>
-                    </div>
-                    <div className="lab-tick" style={{ left: `${pos(L.bufferEnd)}%` }}>
-                      <span>Buffer {M.fmt(L.bufferEnd)}</span>
-                    </div>
-                    {limitTick && (
-                      <div className="lab-tick limit above" style={{ left: `${pos(L.hardStop)}%` }}>
-                        <span>Internal limit {M.fmt(L.hardStop)}</span>
-                      </div>
-                    )}
-                    <div className={"lab-marker " + tone} style={{ left: `${pos(L.forecast)}%` }}>
-                      <span>{M.fmt(L.forecast)}</span>
-                    </div>
-                  </div>
-                  <div className="lab-guard-foot">
-                    <span>
-                      {over
-                        ? `${used} of ${L.bufferDays} buffer days used (${L.bufferPct}% policy)`
-                        : "On target · buffer intact"}
-                    </span>
-                    {limitTick && <span>{toLimit} days before the internal limit</span>}
-                  </div>
-                </div>
-              </Variant>
-              <Variant
-                letter="B"
-                name="Segmented zones"
-                why="Three named zones, on target, buffer, beyond, sized by their days; the forecast is a line across them."
-              >
-                <div className="lab-guard">
-                  <div className="lab-guard-title">
-                    <strong>Launch guardrail</strong>
-                    <span>{caption}</span>
-                  </div>
-                  <div className="lab-zones">
-                    <div className="lab-zone ok" style={{ flex: M.days(t0, L.target) }}>
-                      On target
-                    </div>
-                    <div className="lab-zone buffer" style={{ flex: L.bufferDays }}>
-                      Buffer {L.bufferDays}d
-                    </div>
-                    {limitTick && (
-                      <div className="lab-zone over" style={{ flex: Math.max(1, M.days(L.bufferEnd, L.hardStop)) }}>
-                        Beyond buffer
-                      </div>
-                    )}
-                    <div className="lab-zone" style={{ flex: 7 }} />
-                    <div className="lab-zone-marker" style={{ left: `${pos(L.forecast)}%` }}>
-                      <span>Forecast {M.fmt(L.forecast)}</span>
-                    </div>
-                  </div>
-                  <div className="lab-zone-dates">
-                    <span>{M.fmt(t0)}</span>
-                    <span>Target {M.fmt(L.target)}</span>
-                    <span>Buffer {M.fmt(L.bufferEnd)}</span>
-                    {limitTick && <span>Limit {M.fmt(L.hardStop)}</span>}
-                  </div>
-                  <div className="lab-guard-foot">
-                    <span>
-                      {inBuffer
-                        ? `Inside the buffer: ${L.bufferDays - used} of ${L.bufferDays} days left`
-                        : over
-                          ? "Beyond the buffer"
-                          : "On target"}
-                    </span>
-                  </div>
-                </div>
-              </Variant>
-              <Variant
-                letter="C"
-                name="Three figures and a thin bar"
-                why="Forecast, buffer left, days to limit as tiles; the bar underneath shows buffer consumed."
-              >
-                <div className="lab-guard">
-                  <div className="lab-guard-title">
-                    <strong>Launch guardrail</strong>
-                    <span>{caption}</span>
-                  </div>
-                  <div className="lab-stat-trio">
-                    <div>
-                      <small>Launch forecast</small>
-                      <strong className={over ? "amber" : ""}>{M.fmt(L.forecast)}</strong>
-                    </div>
-                    <div>
-                      <small>Buffer left</small>
-                      <strong className={over ? "amber" : ""}>
-                        {Math.max(0, L.bufferDays - used)} of {L.bufferDays} d
-                      </strong>
-                    </div>
-                    {limitTick ? (
-                      <div>
-                        <small>Before internal limit</small>
-                        <strong>{toLimit} d</strong>
-                      </div>
-                    ) : (
-                      <div>
-                        <small>Target</small>
-                        <strong>{M.fmt(L.target)}</strong>
-                      </div>
-                    )}
-                  </div>
-                  <div className="lab-thin">
-                    <i style={{ width: `${Math.min(100, (used / L.bufferDays) * 100)}%` }} />
-                  </div>
-                  <div className="lab-guard-foot">
-                    <span>Buffer policy {L.bufferPct}% of the plan · {L.bufferDays} days</span>
-                    <span>Computed from the scenario</span>
-                  </div>
-                </div>
-              </Variant>
-            </>
-          );
-        })()}
-      </Family>
+      <FamilyF03 L={L} />
+      <FamilyF04 L={L} canSeeLimit={canSeeLimit} />
 
       {/* ------------------------------------------------------------ F05 */}
       <Family

@@ -1,0 +1,27 @@
+{
+  "width": 1440,
+  "scale": 2,
+  "families": [
+    {
+      "id": "F03",
+      "title": "Gate sign-offs: who must sign, who has",
+      "variants": [
+        "A",
+        "B",
+        "C"
+      ],
+      "file": "F03-gate-sign-offs-who-must-sign-who-has.png"
+    },
+    {
+      "id": "F04",
+      "title": "Launch guardrail: target, buffer, internal limit",
+      "variants": [
+        "A",
+        "B",
+        "C"
+      ],
+      "file": "F04-launch-guardrail-target-buffer-internal-limit.png"
+    }
+  ],
+  "errors": []
+}

@@ -177,6 +177,7 @@ import Builder from "./Builder";
 import { TeamPanel, CommitmentPanel, ScenarioPanel } from "./Panels";
 import TimelineBoard from "./TimelineBoard";
 import DesignLab from "./DesignLab";
+import { AttentionTable, ContractDetail } from "./Attention";
 const labels = {
   done: "Complete",
   on_plan: "On track",
@@ -271,7 +272,10 @@ export default function App() {
     // h03 (A/B round 1): team filter for the Deliverables table. null means
     // "not chosen yet", which resolves to the persona's own team for a P2 team
     // manager and to every team for everyone else (see effectiveTeamFilter).
-    [teamFilter, setTeamFilter] = useState<string | null>(null);
+    [teamFilter, setTeamFilter] = useState<string | null>(null),
+    // P10: the handoff whose contract change is open in place on the
+    // Dependencies tab (null = none).
+    [openHandoff, setOpenHandoff] = useState<string | null>(null);
   const p =
       state.projects.find((p) => p.id === state.current) || state.projects[0],
     me = M.personas.find((p) => p.id === state.personaId) || M.personas[0],
@@ -848,36 +852,26 @@ export default function App() {
                 )}
               </Card>
               <Card>
-                <Head title="Needs attention" subtitle={p.name} />
-                {risks.map((c) => (
-                  <button
-                    className="inbox-row full"
-                    key={c.id}
-                    onClick={() => setCommitId(c.id)}
-                  >
-                    <div className="action-icon">
-                      <Icon
-                        name={
-                          M.status(c, p.data).level === "blocked"
-                            ? "OctagonAlert"
-                            : "Clock3"
-                        }
-                      />
-                    </div>
-                    <div className="grow">
-                      <strong>{c.name}</strong>
-                      <p>
-                        {M.team(c.owner_team_id)?.name} ·{" "}
-                        {M.status(c, p.data).reason}
-                      </p>
-                    </div>
-                    <Status value={M.status(c, p.data).level} />
-                    <Icon name="ChevronRight" size={16} />
-                  </button>
-                ))}
-                {!risks.length && (
-                  <div className="empty-inline">Everything is on track.</div>
-                )}
+                <Head
+                  title="Needs attention"
+                  subtitle={`${p.name} · blockers, escalations, disputes, contracts, gates, risks and acknowledgements`}
+                />
+                {/*
+                  P10 (wireframe build, 17 Sep 2026; review R-09): the list of
+                  at-risk deliverables becomes the typed attention table from
+                  Attention.tsx, so the changed-but-unagreed contract, the
+                  dispute, the overdue gate and the qualified approval that
+                  RippleLogic.attentionItems already computed are finally
+                  shown, with a type filter (design-lab pick F01 C). The
+                  Overview's Action queue and the sidebar count still use the
+                  deliverable-level `risks` list above.
+                */}
+                <AttentionTable
+                  p={p}
+                  me={me}
+                  update={update}
+                  openCommit={setCommitId}
+                />
               </Card>
             </>
           ) : (
@@ -1492,7 +1486,8 @@ export default function App() {
                           b = cs.find((c) => c.id === d.successor),
                           h = M.latestHandoff(p.data, d.id);
                         return (
-                          <TableRow key={d.id}>
+                          <React.Fragment key={d.id}>
+                          <TableRow>
                             <TableCell>
                               {/*
                                 h04 (A/B round 1): each end of a dependency now
@@ -1544,13 +1539,44 @@ export default function App() {
                               </Badge>
                             </TableCell>
                             <TableCell>
+                              {/*
+                                P10 (wireframe build): "Review required" opens
+                                the contract change in place under the row
+                                (who changed it, the receiver, v1 and v2 terms,
+                                Notify), the same detail the Inbox row opens.
+                              */}
                               {h?.contract_changed_unagreed ? (
-                                <span className="amber">Review required</span>
+                                <button
+                                  type="button"
+                                  className="amber review-toggle"
+                                  aria-expanded={openHandoff === h.id}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setOpenHandoff(openHandoff === h.id ? null : h.id);
+                                  }}
+                                >
+                                  Review required
+                                  <Icon name="ChevronDown" size={13} />
+                                </button>
                               ) : (
                                 h?.state?.replaceAll("_", " ") || "—"
                               )}
                             </TableCell>
                           </TableRow>
+                          {h?.contract_changed_unagreed && openHandoff === h.id && (
+                            <TableRow className="detail-row">
+                              <TableCell colSpan={5}>
+                                <ContractDetail
+                                  contract={M.contractChange(p.data, h.id)}
+                                  p={p}
+                                  me={me}
+                                  update={update}
+                                  openCommit={setCommitId}
+                                />
+                              </TableCell>
+                            </TableRow>
+                          )}
+                          </React.Fragment>
                         );
                         }),
                       ])}

@@ -3246,3 +3246,111 @@ fieldset:disabled textarea {
   color: #fa4758;
   font-weight: 500;
 }
+
+/* P10 (wireframe build, 17 Sep 2026): the Inbox's typed attention table and
+   the contract-change detail opened in place (also under a Dependencies
+   row). Filter chip reuses the h07 chip; detail rows use the h12 group grey;
+   the amber is the frozen "changed" value. */
+.attention-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 0 21px 14px;
+}
+.attention-tools .filter-chip-btn span {
+  color: #eee;
+}
+.attention-count {
+  margin-left: auto;
+  font-size: 10px;
+  color: #7f7f7f;
+}
+.attention-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.attention-option:hover {
+  background: #252525;
+}
+.attention-option input {
+  accent-color: #ddd;
+}
+.attention-option small {
+  margin-left: auto;
+  color: #8c8c8c;
+}
+.attention-item strong {
+  display: block;
+  font-size: 12px;
+  white-space: normal;
+  max-width: 460px;
+  line-height: 1.45;
+}
+.attention-item small {
+  display: block;
+  margin-top: 3px;
+  font-size: 10.5px;
+  color: #8c8c8c;
+  white-space: normal;
+  max-width: 460px;
+}
+.attention-when {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #8c8c8c;
+}
+.review-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+[data-slot="table-row"].detail-row [data-slot="table-cell"] {
+  background: #141414;
+  white-space: normal;
+  padding: 16px 20px 18px;
+}
+[data-slot="table-row"].detail-row:hover {
+  background: transparent;
+}
+.contract-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 760px;
+}
+.contract-props {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 6px 12px;
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+.contract-props > span:nth-child(odd) {
+  color: #8c8c8c;
+}
+.contract-detail .permission-note {
+  margin-top: 0;
+}
+@media (max-width: 800px) {
+  .attention-tools {
+    padding: 0 16px 12px;
+  }
+  .attention-count {
+    width: 100%;
+    margin-left: 0;
+  }
+  .contract-props {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .contract-props > span:nth-child(even) {
+    margin-bottom: 6px;
+  }
+}

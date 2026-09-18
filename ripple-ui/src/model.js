@@ -138,6 +138,8 @@ export function initial() {
         activity: s.activity || [],
         decisions: s.decisions || [],
         timeline: s.timeline || {},
+        // P10/P20 (wireframe build): impact notifications raised in the app.
+        notifications: s.notifications || [],
       };
   } catch {}
   return {
@@ -148,6 +150,7 @@ export function initial() {
     activity: [],
     decisions: [],
     timeline: {},
+    notifications: [],
   };
 }
 export const status = (c, data) =>
@@ -1011,3 +1014,143 @@ export const availabilityWord = (a) =>
         a.fraction > 0 && a.fraction < 1 ? ` ${Math.round(a.fraction * 100)}%` : ""
       }`
     : "";
+/*
+ * Contract change (wireframe proposal P10, review R-09; 17 Sep 2026). The
+ * fixture carries one interface contract that moved to a new version without
+ * the receiving team re-agreeing (HO-0014 AGREED → CHANGED, HO-0015 v2
+ * PROPOSED, contract_changed_unagreed = true). This resolves a handoff to
+ * everything a reader needs: the dependency, both deliverables, the previous
+ * version's terms, who changed it and when (from the PKG-0002 status history
+ * when present). Computed on every call, never stored (I-13).
+ */
+export function contractChange(data, handoffId) {
+  const hos = data.handoffs || [],
+    ho = hos.find((h) => h.id === handoffId);
+  if (!ho) return null;
+  const dep = (data.dependencies || []).find((d) => d.id === ho.dependency_id),
+    cs = Object.fromEntries(data.commitments.map((c) => [c.id, c])),
+    up = dep ? cs[dep.predecessor] || null : null,
+    down = dep ? cs[dep.successor] || null : null,
+    prev =
+      (ho.previous_version_id && hos.find((h) => h.id === ho.previous_version_id)) ||
+      hos.find(
+        (h) =>
+          h.dependency_id === ho.dependency_id &&
+          h.id !== ho.id &&
+          (h.version_no || 1) === (ho.version_no || 1) - 1,
+      ) ||
+      null,
+    change = historyEvents(data).find(
+      (e) =>
+        e.kind === "handoff" &&
+        (e.handoff_id === ho.id || (prev && e.handoff_id === prev.id)),
+    );
+  return {
+    handoff: ho,
+    previous: prev,
+    dependency: dep || null,
+    up,
+    down,
+    version: ho.version_no || 1,
+    v1: prev ? prev.terms_summary : null,
+    v2: ho.terms_summary,
+    changerTeamId: up ? up.owner_team_id : null,
+    receiverTeamId: down ? down.owner_team_id : null,
+    changedAt: change ? change.at : null,
+    changedBy: change ? change.byName : null,
+    unagreed: !!ho.contract_changed_unagreed,
+    computed: true,
+  };
+}
+/*
+ * Typed attention items for the Inbox (P10). RippleLogic.attentionItems
+ * already ranks blockers, escalations, risks, overdue gates, the changed
+ * contract, disputed and pending acknowledgements and qualified or waived
+ * approvals (public/ripple.logic.js); this adds the display kind, the team,
+ * the deliverable or gate to open, a date where the records carry one, and
+ * the resolved contract change for the contract row.
+ */
+const ATTENTION_KIND = {
+  blocker: "Blocker",
+  escalated_risk: "Escalation",
+  risk: "Risk",
+  gate_overdue: "Gate",
+  contract_unagreed: "Contract",
+  handoff_disputed: "Dispute",
+  ack_pending: "Acknowledgement",
+  approval_qualified: "Approval",
+  approval_waived: "Approval",
+};
+export const ATTENTION_KINDS = [
+  "Blocker",
+  "Escalation",
+  "Dispute",
+  "Contract",
+  "Gate",
+  "Risk",
+  "Approval",
+  "Acknowledgement",
+];
+export function attentionRows(data) {
+  const items = attention(data),
+    cs = Object.fromEntries(data.commitments.map((c) => [c.id, c])),
+    ms = Object.fromEntries((data.milestones || []).map((x) => [x.id, x])),
+    events = historyEvents(data);
+  return items.map((it, i) => {
+    const row = {
+      id: `${it.type}:${it.ref}:${i}`,
+      type: it.type,
+      kind: ATTENTION_KIND[it.type] || it.type,
+      title: it.title,
+      detail: it.detail,
+      severity: it.severity,
+      commitId: null,
+      milestoneId: null,
+      teamId: null,
+      teamName: "—",
+      when: null,
+      contract: null,
+    };
+    if (it.type === "contract_unagreed") {
+      const c = contractChange(data, it.ref);
+      if (c) {
+        row.contract = c;
+        row.commitId = c.down ? c.down.id : null;
+        row.teamId = c.receiverTeamId;
+        row.when = c.changedAt;
+        row.title = `${c.up ? c.up.label : ""} → ${c.down ? c.down.label : ""}: contract v${c.version} proposed, ${team(c.receiverTeamId)?.name || "the receiver"} has not re-agreed`;
+      }
+    } else if (it.type === "gate_overdue") {
+      row.milestoneId = it.ref;
+      row.when = ms[it.ref] ? ms[it.ref].planned_date : null;
+      row.teamName = ms[it.ref] ? `Gate ${ms[it.ref].label}` : "Gate";
+    } else if (it.type.startsWith("approval_")) {
+      row.milestoneId = ms[it.ref] ? it.ref : null;
+      const apr = (data.approvals || []).find(
+        (a) => a.target_id === it.ref && (a.outcome === "QUALIFIED" || a.outcome === "WAIVED"),
+      );
+      row.when = apr ? apr.as_of : null;
+      row.teamName = ms[it.ref] ? `Gate ${ms[it.ref].label}` : it.ref;
+    } else {
+      const c = cs[it.ref];
+      row.commitId = c ? c.id : null;
+      row.teamId = c ? c.owner_team_id : null;
+      if (["blocker", "risk", "escalated_risk"].includes(it.type)) {
+        const im = (data.impediments || []).find(
+          (x) => x.commitment_id === it.ref && x.name === it.title,
+        );
+        row.when = im ? im.raised_on : null;
+      } else {
+        const ev = events.find(
+          (e) =>
+            e.kind === "ack" &&
+            e.commitment_id === it.ref &&
+            e.to === (it.type === "handoff_disputed" ? "DISPUTED" : "PENDING"),
+        );
+        row.when = ev ? ev.at : null;
+      }
+    }
+    if (row.teamId) row.teamName = team(row.teamId)?.name || row.teamName;
+    return row;
+  });
+}

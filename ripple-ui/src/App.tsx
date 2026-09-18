@@ -722,11 +722,19 @@ export default function App() {
             <Builder
               me={me}
               p={p}
+              state={state}
+              update={update}
               onTeam={showTeam}
               onCreate={(project) => {
                 update((s) => {
+                  // P18: the plans stated on the canvas become the new
+                  // project's allocations, then the canvas is cleared.
+                  Object.assign(s.allocations, project.allocations || {});
+                  delete project.allocations;
                   s.projects.push(project);
                   s.current = project.id;
+                  s.plans = {};
+                  s.planNote = "";
                 }, "Project created");
                 setPage("projects");
                 setView("overview");

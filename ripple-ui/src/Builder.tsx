@@ -2,7 +2,16 @@ import React, { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { toast } from "sonner";
 import { Icon } from "./App";
 import {
@@ -15,7 +24,7 @@ import {
 } from "./ProjectFlow";
 import * as M from "./model";
 const NODE_W = 210,
-  NODE_H = 115,
+  NODE_H = 138,
   ROW_H = 190,
   extraSize = { owner: [OWNER_W, OWNER_H], analytics: [ANALYTICS_W, ANALYTICS_H] },
   normal = { top: [0, -1], bottom: [0, 1], left: [-1, 0], right: [1, 0] },
@@ -167,7 +176,172 @@ function projectLayout(p, width) {
     ],
   };
 }
-export default function Builder({ me, onCreate, p }: any) {
+/*
+ * P18 / P19 (wireframe build, 17 Sep 2026): the resource plan for the
+ * project on the canvas. Each team's plan state sits inside its node card
+ * (P18: the deck drew floating chips; the 17 Sep evaluation put them in the
+ * card where "1 upstream · 1 downstream" already sits, so the canvas stays
+ * readable), and this panel carries the roll-up (P19). Decision rights
+ * (03_… §2): the program manager asks a team for a plan and sends the total
+ * to leadership with a note; a team manager states the hours for their own
+ * team only; leadership approves in the Inbox and is read-only here.
+ */
+function PlanState({ code }: any) {
+  return (
+    <span className={"plan-state " + code.toLowerCase()}>
+      <i />
+      {M.PLAN_WORDS[code]}
+    </span>
+  );
+}
+function ResourcePlan({ me, state, update, draft }: any) {
+  const ids = draft.nodes.map((n) => n.id).filter((id) => M.team(id)),
+    roll = M.planRollup(state, ids, "2027-03-08", draft.target),
+    [note, setNote] = useState(state.planNote || ""),
+    [hours, setHours] = useState<Record<string, string>>({});
+  if (!ids.length) return null;
+  const request = (teamId) =>
+      update((s) => {
+        s.plans = s.plans || {};
+        s.plans[M.planKey(teamId)] = { hours: 0, by: me.name, at: new Date().toISOString() };
+      }, `Resource plan requested from ${M.team(teamId)?.name}`),
+    save = (teamId) => {
+      const h = Number(hours[teamId]);
+      if (!Number.isFinite(h) || h < 0) {
+        toast.error("Enter the weekly hours as a number.");
+        return;
+      }
+      update((s) => {
+        s.plans = s.plans || {};
+        s.plans[M.planKey(teamId)] = { hours: h, by: me.name, at: new Date().toISOString() };
+      }, `${M.team(teamId)?.name} plans ${h}h / week`);
+    },
+    send = () =>
+      update((s) => {
+        s.planNote = note;
+        s.decisions.unshift({
+          id: Date.now(),
+          projectId: M.DRAFT,
+          kind: "plan",
+          name: `Resource plan for ${draft.name.trim() || "the new project"}`,
+          person: me.name,
+          cost: Math.round(roll.cost),
+          state: "Pending",
+          note,
+          teams: roll.rows.filter((r) => r.hours > 0).map((r) => `${r.name} ${r.hours}h`),
+        });
+      }, "Resource plan sent to leadership");
+  return (
+    <Card className="plan-card">
+      <div className="card-head">
+        <div>
+          <h3>Resource plan</h3>
+          <p>
+            Rolled up from the teams' own plans · {roll.rate}/h over{" "}
+            {Math.round(roll.weeks)} weeks
+          </p>
+        </div>
+        <Badge variant="secondary">
+          {roll.inCount} of {roll.rows.length} teams in
+        </Badge>
+      </div>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Team</TableHead>
+            <TableHead>Plan</TableHead>
+            <TableHead className="right">Hours / week</TableHead>
+            <TableHead className="right">Cost</TableHead>
+            <TableHead />
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {roll.rows.map((r) => {
+            const own = me.role === "P2" && me.id === r.teamId;
+            return (
+              <TableRow key={r.teamId}>
+                <TableCell>{r.name}</TableCell>
+                <TableCell>
+                  <PlanState code={r.code} />
+                </TableCell>
+                <TableCell className="right">
+                  {own ? (
+                    <div className="plan-hours">
+                      <Input
+                        type="number"
+                        min="0"
+                        aria-label={`Weekly hours for ${r.name}`}
+                        value={hours[r.teamId] ?? (r.hours || "")}
+                        onChange={(e) =>
+                          setHours({ ...hours, [r.teamId]: e.target.value })
+                        }
+                      />
+                      <Button size="sm" variant="outline" onClick={() => save(r.teamId)}>
+                        Save
+                      </Button>
+                    </div>
+                  ) : r.hours ? (
+                    `${r.hours}h`
+                  ) : (
+                    "—"
+                  )}
+                </TableCell>
+                <TableCell className="right muted">
+                  {r.hours ? M.money(r.hours * roll.rate * roll.weeks) : "—"}
+                </TableCell>
+                <TableCell className="right">
+                  {me.role === "P1" && r.code === "NONE" && (
+                    <Button size="sm" variant="outline" onClick={() => request(r.teamId)}>
+                      Request plan
+                    </Button>
+                  )}
+                  {r.code === "REQUESTED" && !own && (
+                    <span className="muted plan-waiting">
+                      Waiting on {M.team(r.teamId)?.manager}
+                    </span>
+                  )}
+                </TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
+      <div className="plan-total">
+        <span>Indicative labour, teams in so far</span>
+        <strong>{M.money(roll.cost)}</strong>
+      </div>
+      {me.role === "P1" ? (
+        <div className="plan-send">
+          <label>
+            Note for leadership
+            <Textarea
+              value={note}
+              placeholder="What this plan assumes, and what you adjusted…"
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </label>
+          <Button onClick={send} disabled={!roll.inCount}>
+            <Icon name="ArrowUpRight" />
+            Send to leadership
+          </Button>
+          {!roll.inCount && (
+            <p className="permission-note">
+              No team has stated hours yet. Request a plan from the teams first.
+            </p>
+          )}
+        </div>
+      ) : (
+        <div className="permission-note plan-send">
+          <Icon name="LockKeyhole" size={15} />
+          {me.role === "P3"
+            ? "Leadership approves the plan in the Inbox once the program manager sends it."
+            : "The program manager sends the rolled-up plan to leadership."}
+        </div>
+      )}
+    </Card>
+  );
+}
+export default function Builder({ me, onCreate, p, state, update }: any) {
   const [draft, setDraft] = useState<any>({
       name: "",
       target: "2027-06-04",
@@ -443,7 +617,7 @@ export default function Builder({ me, onCreate, p }: any) {
         <Button
           onClick={() => {
             try {
-              onCreate(M.createProject(draft, me));
+              onCreate(M.createProject(draft, me, state.plans));
             } catch (e) {
               toast.error(e.message);
             }
@@ -668,6 +842,8 @@ export default function Builder({ me, onCreate, p }: any) {
                   </Button>
                 </div>
                 <small>{t.manager}</small>
+                {/* P18: this team's plan state, inside the card. */}
+                <PlanState code={M.planFor(state, n.id).code} />
                 {from && from !== n.id ? (
                   <button
                     className="connect-button"
@@ -704,6 +880,7 @@ export default function Builder({ me, onCreate, p }: any) {
           Q&A, Security, and Release gates are included on creation.
         </span>
       </div>
+      <ResourcePlan me={me} state={state} update={update} draft={draft} />
       {!!draft.edges.length && (
         <div className="edge-list">
           {draft.edges.map(([a, b]) => (

@@ -142,6 +142,10 @@ export function initial() {
         // and each persona's acknowledgements or disputes of a notification.
         notifications: s.notifications || [],
         acks: s.acks || {},
+        // P18/P19 (wireframe build): resource plans per team on the project
+        // being built, and the program manager's roll-up note.
+        plans: s.plans || {},
+        planNote: s.planNote || "",
       };
   } catch {}
   return {
@@ -154,6 +158,8 @@ export function initial() {
     timeline: {},
     notifications: [],
     acks: {},
+    plans: {},
+    planNote: "",
   };
 }
 export const status = (c, data) =>
@@ -309,7 +315,7 @@ export function createsCycle(edges, a, b) {
   }
   return false;
 }
-export function createProject(draft, me) {
+export function createProject(draft, me, plans) {
   if (!draft.name.trim()) throw Error("Give the project a name.");
   if (draft.nodes.length < 2) throw Error("Add at least two teams.");
   if (!draft.edges.length)
@@ -439,8 +445,16 @@ export function createProject(draft, me) {
       lag_days: 0,
       state: "PROPOSED",
     });
+  // P18: the hours the team managers stated on the canvas become the new
+  // project's allocations, so budget() and the capacity cards read them.
+  const allocations = {};
+  for (const id of ids) {
+    const r = (plans || {})[DRAFT + ":" + id];
+    if (r?.hours > 0) allocations["project-" + uid + ":" + id] = Number(r.hours);
+  }
   return {
     id: "project-" + uid,
+    allocations,
     name: draft.name.trim(),
     subtitle: "Product launch · Cross-functional initiative",
     description:
@@ -1233,3 +1247,53 @@ export function notificationFeed(data, state, projectId, since) {
 // Whether the routing rule sends a notification to this persona.
 export const notifiedTo = (n, me) =>
   me.role === "P1" ? n.pm : me.role === "P3" ? n.leadership : n.teamIds.includes(me.id);
+/*
+ * Resource plans on the project being built (wireframe proposals P18 and
+ * P19; 17 Sep 2026). The sponsors' flow of 11 Sep: the program manager asks
+ * each participating team for a plan, each team manager states the weekly
+ * hours their team will give, the cost rolls up automatically, and the
+ * program manager sends the total to leadership with a note. Plans live in
+ * state.plans under "draft:<team>" while the project is on the canvas and
+ * move into the project's allocations when it is created, so the same hours
+ * feed budget() afterwards. Three states, computed from the record: NONE (no
+ * one has asked), REQUESTED (asked, not answered), IN (hours stated).
+ */
+export const DRAFT = "draft";
+export const planKey = (teamId) => DRAFT + ":" + teamId;
+export function planFor(state, teamId) {
+  const r = (state.plans || {})[planKey(teamId)];
+  if (!r) return { code: "NONE", hours: 0 };
+  return {
+    code: r.hours > 0 ? "IN" : "REQUESTED",
+    hours: r.hours || 0,
+    by: r.by || null,
+    at: r.at || null,
+  };
+}
+export const PLAN_WORDS = {
+  NONE: "No plan yet",
+  REQUESTED: "Plan requested",
+  IN: "Plan in",
+};
+// The roll-up: one row per participating team, and the cost of the stated
+// hours over the project's window at the demo mid rate ($90), the same rule
+// budget() applies to a created project.
+export function planRollup(state, teamIds, start, target) {
+  const weeks = (days(start, target) + 1) / 7,
+    rate = 90,
+    rows = teamIds
+      .map((id) => ({ teamId: id, name: team(id)?.name || id, ...planFor(state, id) }))
+      .sort((a, b) => b.hours - a.hours || a.name.localeCompare(b.name)),
+    hours = rows.reduce((sum, r) => sum + r.hours, 0);
+  return {
+    rows,
+    weeks,
+    rate,
+    hours,
+    cost: hours * rate * weeks,
+    inCount: rows.filter((r) => r.code === "IN").length,
+    requestedCount: rows.filter((r) => r.code === "REQUESTED").length,
+    missingCount: rows.filter((r) => r.code === "NONE").length,
+    computed: true,
+  };
+}

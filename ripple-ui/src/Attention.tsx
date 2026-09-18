@@ -10,10 +10,9 @@
  * a team changes a contract, the receiving team has not re-agreed, and the
  * program manager finds out too late.
  *
- * HOW: a Linear-style filter chip (Popover with counts) above a split pane:
- * a one-line-per-item list on the left, the selected item's detail on the
- * right (Aneesh's pick on 17 Sep from three in-place alternatives to the
- * design-lab table, F01 C). Rows come from M.attentionRows (model.js), which
+ * HOW: a Linear-style filter chip (Popover with counts) above an incident
+ * list, one shadcn Card per item (Aneesh's pick on 17 Sep from three
+ * in-place alternatives to the design-lab table, F01 C). Rows come from M.attentionRows (model.js), which
  * enriches RippleLogic.attentionItems with the team, the record to open and
  * a date. The contract detail is Linear property rows (who changed it, the
  * receiver, what it blocks, v1 and v2 terms) with a Notify action. Notify writes an impact
@@ -23,10 +22,11 @@
  * read-only. Everything is computed at render (I-13).
  */
 import React, { useMemo, useState } from "react";
-import { ListFilter, X, Send } from "lucide-react";
+import { ListFilter, X, Send, ChevronDown, ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
+import { Card } from "@/components/ui/card";
 import {
   Popover,
   PopoverTrigger,
@@ -137,27 +137,6 @@ export function ContractDetail({ contract: c, p, me, update, openCommit }: any) 
   );
 }
 
-// Detail for a non-contract row (split-pane variant): what it is, where, when.
-function RowDetail({ r, openCommit }: any) {
-  return (
-    <div className="attention-detail">
-      <KindBadge kind={r.kind} />
-      <h4>{r.title}</h4>
-      {r.detail && <p>{r.detail}</p>}
-      <div className="contract-props">
-        <span>Team</span>
-        <span>{r.teamName}</span>
-        <span>When</span>
-        <span>{r.when ? M.fmt(r.when) : "—"}</span>
-      </div>
-      {r.commitId && (
-        <Button size="sm" variant="outline" onClick={() => openCommit(r.commitId)}>
-          Open deliverable
-        </Button>
-      )}
-    </div>
-  );
-}
 export function AttentionTable({ p, me, update, openCommit }: any) {
   const rows = useMemo(() => M.attentionRows(p.data), [p.data]),
     [types, setTypes] = useState<string[]>([]),
@@ -165,10 +144,7 @@ export function AttentionTable({ p, me, update, openCommit }: any) {
     counts = rows.reduce((acc, r) => ((acc[r.kind] = (acc[r.kind] || 0) + 1), acc), {}),
     kinds = M.ATTENTION_KINDS.filter((k) => counts[k]),
     visible = rows.filter((r) => !types.length || types.includes(r.kind)),
-    toggle = (k) => setTypes((t) => (t.includes(k) ? t.filter((x) => x !== k) : [...t, k])),
-    // The pane opens on the chosen row, else on the contract (the item the
-    // fixture was built to expose), else on the most severe row.
-    selected = visible.find((r) => r.id === open) || visible.find((r) => r.contract) || visible[0];
+    toggle = (k) => setTypes((t) => (t.includes(k) ? t.filter((x) => x !== k) : [...t, k]));
   return (
     <>
       <div className="attention-tools">
@@ -207,50 +183,45 @@ export function AttentionTable({ p, me, update, openCommit }: any) {
         </span>
       </div>
       {/*
-        Split pane (Aneesh's pick, 17 Sep, from three in-place alternatives):
-        the list on the left keeps every row one line high, the pane on the
-        right carries the selected item's detail, so opening the contract
-        never pushes the other rows apart and its terms get a column of
-        their own. The Linear list-and-side-detail construction.
+        Incident cards (Aneesh's pick, 17 Sep, from three in-place
+        alternatives): one card per item, the dashboard-4 incident-list
+        construction, with the badge, title, team and date on one line and the
+        description beneath. The contract card opens beneath its title into
+        the property-list detail; every other card opens its deliverable.
       */}
-      <div className="attention-split">
-        <div className="attention-list" role="listbox" aria-label="Attention items">
-          {visible.map((r) => (
-            <button
+      <div className="attention-cards">
+        {visible.map((r) => {
+          const isOpen = open === r.id;
+          return (
+            <Card
               key={r.id}
-              type="button"
-              role="option"
-              aria-selected={selected?.id === r.id}
-              className={"attention-row" + (selected?.id === r.id ? " selected" : "")}
-              onClick={() => setOpen(r.id)}
+              className={"attention-card" + (r.contract || r.commitId ? " clickable" : "")}
+              onClick={() => (r.contract ? setOpen(isOpen ? null : r.id) : r.commitId && openCommit(r.commitId))}
+              aria-expanded={r.contract ? isOpen : undefined}
             >
-              <KindBadge kind={r.kind} />
-              <span className="attention-row-title">{r.title}</span>
-              <span className="attention-row-meta">
-                {r.teamName}
-                {r.when ? ` · ${M.fmt(r.when)}` : ""}
-              </span>
-            </button>
-          ))}
-          {!visible.length && (
-            <div className="empty-inline">
-              {rows.length ? "No items of that type." : "Everything is on track."}
-            </div>
-          )}
-        </div>
-        <div className="attention-pane">
-          {selected?.contract ? (
-            <>
-              <KindBadge kind={selected.kind} />
-              <h4>{selected.title}</h4>
-              <ContractDetail contract={selected.contract} p={p} me={me} update={update} openCommit={openCommit} />
-            </>
-          ) : selected ? (
-            <RowDetail r={selected} openCommit={openCommit} />
-          ) : (
-            <div className="empty-inline">Nothing selected.</div>
-          )}
-        </div>
+              <div className="attention-card-head">
+                <KindBadge kind={r.kind} />
+                <strong>{r.title}</strong>
+                <span className="attention-row-meta">
+                  {r.teamName}
+                  {r.when ? ` · ${M.fmt(r.when)}` : ""}
+                </span>
+                {r.contract ? <ChevronDown className="size-3.5" /> : r.commitId ? <ChevronRight className="size-3.5" /> : null}
+              </div>
+              {r.detail && !r.contract && <p>{r.detail}</p>}
+              {r.contract && isOpen && (
+                <div onClick={(e) => e.stopPropagation()}>
+                  <ContractDetail contract={r.contract} p={p} me={me} update={update} openCommit={openCommit} />
+                </div>
+              )}
+            </Card>
+          );
+        })}
+        {!visible.length && (
+          <div className="empty-inline">
+            {rows.length ? "No items of that type." : "Everything is on track."}
+          </div>
+        )}
       </div>
     </>
   );

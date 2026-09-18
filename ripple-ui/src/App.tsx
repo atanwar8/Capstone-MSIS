@@ -402,6 +402,12 @@ export default function App() {
       .sort(
         (a, b) => (M.editable(b, me) ? 1 : 0) - (M.editable(a, me) ? 1 : 0),
       );
+  // P1: how many of this launch's deliverables are blocked and at risk now.
+  const signalCounts = risks.reduce((acc, c) => {
+    const level = M.status(c, p.data).level;
+    acc[level] = (acc[level] || 0) + 1;
+    return acc;
+  }, {} as Record<string, number>);
   const progress = Math.round(
     active.reduce((s, c) => s + M.pct(c), 0) / Math.max(1, active.length),
   );
@@ -1043,10 +1049,30 @@ export default function App() {
                   icon="CalendarDays"
                   extra={<Badge variant="secondary">Target</Badge>}
                 />
+                {/*
+                  P1 (wireframe build, 17 Sep 2026): the deck proposed a second
+                  leadership strip under these cards. The 17 Sep evaluation
+                  folded it in instead: the counts leadership came for go in
+                  the detail line of the card that already carries progress,
+                  the labour figure keeps its own card with the pending
+                  decision (P2), and "what changed" is a link on the readiness
+                  card (P11). No strip, and no hard stop on the landing view
+                  (Aneesh, 16 Sep). Counts are computed live from
+                  RippleLogic.commitmentStatus (I-13).
+                */}
                 <Metric
                   label="Delivery progress"
                   value={`${progress}%`}
-                  detail={`${complete} of ${active.length} complete`}
+                  detail={
+                    signalCounts.blocked || signalCounts.at_risk
+                      ? `${complete} of ${active.length} complete · ${[
+                          signalCounts.blocked && `${signalCounts.blocked} blocked`,
+                          signalCounts.at_risk && `${signalCounts.at_risk} at risk`,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}`
+                      : `${complete} of ${active.length} complete · none flagged`
+                  }
                   icon="ChartNoAxesCombined"
                   extra={
                     <span className="mini-progress">

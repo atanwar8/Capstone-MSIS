@@ -1121,16 +1121,32 @@ export function attentionRows(data) {
         row.title = `${c.up ? c.up.label : ""} → ${c.down ? c.down.label : ""}: contract v${c.version} proposed, ${team(c.receiverTeamId)?.name || "the receiver"} has not re-agreed`;
       }
     } else if (it.type === "gate_overdue") {
+      const m = ms[it.ref];
       row.milestoneId = it.ref;
-      row.when = ms[it.ref] ? ms[it.ref].planned_date : null;
-      row.teamName = ms[it.ref] ? `Gate ${ms[it.ref].label}` : "Gate";
+      row.when = m ? m.planned_date : null;
+      row.teamName = m ? `Gate ${m.label}` : "Gate";
+      if (m) {
+        row.title = `Gate ${m.label} ${m.name} is overdue`;
+        row.detail = `Due ${fmt(m.planned_date)} · ${stateWord(m.state).toLowerCase()}, not passed`;
+      }
     } else if (it.type.startsWith("approval_")) {
-      row.milestoneId = ms[it.ref] ? it.ref : null;
-      const apr = (data.approvals || []).find(
-        (a) => a.target_id === it.ref && (a.outcome === "QUALIFIED" || a.outcome === "WAIVED"),
-      );
+      const m = ms[it.ref],
+        apr = (data.approvals || []).find(
+          (a) => a.target_id === it.ref && (a.outcome === "QUALIFIED" || a.outcome === "WAIVED"),
+        );
+      row.milestoneId = m ? it.ref : null;
       row.when = apr ? apr.as_of : null;
-      row.teamName = ms[it.ref] ? `Gate ${ms[it.ref].label}` : it.ref;
+      row.teamName = m ? `Gate ${m.label}` : it.ref;
+      if (apr) {
+        // "Qualified gate outcome at G2C Commercially ready", not the raw enum.
+        const what =
+          apr.kind === "GATE_OUTCOME"
+            ? "gate outcome"
+            : apr.kind === "WAIVER"
+              ? "waiver"
+              : String(apr.kind || "approval").toLowerCase().replaceAll("_", " ");
+        row.title = `${stateWord(apr.outcome)} ${what}${m ? ` at ${m.label} ${m.name}` : ""}`;
+      }
     } else {
       const c = cs[it.ref];
       row.commitId = c ? c.id : null;

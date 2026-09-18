@@ -1,5 +1,7 @@
 # Design lab · round 0 — component styles for the wireframe build
 
+> **Set aside on 17 Sep 2026.** Aneesh judged these hand-drawn variants "very Claude design like"; rounds 1–5 (`../r1` … `../r5`) redrew every family from shadcn/ui component code in Linear, dashboard-01 and dashboard-4 constructions, two families per round. The picks below were never made; see `DECISIONS.md` for the real ones.
+
 **Date:** 17 Sep 2026 · **Judge:** Aneesh · **Built by:** Claude Code on `Annesh-proposed-changes-development`
 **Page:** the app with `?lab` in the URL (`ripple-ui/src/DesignLab.tsx`, styles in `src/lab.css`). No navigation item leads there.
 **Captures:** one PNG per family below, 1440 px wide at 2× (`docs/ui-review/tools/capture-lab.mjs`); `_full-page.png` is the whole sheet; `_index.json` lists the files and the console-error count (0).

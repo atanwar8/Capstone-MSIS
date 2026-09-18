@@ -92,7 +92,9 @@ Round 1 was judged from side-by-side screenshots under S4-r1 (`docs/ui-review/ro
 | F06 Team map | P9 | A (round 3: layered flow, the builder's layout) | Rows by handoff depth read like the plan and match the builder the sponsors already know. | 17 Sep 2026 |
 | F07 Team lanes | P7 | A (round 4: the board's own bars, one lane per deliverable) | A late team is late on the board's own day scale, which a table beneath the card cannot show. | 17 Sep 2026 |
 | F08 Person sheet | P15, P17 | B (round 4: shadcn Table of assignments) | Deliverable, hours and share in one table with the facts as a header badge; the same grammar as the Workload grid the sheet opens from. | 17 Sep 2026 |
-| F09 Mode switches | P5, P9 | — | | |
-| F10 Routing note | P20 | — | | |
+| F09 Mode switches | P5, P9 | A (round 5: shadcn ToggleGroup, outline) | Two named modes with the pressed one filled; nothing to read as navigation. | 17 Sep 2026 |
+| F10 Routing note | P20 | B (round 5: recipient avatars + HoverCard) | The recipients are visible on the row as faces and the rule is one hover away, so the list stays short. | 17 Sep 2026 |
 
 Round 0 (hand-drawn variants) was set aside on 17 Sep 2026 at Aneesh's request ("very Claude design like"); from round 1 every variant is shadcn/ui component code arranged in Linear Design System patterns, judged two families per round (`docs/ui-review/lab/r1/`, `r2/` …). The one-line reasons above are drafted by Claude at Aneesh's standing request; the picks are his.
+
+**Design lab complete, 17 Sep 2026.** All ten families were picked over rounds 1–5 (F01 C, F02 C, F03 A, F04 C, F05 B, F06 A, F07 A, F08 B, F09 A, F10 B). The chosen constructions are the production components for the wireframe build in `23_pkg0002_readiness_and_build_plan_17Sep2026.md` §4; the lab page (`?lab`) stays as the catalogue.

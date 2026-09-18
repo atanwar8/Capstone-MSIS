@@ -2175,6 +2175,62 @@ function Workload({ p, state, showTeam, me }: any) {
     </Card>
   );
 }
+// P8: the signers a gate requires, and where each one stands.
+function GateSignoffs({ ms, p }: any) {
+  const so = M.gateSignoffs(ms);
+  if (!so.total) return null;
+  // A handoff whose contract changed without the receiver re-agreeing, on a
+  // deliverable that feeds this gate: a blocker on the gate, not a sign-off.
+  const deps = Object.fromEntries(p.data.dependencies.map((d) => [d.id, d])),
+    cs = Object.fromEntries(p.data.commitments.map((c) => [c.id, c])),
+    blocked = (p.data.handoffs || []).filter((h) => {
+      const d = deps[h.dependency_id];
+      return (
+        h.contract_changed_unagreed &&
+        d &&
+        (cs[d.successor]?.feeds_milestones || []).includes(ms.id)
+      );
+    });
+  return (
+    <div className="gate-signoffs">
+      <div className="gate-signoff-head">
+        <span>Sign-offs</span>
+        <strong>
+          {so.signed} of {so.total} signed
+          {so.qualified ? ` · ${so.qualified} qualified` : ""}
+        </strong>
+      </div>
+      {so.required.map((r) => (
+        <div className="gate-signoff-row" key={r.id}>
+          <span>
+            <strong>{r.teamName}</strong>
+            <small>{r.name}</small>
+          </span>
+          <span className={"signoff-state " + r.state.toLowerCase()}>
+            <Icon
+              name={
+                r.state === "APPROVED"
+                  ? "CircleCheck"
+                  : r.state === "QUALIFIED"
+                    ? "OctagonAlert"
+                    : "Circle"
+              }
+              size={13}
+            />
+            {M.stateWord(r.state)}
+            {r.at ? <small>{M.fmt(r.at)}</small> : null}
+          </span>
+        </div>
+      ))}
+      {blocked.length > 0 && (
+        <div className="gate-blocked-by">
+          <Icon name="GitPullRequest" size={12} />
+          Blocked by: contract v{blocked[0].version_no} not re-agreed
+        </div>
+      )}
+    </div>
+  );
+}
 function Timeline({ p, open, state, update }: any) {
   return (
     <Card className="timeline-card">
@@ -2204,6 +2260,23 @@ function Timeline({ p, open, state, update }: any) {
                   .level
               }
             />
+            {/*
+              P8 (wireframe build, 18 Sep 2026): who must sign this gate and
+              who has. The required signers are the GATE_APPROVER role
+              assignments PKG-0002 records against the milestone (one per
+              accountable team; G4 needs three, G2C two, most gates one), and
+              a signer's state is the outcome of their own GATE_OUTCOME
+              approval, or pending when they have not recorded one
+              (M.gateSignoffs). Construction is the design-lab pick F03 A:
+              Linear property rows inside the card, team and person on the
+              left, state word and date at the right, so "who has not signed"
+              is readable without opening anything. A contract that changed
+              without the receiver re-agreeing is shown as a separate
+              "Blocked by" line, because a handoff is not an approval (17 Sep
+              evaluation, screen 5). Computed on every render (I-13); no
+              sponsor approval is implied by any synthetic row.
+            */}
+            <GateSignoffs ms={g} p={p} />
             <details className="gate-criteria">
               <summary>View criteria ({g.criteria?.length || 0})</summary>
               {g.criteria?.map((ac, i) => (

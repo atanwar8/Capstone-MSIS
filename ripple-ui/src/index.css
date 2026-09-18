@@ -3925,3 +3925,93 @@ fieldset:disabled textarea {
     margin-left: 118px;
   }
 }
+
+/* P8 (wireframe build): the signers a gate requires, inside the checkpoint
+   card, as Linear property rows (design lab F03 A). Approved is the green
+   used for done bars, qualified the status amber, pending the muted grey;
+   the word always carries the state, never the colour alone. */
+.gate-signoffs {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #333;
+}
+.gate-signoff-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 10px;
+  color: #8c8c8c;
+  margin-bottom: 8px;
+}
+.gate-signoff-head strong {
+  font-size: 10px;
+  color: #cfcfcf;
+  font-weight: 500;
+}
+.gate-signoff-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 0;
+  border-bottom: 1px solid #2a2a2a;
+}
+.gate-signoff-row:last-of-type {
+  border-bottom: 0;
+}
+.gate-signoff-row > span:first-child {
+  min-width: 0;
+}
+.gate-signoff-row strong {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 400;
+  color: #d6d6d6;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gate-signoff-row small {
+  display: block;
+  font-size: 9.5px;
+  color: #8c8c8c;
+  margin-top: 1px;
+}
+.signoff-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  font-size: 10px;
+  color: #9a9a9a;
+  text-align: right;
+}
+.signoff-state small {
+  display: block;
+  font-size: 9px;
+  color: #7f7f7f;
+  margin-top: 1px;
+}
+.signoff-state svg {
+  color: currentColor;
+  float: none;
+}
+.signoff-state.approved {
+  color: #4fcb96;
+}
+.signoff-state.qualified {
+  color: #e8ad42;
+}
+.gate-blocked-by {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 9px;
+  font-size: 10px;
+  color: #e8ad42;
+}
+.gate-blocked-by svg {
+  float: none;
+  color: currentColor;
+}

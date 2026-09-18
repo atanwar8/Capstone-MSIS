@@ -45,6 +45,8 @@ import {
   Signature,
   CalendarOff,
   ListChecks,
+  ArrowDownRight,
+  ArrowUpRight,
   CircleCheck,
   TrendingUp,
   CircleAlert,
@@ -119,7 +121,7 @@ const ONLY = (() => {
     return [];
   }
 })();
-function Family({ id, title, where, two = false, stack = false, children }: any) {
+function Family({ id, title, where, two = false, stack = false, narrow = false, children }: any) {
   if (ONLY.length && !ONLY.includes(id)) return null;
   return (
     <section className="lab-family" data-family={id}>
@@ -128,7 +130,7 @@ function Family({ id, title, where, two = false, stack = false, children }: any)
         <h2>{title}</h2>
         <p>{where}</p>
       </header>
-      <div className={"lab-variants" + (two ? " two" : "") + (stack ? " stack" : "")}>
+      <div className={"lab-variants" + (two ? " two" : "") + (stack ? " stack" : "") + (narrow ? " narrow" : "")}>
         {children}
       </div>
     </section>
@@ -862,6 +864,360 @@ function FamilyF04({ L, canSeeLimit }: any) {
   );
 }
 
+
+/*
+ * F05 / F06, round 3 (17 Sep 2026): change display as Linear activity rows
+ * (shadcn Item), a check-in table (shadcn Table) or section cards with a
+ * delta badge; the team map as the builder's layered layout, a Linear-style
+ * hub list with dependency chips, or a radial graph. Palette unchanged.
+ */
+function changeRows(L) {
+  const f0 = L.fh5[0],
+    fN = L.fh5.at(-1),
+    g0 = L.fh21[0],
+    gN = L.fh21.at(-1),
+    c5 = L.byId["CMT-0005"],
+    c21 = L.byId["CMT-0021"];
+  return [
+    {
+      id: "c5",
+      title: `${c5.label} ${c5.name}`,
+      kind: "Forecast",
+      from: M.fmt(f0.forecast),
+      to: M.fmt(fN.forecast),
+      delta: `+${M.days(f0.forecast, fN.forecast)} days`,
+      good: false,
+      reason: M.REASON_WORDS[fN.reason],
+      by: M.team(c5.owner_team_id)?.manager,
+      when: M.fmt(fN.as_of),
+      note: `${L.fh5.length} check-ins since ${M.fmt(f0.as_of)}`,
+    },
+    {
+      id: "c21",
+      title: `${c21.label} ${c21.name}`,
+      kind: "Progress",
+      from: `${g0.done} of ${g0.total}%`,
+      to: `${gN.done} of ${gN.total}%`,
+      delta: `+${gN.done - g0.done} pts`,
+      good: true,
+      reason: M.REASON_WORDS[gN.reason],
+      by: M.team(c21.owner_team_id)?.manager,
+      when: M.fmt(gN.as_of),
+      note: `forecast unchanged at ${M.fmt(gN.forecast)}`,
+    },
+    {
+      id: "budget",
+      title: "Resource plan · indicative labour",
+      kind: "Labour",
+      from: M.money(L.budget),
+      to: M.money(L.budget + L.pendingCost),
+      delta: `+${M.money(L.pendingCost)}`,
+      good: false,
+      reason: "1 decision pending",
+      by: M.personas[0].name,
+      when: "now",
+      note: "40h × $90 × 2 weeks from the What-if request",
+    },
+  ];
+}
+function DeltaBadge({ text, good }: any) {
+  return (
+    <Badge variant="outline" className="text-[10.5px] font-normal tabular-nums" style={{ color: good ? GREEN : AMBER }}>
+      {good ? <TrendingUp /> : <ArrowUpRight />}
+      {text}
+    </Badge>
+  );
+}
+function FamilyF05({ L }: any) {
+  const rows = changeRows(L);
+  return (
+    <Family
+      id="F05"
+      title="Change display: forecast moves, progress, budget deltas"
+      where="Check-in summary sheet (from the Overview and Deliverables), Resource plan card, Inbox decision row. Proposals P11, P2. Built from shadcn Item, Table, Card, Badge, Avatar. Shown at the sheet's real width."
+      stack
+      narrow
+    >
+      <Variant
+        letter="A"
+        name="Linear activity rows (shadcn Item)"
+        why="The issue activity feed: who changed what, before → after, the delta badge and the structured reason; time at the right."
+      >
+        <ItemGroup className="rounded-lg border">
+          {rows.map((r, i) => (
+            <React.Fragment key={r.id}>
+              {i > 0 && <ItemSeparator />}
+              <Item size="sm" className="gap-3">
+                <ItemMedia>
+                  <Avatar className="avatar small">
+                    <AvatarFallback>{M.initials(r.by || "?")}</AvatarFallback>
+                  </Avatar>
+                </ItemMedia>
+                <ItemContent className="gap-0.5">
+                  <ItemTitle className="block w-auto text-[12.5px] leading-snug font-normal">
+                    <span className="font-medium">{r.by}</span>{" "}
+                    <span className="text-muted-foreground">updated the {r.kind.toLowerCase()} of</span>{" "}
+                    {r.title}
+                  </ItemTitle>
+                  <ItemDescription className="flex flex-wrap items-center gap-2 text-[11px]">
+                    <span className="tabular-nums">{r.from}</span>
+                    <Icon name="ArrowRight" size={12} />
+                    <span className="text-foreground tabular-nums">{r.to}</span>
+                    <Badge variant="outline" className="text-[10px] font-normal">
+                      {r.reason}
+                    </Badge>
+                  </ItemDescription>
+                </ItemContent>
+                <ItemActions className="gap-3">
+                  <DeltaBadge text={r.delta} good={r.good} />
+                  <span className="text-[11px] text-muted-foreground tabular-nums">{r.when}</span>
+                </ItemActions>
+              </Item>
+            </React.Fragment>
+          ))}
+        </ItemGroup>
+      </Variant>
+      <Variant
+        letter="B"
+        name="Check-in table (shadcn Table)"
+        why="One row per change: item, what moved, before, after, delta, reason; the construction picked for F01."
+      >
+        <div className="overflow-hidden rounded-lg border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="h-9 px-3 text-[11px]">Item</TableHead>
+                <TableHead className="h-9 px-3 text-[11px]">Before</TableHead>
+                <TableHead className="h-9 px-3 text-[11px]">Now</TableHead>
+                <TableHead className="h-9 px-3 text-[11px]">Δ</TableHead>
+                <TableHead className="h-9 px-3 text-[11px]">Reason</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((r) => (
+                <TableRow key={r.id}>
+                  <TableCell className="max-w-[220px] px-3 py-2.5">
+                    <div className="truncate text-[12px]" title={r.title}>
+                      {r.title}
+                    </div>
+                    <div className="text-[10.5px] text-muted-foreground">
+                      {r.kind} · {r.when}
+                    </div>
+                  </TableCell>
+                  <TableCell className="px-3 py-2.5 text-[11.5px] text-muted-foreground tabular-nums">{r.from}</TableCell>
+                  <TableCell className="px-3 py-2.5 text-[11.5px] tabular-nums">{r.to}</TableCell>
+                  <TableCell className="px-3 py-2.5">
+                    <DeltaBadge text={r.delta} good={r.good} />
+                  </TableCell>
+                  <TableCell className="px-3 py-2.5 text-[11px] whitespace-normal text-muted-foreground">{r.reason}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      </Variant>
+      <Variant
+        letter="C"
+        name="Section cards with a delta badge"
+        why="One dashboard-01 card per change: the new value large, the delta in the action slot, before and reason in the footer."
+      >
+        <div className="grid gap-2">
+          {rows.map((r) => (
+            <Card key={r.id} className="gap-1 py-3">
+              <CardHeader className="px-4">
+                <CardDescription className="truncate text-[11px]" title={r.title}>
+                  {r.title}
+                </CardDescription>
+                <CardTitle className="text-lg font-semibold tabular-nums">{r.to}</CardTitle>
+                <CardAction>
+                  <DeltaBadge text={r.delta} good={r.good} />
+                </CardAction>
+              </CardHeader>
+              <CardFooter className="px-4 text-[11px] text-muted-foreground">
+                {r.kind} was {r.from} · {r.reason} · {r.note}
+              </CardFooter>
+            </Card>
+          ))}
+        </div>
+      </Variant>
+    </Family>
+  );
+}
+
+function FamilyF06({ L }: any) {
+  const ids = M.teams.map((t) => t.id),
+    nw = (id) => Math.max(72, String(M.team(id)?.name || "").length * 5.6 + 16),
+    hubs = [...ids].sort((a, b) => (L.degree[b] || 0) - (L.degree[a] || 0)).slice(0, 2);
+  // Layered: depth by the acyclic subset of links, the builder's rule.
+  const acyclic = [];
+  for (const l of [...L.links].sort((a, b) => b.n - a.n))
+    if (!M.createsCycle(acyclic, l.from, l.to)) acyclic.push([l.from, l.to]);
+  const depth = Object.fromEntries(ids.map((id) => [id, 0]));
+  for (let i = 0; i < ids.length; i++)
+    for (const [a, b] of acyclic) depth[b] = Math.max(depth[b], depth[a] + 1);
+  const last = Math.max(...Object.values(depth)),
+    rows = Array.from({ length: last + 1 }, (_, d) => ids.filter((id) => depth[id] === d)),
+    posL = {},
+    LW = 760,
+    LH = 70 * (last + 1) + 30;
+  rows.forEach((row, d) =>
+    row.forEach((id, i) => {
+      posL[id] = [((i + 1) / (row.length + 1)) * LW, 30 + d * 70];
+    }),
+  );
+  const W = 700,
+    H = 400,
+    cx = W / 2,
+    cy = H / 2,
+    rx = 265,
+    ry = 150,
+    posR = Object.fromEntries(
+      ids.map((id, i) => {
+        const a = (i / ids.length) * Math.PI * 2 - Math.PI / 2;
+        return [id, [cx + rx * Math.cos(a), cy + ry * Math.sin(a)]];
+      }),
+    );
+  const node = (id, xy: number[]) => (
+    <g key={id} transform={`translate(${xy[0] - nw(id) / 2},${xy[1] - 12})`}>
+      <rect width={nw(id)} height="24" rx="6" className={"node " + (hubs.includes(id) ? "hub " : "") + (L.health[id] || "")} />
+      <text x={nw(id) / 2} y="16" textAnchor="middle">
+        {M.team(id)?.name}
+      </text>
+    </g>
+  );
+  // Hub list: per team, whom it waits on and whom it owes, as chips.
+  const waits = (id) => L.links.filter((l) => l.to === id),
+    owes = (id) => L.links.filter((l) => l.from === id),
+    listed = [...ids].filter((id) => waits(id).length || owes(id).length).sort((a, b) => (L.degree[b] || 0) - (L.degree[a] || 0));
+  return (
+    <Family
+      id="F06"
+      title="Team map: who depends on whom"
+      where="Dependencies tab, as a Table · Map toggle with the table as default; a node click filters the table. Proposal P9. Built from the builder's layout, shadcn Item + Badge, and an SVG graph. Shown at the card's real width."
+      stack
+    >
+      <Variant
+        letter="A"
+        name="Layered flow (the builder's layout)"
+        why="Teams in rows by handoff depth; arrows read top to bottom like the plan; a dashed amber edge is the changed contract."
+      >
+        <div className="lab-map">
+          <svg viewBox={`0 0 ${LW} ${LH}`}>
+            <defs>
+              <marker id="lab-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+                <path d="M1,1 L7,4 L1,7" fill="none" stroke="#8f8f8f" strokeWidth="1.2" />
+              </marker>
+            </defs>
+            {L.links.map((l) => {
+              const [x1, y1] = posL[l.from],
+                [x2, y2] = posL[l.to],
+                down = y2 > y1;
+              return (
+                <path
+                  key={l.from + l.to}
+                  className={"edge" + (l.unagreed ? " unagreed" : "")}
+                  d={`M${x1},${y1 + (down ? 12 : -12)} C${x1},${(y1 + y2) / 2} ${x2},${(y1 + y2) / 2} ${x2},${y2 + (down ? -12 : 12)}`}
+                  strokeWidth={Math.min(4, 0.8 + l.n)}
+                  markerEnd="url(#lab-arrow)"
+                />
+              );
+            })}
+            {ids.map((id) => node(id, posL[id]))}
+          </svg>
+        </div>
+        <div className="lab-map-legend">
+          <span>rows: handoff depth from the first supplier</span>
+          <span>
+            <i className="thick" />3+ handoffs
+          </span>
+          <span>
+            <i className="unagreed" />contract not re-agreed
+          </span>
+          <span>node border: computed team health</span>
+        </div>
+      </Variant>
+      <Variant
+        letter="B"
+        name="Hub list with dependency chips (shadcn Item + Badge)"
+        why="No graph: one row per team, chips for whom it waits on and whom it owes with the handoff count; amber dot for the changed contract."
+      >
+        <div className="grid grid-cols-2 gap-2">
+          {listed.map((id) => (
+            <React.Fragment key={id}>
+              <Item size="sm" variant="outline" className="gap-3">
+                <ItemMedia>
+                  <Icon name={M.team(id)?.icon} size={15} />
+                </ItemMedia>
+                <ItemContent className="gap-1.5">
+                  <ItemTitle className="text-[12.5px]">
+                    {M.team(id)?.name}
+                    <Status value={L.health[id] || "on_plan"} />
+                  </ItemTitle>
+                  <div className="flex flex-wrap gap-1.5">
+                    {waits(id).map((l) => (
+                      <Badge key={"w" + l.from} variant="outline" className="gap-1 text-[10.5px] font-normal">
+                        <ArrowDownRight />
+                        waits on {M.team(l.from)?.name}
+                        {l.n > 1 ? ` ×${l.n}` : ""}
+                        {l.unagreed && <Dot color={AMBER} />}
+                      </Badge>
+                    ))}
+                    {owes(id).map((l) => (
+                      <Badge key={"o" + l.to} variant="outline" className="gap-1 text-[10.5px] font-normal text-muted-foreground">
+                        <ArrowUpRight />
+                        owes {M.team(l.to)?.name}
+                        {l.n > 1 ? ` ×${l.n}` : ""}
+                        {l.unagreed && <Dot color={AMBER} />}
+                      </Badge>
+                    ))}
+                  </div>
+                </ItemContent>
+              </Item>
+            </React.Fragment>
+          ))}
+        </div>
+      </Variant>
+      <Variant
+        letter="C"
+        name="Radial graph"
+        why="Fourteen teams on a ring; line weight is the number of handoffs; the hubs stand out, the lines cross."
+      >
+        <div className="lab-map">
+          <svg viewBox={`0 0 ${W} ${H}`}>
+            {L.links.map((l) => {
+              const [x1, y1] = posR[l.from],
+                [x2, y2] = posR[l.to];
+              return (
+                <line
+                  key={l.from + l.to}
+                  className={"edge" + (l.unagreed ? " unagreed" : "")}
+                  x1={x1}
+                  y1={y1}
+                  x2={x2}
+                  y2={y2}
+                  strokeWidth={Math.min(4, 0.8 + l.n)}
+                />
+              );
+            })}
+            {ids.map((id) => node(id, posR[id]))}
+          </svg>
+        </div>
+        <div className="lab-map-legend">
+          <span>
+            <i />1 handoff
+          </span>
+          <span>
+            <i className="thick" />3+ handoffs
+          </span>
+          <span>
+            <i className="unagreed" />contract not re-agreed
+          </span>
+        </div>
+      </Variant>
+    </Family>
+  );
+}
+
 export default function DesignLab({ me }: any) {
   const L = useMemo(() => {
     const p = M.baseline(),
@@ -1071,315 +1427,8 @@ export default function DesignLab({ me }: any) {
       <FamilyF03 L={L} />
       <FamilyF04 L={L} canSeeLimit={canSeeLimit} />
 
-      {/* ------------------------------------------------------------ F05 */}
-      <Family
-        id="F05"
-        title="Change display: forecast moves, progress, budget deltas"
-        where="Check-in summary sheet (from the Overview and Deliverables), Resource plan card, Inbox decision row. Proposals P11, P2."
-      >
-        {(() => {
-          const f0 = L.fh5[0],
-            fN = L.fh5.at(-1),
-            d5 = M.days(f0.forecast, fN.forecast),
-            g0 = L.fh21[0],
-            gN = L.fh21.at(-1),
-            c5 = L.byId["CMT-0005"],
-            c21 = L.byId["CMT-0021"],
-            c7 = L.byId["CMT-0007"];
-          const rows = [
-            {
-              title: `${c5.label} ${c5.name}`,
-              label: "Forecast",
-              from: M.fmt(f0.forecast),
-              to: M.fmt(fN.forecast),
-              delta: `+${d5} days`,
-              good: false,
-              reason: M.REASON_WORDS[fN.reason],
-              sub: `${L.fh5.length} check-ins since ${M.fmt(f0.as_of)}`,
-            },
-            {
-              title: `${c21.label} ${c21.name}`,
-              label: "Progress",
-              from: `${g0.done} of ${g0.total}%`,
-              to: `${gN.done} of ${gN.total}%`,
-              delta: `+${gN.done - g0.done} pts`,
-              good: true,
-              reason: M.REASON_WORDS[gN.reason],
-              sub: `forecast unchanged at ${M.fmt(gN.forecast)}`,
-            },
-            {
-              title: "Resource plan · indicative labour",
-              label: "If the pending decision is approved",
-              from: M.money(L.budget),
-              to: M.money(L.budget + L.pendingCost),
-              delta: `+${M.money(L.pendingCost)}`,
-              good: false,
-              reason: "1 decision pending",
-              sub: "40h × $90 × 2 weeks from the What-if request",
-            },
-          ];
-          const spark = (trail, key, w = 120, h = 34) => {
-            const vals = trail.map((u) => (key === "forecast" ? M.days(trail[0].forecast, u.forecast) : u.done)),
-              max = Math.max(1, ...vals),
-              pts = vals.map((v, i) => [
-                (i / Math.max(1, vals.length - 1)) * (w - 8) + 4,
-                h - 4 - (v / max) * (h - 8),
-              ]);
-            return (
-              <svg width={w} height={h} aria-hidden="true">
-                <polyline
-                  points={pts.map((p) => p.join(",")).join(" ")}
-                  fill="none"
-                  stroke={key === "forecast" ? "#efa520" : "#4fcb96"}
-                  strokeWidth="2"
-                />
-                {pts.map((p, i) => (
-                  <circle key={i} cx={p[0]} cy={p[1]} r="2.5" fill="#f4f4f4" />
-                ))}
-              </svg>
-            );
-          };
-          return (
-            <>
-              <Variant
-                letter="A"
-                name="Inline arrow"
-                why="One line per change: before → after, the delta in amber, the structured reason as a small tag."
-              >
-                <div className="lab-delta-list">
-                  {rows.map((r) => (
-                    <div className="lab-delta-row" key={r.title}>
-                      <strong>{r.title}</strong>
-                      <div className="lab-delta-inline">
-                        <span>{r.label}</span>
-                        <span>{r.from}</span>
-                        <Icon name="ArrowRight" size={13} />
-                        <span>{r.to}</span>
-                        <span className={"delta" + (r.good ? " good" : "")}>{r.delta}</span>
-                        <span className="reason">{r.reason}</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </Variant>
-              <Variant
-                letter="B"
-                name="Before and after columns"
-                why="Two boxed values with the delta as a filled pill between them; easiest to scan down a long list."
-              >
-                <div className="lab-delta-list">
-                  {rows.map((r) => (
-                    <div className="lab-delta-row" key={r.title}>
-                      <strong>{r.title}</strong>
-                      <div className="lab-delta-cols">
-                        <div>
-                          <small>BEFORE</small>
-                          <strong>{r.from}</strong>
-                        </div>
-                        <span className={r.good ? "good" : ""}>{r.delta}</span>
-                        <div>
-                          <small>NOW</small>
-                          <strong>{r.to}</strong>
-                        </div>
-                      </div>
-                      <p className="lab-note" style={{ marginTop: 6 }}>
-                        {r.reason} · {r.sub}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </Variant>
-              <Variant
-                letter="C"
-                name="Sparkline strip"
-                why="A tiny trail of every check-in beside the current value; shows the shape of the slip, not only its size."
-              >
-                <div className="lab-delta-list">
-                  <div className="lab-delta-row">
-                    <strong>
-                      {c5.label} {c5.name}
-                    </strong>
-                    <div className="lab-spark">
-                      {spark(L.fh5, "forecast")}
-                      <div>
-                        <strong>
-                          Forecast {M.fmt(fN.forecast)} <span className="amber">+{d5} days</span>
-                        </strong>
-                        <small>
-                          {L.fh5.map((u) => M.fmt(u.forecast)).join(" → ")} · {M.REASON_WORDS[fN.reason]}
-                        </small>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="lab-delta-row">
-                    <strong>
-                      {c7.label} {c7.name}
-                    </strong>
-                    <div className="lab-spark">
-                      {spark(L.fh7, "done")}
-                      <div>
-                        <strong>
-                          {L.fh7.at(-1).done} of {L.fh7.at(-1).total} items · delivered
-                        </strong>
-                        <small>{L.fh7.map((u) => u.done).join(" → ")} over {L.fh7.length} check-ins</small>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="lab-delta-row">
-                    <strong>Resource plan · indicative labour</strong>
-                    <div className="lab-spark">
-                      <svg width="120" height="34" aria-hidden="true">
-                        <rect x="4" y="14" width="86" height="12" rx="3" fill="#3a3a3a" />
-                        <rect x="90" y="14" width="26" height="12" rx="3" fill="#efa520" />
-                      </svg>
-                      <div>
-                        <strong>
-                          {M.money(L.budget + L.pendingCost)} <span className="amber">+{M.money(L.pendingCost)}</span>
-                        </strong>
-                        <small>{M.money(L.budget)} planned · 1 decision pending</small>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </Variant>
-            </>
-          );
-        })()}
-      </Family>
-
-      {/* ------------------------------------------------------------ F06 */}
-      <Family
-        id="F06"
-        title="Team map: who depends on whom"
-        where="Dependencies tab, as a Table · Map toggle with the table as default; a node click filters the table. Proposal P9."
-        two
-      >
-        {(() => {
-          const ids = M.teams.map((t) => t.id),
-            W = 700,
-            H = 400,
-            cx = W / 2,
-            cy = H / 2,
-            rx = 265,
-            ry = 150,
-            posR = Object.fromEntries(
-              ids.map((id, i) => {
-                const a = (i / ids.length) * Math.PI * 2 - Math.PI / 2;
-                return [id, [cx + rx * Math.cos(a), cy + ry * Math.sin(a)]];
-              }),
-            ),
-            hubs = [...ids].sort((a, b) => (L.degree[b] || 0) - (L.degree[a] || 0)).slice(0, 2);
-          // Layered: depth by the acyclic subset of links, the builder's rule.
-          const acyclic = [];
-          for (const l of [...L.links].sort((a, b) => b.n - a.n))
-            if (!M.createsCycle(acyclic, l.from, l.to)) acyclic.push([l.from, l.to]);
-          const depth = Object.fromEntries(ids.map((id) => [id, 0]));
-          for (let i = 0; i < ids.length; i++)
-            for (const [a, b] of acyclic) depth[b] = Math.max(depth[b], depth[a] + 1);
-          const last = Math.max(...Object.values(depth)),
-            rows = Array.from({ length: last + 1 }, (_, d) => ids.filter((id) => depth[id] === d)),
-            posL = {},
-            LW = 760,
-            LH = 70 * (last + 1) + 30;
-          rows.forEach((row, d) =>
-            row.forEach((id, i) => {
-              posL[id] = [((i + 1) / (row.length + 1)) * LW, 30 + d * 70];
-            }),
-          );
-          const nw = (id) => Math.max(72, String(M.team(id)?.name || "").length * 5.6 + 16);
-          const node = (id, [x, y]) => (
-            <g key={id} transform={`translate(${x - nw(id) / 2},${y - 12})`}>
-              <rect
-                width={nw(id)}
-                height="24"
-                rx="7"
-                className={"node " + (hubs.includes(id) ? "hub " : "") + (L.health[id] || "")}
-              />
-              <text x={nw(id) / 2} y="16" textAnchor="middle">
-                {M.team(id)?.name}
-              </text>
-            </g>
-          );
-          return (
-            <>
-              <Variant
-                letter="A"
-                name="Radial"
-                why="Fourteen teams on a ring; line weight is the number of handoffs; a dashed amber edge is the changed contract."
-              >
-                <div className="lab-map">
-                  <svg viewBox={`0 0 ${W} ${H}`}>
-                    {L.links.map((l) => {
-                      const [x1, y1] = posR[l.from],
-                        [x2, y2] = posR[l.to];
-                      return (
-                        <line
-                          key={l.from + l.to}
-                          className={"edge" + (l.unagreed ? " unagreed" : "")}
-                          x1={x1}
-                          y1={y1}
-                          x2={x2}
-                          y2={y2}
-                          strokeWidth={Math.min(4, 0.8 + l.n)}
-                        />
-                      );
-                    })}
-                    {ids.map((id) => node(id, posR[id] as any))}
-                  </svg>
-                </div>
-                <div className="lab-map-legend">
-                  <span>
-                    <i />1 handoff
-                  </span>
-                  <span>
-                    <i className="thick" />3+ handoffs
-                  </span>
-                  <span>
-                    <i className="unagreed" />contract not re-agreed
-                  </span>
-                  <span>node border: computed team health</span>
-                </div>
-              </Variant>
-              <Variant
-                letter="B"
-                name="Layered flow"
-                why="Teams in rows by handoff depth, the builder's own layout; arrows read top to bottom like the plan."
-              >
-                <div className="lab-map">
-                  <svg viewBox={`0 0 ${LW} ${LH}`}>
-                    <defs>
-                      <marker id="lab-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse">
-                        <path d="M1,1 L7,4 L1,7" fill="none" stroke="#8f8f8f" strokeWidth="1.2" />
-                      </marker>
-                    </defs>
-                    {L.links.map((l) => {
-                      const [x1, y1] = posL[l.from],
-                        [x2, y2] = posL[l.to],
-                        down = y2 > y1;
-                      return (
-                        <path
-                          key={l.from + l.to}
-                          className={"edge" + (l.unagreed ? " unagreed" : "")}
-                          d={`M${x1},${y1 + (down ? 12 : -12)} C${x1},${(y1 + y2) / 2} ${x2},${(y1 + y2) / 2} ${x2},${y2 + (down ? -12 : 12)}`}
-                          strokeWidth={Math.min(4, 0.8 + l.n)}
-                          markerEnd="url(#lab-arrow)"
-                        />
-                      );
-                    })}
-                    {ids.map((id) => node(id, posL[id] as any))}
-                  </svg>
-                </div>
-                <div className="lab-map-legend">
-                  <span>rows: handoff depth from the first supplier</span>
-                  <span>
-                    <i className="unagreed" />contract not re-agreed
-                  </span>
-                </div>
-              </Variant>
-            </>
-          );
-        })()}
-      </Family>
+      <FamilyF05 L={L} />
+      <FamilyF06 L={L} />
 
       {/* ------------------------------------------------------------ F07 */}
       <Family

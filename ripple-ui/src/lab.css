@@ -84,6 +84,12 @@
 .lab-variants.stack .lab-variant:last-child {
   border-bottom: 0;
 }
+.lab-variants.stack.narrow .lab-variant {
+  max-width: 700px;
+}
+.lab-variants.stack .lab-map svg {
+  max-height: 420px;
+}
 .lab-variant {
   padding: 18px 22px 24px;
   border-right: 1px solid #222;

@@ -88,8 +88,8 @@ Round 1 was judged from side-by-side screenshots under S4-r1 (`docs/ui-review/ro
 | F02 Metadata chips | P14, P16, P18 | C (round 1: Linear property rows) | One row per fact with the label spelled out: nothing to decode, and it is the construction the person sheet already needs. | 17 Sep 2026 |
 | F03 Gate sign-offs | P8 | A (round 2: Linear property rows in the card) | Who has not signed is readable on the card itself, in the same row construction picked for F02. | 17 Sep 2026 |
 | F04 Launch guardrail | P4 | C (round 2: dashboard-4 status-board day bars) | The buffer is a position between target and limit, and the day bars show that position in the status board's own idiom. | 17 Sep 2026 |
-| F05 Change display | P11, P2 | — | | |
-| F06 Team map | P9 | — | | |
+| F05 Change display | P11, P2 | B (round 3: check-in table on shadcn Table) | A check-in is a long list read top to bottom, and a table gives every change the same columns; the same construction as F01. | 17 Sep 2026 |
+| F06 Team map | P9 | A (round 3: layered flow, the builder's layout) | Rows by handoff depth read like the plan and match the builder the sponsors already know. | 17 Sep 2026 |
 | F07 Team lanes | P7 | — | | |
 | F08 Person sheet | P15, P17 | — | | |
 | F09 Mode switches | P5, P9 | — | | |

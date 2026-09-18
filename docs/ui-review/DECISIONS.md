@@ -84,8 +84,8 @@ Round 1 was judged from side-by-side screenshots under S4-r1 (`docs/ui-review/ro
 
 | Family | Feeds | Pick (Aneesh) | Reason (one line) | Date |
 |---|---|---|---|---|
-| F01 Attention items | P10, P13, P20 | — | | |
-| F02 Metadata chips | P14, P16, P18 | — | | |
+| F01 Attention items | P10, P13, P20 | C (round 1: Linear filter bar + shadcn Table) | A dense table with a filter bar reads like the Deliverables tab; the type chip and the team column answer the question without opening a row. | 17 Sep 2026 |
+| F02 Metadata chips | P14, P16, P18 | C (round 1: Linear property rows) | One row per fact with the label spelled out: nothing to decode, and it is the construction the person sheet already needs. | 17 Sep 2026 |
 | F03 Gate sign-offs | P8 | — | | |
 | F04 Launch guardrail | P4 | — | | |
 | F05 Change display | P11, P2 | — | | |
@@ -94,3 +94,5 @@ Round 1 was judged from side-by-side screenshots under S4-r1 (`docs/ui-review/ro
 | F08 Person sheet | P15, P17 | — | | |
 | F09 Mode switches | P5, P9 | — | | |
 | F10 Routing note | P20 | — | | |
+
+Round 0 (hand-drawn variants) was set aside on 17 Sep 2026 at Aneesh's request ("very Claude design like"); from round 1 every variant is shadcn/ui component code arranged in Linear Design System patterns, judged two families per round (`docs/ui-review/lab/r1/`, `r2/` …). The one-line reasons above are drafted by Claude at Aneesh's standing request; the picks are his.

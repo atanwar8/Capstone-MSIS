@@ -10,4 +10,4 @@
 | **F01** Attention items (shown at the Inbox card's real width) | `F01-…png` | P10, P13, P20 | **A** Linear issue rows on shadcn Item (status icon, muted id, title, label pill, assignee, date; first row open on its properties) · **B** shadcn Alert stack · **C** Linear filter bar + shadcn Table | **A.** One row per item keeps the Inbox a list; the open row carries the v1/v2 properties and the actions without a second card type. B is the heaviest; C is the densest but hides the detail. |
 | **F02** Metadata chips | `F02-…png` | P14, P16, P18 | **A** Linear label pills (Badge outline + coloured dot) · **B** shadcn Badge secondary with icons · **C** Linear property rows | **A** on cards and grid cells (three chips fit a 150 px org node); **C** inside sheets, where the property list is the Linear side-panel construction. |
 
-Pick form: `F01 _   F02 _`
+Picks (Aneesh, 17 Sep 2026): **F01 C** · **F02 C**. Logged in `DECISIONS.md`.

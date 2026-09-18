@@ -3739,3 +3739,90 @@ fieldset:disabled textarea {
   max-width: 620px;
   white-space: normal;
 }
+
+/* P9 (wireframe build): the Table · Map toggle in the Dependencies card head,
+   and the layered team map. Node borders carry computed team health; a
+   dashed amber edge is a contract changed without the receiver re-agreeing. */
+.dep-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.team-map {
+  margin: 4px 21px 0;
+  padding: 10px;
+  border: 1px solid #262626;
+  border-radius: 12px;
+  background: #111;
+  background-image: radial-gradient(#2a2a2a 0.7px, transparent 0.7px);
+  background-size: 18px 18px;
+}
+.team-map svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.map-edge {
+  stroke: #5e5e5e;
+  fill: none;
+}
+.map-edge.unagreed {
+  stroke: #efa520;
+  stroke-dasharray: 5 4;
+}
+.map-node {
+  cursor: pointer;
+}
+.map-node text {
+  fill: #d8d8d8;
+  font-size: 10px;
+  font-family: inherit;
+  pointer-events: none;
+}
+.map-box {
+  fill: #1d1d1d;
+  stroke: #454545;
+}
+.map-box.hub {
+  stroke: #9a9a9a;
+}
+.map-box.at_risk {
+  stroke: #efa520;
+}
+.map-box.blocked {
+  stroke: #fa4758;
+}
+.map-node:hover .map-box {
+  fill: #262626;
+  stroke: #e8e8e8;
+}
+.map-node:focus-visible .map-box {
+  stroke: #e8e8e8;
+  stroke-width: 2;
+}
+.map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  padding: 14px 21px 20px;
+  font-size: 10.5px;
+  color: #8c8c8c;
+}
+.map-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.map-legend i {
+  display: inline-block;
+  width: 18px;
+  height: 0;
+  border-top: 2px solid #5e5e5e;
+}
+.map-legend i.thick {
+  border-top-width: 4px;
+}
+.map-legend i.unagreed {
+  border-top: 2px dashed #efa520;
+}

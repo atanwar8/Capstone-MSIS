@@ -45,6 +45,7 @@ import {
   Search,
   ShieldCheck,
   SquarePlus,
+  Table2,
   Tags,
   UserRound,
   UsersRound,
@@ -99,6 +100,7 @@ const Icons = {
   Search,
   ShieldCheck,
   SquarePlus,
+  Table2,
   Tags,
   UserRound,
   UsersRound,
@@ -120,6 +122,7 @@ import {
   TableCell,
 } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   Select,
   SelectTrigger,
@@ -180,6 +183,7 @@ import DesignLab from "./DesignLab";
 import { AttentionTable, ContractDetail } from "./Attention";
 import { NotificationList } from "./Notifications";
 import { CheckinSheet } from "./Checkin";
+import { TeamMap } from "./TeamMap";
 const labels = {
   done: "Complete",
   on_plan: "On track",
@@ -280,7 +284,11 @@ export default function App() {
     [openHandoff, setOpenHandoff] = useState<string | null>(null),
     // P11: the check-in summary sheet, opened from the Overview and from
     // the Deliverables card head.
-    [checkin, setCheckin] = useState(false);
+    [checkin, setCheckin] = useState(false),
+    // P9: Table · Map on the Dependencies tab, and the team a map click
+    // filtered the table to (null = every team).
+    [depView, setDepView] = useState("table"),
+    [depTeam, setDepTeam] = useState<string | null>(null);
   const p =
       state.projects.find((p) => p.id === state.current) || state.projects[0],
     me = M.personas.find((p) => p.id === state.personaId) || M.personas[0],
@@ -453,9 +461,20 @@ export default function App() {
    * Measured on Aneesh-branch: 41 flat rows over four screens with no grouping.
    * Rows keep their bundle order inside a group; nothing is stored (I-13).
    */
+  /*
+   * P9: when a map node hands a team back, the table shows the dependencies
+   * that team is part of, either end, so the click answers "what does this
+   * team wait on and owe?" rather than only what it waits on.
+   */
+  const visibleDeps = p.data.dependencies.filter((d) => {
+    if (!depTeam) return true;
+    const a = cs.find((c) => c.id === d.predecessor),
+      b = cs.find((c) => c.id === d.successor);
+    return a?.owner_team_id === depTeam || b?.owner_team_id === depTeam;
+  });
   const depGroups = (() => {
     const byTeam: Record<string, any[]> = {};
-    for (const d of p.data.dependencies) {
+    for (const d of visibleDeps) {
       const succ = cs.find((c) => c.id === d.successor);
       const key = succ?.owner_team_id || "other";
       (byTeam[key] = byTeam[key] || []).push(d);
@@ -1599,10 +1618,56 @@ export default function App() {
                     title="Dependencies"
                     subtitle="Handoffs and contracts between participating teams"
                   >
-                    <Badge variant="secondary">
-                      {p.data.dependencies.length} connections
-                    </Badge>
+                    {/*
+                      P9 (wireframe build, 17 Sep 2026): Table · Map, the
+                      toggle group Aneesh picked in design-lab round 5 (F09 A).
+                      The table stays the default working surface; the map is
+                      the shape of the launch and a way in (17 Sep evaluation,
+                      screen 6), so a node click filters the table to that team.
+                    */}
+                    <div className="dep-tools">
+                      {depTeam && (
+                        <Badge variant="secondary" className="filter-chip">
+                          {M.team(depTeam)?.name}
+                          <button
+                            type="button"
+                            aria-label="Show all teams"
+                            onClick={() => setDepTeam(null)}
+                          >
+                            <Icon name="X" size={12} />
+                          </button>
+                        </Badge>
+                      )}
+                      <Badge variant="secondary">
+                        {visibleDeps.length} connections
+                      </Badge>
+                      <ToggleGroup
+                        type="single"
+                        variant="outline"
+                        size="sm"
+                        value={depView}
+                        onValueChange={(v) => v && setDepView(v)}
+                      >
+                        <ToggleGroupItem value="table" aria-label="Table" className="gap-1.5 px-2.5 text-[11.5px]">
+                          <Icon name="Table2" size={14} />
+                          Table
+                        </ToggleGroupItem>
+                        <ToggleGroupItem value="map" aria-label="Map" className="gap-1.5 px-2.5 text-[11.5px]">
+                          <Icon name="Network" size={14} />
+                          Map
+                        </ToggleGroupItem>
+                      </ToggleGroup>
+                    </div>
                   </Head>
+                  {depView === "map" ? (
+                    <TeamMap
+                      p={p}
+                      onTeam={(id) => {
+                        setDepTeam(id);
+                        setDepView("table");
+                      }}
+                    />
+                  ) : (
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -1726,6 +1791,12 @@ export default function App() {
                       ])}
                     </TableBody>
                   </Table>
+                  )}
+                  {depView === "table" && !visibleDeps.length && (
+                    <div className="empty-inline">
+                      {M.team(depTeam)?.name} has no cross-team dependencies in this launch.
+                    </div>
+                  )}
                 </Card>
               )}
               {view === "activity" && (

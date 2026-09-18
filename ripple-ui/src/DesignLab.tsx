@@ -87,8 +87,18 @@ import {
   ItemActions,
   ItemGroup,
   ItemSeparator,
+  ItemFooter,
 } from "@/components/ui/item";
 import { ButtonGroup } from "@/components/ui/button-group";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { Kbd } from "@/components/ui/kbd";
 import {
   Collapsible,
   CollapsibleContent,
@@ -1575,6 +1585,268 @@ function FamilyF08({ L }: any) {
   );
 }
 
+
+/*
+ * F09 / F10, round 5 (17 Sep 2026): mode switches as shadcn ToggleGroup,
+ * Tabs (line variant, the view bar's own) or a ButtonGroup of icon buttons
+ * with a Tooltip; the notification as a shadcn Item with a footer line, an
+ * Item with recipient avatars and a HoverCard on the rule, or an Alert with
+ * a rule badge. Palette unchanged.
+ */
+function FamilyF09() {
+  const pair = (a, b, active = a) => [a, b].map(([key, label, IconC]) => ({ key, label, IconC, active: key === active[0] }));
+  const modes = pair(["form", "Form", ListChecks], ["ask", "Ask Ripple", MessageSquare]),
+    views = pair(["table", "Table", Table2], ["map", "Map", MapIcon]);
+  const Row = ({ label, children }: any) => (
+    <div className="flex items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3">
+      <span className="text-[11.5px] text-muted-foreground">{label}</span>
+      {children}
+    </div>
+  );
+  return (
+    <Family
+      id="F09"
+      title="Mode switches: Form · Ask, Table · Map"
+      where="The What-if sheet header (proposal P5, designed now) and the Dependencies card head (P9). Built from shadcn ToggleGroup, Tabs, ButtonGroup, Tooltip, Kbd."
+    >
+      <Variant
+        letter="A"
+        name="shadcn ToggleGroup (outline)"
+        why="A single-select toggle group with icon and word; the pressed item is filled with the accent grey."
+      >
+        <div className="flex flex-col gap-3">
+          {[
+            ["What-if scenario", modes],
+            ["Dependencies · 41 connections", views],
+          ].map(([label, items]: any) => (
+            <Row key={label} label={label}>
+              <ToggleGroup type="single" variant="outline" size="sm" value={items.find((i) => i.active).key}>
+                {items.map(({ key, label: l, IconC }) => (
+                  <ToggleGroupItem key={key} value={key} aria-label={l} className="gap-1.5 px-2.5 text-[11.5px]">
+                    <IconC className="size-3.5" />
+                    {l}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+            </Row>
+          ))}
+        </div>
+      </Variant>
+      <Variant
+        letter="B"
+        name="shadcn Tabs, line variant"
+        why="The view bar's own tab style reused inside the sheet head and the card head, with the shortcut chip the tabs already carry."
+      >
+        <div className="flex flex-col gap-3">
+          {[
+            ["What-if scenario", modes],
+            ["Dependencies · 41 connections", views],
+          ].map(([label, items]: any) => (
+            <Row key={label} label={label}>
+              <Tabs value={items.find((i) => i.active).key}>
+                <TabsList variant="line" className="h-8">
+                  {items.map(({ key, label: l, IconC }, i) => (
+                    <TabsTrigger key={key} value={key} className="gap-1.5 text-[11.5px]">
+                      <IconC className="size-3.5" />
+                      {l}
+                      <Kbd className="h-4 min-w-4 text-[9.5px]">{i + 1}</Kbd>
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </Tabs>
+            </Row>
+          ))}
+        </div>
+      </Variant>
+      <Variant
+        letter="C"
+        name="shadcn ButtonGroup of icon buttons + Tooltip"
+        why="Two joined icon buttons; the word lives in a tooltip with the shortcut (shown open on the first)."
+      >
+        <TooltipProvider>
+          <div className="flex flex-col gap-3">
+            {[
+              ["What-if scenario", modes, true],
+              ["Dependencies · 41 connections", views, false],
+            ].map(([label, items, showTip]: any) => (
+              <Row key={label} label={label}>
+                <ButtonGroup>
+                  {items.map(({ key, label: l, IconC, active }, i) => (
+                    <Tooltip key={key} open={showTip && i === 1 ? true : undefined}>
+                      <TooltipTrigger asChild>
+                        <Button variant={active ? "secondary" : "outline"} size="icon-sm" aria-label={l}>
+                          <IconC className="size-3.5" />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom" className="flex items-center gap-1.5 text-[11px]">
+                        {l}
+                        <Kbd>{i + 1}</Kbd>
+                      </TooltipContent>
+                    </Tooltip>
+                  ))}
+                </ButtonGroup>
+              </Row>
+            ))}
+          </div>
+        </TooltipProvider>
+      </Variant>
+    </Family>
+  );
+}
+
+function FamilyF10({ L }: any) {
+  const rows = L.notif.map(({ e, r }: any) => {
+    const teams = r.teamIds.map((id) => M.team(id)).filter(Boolean),
+      all = [...teams.map((t) => t.name), ...(r.pm ? ["the program manager"] : []), ...(r.leadership ? ["leadership"] : [])];
+    return { e, r, teams, all, icon: e.kind === "handoff" ? Handshake : e.kind === "impediment" ? TriangleAlert : Megaphone, headline: e.kind === "handoff" ? "Contract changed" : e.kind === "impediment" ? "Escalation" : "Change" };
+  });
+  const actions = (
+    <ButtonGroup>
+      <Button size="sm" variant="outline">
+        Acknowledge
+      </Button>
+      <Button size="sm" variant="outline">
+        Dispute
+      </Button>
+      <Button size="sm" variant="ghost">
+        Open
+      </Button>
+    </ButtonGroup>
+  );
+  return (
+    <Family
+      id="F10"
+      title="Notification with its routing rule"
+      where="Inbox · Notifications (new list) and the bell; each item says who else received it and why. Proposal P20, events from PKG-0002 status history. Built from shadcn Item, HoverCard, Alert, Badge, Avatar, ButtonGroup. Shown at the Inbox card's real width."
+      stack
+    >
+      <Variant
+        letter="A"
+        name="shadcn Item with a footer line"
+        why="Icon, title, description, actions; the ItemFooter names the recipients and states the rule in one muted line."
+      >
+        <ItemGroup className="rounded-lg border">
+          {rows.map(({ e, r, all, icon: IconC }, i) => (
+            <React.Fragment key={e.id}>
+              {i > 0 && <ItemSeparator />}
+              <Item size="sm" className="gap-3">
+                <ItemMedia variant="icon">
+                  <IconC />
+                </ItemMedia>
+                <ItemContent className="gap-0.5">
+                  <ItemTitle className="text-[12.5px]">{e.title}</ItemTitle>
+                  <ItemDescription className="text-[11px]">
+                    {e.detail} · {e.byName} · {fmtAt(e.at)}
+                  </ItemDescription>
+                </ItemContent>
+                <ItemActions>{actions}</ItemActions>
+                <ItemFooter className="pl-11 text-[10.5px] text-muted-foreground">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Megaphone className="size-3" />
+                    Sent to {all.join(", ")} · {r.rule}.
+                  </span>
+                </ItemFooter>
+              </Item>
+            </React.Fragment>
+          ))}
+        </ItemGroup>
+      </Variant>
+      <Variant
+        letter="B"
+        name="Recipient avatars + HoverCard on the rule"
+        why="An avatar group of the recipients beside the actions; the rule and the full list open in a hover card (shown open on the last item)."
+      >
+        <ItemGroup className="rounded-lg border">
+          {rows.map(({ e, r, teams, all, icon: IconC }, i) => (
+            <React.Fragment key={e.id}>
+              {i > 0 && <ItemSeparator />}
+              <Item size="sm" className="gap-3">
+                <ItemMedia variant="icon">
+                  <IconC />
+                </ItemMedia>
+                <ItemContent className="gap-0.5">
+                  <ItemTitle className="text-[12.5px]">{e.title}</ItemTitle>
+                  <ItemDescription className="text-[11px]">
+                    {e.detail} · {e.byName} · {fmtAt(e.at)}
+                  </ItemDescription>
+                </ItemContent>
+                <ItemActions className="gap-3">
+                  <HoverCard open={i === rows.length - 1 ? true : undefined} openDelay={100}>
+                    <HoverCardTrigger asChild>
+                      <button type="button" className="flex items-center gap-2" aria-label="Recipients">
+                        <span className="flex -space-x-1">
+                          {teams.map((t) => (
+                            <Avatar key={t.id} className="size-6 border-2 border-card text-[9px]" title={`${t.manager} · ${t.name}`}>
+                              <AvatarFallback>{M.initials(t.manager)}</AvatarFallback>
+                            </Avatar>
+                          ))}
+                          {r.pm && (
+                            <Avatar className="size-6 border-2 border-card text-[9px]" title="Program manager">
+                              <AvatarFallback>{M.initials(M.personas[0].name)}</AvatarFallback>
+                            </Avatar>
+                          )}
+                        </span>
+                        <Badge variant="outline" className="text-[10.5px] font-normal">
+                          {all.length} recipients
+                        </Badge>
+                      </button>
+                    </HoverCardTrigger>
+                    <HoverCardContent align="end" className="w-80 p-3 text-[11px]">
+                      <div className="mb-2 font-medium">Why they received it</div>
+                      <p className="text-muted-foreground">{r.rule}.</p>
+                      <div className="mt-2 divide-y divide-border">
+                        {teams.map((t) => (
+                          <div key={t.id} className="flex items-center justify-between py-1.5">
+                            <span>{t.manager}</span>
+                            <span className="text-muted-foreground">{t.name}</span>
+                          </div>
+                        ))}
+                        {r.pm && (
+                          <div className="flex items-center justify-between py-1.5">
+                            <span>{M.personas[0].name}</span>
+                            <span className="text-muted-foreground">Program manager</span>
+                          </div>
+                        )}
+                      </div>
+                    </HoverCardContent>
+                  </HoverCard>
+                  {actions}
+                </ItemActions>
+              </Item>
+            </React.Fragment>
+          ))}
+        </ItemGroup>
+      </Variant>
+      <Variant
+        letter="C"
+        name="shadcn Alert with a rule badge"
+        why="One Alert per notification; the rule that fired is a badge in the description, followed by the actions."
+      >
+        <div className="flex flex-col gap-2">
+          {rows.map(({ e, r, all, icon: IconC, headline }) => (
+            <Alert key={e.id}>
+              <IconC />
+              <AlertTitle>{e.title}</AlertTitle>
+              <AlertDescription>
+                <p>
+                  {e.detail} · {e.byName} · {fmtAt(e.at)}
+                </p>
+                <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                  <Badge variant="outline" className="text-[10.5px] font-normal">
+                    <ArrowRightLeft />
+                    {headline} → {all.join(" + ")}
+                  </Badge>
+                </div>
+                <div className="mt-2">{actions}</div>
+              </AlertDescription>
+            </Alert>
+          ))}
+        </div>
+      </Variant>
+    </Family>
+  );
+}
+
 export default function DesignLab({ me }: any) {
   const L = useMemo(() => {
     const p = M.baseline(),
@@ -1790,178 +2062,8 @@ export default function DesignLab({ me }: any) {
       <FamilyF07 L={L} />
       <FamilyF08 L={L} />
 
-      {/* ------------------------------------------------------------ F09 */}
-      <Family
-        id="F09"
-        title="Mode switches: Form · Ask, Table · Map"
-        where="The What-if sheet header (proposal P5, designed now) and the Dependencies card head (P9)."
-      >
-        <Variant letter="A" name="Segmented control" why="A pill with a filled active segment, the iOS and Linear convention.">
-          <div className="lab-toggle-demo">
-            <div>
-              <span>What-if scenario</span>
-              <div className="seg">
-                <button type="button" className="active">
-                  <ListChecks size={13} />
-                  Form
-                </button>
-                <button type="button">
-                  <MessageSquare size={13} />
-                  Ask Ripple
-                </button>
-              </div>
-            </div>
-            <div>
-              <span>Dependencies · 41 connections</span>
-              <div className="seg soft">
-                <button type="button" className="active">
-                  <Table2 size={13} />
-                  Table
-                </button>
-                <button type="button">
-                  <MapIcon size={13} />
-                  Map
-                </button>
-              </div>
-            </div>
-          </div>
-        </Variant>
-        <Variant letter="B" name="Underline tabs" why="The view bar's own tab style, reused inside the sheet and the card head.">
-          <div className="lab-toggle-demo">
-            <div>
-              <span>What-if scenario</span>
-              <div className="ul-tabs">
-                <button type="button" className="active">
-                  <ListChecks size={13} />
-                  Form
-                </button>
-                <button type="button">
-                  <MessageSquare size={13} />
-                  Ask Ripple
-                </button>
-              </div>
-            </div>
-            <div>
-              <span>Dependencies · 41 connections</span>
-              <div className="ul-tabs">
-                <button type="button" className="active">
-                  <Table2 size={13} />
-                  Table
-                </button>
-                <button type="button">
-                  <MapIcon size={13} />
-                  Map
-                </button>
-              </div>
-            </div>
-          </div>
-        </Variant>
-        <Variant letter="C" name="Icon toggle group" why="Two icon buttons joined at the edge; smallest footprint, needs a tooltip for the word.">
-          <div className="lab-toggle-demo">
-            <div>
-              <span>What-if scenario</span>
-              <div className="icon-toggle">
-                <button type="button" className="active" aria-label="Form">
-                  <ListChecks size={15} />
-                </button>
-                <button type="button" aria-label="Ask Ripple">
-                  <Sparkles size={15} />
-                </button>
-              </div>
-            </div>
-            <div>
-              <span>Dependencies · 41 connections</span>
-              <div className="icon-toggle">
-                <button type="button" className="active" aria-label="Table">
-                  <Table2 size={15} />
-                </button>
-                <button type="button" aria-label="Map">
-                  <Route size={15} />
-                </button>
-              </div>
-            </div>
-          </div>
-        </Variant>
-      </Family>
-
-      {/* ------------------------------------------------------------ F10 */}
-      <Family
-        id="F10"
-        title="Notification with its routing rule"
-        where="Inbox · Notifications (new list) and the bell; each item says who else received it and why. Proposal P20, events from PKG-0002 status history."
-      >
-        {(
-          [
-            ["A", "Footnote line", "A muted line under the item names the recipients and the rule."],
-            ["B", "Recipient chips", "Avatar chips for each recipient with the rule as a short reason beside them."],
-            ["C", "Rule pill", "One pill states the rule that fired; recipients are implied by it."],
-          ] as any[]
-        ).map(([letter, name, why]) => (
-          <Variant key={letter} letter={letter} name={name} why={why}>
-            {L.notif.map(({ e, r }: any) => {
-              const names = r.teamIds.map((id) => M.team(id)?.name).filter(Boolean),
-                managers = r.teamIds.map((id) => M.team(id)?.manager).filter(Boolean),
-                all = [...names, ...(r.pm ? ["the program manager"] : []), ...(r.leadership ? ["leadership"] : [])];
-              return (
-                <div className="lab-notif" key={e.id}>
-                  <strong>{e.title}</strong>
-                  <p>
-                    {e.detail} · {e.byName} · {fmtAt(e.at)}
-                  </p>
-                  {letter === "A" && (
-                    <div className="lab-notif-foot">
-                      <Megaphone size={12} />
-                      <span>
-                        Sent to {all.join(", ")} · {r.rule}.
-                      </span>
-                    </div>
-                  )}
-                  {letter === "B" && (
-                    <div className="lab-recipients">
-                      {managers.map((n, i) => (
-                        <span className="who" key={n + i} title={names[i]}>
-                          <Avatar className="avatar">
-                            <AvatarFallback>{M.initials(n)}</AvatarFallback>
-                          </Avatar>
-                          {names[i]}
-                        </span>
-                      ))}
-                      {r.pm && (
-                        <span className="who">
-                          <Avatar className="avatar">
-                            <AvatarFallback>{M.initials(M.personas[0].name)}</AvatarFallback>
-                          </Avatar>
-                          Program manager
-                        </span>
-                      )}
-                      <span className="why">{r.rule}</span>
-                    </div>
-                  )}
-                  {letter === "C" && (
-                    <div className="lab-rule">
-                      <ArrowRightLeft size={12} />
-                      <span>
-                        <b>{e.kind === "handoff" ? "Contract changed" : e.kind === "impediment" ? "Escalation" : "Change"}</b> → {all.join(" + ")}
-                      </span>
-                    </div>
-                  )}
-                  <div className="lab-notif-actions">
-                    <Button size="sm" variant="outline">
-                      Acknowledge
-                    </Button>
-                    <Button size="sm" variant="outline">
-                      Dispute
-                    </Button>
-                    <Button size="sm" variant="ghost">
-                      Open
-                    </Button>
-                  </div>
-                </div>
-              );
-            })}
-          </Variant>
-        ))}
-      </Family>
+      <FamilyF09 />
+      <FamilyF10 L={L} />
       <p className="lab-note">
         Icons in this sheet: <FileDiff size={11} /> diff, <Signature size={11} /> sign-off, <Handshake size={11} /> contract.
         Every family is captured by docs/ui-review/tools/capture-lab.mjs; picks are logged in DECISIONS.md.

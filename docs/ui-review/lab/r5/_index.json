@@ -1,0 +1,27 @@
+{
+  "width": 1440,
+  "scale": 2,
+  "families": [
+    {
+      "id": "F09",
+      "title": "Mode switches: Form · Ask, Table · Map",
+      "variants": [
+        "A",
+        "B",
+        "C"
+      ],
+      "file": "F09-mode-switches-form-ask-table-map.png"
+    },
+    {
+      "id": "F10",
+      "title": "Notification with its routing rule",
+      "variants": [
+        "A",
+        "B",
+        "C"
+      ],
+      "file": "F10-notification-with-its-routing-rule.png"
+    }
+  ],
+  "errors": []
+}

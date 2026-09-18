@@ -132,7 +132,7 @@ export function NotificationList({ p, state, me, update, openCommit }: any) {
                   <HoverCard openDelay={100}>
                     <HoverCardTrigger asChild>
                       <button type="button" className="notif-recipients" aria-label="Recipients and routing rule">
-                        <span className="flex -space-x-1.5">
+                        <span className="flex -space-x-1">
                           {shown.map((x) => (
                             <Avatar key={x.name} className="size-6 border-2 border-card text-[9px]" title={`${x.name} · ${x.teams.join(", ")}`}>
                               <AvatarFallback>{M.initials(x.name)}</AvatarFallback>

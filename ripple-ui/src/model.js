@@ -1278,7 +1278,15 @@ export function notificationFeed(data, state, projectId, since) {
         severity: e.severity,
       };
     });
-  return [...app, ...sys].sort((a, b) => b.at.localeCompare(a.at));
+  /*
+   * c6-10 follow-up (19 Sep 2026): notifications raised in this session sit
+   * above the recorded history. The fixture's events are dated around the
+   * 5 Mar 2027 snapshot, later than the wall clock of a demo run, so a plain
+   * sort by timestamp buried a forecast slip saved a moment ago under
+   * twenty-two March items. Each group keeps its own newest-first order.
+   */
+  const desc = (a, b) => b.at.localeCompare(a.at);
+  return [...app.sort(desc), ...sys.sort(desc)];
 }
 // Whether the routing rule sends a notification to this persona.
 export const notifiedTo = (n, me) =>

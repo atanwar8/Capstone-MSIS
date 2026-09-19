@@ -1196,6 +1196,63 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
             forecast: result.after[c.id].end,
             narrative: "Forecast updated from reviewed scenario.",
           };
+      /*
+       * c6-11 (slice 6, 19 Sep 2026): every owner whose forecast the scenario
+       * moved is told what moved and by how much, with Acknowledge / Dispute
+       * in the Inbox as for any other notification. The engineering-manager
+       * sponsor, 18 Sep, 21:48: the differential analysis is what the other
+       * side needs to see; the cybersecurity sponsor, 26:55 and 27:15: the
+       * problem with access is one manager changing another team's data
+       * without them knowing. The ripple write itself is kept, because
+       * applying a reviewed scenario is the program manager's decision right
+       * (03_… §2); the notification is how the owning teams hear of it. The
+       * program manager is not a recipient of their own decision; the
+       * activity log records it. Recipients are the owning team of each
+       * moved deliverable, including the scenario's own starting point.
+       */
+      const src = p.data.commitments.find((c) => c.id === result.source),
+        label = (id) => {
+          const c = p.data.commitments.find((x) => x.id === id);
+          return c ? `${c.label} ${c.name}` : id;
+        },
+        moved = [
+          ...(src
+            ? [
+                {
+                  id: src.id,
+                  teamId: src.owner_team_id,
+                  before: result.before[src.id].end,
+                  after: result.after[src.id].end,
+                  days: M.days(result.before[src.id].end, result.after[src.id].end),
+                },
+              ]
+            : []),
+          ...result.affected,
+        ],
+        at = new Date().toISOString(),
+        signed = (n) => `${n > 0 ? "+" : ""}${n} day${Math.abs(n) === 1 ? "" : "s"}`;
+      s.notifications = s.notifications || [];
+      moved.forEach((m, i) => {
+        if (!m.days) return;
+        s.notifications.unshift({
+          id: `${Date.now()}-${i}`,
+          projectId: p.id,
+          kind: "forecast",
+          commitId: m.id,
+          teamIds: [m.teamId],
+          pm: false,
+          leadership: false,
+          by: me.name,
+          at,
+          title: `${label(m.id)} moved by the program manager's scenario`,
+          detail:
+            `${M.fmt(m.before)} → ${M.fmt(m.after)} (${signed(m.days)})` +
+            (m.id === result.source
+              ? ""
+              : ` · follows ${label(result.source)} moving to ${M.fmt(result.newForecast)}`),
+          rule: "the owning team because their forecast moved with the reviewed scenario",
+        });
+      });
     }, "Scenario applied to project forecasts");
     onClose();
   }

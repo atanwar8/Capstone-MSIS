@@ -135,6 +135,13 @@ export function PersonSheet({ person, week, onClose, p, state, me, update, openC
       free: Math.max(0, capacity - assigned),
       load: capacity ? Math.round((assigned / capacity) * 100) : 0,
       away, rate,
+      // c6-08: the three-state word and the split behind it.
+      stateWord: M.personState({
+        assigned,
+        capacity,
+        away: away && away.fraction === 0 ? away : null,
+        projects: projects.filter((g) => g.hours > 0).length,
+      }),
     };
   }, [person, week, p.data, state?.projects, state?.allocations]);
   if (!person || !view) return null;
@@ -195,11 +202,20 @@ export function PersonSheet({ person, week, onClose, p, state, me, update, openC
               <span>Capacity</span>
               <strong>{view.capacity}h</strong>
             </div>
+            {/*
+              c6-08 (slice 6, 19 Sep 2026): the fact reads as one of the
+              three states the engineering-manager sponsor described on 18
+              Sep (34:39-35:09): Assigned with the split behind it,
+              Unassigned with the free hours, or the availability record's
+              word (PTO, Leave, Training ...) with its dates. The record
+              itself is unchanged and still explained in the note below.
+            */}
             <div>
-              <span>Availability</span>
-              <strong className={view.away ? "amber" : ""}>
-                {view.away ? M.availabilityWord(view.away) : "Full week"}
+              <span>State</span>
+              <strong className={view.stateWord.kind === "away" ? "amber" : ""}>
+                {view.stateWord.word}
               </strong>
+              <em className="fact-detail">{view.stateWord.detail}</em>
             </div>
           </div>
           {view.away && (

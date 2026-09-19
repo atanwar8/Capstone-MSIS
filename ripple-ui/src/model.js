@@ -1427,6 +1427,37 @@ export function capacityCheck(teamId, state, proposedHours) {
  * other team works Monday to Friday. A day the person is fully away carries
  * no hours, however the assignment is dated.
  */
+/*
+ * c6-08 (slice 6, 19 Sep 2026): a person's state in one of the three words
+ * the engineering-manager sponsor used on 18 Sep (34:39-35:09): assigned to
+ * one or more projects at some allocation, unassigned, or away (PTO). The
+ * availability record stays the record (P14); this is a reading of it for
+ * the week in view, plus the split behind it, so the person sheet and the
+ * Workload grid say the same word. Computed at render (I-13).
+ */
+export function personState({ assigned, capacity, away, projects }) {
+  if (away && away.fraction === 0)
+    return {
+      kind: "away",
+      word: availabilityWord(away),
+      detail: `${fmt(away.from)}–${fmt(away.to)}`,
+    };
+  if (assigned > 0) {
+    const n = projects || 0;
+    return {
+      kind: "assigned",
+      word: "Assigned",
+      detail: n
+        ? `${assigned}h across ${n} project${n === 1 ? "" : "s"}`
+        : `${assigned}h of ${capacity}h`,
+    };
+  }
+  return {
+    kind: "free",
+    word: "Unassigned",
+    detail: `${Math.max(0, capacity - assigned)}h free`,
+  };
+}
 export const personTeam = (person) =>
   teams.find((t) => t.members.some((m) => m.id === person.id)) || null;
 export function isWorkday(functionalTeamId, date) {

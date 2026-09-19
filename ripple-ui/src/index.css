@@ -1331,6 +1331,14 @@ button {
   font-size: 21px;
   letter-spacing: -0.6px;
 }
+/* c6-08: the split behind the person's state word. */
+.team-facts .fact-detail {
+  display: block;
+  font-size: 10px;
+  color: #8c8c8c;
+  margin-top: 5px;
+  font-style: normal;
+}
 .org-chart {
   border: 1px solid #2c2c2c;
   border-radius: 14px;

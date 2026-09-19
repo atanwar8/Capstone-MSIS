@@ -1438,7 +1438,7 @@ export default function App() {
                               title="Team hours"
                               subtitle="Your team's planned hours this week"
                             >
-                              <Icon name="Clock" />
+                              <Icon name="Clock3" />
                             </Head>
                             {own ? (
                               <>

@@ -1016,7 +1016,22 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
       setResult(null);
     }
   }, [open, p.id, me.id]);
-  const cost = hours * rate * weeks;
+  /*
+   * c6-03 (slice 6, 19 Sep 2026): a team manager states hours and weeks and
+   * never sees a rate or a cost. On the 18 Sep sync the engineer sponsor said
+   * budgeting means nothing to the teams (30:04-30:30) and the
+   * engineering-manager sponsor said the inputs are the manager's hours, the
+   * output is derived (17:37). The request still raises a decision that
+   * carries a cost, priced at the owning team's blended demo rate
+   * (M.teamRate, c6-04), so the program manager and leadership see a figure
+   * on the Inbox row; the team manager's own row shows the hours instead.
+   * Same test as the person sheet's canSeeCost. Nothing stored but the
+   * request itself (I-13).
+   */
+  const canSeeCost = me.role !== "P2",
+    ownerTeam = p.data.commitments.find((c) => c.id === id)?.owner_team_id,
+    effectiveRate = canSeeCost ? rate : M.teamRate(ownerTeam),
+    cost = hours * effectiveRate * weeks;
   /*
    * h11 (A/B round 2, re-specified by Aneesh 16 Sep 2026): the internal hard
    * stop read against the scenario's launch forecast. The constraint record is
@@ -1185,7 +1200,7 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                 title="Resource option"
                 subtitle="Estimate additional support for a decision request"
               />
-              <div className="form-grid three">
+              <div className={"form-grid" + (canSeeCost ? " three" : "")}>
                 <label>
                   Hours / week
                   <Input
@@ -1195,15 +1210,17 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                     onChange={(e) => setHours(Math.max(0, +e.target.value))}
                   />
                 </label>
-                <label>
-                  Hourly rate ($)
-                  <Input
-                    type="number"
-                    min="0"
-                    value={rate}
-                    onChange={(e) => setRate(Math.max(0, +e.target.value))}
-                  />
-                </label>
+                {canSeeCost && (
+                  <label>
+                    Hourly rate ($)
+                    <Input
+                      type="number"
+                      min="0"
+                      value={rate}
+                      onChange={(e) => setRate(Math.max(0, +e.target.value))}
+                    />
+                  </label>
+                )}
                 <label>
                   Weeks
                   <Input
@@ -1215,11 +1232,16 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                 </label>
               </div>
               <div className="cost-total">
-                <span>Estimated additional cost</span>
-                <strong>{M.money(cost)}</strong>
+                <span>{canSeeCost ? "Estimated additional cost" : "Additional support"}</span>
+                <strong>
+                  {canSeeCost
+                    ? M.money(cost)
+                    : `${hours * weeks}h over ${weeks} week${weeks === 1 ? "" : "s"}`}
+                </strong>
               </div>
               <p className="muted">
-                This cost option does not automatically shorten the schedule.
+                This {canSeeCost ? "cost" : "support"} option does not automatically shorten
+                the schedule.
               </p>
               <div className="scenario-actions">
                 <Button
@@ -1233,6 +1255,10 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                           name: `Support for ${p.data.commitments.find((c) => c.id === id)?.name}`,
                           person: me.name,
                           cost,
+                          // c6-03: the hours behind the cost, so a team
+                          // manager's Inbox row can read hours, not money.
+                          hours,
+                          weeks,
                           state: "Pending",
                           scenario: result,
                         }),

@@ -875,16 +875,29 @@ export default function App() {
                           program manager wrote. A scenario support request
                           keeps the cost wording and P2's if-approved total.
                         */}
+                        {/*
+                          c6-03 (slice 6, 19 Sep 2026): the cost fragment is
+                          for the program manager and leadership; a team
+                          manager reads who asked and, for a support request,
+                          the hours behind it (engineer sponsor, 18 Sep,
+                          30:04-30:30).
+                        */}
                         <p>
                           {d.kind === "plan"
-                            ? `${d.person} · ${M.money(d.cost)} indicative labour${
-                                d.teams?.length ? ` · ${d.teams.join(" · ")}` : ""
-                              }`
-                            : `${d.person} · ${M.money(d.cost)} estimated additional cost${
-                                d.state === "Pending" && d.projectId === p.id
-                                  ? ` · if approved ${M.money(M.budget(p, state) + d.cost)}`
-                                  : ""
-                              }`}
+                            ? `${d.person}${
+                                me.role !== "P2" ? ` · ${M.money(d.cost)} indicative labour` : ""
+                              }${d.teams?.length ? ` · ${d.teams.join(" · ")}` : ""}`
+                            : me.role === "P2"
+                              ? `${d.person}${
+                                  d.hours
+                                    ? ` · ${d.hours}h / week over ${d.weeks} week${d.weeks === 1 ? "" : "s"}`
+                                    : ""
+                                }`
+                              : `${d.person} · ${M.money(d.cost)} estimated additional cost${
+                                  d.state === "Pending" && d.projectId === p.id
+                                    ? ` · if approved ${M.money(M.budget(p, state) + d.cost)}`
+                                    : ""
+                                }`}
                         </p>
                         {d.kind === "plan" && d.note && (
                           <p className="decision-note">“{d.note}”</p>

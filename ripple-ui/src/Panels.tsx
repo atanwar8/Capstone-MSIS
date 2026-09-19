@@ -48,11 +48,17 @@ export function TeamPanel({
   );
   if (!t) return null;
   const cap = M.capacity(id, state),
-    // P13: the proposed figure against the hours this team has free.
+    /*
+     * P13: the proposed figure against the hours this team has free. c6-06
+     * follow-up (19 Sep 2026): the check reads the figure in the box against
+     * the team's capacity without this project's own allocation, so a saved
+     * overrun keeps its warning on the card as the team's standing state
+     * instead of vanishing the moment it is saved (18 Sep, 21:04: flag it).
+     */
     check = M.capacityCheck(
       id,
-      state,
-      Math.max(0, Number(allocation) - (state.allocations[p.id + ":" + id] || 0)),
+      { ...state, allocations: { ...state.allocations, [p.id + ":" + id]: 0 } },
+      Math.max(0, Number(allocation)),
     ),
     items = p.data.commitments.filter((c) => c.owner_team_id === id);
   /*

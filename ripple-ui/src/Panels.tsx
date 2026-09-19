@@ -215,17 +215,28 @@ export function TeamPanel({
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  const old = state.allocations[p.id + ":" + id] || 0;
-                  if (allocation < 0 || allocation > cap.free + old) {
-                    toast.error(
-                      `Choose between 0 and ${cap.free + old} hours.`,
-                    );
+                  /*
+                   * c6-06 (slice 6, 19 Sep 2026): an overrun saves. The
+                   * engineering-manager sponsor, 18 Sep, 21:04: "I wouldn't
+                   * think it would refuse it. I think it would flag it and
+                   * let me choose what to do. My staff engineer can take on
+                   * reasonably more projects than my senior, even if it
+                   * looks like he's over capacity." The warning below stays
+                   * on the card as the team's standing state and the
+                   * activity line carries the overrun, so the flag and the
+                   * choice are both on record. Only a negative figure is
+                   * refused, because that is a typing error, not a choice.
+                   */
+                  if (allocation < 0) {
+                    toast.error("Enter zero or more hours.");
                     return;
                   }
                   update(
                     (s) =>
                       (s.allocations[p.id + ":" + id] = Number(allocation)),
-                    `${t.name} allocation updated`,
+                    `${t.name} allocation updated${
+                      check.exceeds ? ` · ${check.over}h over free capacity` : ""
+                    }`,
                   );
                 }}
               >
@@ -246,8 +257,9 @@ export function TeamPanel({
                   has (M.capacityCheck over capacity(), which already reads
                   the bundle's assignments and availability) and says by how
                   much it would overrun before anything is saved. The max
-                  attribute was removed so the warning can be seen: the form
-                  still refuses to save an overrun, but it now explains it.
+                  attribute was removed so the warning can be seen. Since
+                  c6-06 the form saves an overrun as well (18 Sep, 21:04) and
+                  the warning names the levers the sponsor listed (33:58).
                   No cross-team suggestion is offered, because the fourteen
                   functional teams are a frontend split of ten source teams
                   (review R-04) and "the team next door has hours" would point
@@ -262,8 +274,9 @@ export function TeamPanel({
                       </strong>
                       <small>
                         {check.free}h free of {check.available}h · this request would
-                        take the team to {check.loadAfter}% allocated. Reduce the hours,
-                        or ask the program manager to move the work.
+                        take the team to {check.loadAfter}% allocated. You can still save
+                        it. Your call: reduce the hours, cut a person to half in their
+                        sheet, move the work in What-if, or ask the program manager.
                       </small>
                     </span>
                   </div>

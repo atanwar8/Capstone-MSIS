@@ -253,7 +253,8 @@ function ResourcePlan({ me, state, update, draft }: any) {
           <h3>Resource plan</h3>
           <p>
             Rolled up from the teams' own plans
-            {canSeeCost ? ` · ${roll.rate}/h` : ""} over {Math.round(roll.weeks)} weeks
+            {canSeeCost ? ` · each team at its blended demo rate (${roll.rate}/h across the plan)` : ""}
+            {" "}over {Math.round(roll.weeks)} weeks
           </p>
         </div>
         <Badge variant="secondary">
@@ -303,7 +304,7 @@ function ResourcePlan({ me, state, update, draft }: any) {
                 </TableCell>
                 {canSeeCost && (
                   <TableCell className="right muted">
-                    {r.hours ? M.money(r.hours * roll.rate * roll.weeks) : "—"}
+                    {r.hours ? M.money(r.hours * r.rate * roll.weeks) : "—"}
                   </TableCell>
                 )}
                 <TableCell className="right">

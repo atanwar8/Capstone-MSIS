@@ -49,8 +49,6 @@ import {
 import { Icon, Person, Head, Status } from "./App";
 import * as M from "./model";
 
-const RATES = { LEAD: 150, SENIOR: 120, MID: 90, JUNIOR: 60 };
-
 export function PersonSheet({ person, week, onClose, p, me, update, openCommit }: any) {
   const view = useMemo(() => {
     if (!person) return null;
@@ -79,7 +77,8 @@ export function PersonSheet({ person, week, onClose, p, me, update, openCommit }
       }).filter((r) => r.hours > 0).sort((x, y) => y.hours - x.hours),
       assigned = rows.reduce((sum, r) => sum + r.hours, 0),
       away = person.availability?.find((a) => a.from <= dates[6] && a.to >= dates[0]) || null,
-      rate = RATES[person.seniority] || 90;
+      // c6-04: one rates table for every surface (model.js RATES).
+      rate = M.RATES[person.seniority] || M.RATES.MID;
     return {
       dates, capacity, rows, assigned,
       free: Math.max(0, capacity - assigned),

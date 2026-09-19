@@ -227,14 +227,42 @@ export function capacity(id, state) {
     load: available ? Math.round((assigned / available) * 100) : 0,
   };
 }
-const rates = { LEAD: 150, SENIOR: 120, MID: 90, JUNIOR: 60 };
+/*
+ * c6-04 (slice 6, 19 Sep 2026): the demo hourly rates by seniority, in one
+ * exported table so every cost on every surface (the labour estimate below,
+ * the person sheet, the What-if resource option and the new-project roll-up)
+ * prices the same way, and so the data package's assumption register has one
+ * line to cite. Synthetic figures in US dollars: not Grainger's and not the
+ * sponsors'. The formula the sponsors confirmed on 18 Sep is rate per level
+ * times hours (cybersecurity sponsor 17:11, engineering-manager sponsor
+ * 17:15), derived from inputs rather than a fixed average (17:37).
+ */
+export const RATES = { LEAD: 150, SENIOR: 120, MID: 90, JUNIOR: 60 };
+export const UNIT_RATE = 100;
+const rates = RATES;
+/*
+ * A team's blended demo rate: the mean of its members' seniority rates. Used
+ * wherever a plan is stated per team and the people are not yet named (the
+ * new-project roll-up, a builder project's labour figure, a team manager's
+ * support request in the What-if sheet), so the cost still derives from who
+ * is on the team instead of a flat figure. Computed on every call (I-13).
+ */
+export function teamRate(teamId) {
+  const members = team(teamId)?.members || [];
+  if (!members.length) return RATES.MID;
+  const sum = members.reduce(
+    (s, m) => s + (m.is_unit ? UNIT_RATE : RATES[m.seniority] || RATES.MID),
+    0,
+  );
+  return Math.round(sum / members.length);
+}
 export function budget(p, state) {
   if (!p.isBaseline)
     return p.teamIds.reduce(
       (sum, id) =>
         sum +
         (state.allocations[p.id + ":" + id] || 0) *
-          90 *
+          teamRate(id) *
           ((days(p.start, p.target) + 1) / 7),
       0,
     );
@@ -246,7 +274,7 @@ export function budget(p, state) {
       a.effort_fraction *
         40 *
         ((days(a.effective_from, a.effective_to) + 1) / 7) *
-        (r?.is_unit ? 100 : rates[r?.seniority] || 90)
+        (r?.is_unit ? UNIT_RATE : rates[r?.seniority] || RATES.MID)
     );
   }, 0);
 }
@@ -1283,18 +1311,27 @@ export const PLAN_WORDS = {
 // hours over the project's window at the demo mid rate ($90), the same rule
 // budget() applies to a created project.
 export function planRollup(state, teamIds, start, target) {
+  // c6-04: each team is priced at its own blended demo rate (teamRate), so
+  // the roll-up derives from the seniority of the people on each team rather
+  // than a flat figure; `rate` is the hours-weighted mean, for the subtitle.
   const weeks = (days(start, target) + 1) / 7,
-    rate = 90,
     rows = teamIds
-      .map((id) => ({ teamId: id, name: team(id)?.name || id, ...planFor(state, id) }))
+      .map((id) => ({
+        teamId: id,
+        name: team(id)?.name || id,
+        rate: teamRate(id),
+        ...planFor(state, id),
+      }))
       .sort((a, b) => b.hours - a.hours || a.name.localeCompare(b.name)),
-    hours = rows.reduce((sum, r) => sum + r.hours, 0);
+    hours = rows.reduce((sum, r) => sum + r.hours, 0),
+    cost = rows.reduce((sum, r) => sum + r.hours * r.rate * weeks, 0),
+    rate = hours ? Math.round(cost / weeks / hours) : RATES.MID;
   return {
     rows,
     weeks,
     rate,
     hours,
-    cost: hours * rate * weeks,
+    cost,
     inCount: rows.filter((r) => r.code === "IN").length,
     requestedCount: rows.filter((r) => r.code === "REQUESTED").length,
     missingCount: rows.filter((r) => r.code === "NONE").length,

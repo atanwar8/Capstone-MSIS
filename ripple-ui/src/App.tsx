@@ -1957,6 +1957,7 @@ export default function App() {
         week={personSheet?.week}
         onClose={() => setPersonSheet(null)}
         p={p}
+        state={state}
         me={me}
         update={update}
         openCommit={(id) => {

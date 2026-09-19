@@ -25,7 +25,7 @@
  * a request the program manager acts on, because cross-project allocation is
  * P1's call. Leadership is read-only. Everything is computed at render (I-13).
  */
-import React, { useMemo } from "react";
+import React, { Fragment, useMemo } from "react";
 import { Send, CalendarOff, LockKeyhole } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -49,7 +49,7 @@ import {
 import { Icon, Person, Head, Status } from "./App";
 import * as M from "./model";
 
-export function PersonSheet({ person, week, onClose, p, me, update, openCommit }: any) {
+export function PersonSheet({ person, week, onClose, p, state, me, update, openCommit }: any) {
   const view = useMemo(() => {
     if (!person) return null;
     const start = week || M.SNAPSHOT,
@@ -60,32 +60,83 @@ export function PersonSheet({ person, week, onClose, p, me, update, openCommit }
       // Hours are counted day by day (M.assignmentHours): an assignment that
       // covers two days of this week contributes two days of hours, not a
       // full week, and a day the person is away carries none.
-      rows = M.ASSIGNMENTS.filter(
+      assignments = M.ASSIGNMENTS.filter(
         (a) =>
           a.resource_id === person.id &&
           a.effective_from <= dates[6] &&
           a.effective_to >= dates[0],
-      ).map((a) => {
-        const c = p.data.commitments.find((x) => x.id === a.commitment_id) || null;
-        return {
+      ),
+      /*
+       * c6-07 (slice 6, 19 Sep 2026): hours by project first, deliverables
+       * as the detail beneath. The engineering-manager sponsor, 18 Sep,
+       * 36:16-36:37: "if I don't know where the 20 hours of allocation are,
+       * what project that's assigned to, how do I know where to assign them
+       * next? ... 20 to project A and 20 to project B ... an individual's
+       * hours allocation against the project is all that we're modeling
+       * here"; the engineer sponsor, 37:09: the only driver is for the
+       * manager to know who is available. One group per project the
+       * person's team is in (state.projects), with the person's assignments
+       * resolved inside that project's own deliverables. A project created in
+       * the builder carries hours at team level only (state.allocations), so
+       * it is named with its team-level plan until the data package models
+       * allocation per person per project. Computed at render (I-13).
+       */
+      teamId = M.personTeam(person)?.id || null,
+      allProjects = state?.projects?.length ? state.projects : [p],
+      projects = allProjects
+        .filter((pr) => pr.id === p.id || !teamId || pr.teamIds.includes(teamId))
+        .map((pr) => {
+          const mine = assignments
+            .map((a) => {
+              const c = pr.data.commitments.find((x) => x.id === a.commitment_id) || null;
+              return c
+                ? {
+                    id: a.assignment_id,
+                    c,
+                    team: M.team(c.owner_team_id),
+                    hours: Math.round(M.assignmentHours(a, person, dates)),
+                    level: M.status(c, pr.data).level,
+                    projectId: pr.id,
+                  }
+                : null;
+            })
+            .filter((r) => r && r.hours > 0)
+            .sort((x, y) => y.hours - x.hours);
+          return {
+            project: pr,
+            rows: mine,
+            hours: mine.reduce((sum, r) => sum + r.hours, 0),
+            teamHours: teamId ? Number(state?.allocations?.[pr.id + ":" + teamId] || 0) : 0,
+          };
+        })
+        .filter((g) => g.rows.length || g.teamHours || g.project.id === p.id)
+        .sort((a, b) => b.hours - a.hours || (b.project.isBaseline ? 1 : 0) - (a.project.isBaseline ? 1 : 0)),
+      placed = new Set(projects.flatMap((g) => g.rows.map((r) => r.id))),
+      // An assignment whose deliverable is in no project the sheet knows:
+      // kept visible as "Unassigned work" rather than silently dropped.
+      stray = assignments
+        .filter((a) => !placed.has(a.assignment_id))
+        .map((a) => ({
           id: a.assignment_id,
-          c,
-          team: c ? M.team(c.owner_team_id) : null,
+          c: null,
+          team: null,
           hours: Math.round(M.assignmentHours(a, person, dates)),
-          level: c ? M.status(c, p.data).level : null,
-        };
-      }).filter((r) => r.hours > 0).sort((x, y) => y.hours - x.hours),
+          level: null,
+          projectId: null,
+        }))
+        .filter((r) => r.hours > 0),
+      rows = [...projects.flatMap((g) => g.rows), ...stray],
       assigned = rows.reduce((sum, r) => sum + r.hours, 0),
       away = person.availability?.find((a) => a.from <= dates[6] && a.to >= dates[0]) || null,
       // c6-04: one rates table for every surface (model.js RATES).
       rate = M.RATES[person.seniority] || M.RATES.MID;
     return {
-      dates, capacity, rows, assigned,
+      dates, capacity, rows, assigned, projects, stray, teamId,
       free: Math.max(0, capacity - assigned),
       load: capacity ? Math.round((assigned / capacity) * 100) : 0,
       away, rate,
     };
-  }, [person, week, p.data]);
+  }, [person, week, p.data, state?.projects, state?.allocations]);
   if (!person || !view) return null;
   const canSeeCost = me.role !== "P2",
     canAct = me.role !== "P3",
@@ -164,38 +215,96 @@ export function PersonSheet({ person, week, onClose, p, me, update, openCommit }
             title="Where the hours go"
             subtitle={
               view.rows.length
-                ? "The deliverables this person is allocated to in this week, counted day by day"
+                ? "By project first, then the deliverables inside each, counted day by day for this week"
                 : "No hours fall in this week"
             }
           />
-          {view.rows.length > 0 && (
+          {(view.rows.length > 0 || view.projects.some((g) => g.teamHours)) && (
             <div className="person-table">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Deliverable</TableHead>
+                    <TableHead>Project · deliverable</TableHead>
                     <TableHead className="right">Hours</TableHead>
                     {canSeeCost && <TableHead className="right">Cost</TableHead>}
                     <TableHead>Share</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {view.rows.map((r) => (
-                    <TableRow
-                      key={r.id}
-                      className={r.c ? "clickable" : ""}
-                      onClick={() => r.c && openCommit(r.c.id)}
-                    >
+                  {view.projects.map((g) => (
+                    <Fragment key={g.project.id}>
+                      {/* c6-07: the project row, the unit the sponsors model. */}
+                      <TableRow className="person-project">
+                        <TableCell>
+                          <div className="person-item">
+                            <strong>{g.project.name}</strong>
+                            <small>
+                              {g.rows.length
+                                ? `${g.rows.length} deliverable${g.rows.length === 1 ? "" : "s"} this week`
+                                : g.teamHours
+                                  ? `Team-level plan: ${g.teamHours}h / week for ${
+                                      M.team(view.teamId)?.name || "the team"
+                                    } · not yet assigned to people`
+                                  : "No hours this week"}
+                            </small>
+                          </div>
+                        </TableCell>
+                        <TableCell className="right">
+                          <strong>{g.hours}h</strong>
+                        </TableCell>
+                        {canSeeCost && (
+                          <TableCell className="right muted">
+                            {g.hours ? M.money(g.hours * view.rate) : "—"}
+                          </TableCell>
+                        )}
+                        <TableCell className="person-share">
+                          <Progress
+                            value={Math.min(100, (g.hours / Math.max(1, view.capacity)) * 100)}
+                          />
+                        </TableCell>
+                      </TableRow>
+                      {g.rows.map((r) => {
+                        // A deliverable opens only inside the project on
+                        // screen; the sheet for another project's
+                        // deliverable is one project switch away.
+                        const canOpen = r.projectId === p.id;
+                        return (
+                          <TableRow
+                            key={r.id}
+                            className={"person-detail" + (canOpen ? " clickable" : "")}
+                            onClick={() => canOpen && openCommit(r.c.id)}
+                          >
+                            <TableCell>
+                              <div className="person-item">
+                                <strong>{`${r.c.label} ${r.c.name}`}</strong>
+                                <small>
+                                  {r.team?.name}
+                                  {r.level ? " · " : ""}
+                                </small>
+                                {r.level && <Status value={r.level} />}
+                              </div>
+                            </TableCell>
+                            <TableCell className="right">{r.hours}h</TableCell>
+                            {canSeeCost && (
+                              <TableCell className="right muted">
+                                {M.money(r.hours * view.rate)}
+                              </TableCell>
+                            )}
+                            <TableCell className="person-share">
+                              <Progress
+                                value={Math.min(100, (r.hours / Math.max(1, view.capacity)) * 100)}
+                              />
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </Fragment>
+                  ))}
+                  {view.stray.map((r) => (
+                    <TableRow key={r.id} className="person-detail">
                       <TableCell>
                         <div className="person-item">
-                          <strong>
-                            {r.c ? `${r.c.label} ${r.c.name}` : "Unassigned work"}
-                          </strong>
-                          <small>
-                            {r.team?.name}
-                            {r.level ? " · " : ""}
-                          </small>
-                          {r.level && <Status value={r.level} />}
+                          <strong>Unassigned work</strong>
                         </div>
                       </TableCell>
                       <TableCell className="right">{r.hours}h</TableCell>

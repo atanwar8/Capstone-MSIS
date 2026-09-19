@@ -4047,6 +4047,22 @@ fieldset:disabled textarea {
 .person-share {
   width: 90px;
 }
+/* c6-07: the project row above its deliverables on the person sheet. */
+.person-project td {
+  background: #161616;
+}
+.person-project .person-item strong {
+  font-size: 12px;
+  font-weight: 500;
+}
+.person-detail .person-item {
+  padding-left: 12px;
+  border-left: 2px solid #2a2a2a;
+}
+.person-detail .person-item strong {
+  font-weight: 400;
+  color: #d0d0d0;
+}
 .person-rate-note {
   font-size: 11px;
   margin-top: 12px;

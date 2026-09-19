@@ -1399,46 +1399,100 @@ export default function App() {
                     </div>
                   </Card>
                   <Card className="budget-card">
-                    <Head
-                      title="Resource plan"
-                      subtitle="Indicative labor estimate"
-                    >
-                      <Icon name="Wallet" />
-                    </Head>
-                    <div className="big-number">
-                      {M.money(M.budget(p, state))}
-                    </div>
-                    <p>Based on planned allocations and demo role rates.</p>
                     {/*
-                      P2 (wireframe build, 17 Sep 2026): the budget impact of
-                      the decisions waiting in the Inbox, inside the card that
-                      already carries the labour figure instead of a second
-                      panel over the readiness table. Each pending decision
-                      carries the cost the What-if sheet estimated (hours ×
-                      rate × weeks); "If approved" is the labour figure plus
-                      that sum. P3 approves in the Inbox, where the same
-                      figure is repeated on the row (sponsors, 11 Sep).
+                      c6-01 (slice 6, 19 Sep 2026): the labour figure and the
+                      cost of pending decisions are for the program manager
+                      and leadership. On the 18 Sep sync the engineer sponsor
+                      said budgeting means nothing to the teams (30:04-30:30)
+                      and that budget belongs with the program or portfolio
+                      manager and leadership (28:44-29:45); the formula
+                      itself, rate times hours, was confirmed by the
+                      cybersecurity sponsor (17:11) and the engineering-manager
+                      sponsor (17:15), so P1 and P3 keep it unchanged. A team
+                      manager sees the same card slot as their own team's
+                      hours this week (M.capacity, the figures the team sheet
+                      already shows), with no money anywhere on the Overview.
+                      Computed at render, nothing stored (I-13).
                     */}
-                    {(() => {
-                      const pending = state.decisions.filter(
-                          (d) => d.projectId === p.id && d.state === "Pending",
-                        ),
-                        extra = pending.reduce((sum, d) => sum + (d.cost || 0), 0);
-                      return pending.length ? (
-                        <>
-                          <div className="budget-line">
-                            <span>
-                              Pending decision{pending.length === 1 ? "" : "s"} ({pending.length})
-                            </span>
-                            <strong className="amber">+{M.money(extra)}</strong>
-                          </div>
-                          <div className="budget-line">
-                            <span>If approved</span>
-                            <strong>{M.money(M.budget(p, state) + extra)}</strong>
-                          </div>
-                        </>
-                      ) : null;
-                    })()}
+                    {me.role === "P2" ? (
+                      (() => {
+                        const own = p.teamIds.includes(me.id)
+                          ? M.capacity(me.id, state)
+                          : null;
+                        return (
+                          <>
+                            <Head
+                              title="Team hours"
+                              subtitle="Your team's planned hours this week"
+                            >
+                              <Icon name="Clock" />
+                            </Head>
+                            {own ? (
+                              <>
+                                <div className="big-number">
+                                  {Math.round(own.assigned)}h of {Math.round(own.available)}h
+                                </div>
+                                <p>
+                                  Planned across current work, from your team's own
+                                  allocations.
+                                </p>
+                                <div className="budget-line">
+                                  <span>Free</span>
+                                  <strong className={own.free ? "" : "amber"}>
+                                    {Math.round(own.free)}h / week
+                                  </strong>
+                                </div>
+                              </>
+                            ) : (
+                              <p>Hours are stated per team on the team sheet.</p>
+                            )}
+                          </>
+                        );
+                      })()
+                    ) : (
+                      <>
+                        <Head
+                          title="Resource plan"
+                          subtitle="Indicative labor estimate"
+                        >
+                          <Icon name="Wallet" />
+                        </Head>
+                        <div className="big-number">
+                          {M.money(M.budget(p, state))}
+                        </div>
+                        <p>Based on planned allocations and demo role rates.</p>
+                        {/*
+                          P2 (wireframe build, 17 Sep 2026): the budget impact of
+                          the decisions waiting in the Inbox, inside the card that
+                          already carries the labour figure instead of a second
+                          panel over the readiness table. Each pending decision
+                          carries the cost the What-if sheet estimated (hours ×
+                          rate × weeks); "If approved" is the labour figure plus
+                          that sum. P3 approves in the Inbox, where the same
+                          figure is repeated on the row (sponsors, 11 Sep).
+                        */}
+                        {(() => {
+                          const pending = state.decisions.filter(
+                              (d) => d.projectId === p.id && d.state === "Pending",
+                            ),
+                            extra = pending.reduce((sum, d) => sum + (d.cost || 0), 0);
+                          return pending.length ? (
+                            <>
+                              <div className="budget-line">
+                                <span>
+                                  Pending decision{pending.length === 1 ? "" : "s"} ({pending.length})
+                                </span>
+                                <strong className="amber">+{M.money(extra)}</strong>
+                              </div>
+                              <div className="budget-line">
+                                <span>If approved</span>
+                                <strong>{M.money(M.budget(p, state) + extra)}</strong>
+                              </div>
+                            </>
+                          ) : null;
+                        })()}
+                      </>
+                    )}
                     <div className="budget-line">
                       <span>Next checkpoint</span>
                       <strong>

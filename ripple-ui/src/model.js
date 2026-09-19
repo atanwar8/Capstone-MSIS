@@ -1001,6 +1001,11 @@ export function checkinSummary(data, since) {
  * contract or the launch date moves, or a dispute or escalation is raised;
  * leadership only for decision requests. The rule text is returned so the
  * notification can show why it was sent (P1 trust need, 03_… §3.10).
+ *
+ * c6-10 (slice 6, 19 Sep 2026): the program manager is also told of every
+ * forecast that slips, not only one that feeds a gate. The
+ * engineering-manager sponsor, 18 Sep, 21:48: when a team manager changes a
+ * date, the system does the differential analysis and notifies the PM.
  */
 export function eventRecipients(ev, data) {
   const c = ev.commitment_id
@@ -1020,13 +1025,12 @@ export function eventRecipients(ev, data) {
     why.push("the owner and every team downstream");
   }
   if (ev.team_id) teamsOfSource(ev.team_id).forEach((t) => teamIds.add(t));
-  const feedsGate = !!(c && (c.feeds_milestones || []).length),
-    pm =
+  const pm =
       ev.kind === "gate" ||
       ev.kind === "handoff" ||
       (ev.kind === "ack" && ev.to === "DISPUTED") ||
       (ev.kind === "impediment" && ev.severity === 3) ||
-      (ev.kind === "forecast" && ev.delta > 0 && feedsGate),
+      (ev.kind === "forecast" && ev.delta > 0),
     leadership = ev.kind === "decision";
   if (pm)
     why.push(
@@ -1038,7 +1042,7 @@ export function eventRecipients(ev, data) {
             ? "the program manager because a dispute was raised"
             : ev.kind === "impediment"
               ? "the program manager because a blocker or escalation was raised"
-              : "the program manager because a gate-feeding forecast slipped",
+              : "the program manager because a forecast slipped",
     );
   if (leadership) why.push("leadership because a decision is requested");
   return {

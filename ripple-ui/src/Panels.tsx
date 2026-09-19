@@ -675,6 +675,29 @@ export function CommitmentPanel({ id, onClose, p, me, update }: any) {
       );
       return;
     }
+    /*
+     * c6-10 (slice 6, 19 Sep 2026): a forecast that moves later raises one
+     * notification carrying the differential, so the program manager and the
+     * downstream owners hear of it in the Inbox instead of finding it by
+     * looking. The engineering-manager sponsor, 18 Sep, 21:48: "it can do the
+     * differential analysis on the delivery and it can notify the PM"; the
+     * cybersecurity sponsor, 28:17: the big picture for everyone, the smaller
+     * details not, so a progress-only update or an earlier forecast raises
+     * nothing. The differential comes from RippleImpact.simulate on the data
+     * as it stands before the write; nothing is stored but the notification
+     * itself, and status stays computed (I-13). Recipients follow the P20
+     * rule (M.eventRecipients): the owner and every team downstream, and the
+     * program manager because a forecast slipped.
+     */
+    const before = c.latest_update?.forecast || c.planned_end,
+      slipped = form.forecast > before;
+    let sim = null;
+    if (slipped)
+      try {
+        sim = (window as any).RippleImpact.simulate(p.data, c.id, form.forecast);
+      } catch {
+        sim = null;
+      }
     update((s) => {
       const item = s.projects
         .find((x) => x.id === p.id)
@@ -708,6 +731,31 @@ export function CommitmentPanel({ id, onClose, p, me, update }: any) {
               ? null
               : Number(form.coverFactor),
         };
+      }
+      if (slipped) {
+        const delta = M.days(before, form.forecast),
+          r = M.eventRecipients({ kind: "forecast", commitment_id: c.id, delta }, p.data),
+          downstream = sim ? sim.affected.length : 0;
+        s.notifications = s.notifications || [];
+        s.notifications.unshift({
+          id: Date.now(),
+          projectId: p.id,
+          kind: "forecast",
+          commitId: c.id,
+          teamIds: r.teamIds,
+          pm: r.pm,
+          leadership: false,
+          by: me.name,
+          at: new Date().toISOString(),
+          title: `${c.label} ${c.name} forecast moved`,
+          detail:
+            `Forecast ${M.fmt(before)} → ${M.fmt(form.forecast)} (+${delta} day${delta === 1 ? "" : "s"})` +
+            ` · ${downstream} downstream deliverable${downstream === 1 ? "" : "s"}` +
+            (sim && sim.launchAfter !== sim.launchBefore
+              ? ` · launch ${M.fmt(sim.launchBefore)} → ${M.fmt(sim.launchAfter)}`
+              : " · launch forecast unchanged"),
+          rule: r.rule,
+        });
       }
     }, "Deliverable update saved");
     onClose();

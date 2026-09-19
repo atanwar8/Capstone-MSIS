@@ -200,6 +200,21 @@ function ResourcePlan({ me, state, update, draft }: any) {
     [note, setNote] = useState(state.planNote || ""),
     [hours, setHours] = useState<Record<string, string>>({});
   if (!ids.length) return null;
+  /*
+   * c6-02 (slice 6, 19 Sep 2026): cost is for the program manager and
+   * leadership only. On the 18 Sep sync the engineer sponsor said budgeting
+   * means nothing to the teams (30:04-30:30) and that budget and internal
+   * dates belong with the program or portfolio manager and leadership
+   * (28:44-29:45); the engineering-manager sponsor asked the team manager to
+   * state hours per team per project (32:25), and our presenter said the
+   * budget would leave this screen for teams (31:36-32:00). So a team manager
+   * (P2) keeps the Plan and Hours / week columns, including the input for
+   * their own team, and never sees the Cost column, the rate or the labour
+   * total; the total line reads hours instead. Same test as the person
+   * sheet (PersonSheet.tsx canSeeCost); computed at render, nothing stored
+   * (I-13).
+   */
+  const canSeeCost = me.role !== "P2";
   const request = (teamId) =>
       update((s) => {
         s.plans = s.plans || {};
@@ -237,8 +252,8 @@ function ResourcePlan({ me, state, update, draft }: any) {
         <div>
           <h3>Resource plan</h3>
           <p>
-            Rolled up from the teams' own plans · {roll.rate}/h over{" "}
-            {Math.round(roll.weeks)} weeks
+            Rolled up from the teams' own plans
+            {canSeeCost ? ` · ${roll.rate}/h` : ""} over {Math.round(roll.weeks)} weeks
           </p>
         </div>
         <Badge variant="secondary">
@@ -251,7 +266,7 @@ function ResourcePlan({ me, state, update, draft }: any) {
             <TableHead>Team</TableHead>
             <TableHead>Plan</TableHead>
             <TableHead className="right">Hours / week</TableHead>
-            <TableHead className="right">Cost</TableHead>
+            {canSeeCost && <TableHead className="right">Cost</TableHead>}
             <TableHead />
           </TableRow>
         </TableHeader>
@@ -286,9 +301,11 @@ function ResourcePlan({ me, state, update, draft }: any) {
                     "—"
                   )}
                 </TableCell>
-                <TableCell className="right muted">
-                  {r.hours ? M.money(r.hours * roll.rate * roll.weeks) : "—"}
-                </TableCell>
+                {canSeeCost && (
+                  <TableCell className="right muted">
+                    {r.hours ? M.money(r.hours * roll.rate * roll.weeks) : "—"}
+                  </TableCell>
+                )}
                 <TableCell className="right">
                   {me.role === "P1" && r.code === "NONE" && (
                     <Button size="sm" variant="outline" onClick={() => request(r.teamId)}>
@@ -307,8 +324,10 @@ function ResourcePlan({ me, state, update, draft }: any) {
         </TableBody>
       </Table>
       <div className="plan-total">
-        <span>Indicative labour, teams in so far</span>
-        <strong>{M.money(roll.cost)}</strong>
+        <span>
+          {canSeeCost ? "Indicative labour, teams in so far" : "Hours stated, teams in so far"}
+        </span>
+        <strong>{canSeeCost ? M.money(roll.cost) : `${roll.hours}h / week`}</strong>
       </div>
       {me.role === "P1" ? (
         <div className="plan-send">

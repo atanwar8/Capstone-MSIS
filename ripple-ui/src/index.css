@@ -4101,6 +4101,16 @@ fieldset:disabled textarea {
   font-size: 11px;
   margin: 8px 0 0;
 }
+/* c6-05: the cover factor as an inline number inside the rule sentence. */
+.cover-suggestion input.cover-factor {
+  display: inline-block;
+  width: 58px;
+  height: 24px;
+  padding: 0 6px;
+  margin: 0 4px;
+  font-size: 11px;
+  vertical-align: middle;
+}
 .cover-suggestion [data-slot="button"] {
   margin-top: 12px;
 }

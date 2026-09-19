@@ -490,7 +490,28 @@ function ResourceChange({ c, form, setForm, disabled }: any) {
     record = away?.availability?.find((a) => a.to >= M.SNAPSHOT) || away?.availability?.[0] || null,
     from = form.awayFrom || record?.from || "",
     to = form.awayTo || record?.to || "",
-    suggestion = M.coverSuggestion(c, away, cover, from, to);
+    /*
+     * c6-05 (slice 6, 19 Sep 2026): the share of covered days is shown as a
+     * number the owning team manager can change before applying, because the
+     * engineering-manager sponsor accepted a stated assumption only on the
+     * condition that it can be changed (18 Sep, 19:39; 14:24). The default
+     * stays in model.js COVER_FACTOR and in the data package's assumption
+     * register; a change lives in this update only and is saved with it
+     * (resource_change.factor_pct), so nobody edits a global assumption from
+     * a deliverable form. The block says "rule", not "suggested": a figure
+     * the system computes is business logic, not a recommendation
+     * (engineering-manager sponsor, 42:09).
+     */
+    factorPct =
+      form.coverFactor === "" || form.coverFactor == null ? null : Number(form.coverFactor),
+    suggestion = M.coverSuggestion(
+      c,
+      away,
+      cover,
+      from,
+      to,
+      factorPct == null ? undefined : factorPct / 100,
+    );
   return (
     <div className="resource-change">
       <div className="form-grid">
@@ -498,7 +519,9 @@ function ResourceChange({ c, form, setForm, disabled }: any) {
           Who is away
           <Select
             value={form.awayId || ""}
-            onValueChange={(v) => setForm({ ...form, awayId: v, awayFrom: "", awayTo: "" })}
+            onValueChange={(v) =>
+              setForm({ ...form, awayId: v, awayFrom: "", awayTo: "", coverFactor: "" })
+            }
             disabled={disabled}
           >
             <SelectTrigger>
@@ -517,7 +540,9 @@ function ResourceChange({ c, form, setForm, disabled }: any) {
           Who covers
           <Select
             value={form.coverId || "none"}
-            onValueChange={(v) => setForm({ ...form, coverId: v === "none" ? "" : v })}
+            onValueChange={(v) =>
+              setForm({ ...form, coverId: v === "none" ? "" : v, coverFactor: "" })
+            }
             disabled={disabled}
           >
             <SelectTrigger>
@@ -559,13 +584,27 @@ function ResourceChange({ c, form, setForm, disabled }: any) {
           <div className="cover-head">
             <Icon name="Info" size={15} />
             <strong>
-              Suggested re-forecast {M.fmt(suggestion.from)} → {M.fmt(suggestion.to)}
+              Re-forecast by rule {M.fmt(suggestion.from)} → {M.fmt(suggestion.to)}
               {suggestion.addDays ? ` · +${suggestion.addDays} day${suggestion.addDays === 1 ? "" : "s"}` : " · no change"}
             </strong>
-            <span className="assumption-tag">Assumption</span>
+            <span className="assumption-tag">Assumption · editable</span>
           </div>
           <p>
-            {suggestion.rule}. {record && !form.awayFrom
+            {suggestion.pair}:{" "}
+            <Input
+              type="number"
+              min="0"
+              max="100"
+              step="5"
+              className="cover-factor"
+              aria-label="Share of the covered working days added to the forecast, in percent"
+              value={factorPct == null ? Math.round(suggestion.ruleFactor * 100) : form.coverFactor}
+              disabled={disabled}
+              onChange={(e) => setForm({ ...form, coverFactor: e.target.value })}
+            />
+            % of {suggestion.workingDays} working days
+            {suggestion.edited ? ` (the rule says ${Math.round(suggestion.ruleFactor * 100)}%)` : ""}.{" "}
+            {record && !form.awayFrom
               ? `Dates from ${away.name}'s availability record. `
               : ""}
             The forecast is yours: apply this, or set your own date above.
@@ -577,13 +616,13 @@ function ResourceChange({ c, form, setForm, disabled }: any) {
               variant="outline"
               onClick={() => setForm({ ...form, forecast: suggestion.to })}
             >
-              Apply the suggested date
+              Apply this date
             </Button>
           )}
         </div>
       ) : (
         <p className="permission-note">
-          Choose who is away and the dates to see a suggested re-forecast.
+          Choose who is away and the dates to see the re-forecast the rule gives.
         </p>
       )}
     </div>
@@ -649,6 +688,12 @@ export function CommitmentPanel({ id, onClose, p, me, update }: any) {
           cover: who(form.coverId) || null,
           from: form.awayFrom || null,
           to: form.awayTo || null,
+          // c6-05: the share of covered days the manager used, when they
+          // changed it from the rule's default; null means the default.
+          factor_pct:
+            form.coverFactor === "" || form.coverFactor == null
+              ? null
+              : Number(form.coverFactor),
         };
       }
     }, "Deliverable update saved");

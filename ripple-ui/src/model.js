@@ -1351,22 +1351,45 @@ export function planRollup(state, teamIds, start, target) {
  * covered days, rounded up to whole working days.
  */
 export const COVER_FACTOR = { LEAD: 0.5, SENIOR: 0.5, MID: 0.25, JUNIOR: 0 };
-export function coverSuggestion(c, person, cover, from, to) {
+export function coverSuggestion(c, person, cover, from, to, factorOverride) {
   if (!c || !person || !from || !to) return null;
   const awayDays = Math.max(0, days(from, to) + 1),
     working = Math.round((awayDays * 5) / 7),
-    factor = cover ? Math.max(0, (COVER_FACTOR[person.seniority] ?? 0.25) - (COVER_FACTOR[cover.seniority] ?? 0.25)) : (COVER_FACTOR[person.seniority] ?? 0.25),
+    ruleFactor = cover
+      ? Math.max(
+          0,
+          (COVER_FACTOR[person.seniority] ?? 0.25) - (COVER_FACTOR[cover.seniority] ?? 0.25),
+        )
+      : (COVER_FACTOR[person.seniority] ?? 0.25),
+    /*
+     * c6-05 (slice 6, 19 Sep 2026): the factor is a stated assumption the
+     * owning team manager may change at the point of use. The
+     * engineering-manager sponsor accepted stated assumptions on the
+     * condition that "those can just be changed" (18 Sep, 19:39; 14:24 "if
+     * it's a variable that can be configured, it doesn't matter"). The
+     * default table above is the value the data package's assumption
+     * register cites; an override is clamped to 0..1 and applies to this
+     * suggestion only.
+     */
+    factor = Number.isFinite(factorOverride)
+      ? Math.max(0, Math.min(1, factorOverride))
+      : ruleFactor,
     addDaysCount = Math.ceil(working * factor),
-    current = c.latest_update?.forecast || c.planned_end;
+    current = c.latest_update?.forecast || c.planned_end,
+    pair = cover
+      ? `${cover.seniority.toLowerCase()} covering a ${person.seniority.toLowerCase()}`
+      : `no cover for a ${person.seniority.toLowerCase()}`;
   return {
     awayDays,
     workingDays: working,
     addDays: addDaysCount,
     from: current,
     to: addDays(current, addDaysCount),
-    rule: cover
-      ? `${cover.seniority.toLowerCase()} covering a ${person.seniority.toLowerCase()}: ${Math.round(factor * 100)}% of ${working} working days`
-      : `no cover for a ${person.seniority.toLowerCase()}: ${Math.round(factor * 100)}% of ${working} working days`,
+    factor,
+    ruleFactor,
+    edited: factor !== ruleFactor,
+    pair,
+    rule: `${pair}: ${Math.round(factor * 100)}% of ${working} working days`,
     assumption: true,
     computed: true,
   };

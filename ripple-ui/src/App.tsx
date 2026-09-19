@@ -2199,16 +2199,38 @@ function Workload({ p, state, showTeam, me, openPerson }: any) {
                       aria-label={`Open ${r.name}'s week`}
                     >
                       <Person name={r.name} title={r.title} />
-                      {/* P14: the availability record that touches this week, once. */}
+                      {/*
+                        P14: the availability record that touches this week,
+                        once. c6-09 (slice 6, 19 Sep 2026): when no record
+                        touches the week, the same line reads the person's
+                        state in the sponsors' three words (M.personState,
+                        shared with the person sheet): Assigned with the
+                        hours of capacity, or Unassigned with the free hours.
+                        The engineering-manager sponsor, 18 Sep, 34:39-35:09;
+                        the engineer sponsor, 37:09: the grid exists so a
+                        manager knows who is available.
+                      */}
                       {(() => {
                         const a = r.availability?.find(
                           (x) => x.from <= dates[6] && x.to >= dates[0],
                         );
-                        return a ? (
-                          <small className={"person-avail" + (a.fraction === 0 ? " amber" : "")}>
-                            {M.availabilityWord(a)} · {M.fmt(a.from)}–{M.fmt(a.to)}
+                        if (a)
+                          return (
+                            <small className={"person-avail" + (a.fraction === 0 ? " amber" : "")}>
+                              {M.availabilityWord(a)} · {M.fmt(a.from)}–{M.fmt(a.to)}
+                            </small>
+                          );
+                        const st = M.personState({
+                          assigned: Math.round(sum),
+                          capacity: Math.round(cap),
+                          away: null,
+                          projects: 0,
+                        });
+                        return (
+                          <small className="person-avail">
+                            {st.word} · {st.detail}
                           </small>
-                        ) : null;
+                        );
                       })()}
                     </button>
                   </TableCell>

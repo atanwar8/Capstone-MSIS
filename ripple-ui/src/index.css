@@ -1191,6 +1191,12 @@ button {
 .day-cell.off {
   opacity: 0.38;
 }
+/* P14 (wireframe build): a day covered by an availability record says
+   "Away" or its percentage in the cell; the record itself sits once under
+   the person's name (.person-avail), amber when fully away. */
+.day-cell.away strong {
+  color: #8c8c8c;
+}
 .worklogs [data-slot="table-row"] {
   border: 0;
 }
@@ -1324,6 +1330,14 @@ button {
 .team-facts strong {
   font-size: 21px;
   letter-spacing: -0.6px;
+}
+/* c6-08: the split behind the person's state word. */
+.team-facts .fact-detail {
+  display: block;
+  font-size: 10px;
+  color: #8c8c8c;
+  margin-top: 5px;
+  font-style: normal;
 }
 .org-chart {
   border: 1px solid #2c2c2c;
@@ -1529,6 +1543,54 @@ button {
 }
 .org-node-foot span:last-child {
   color: #d6d6d6;
+}
+/* P16 (wireframe build): the availability label pill and one muted line
+   under an org-chart node. Existing greys; the pill uses the status amber
+   when a record exists. */
+.org-lines {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #272727;
+  font-size: 10.5px;
+  color: #a8a8a8;
+  line-height: 1.45;
+}
+.org-lines .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 2px 8px;
+  border: 1px solid #2d2d2d;
+  border-radius: 999px;
+  font-size: 10px;
+  color: #cfcfcf;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.org-lines .chip i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #8c8c8c;
+  flex-shrink: 0;
+}
+.org-lines .chip.amber {
+  color: #e8ad42;
+  border-color: #efa52055;
+}
+.org-lines .chip.amber i {
+  background: #efa520;
+}
+@media (max-width: 800px) {
+  .org-lines {
+    display: none;
+  }
 }
 .org-chart .dim {
   opacity: 0.3;
@@ -1773,16 +1835,6 @@ fieldset:disabled textarea {
   font-size: 27px;
   margin: 12px 0 4px;
   letter-spacing: -1px;
-}
-/* h11 (A/B round 2): the internal-limit line inside the Launch forecast card
-   (P1 and P3 only). Amber only when the scenario lands after the limit; the
-   colour is the existing .amber value, nothing new. */
-.scenario-stats .limit-line {
-  display: block;
-  margin-top: 6px;
-}
-.scenario-stats small.limit-line.amber {
-  color: #e8ad42;
 }
 .impact-row {
   display: flex;
@@ -2257,7 +2309,10 @@ fieldset:disabled textarea {
 .builder-node {
   position: absolute;
   width: 210px;
-  height: 115px;
+  /* P18 (wireframe build): the card grew by one line for the plan state;
+     this height matches NODE_H in Builder.tsx, which the layout and the
+     connector routing use. */
+  height: 128px;
   padding: 14px !important;
   border-radius: 11px !important;
   background: #1d1d1d;
@@ -2285,7 +2340,7 @@ fieldset:disabled textarea {
 .builder-node > small {
   font-size: 11px;
   color: #b0b0b0;
-  margin: 9px 0 13px;
+  margin: 8px 0 9px;
   display: block;
 }
 .connect-button {
@@ -3197,4 +3252,1020 @@ fieldset:disabled textarea {
 .status.blocked {
   color: #fa4758;
   font-weight: 500;
+}
+
+/* P10 (wireframe build, 17 Sep 2026): the Inbox's typed attention table and
+   the contract-change detail opened in place (also under a Dependencies
+   row). Filter chip reuses the h07 chip; detail rows use the h12 group grey;
+   the amber is the frozen "changed" value. */
+.attention-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 0 21px 14px;
+}
+.attention-tools .filter-chip-btn span {
+  color: #eee;
+}
+.attention-count {
+  margin-left: auto;
+  font-size: 10px;
+  color: #7f7f7f;
+}
+.attention-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.attention-option:hover {
+  background: #252525;
+}
+.attention-option input {
+  accent-color: #ddd;
+}
+.attention-option small {
+  margin-left: auto;
+  color: #8c8c8c;
+}
+.review-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+[data-slot="table-row"].detail-row [data-slot="table-cell"] {
+  background: #141414;
+  white-space: normal;
+  padding: 16px 20px 18px;
+}
+[data-slot="table-row"].detail-row:hover {
+  background: transparent;
+}
+/* The contract detail is an inset panel: a Linear property list (label
+   column, value column, one hairline per row) and the actions beneath. In the
+   Inbox it fills the split pane; on the Dependencies tab it sits in its own
+   row. Width is capped so the terms read as text. */
+.contract-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 640px;
+  margin-top: 12px;
+  padding: 4px 16px 16px;
+  border: 1px solid #2a2a2a;
+  border-radius: 10px;
+  background: #111;
+  white-space: normal;
+  cursor: default;
+}
+.contract-props {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 0;
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+.contract-props > span {
+  padding: 9px 0;
+  border-bottom: 1px solid #242424;
+}
+.contract-props > span:nth-last-child(-n + 2) {
+  border-bottom: 0;
+}
+.contract-props > span:nth-child(odd) {
+  padding-right: 14px;
+  color: #8c8c8c;
+}
+.contract-props > span:nth-child(even) {
+  color: #e2e2e2;
+}
+.contract-props > span.muted {
+  color: #9a9a9a;
+}
+.contract-detail .permission-note {
+  margin-top: 0;
+}
+[data-slot="table-row"].detail-row .contract-detail {
+  margin-top: 0;
+}
+@media (max-width: 800px) {
+  .attention-tools {
+    padding: 0 16px 12px;
+  }
+  .attention-count {
+    width: 100%;
+    margin-left: 0;
+  }
+  .contract-props {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .contract-props > span:nth-child(even) {
+    margin-bottom: 6px;
+  }
+}
+
+/* P14: the availability record under the person's name in the People column. */
+.person-avail {
+  display: block;
+  margin: 4px 0 0 41px;
+  font-size: 10px;
+  color: #8c8c8c;
+}
+.person-avail.amber {
+  color: #e8ad42;
+}
+/* P10: the incident list, one card per item; the contract card opens
+   beneath its title into the property-list detail. */
+.attention-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 21px 21px;
+}
+.attention-card {
+  padding: 14px 16px !important;
+  border-radius: 12px !important;
+}
+.attention-card-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: 12px;
+  align-items: center;
+}
+.attention-card-head strong {
+  font-size: 12.5px;
+  white-space: normal;
+}
+.attention-card-head .attention-row-meta {
+  font-size: 10.5px;
+  color: #8c8c8c;
+  white-space: nowrap;
+}
+.attention-card-head svg {
+  color: #8c8c8c;
+}
+.attention-card > p {
+  margin: 6px 0 0 0;
+  font-size: 11px;
+  max-width: 720px;
+}
+.attention-card .contract-detail {
+  margin-top: 12px;
+}
+@media (max-width: 800px) {
+  .attention-cards {
+    padding: 0 16px 16px;
+  }
+  .attention-card-head {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .attention-card-head .attention-row-meta {
+    grid-column: 2;
+    white-space: normal;
+  }
+}
+
+/* P4 (wireframe build): the launch guardrail inside the What-if sheet, the
+   status-board day bars Aneesh picked (design lab F04 C). Green on target,
+   amber in the buffer, red beyond it (P1/P3 only), white forecast day. */
+.guardrail {
+  margin-top: 14px;
+  padding: 16px 18px 14px;
+  border: 1px solid #2b2b2b;
+  border-radius: 12px;
+  background: #171717;
+}
+.guardrail-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+.guardrail-head strong {
+  font-size: 12.5px;
+}
+.guardrail-head span {
+  font-size: 10.5px;
+  color: #8c8c8c;
+}
+.guardrail-head span.amber,
+.guardrail-legend span.amber {
+  color: #e8ad42;
+}
+.guardrail-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 32px;
+}
+.guardrail-bars i {
+  flex: 1;
+  height: 22px;
+  border-radius: 2px;
+  background: #2c2c2c;
+}
+.guardrail-bars i.ok {
+  background: #4fcb96;
+}
+.guardrail-bars i.buffer {
+  background: #efa520;
+}
+.guardrail-bars i.over {
+  background: #fa4758;
+}
+.guardrail-bars i.fc {
+  height: 32px;
+  background: #f4f4f4;
+}
+.guardrail-dates {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-size: 10px;
+  color: #8c8c8c;
+  font-variant-numeric: tabular-nums;
+}
+.guardrail-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 12px;
+  font-size: 11px;
+  color: #cfcfcf;
+}
+.guardrail-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.guardrail-legend i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #2c2c2c;
+}
+.guardrail-legend i.fc {
+  background: #f4f4f4;
+}
+.guardrail-legend i.ok {
+  background: #4fcb96;
+}
+.guardrail-legend i.buffer {
+  background: #efa520;
+}
+.guardrail-legend i.over {
+  background: #fa4758;
+}
+
+/* P20 (wireframe build): the notification feed (shadcn Item rows, avatar
+   group + count badge with the rule in a HoverCard, design lab F10 B) and
+   the unread count on the bell. */
+.notif-list {
+  border-top: 1px solid #242424;
+}
+.notif-item {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  padding: 14px 21px;
+  gap: 14px;
+}
+.notif-title {
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: normal;
+  text-wrap: pretty;
+}
+.notif-desc {
+  font-size: 11px;
+  /* c6-11 fix: fill the line before wrapping, instead of shadcn's balanced
+     two short lines, so a one-line detail stays on one line. */
+  text-wrap: pretty;
+}
+/* c6-11 fix: two fixed columns, recipients then actions, so badges and
+   buttons align down the list; the avatar cluster has a fixed box and Open
+   keeps its width even when hidden. */
+.notif-actions {
+  display: grid;
+  grid-template-columns: 238px 254px;
+  align-items: center;
+  gap: 14px;
+}
+.notif-recipients {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+.notif-recipients > span:first-child {
+  width: 124px;
+  flex-shrink: 0;
+  justify-content: flex-start;
+}
+.notif-buttons,
+.notif-ack {
+  justify-self: end;
+}
+/* c6-11 fix: three separate small buttons with a gap, not an attached
+   button group whose shared borders read as overlapping boxes. */
+.notif-buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.notif-buttons [data-slot="button"] {
+  height: 30px;
+  padding: 0 12px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+.notif-open {
+  width: 56px;
+}
+.notif-more {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--card);
+  background: #282828;
+  font-size: 9px;
+  color: #bcbcbc;
+}
+.bell-button {
+  position: relative;
+}
+.bell-count {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  display: grid;
+  place-items: center;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: #efa520;
+  color: #161616;
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1;
+}
+@media (max-width: 1180px) {
+  .notif-item {
+    grid-template-columns: 32px minmax(0, 1fr);
+  }
+  .notif-actions {
+    grid-column: 2;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .notif-buttons,
+  .notif-ack {
+    justify-self: start;
+  }
+}
+@media (max-width: 800px) {
+  .notif-item {
+    padding: 14px 16px;
+  }
+}
+
+/* P18 / P19 (wireframe build): the plan state inside a builder node and on
+   each roll-up row, and the resource plan panel under the canvas. Green =
+   hours stated, amber = asked and waiting, grey = not asked. */
+.plan-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: #a8a8a8;
+  white-space: nowrap;
+}
+.plan-state i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #555;
+  flex-shrink: 0;
+}
+.plan-state.in i {
+  background: #4fcb96;
+}
+.plan-state.requested i {
+  background: #efa520;
+}
+.plan-state.requested {
+  color: #e8ad42;
+}
+.builder-node .plan-state {
+  margin: 0 0 8px;
+}
+.plan-card {
+  margin-top: 20px;
+}
+/* c6-04 fix: the people editor under a team manager's own row, and the
+   people count under a team's hours. */
+.plan-hours-note {
+  display: block;
+  font-size: 10.5px;
+  color: #8c8c8c;
+  margin-top: 2px;
+}
+.plan-people-row td {
+  background: #161616;
+  padding: 10px 21px 14px;
+}
+.plan-people {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 28px;
+}
+.plan-person {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  font-size: 12px;
+}
+.plan-person span strong {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+}
+.plan-person span small {
+  display: block;
+  font-size: 10.5px;
+  color: #8c8c8c;
+  margin-top: 2px;
+}
+.plan-person input {
+  width: 88px;
+  height: 30px;
+  text-align: right;
+  flex-shrink: 0;
+}
+.plan-people-foot {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-top: 10px;
+  margin-top: 4px;
+  border-top: 1px solid #262626;
+  font-size: 11px;
+  color: #8c8c8c;
+}
+.plan-card .card-head p {
+  margin-top: 5px;
+}
+.plan-hours {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+}
+.plan-hours input {
+  width: 84px;
+  min-height: 31px;
+  text-align: right;
+}
+.plan-waiting {
+  font-size: 11px;
+}
+.plan-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 16px 21px;
+  border-top: 1px solid #242424;
+  font-size: 12px;
+  color: #9a9a9a;
+}
+.plan-total strong {
+  font-size: 21px;
+  letter-spacing: -0.6px;
+  color: #ededed;
+}
+.plan-send {
+  padding: 4px 21px 21px;
+}
+.plan-send label {
+  display: block;
+  color: #acacac;
+  font-size: 11px;
+  margin-bottom: 12px;
+}
+.plan-send textarea {
+  margin-top: 8px;
+  min-height: 72px;
+}
+.plan-send .permission-note {
+  margin-top: 12px;
+}
+
+/* P11 (wireframe build): the check-in summary sheet — the date picker and
+   copy action, the four counts, and the change table (design lab F05 B). */
+.checkin-tools {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.checkin-tools label {
+  flex: 1;
+  min-width: 200px;
+  margin-bottom: 0;
+}
+.checkin-counts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 20px;
+}
+.checkin-counts > div {
+  padding: 13px 15px;
+  border: 1px solid #2a2a2a;
+  border-radius: 10px;
+  background: #171717;
+}
+.checkin-counts span {
+  display: block;
+  font-size: 10.5px;
+  color: #8c8c8c;
+}
+.checkin-counts strong {
+  display: block;
+  margin-top: 6px;
+  font-size: 19px;
+  letter-spacing: -0.5px;
+}
+.checkin-table {
+  border: 1px solid #262626;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.checkin-item strong {
+  display: block;
+  font-size: 12px;
+  white-space: normal;
+  max-width: 300px;
+  line-height: 1.45;
+}
+.checkin-item small {
+  display: block;
+  margin-top: 3px;
+  font-size: 10px;
+  color: #8c8c8c;
+}
+.checkin-delta {
+  font-size: 10.5px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.checkin-foot {
+  margin-top: 22px;
+  font-size: 11px;
+}
+@media (max-width: 800px) {
+  .checkin-counts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* P19 (wireframe build): the program manager's note on a resource-plan
+   decision, so leadership reads the reasoning with the number. */
+.decision-note {
+  margin-top: 6px !important;
+  font-size: 11px;
+  color: #a8a8a8;
+  max-width: 620px;
+  white-space: normal;
+}
+
+/* P9 (wireframe build): the Table · Map toggle in the Dependencies card head,
+   and the layered team map. Node borders carry computed team health; a
+   dashed amber edge is a contract changed without the receiver re-agreeing. */
+.dep-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.team-map {
+  margin: 4px 21px 0;
+  padding: 10px;
+  border: 1px solid #262626;
+  border-radius: 12px;
+  background: #111;
+  background-image: radial-gradient(#2a2a2a 0.7px, transparent 0.7px);
+  background-size: 18px 18px;
+}
+.team-map svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.map-edge {
+  stroke: #5e5e5e;
+  fill: none;
+}
+.map-edge.unagreed {
+  stroke: #efa520;
+  stroke-dasharray: 5 4;
+}
+.map-node {
+  cursor: pointer;
+}
+.map-node text {
+  fill: #d8d8d8;
+  font-size: 10px;
+  font-family: inherit;
+  pointer-events: none;
+}
+.map-box {
+  fill: #1d1d1d;
+  stroke: #454545;
+}
+.map-box.hub {
+  stroke: #9a9a9a;
+}
+.map-box.at_risk {
+  stroke: #efa520;
+}
+.map-box.blocked {
+  stroke: #fa4758;
+}
+.map-node:hover .map-box {
+  fill: #262626;
+  stroke: #e8e8e8;
+}
+.map-node:focus-visible .map-box {
+  stroke: #e8e8e8;
+  stroke-width: 2;
+}
+.map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  padding: 14px 21px 20px;
+  font-size: 10.5px;
+  color: #8c8c8c;
+}
+.map-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.map-legend i {
+  display: inline-block;
+  width: 18px;
+  height: 0;
+  border-top: 2px solid #5e5e5e;
+}
+.map-legend i.thick {
+  border-top-width: 4px;
+}
+.map-legend i.unagreed {
+  border-top: 2px dashed #efa520;
+}
+
+/* P7 (wireframe build): one lane per deliverable under the selected phase,
+   on the phase's own day scale. The solid bar is the planned window in the
+   deliverable's computed status colour; the striped amber tail is the owning
+   team's forecast running past it. Frozen status values only. */
+.tl-lanes {
+  margin-top: 4px;
+}
+.tl-lane-ticks {
+  position: relative;
+  height: 16px;
+  margin-left: 178px;
+  border-bottom: 1px solid #262626;
+  margin-bottom: 8px;
+}
+.tl-lane-ticks span {
+  position: absolute;
+  font-size: 9.5px;
+  color: #8c8c8c;
+  white-space: nowrap;
+}
+.tl-lane {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr) 82px;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  padding: 5px 0;
+  text-align: left;
+}
+.tl-lane:hover {
+  background: #ffffff05;
+}
+.tl-lane-name {
+  font-size: 11px;
+  color: #cfcfcf;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tl-lane-track {
+  position: relative;
+  display: block;
+  height: 15px;
+}
+.tl-lane-bar {
+  position: absolute;
+  top: 0;
+  height: 15px;
+  border-radius: 4px;
+  background: #4fcb9640;
+  border: 1px solid #4fcb9680;
+}
+.tl-lane-bar.at_risk {
+  background: #efa52040;
+  border-color: #efa52090;
+}
+.tl-lane-bar.blocked {
+  background: #fa475840;
+  border-color: #fa475890;
+}
+.tl-lane-bar.done {
+  background: #c9c9c930;
+  border-color: #c9c9c960;
+}
+.tl-lane-bar.late {
+  border-radius: 0 4px 4px 0;
+  border-left: 0;
+  border-color: #efa52090;
+  background: repeating-linear-gradient(
+    135deg,
+    #efa52050 0 3px,
+    transparent 3px 6px
+  );
+}
+.tl-lane-bar.late small {
+  position: absolute;
+  left: 100%;
+  top: 0;
+  margin-left: 7px;
+  font-size: 9.5px;
+  color: #e8ad42;
+  white-space: nowrap;
+}
+.tl-lane .status {
+  font-size: 10.5px;
+  justify-self: end;
+}
+@media (max-width: 800px) {
+  .tl-lane {
+    grid-template-columns: 110px minmax(0, 1fr);
+  }
+  .tl-lane .status {
+    display: none;
+  }
+  .tl-lane-ticks {
+    margin-left: 118px;
+  }
+}
+
+/* P8 (wireframe build): the signers a gate requires, inside the checkpoint
+   card, as Linear property rows (design lab F03 A). Approved is the green
+   used for done bars, qualified the status amber, pending the muted grey;
+   the word always carries the state, never the colour alone. */
+.gate-signoffs {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #333;
+}
+.gate-signoff-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 10px;
+  color: #8c8c8c;
+  margin-bottom: 8px;
+}
+.gate-signoff-head strong {
+  font-size: 10px;
+  color: #cfcfcf;
+  font-weight: 500;
+}
+.gate-signoff-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 0;
+  border-bottom: 1px solid #2a2a2a;
+}
+.gate-signoff-row:last-of-type {
+  border-bottom: 0;
+}
+.gate-signoff-row > span:first-child {
+  min-width: 0;
+}
+.gate-signoff-row strong {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 400;
+  color: #d6d6d6;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gate-signoff-row small {
+  display: block;
+  font-size: 9.5px;
+  color: #8c8c8c;
+  margin-top: 1px;
+}
+.signoff-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  font-size: 10px;
+  color: #9a9a9a;
+  text-align: right;
+}
+.signoff-state small {
+  display: block;
+  font-size: 9px;
+  color: #7f7f7f;
+  margin-top: 1px;
+}
+.signoff-state svg {
+  color: currentColor;
+  float: none;
+}
+.signoff-state.approved {
+  color: #4fcb96;
+}
+.signoff-state.qualified {
+  color: #e8ad42;
+}
+.gate-blocked-by {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 9px;
+  font-size: 10px;
+  color: #e8ad42;
+}
+.gate-blocked-by svg {
+  float: none;
+  color: currentColor;
+}
+
+/* P15 / P17 (wireframe build): the person sheet opened from a Workload row
+   or an org-chart node. The table is the F08 B construction Aneesh picked:
+   deliverable, hours, cost (P1/P3 only) and a share bar. */
+.person-load {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.person-table {
+  border: 1px solid #262626;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.person-item strong {
+  display: block;
+  font-size: 12px;
+  white-space: normal;
+  max-width: 250px;
+  line-height: 1.45;
+}
+.person-item small {
+  font-size: 10px;
+  color: #8c8c8c;
+}
+.person-item .status {
+  font-size: 10px;
+}
+.person-share {
+  width: 90px;
+}
+/* c6-07: the project row above its deliverables on the person sheet. */
+.person-project td {
+  background: #161616;
+}
+.person-project .person-item strong {
+  font-size: 12px;
+  font-weight: 500;
+}
+.person-detail .person-item {
+  padding-left: 12px;
+  border-left: 2px solid #2a2a2a;
+}
+.person-detail .person-item strong {
+  font-weight: 400;
+  color: #d0d0d0;
+}
+.person-rate-note {
+  font-size: 11px;
+  margin-top: 12px;
+}
+.org-node.clickable {
+  cursor: pointer;
+}
+.org-node.clickable:focus-visible {
+  outline: 2px solid #aaa;
+  outline-offset: 3px;
+}
+
+/* P12 / P13 (wireframe build): the resource-change block inside the update
+   form, its suggested re-forecast marked as an assumption, and the
+   over-capacity warning on the team sheet's allocation form. */
+.resource-change {
+  padding: 16px 0 4px;
+  border-top: 1px solid #2a2a2a;
+  border-bottom: 1px solid #2a2a2a;
+  margin-bottom: 18px;
+}
+.cover-suggestion {
+  border: 1px solid #353535;
+  border-radius: 10px;
+  background: #1c1c1c;
+  padding: 14px;
+  margin-bottom: 16px;
+}
+.cover-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.cover-head svg {
+  color: #999;
+}
+.cover-head strong {
+  font-size: 12px;
+}
+.assumption-tag {
+  margin-left: auto;
+  font-size: 9px;
+  letter-spacing: 0.8px;
+  color: #e8ad42;
+  border: 1px solid #efa52055;
+  border-radius: 5px;
+  padding: 2px 6px;
+  white-space: nowrap;
+}
+.cover-suggestion p {
+  font-size: 11px;
+  margin: 8px 0 0;
+}
+/* c6-05: the cover factor as an inline number inside the rule sentence. */
+.cover-suggestion input.cover-factor {
+  display: inline-block;
+  width: 58px;
+  height: 24px;
+  padding: 0 6px;
+  margin: 0 4px;
+  font-size: 11px;
+  vertical-align: middle;
+}
+.cover-suggestion [data-slot="button"] {
+  margin-top: 12px;
+}
+.capacity-warning {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-top: 14px;
+  padding: 12px 13px;
+  border: 1px solid #efa52055;
+  border-radius: 10px;
+  background: #1f1b12;
+}
+.capacity-warning svg {
+  color: #e8ad42;
+  margin-top: 1px;
+}
+.capacity-warning strong {
+  display: block;
+  font-size: 12px;
+  color: #e8ad42;
+}
+.capacity-warning small {
+  display: block;
+  font-size: 11px;
+  color: #b3b3b3;
+  margin-top: 5px;
+  line-height: 1.55;
 }

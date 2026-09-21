@@ -1,0 +1,106 @@
+{
+  "width": 1440,
+  "scale": 2,
+  "families": [
+    {
+      "id": "F01",
+      "title": "Attention items: contract change, dispute, capacity warning",
+      "variants": [
+        "A",
+        "B",
+        "C"
+      ],
+      "file": "F01-attention-items-contract-change-dispute-capacity.png"
+    },
+    {
+      "id": "F02",
+      "title": "Metadata chips: skill level, leave, free hours, plan state",
+      "variants": [
+        "A",
+        "B",
+        "C"
+      ],
+      "file": "F02-metadata-chips-skill-level-leave-free-hours-plan.png"
+    },
+    {
+      "id": "F03",
+      "title": "Gate sign-offs: who must sign, who has",
+      "variants": [
+        "A",
+        "B",
+        "C"
+      ],
+      "file": "F03-gate-sign-offs-who-must-sign-who-has.png"
+    },
+    {
+      "id": "F04",
+      "title": "Launch guardrail: target, buffer, internal limit",
+      "variants": [
+        "A",
+        "B",
+        "C"
+      ],
+      "file": "F04-launch-guardrail-target-buffer-internal-limit.png"
+    },
+    {
+      "id": "F05",
+      "title": "Change display: forecast moves, progress, budget deltas",
+      "variants": [
+        "A",
+        "B",
+        "C"
+      ],
+      "file": "F05-change-display-forecast-moves-progress-budget-de.png"
+    },
+    {
+      "id": "F06",
+      "title": "Team map: who depends on whom",
+      "variants": [
+        "A",
+        "B"
+      ],
+      "file": "F06-team-map-who-depends-on-whom.png"
+    },
+    {
+      "id": "F07",
+      "title": "Team lanes inside a phase card on the timeline",
+      "variants": [
+        "A",
+        "B",
+        "C"
+      ],
+      "file": "F07-team-lanes-inside-a-phase-card-on-the-timeline.png"
+    },
+    {
+      "id": "F08",
+      "title": "Person sheet: where the hours go",
+      "variants": [
+        "A",
+        "B",
+        "C"
+      ],
+      "file": "F08-person-sheet-where-the-hours-go.png"
+    },
+    {
+      "id": "F09",
+      "title": "Mode switches: Form · Ask, Table · Map",
+      "variants": [
+        "A",
+        "B",
+        "C"
+      ],
+      "file": "F09-mode-switches-form-ask-table-map.png"
+    },
+    {
+      "id": "F10",
+      "title": "Notification with its routing rule",
+      "variants": [
+        "A",
+        "B",
+        "C"
+      ],
+      "file": "F10-notification-with-its-routing-rule.png"
+    }
+  ],
+  "errors": []
+}

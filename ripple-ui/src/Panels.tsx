@@ -19,6 +19,14 @@ import {
   SelectContent,
   SelectItem,
 } from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { Icon, Person, Status, Head } from "./App";
 import * as M from "./model";
@@ -30,6 +38,7 @@ export function TeamPanel({
   p,
   update,
   openCommit,
+  openPerson,
 }: any) {
   const t = M.team(id),
     [allocation, setAllocation] = useState(0);
@@ -39,6 +48,18 @@ export function TeamPanel({
   );
   if (!t) return null;
   const cap = M.capacity(id, state),
+    /*
+     * P13: the proposed figure against the hours this team has free. c6-06
+     * follow-up (19 Sep 2026): the check reads the figure in the box against
+     * the team's capacity without this project's own allocation, so a saved
+     * overrun keeps its warning on the card as the team's standing state
+     * instead of vanishing the moment it is saved (18 Sep, 21:04: flag it).
+     */
+    check = M.capacityCheck(
+      id,
+      { ...state, allocations: { ...state.allocations, [p.id + ":" + id]: 0 } },
+      Math.max(0, Number(allocation)),
+    ),
     items = p.data.commitments.filter((c) => c.owner_team_id === id);
   /*
    * h33 (A/B round 2; structural item S-5, approved by Aneesh 16 Sep 2026):
@@ -86,7 +107,7 @@ export function TeamPanel({
             title="Team structure"
             subtitle="Leadership and direct reports"
           />
-          <OrgChart key={t.id} t={t} />
+          <OrgChart key={t.id} t={t} openPerson={openPerson} />
           {/*
             h33 (A/B round 2, S-5): "Owes and is owed" sits after the org chart,
             which stays first (round-1 pick on h05: "likes to see the team
@@ -200,17 +221,28 @@ export function TeamPanel({
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  const old = state.allocations[p.id + ":" + id] || 0;
-                  if (allocation < 0 || allocation > cap.free + old) {
-                    toast.error(
-                      `Choose between 0 and ${cap.free + old} hours.`,
-                    );
+                  /*
+                   * c6-06 (slice 6, 19 Sep 2026): an overrun saves. The
+                   * engineering-manager sponsor, 18 Sep, 21:04: "I wouldn't
+                   * think it would refuse it. I think it would flag it and
+                   * let me choose what to do. My staff engineer can take on
+                   * reasonably more projects than my senior, even if it
+                   * looks like he's over capacity." The warning below stays
+                   * on the card as the team's standing state and the
+                   * activity line carries the overrun, so the flag and the
+                   * choice are both on record. Only a negative figure is
+                   * refused, because that is a typing error, not a choice.
+                   */
+                  if (allocation < 0) {
+                    toast.error("Enter zero or more hours.");
                     return;
                   }
                   update(
                     (s) =>
                       (s.allocations[p.id + ":" + id] = Number(allocation)),
-                    `${t.name} allocation updated`,
+                    `${t.name} allocation updated${
+                      check.exceeds ? ` · ${check.over}h over free capacity` : ""
+                    }`,
                   );
                 }}
               >
@@ -220,12 +252,41 @@ export function TeamPanel({
                     id="allocation"
                     type="number"
                     min="0"
-                    max={cap.free + (state.allocations[p.id + ":" + id] || 0)}
                     value={allocation}
                     onChange={(e) => setAllocation(Number(e.target.value))}
                   />
                   <Button type="submit">Save allocation</Button>
                 </div>
+                {/*
+                  P13 (wireframe build, 18 Sep 2026): the sponsors' "siren".
+                  The figure is checked against the hours the team actually
+                  has (M.capacityCheck over capacity(), which already reads
+                  the bundle's assignments and availability) and says by how
+                  much it would overrun before anything is saved. The max
+                  attribute was removed so the warning can be seen. Since
+                  c6-06 the form saves an overrun as well (18 Sep, 21:04) and
+                  the warning names the levers the sponsor listed (33:58).
+                  No cross-team suggestion is offered, because the fourteen
+                  functional teams are a frontend split of ten source teams
+                  (review R-04) and "the team next door has hours" would point
+                  at an artefact.
+                */}
+                {check.exceeds && (
+                  <div className="capacity-warning">
+                    <Icon name="OctagonAlert" size={15} />
+                    <span>
+                      <strong>
+                        {check.over}h over what {t.name} has free
+                      </strong>
+                      <small>
+                        {check.free}h free of {check.available}h · this request would
+                        take the team to {check.loadAfter}% allocated. You can still save
+                        it. Your call: reduce the hours, cut a person to half in their
+                        sheet, move the work in What-if, or ask the program manager.
+                      </small>
+                    </span>
+                  </div>
+                )}
               </form>
             ) : (
               <div className="permission-note">
@@ -275,7 +336,38 @@ export function ZoomControls({ zoom, setZoom, onFit }: any) {
     </div>
   );
 }
-function OrgChart({ t }: any) {
+// Availability, free hours and skill for one org-chart node (P16).
+function OrgProps({ r }: any) {
+  const skill = r.skills?.[0],
+    away = r.availability?.find((a) => a.to >= M.SNAPSHOT),
+    day = M.resourceDay(r, M.SNAPSHOT),
+    free = Math.max(0, Math.round((day.capacity - day.hours) * 5));
+  /*
+   * Aneesh's pick (17 Sep, from the property rows and two in-place
+   * alternatives): only the availability is a label pill, amber when a
+   * record exists, so it is the one thing that stands out on the card; free
+   * hours and skill level follow as a plain muted line.
+   */
+  return (
+    <div className="org-lines">
+      {away ? (
+        <span className="chip amber">
+          <i />
+          {M.availabilityWord(away)} · {M.fmt(away.from)}–{M.fmt(away.to)}
+        </span>
+      ) : (
+        <span className="chip">
+          <i />
+          Full week available
+        </span>
+      )}
+      <span>
+        {free}h free · {skill ? `${M.stateWord(skill.level)} in ${skill.skill}` : "Shared service"}
+      </span>
+    </div>
+  );
+}
+function OrgChart({ t, openPerson }: any) {
   const [zoom, setZoom] = useState(1),
     [query, setQuery] = useState(""),
     scroll = useRef<HTMLDivElement>(null);
@@ -329,21 +421,44 @@ function OrgChart({ t }: any) {
             >
               {t.members.map((r) => (
                 <div className="org-branch" key={r.id}>
+                  {/*
+                    P17 (wireframe build, 18 Sep 2026): the node opens the
+                    person sheet (the same sheet a Workload row opens, P15),
+                    on the snapshot week.
+                  */}
                   <div
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Open ${r.name}`}
+                    onClick={() => openPerson?.(r, M.SNAPSHOT)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        openPerson?.(r, M.SNAPSHOT);
+                      }
+                    }}
                     className={
                       "org-node" +
+                      (openPerson ? " clickable" : "") +
                       (matches(r.name, r.title, r.skills?.[0]?.skill)
                         ? ""
                         : " dim")
                     }
                   >
                     <Person name={r.name} title={r.title} />
-                    <div className="org-node-foot">
-                      <span>{r.skills?.[0]?.skill || "Shared service"}</span>
-                      <span>
-                        {M.resourceDay(r, M.SNAPSHOT).capacity * 5}h / week
-                      </span>
-                    </div>
+                    {/*
+                      P16 (wireframe build, 17 Sep 2026): under each direct
+                      report, the availability record as an amber label pill
+                      (the next record on or after the snapshot; "Full week
+                      available" otherwise), then free hours this week (capacity
+                      minus assigned hours at the snapshot, M.resourceDay) and
+                      the skill level (resource_skills, EXPERT … AWARE). A team
+                      manager opens a person card to ask "can I move this
+                      person?" (03_… §2; sponsors 11 Sep): availability answers
+                      it first, then load, then skill. Hidden under 800 px where
+                      the org chart is already cramped.
+                    */}
+                    <OrgProps r={r} />
                   </div>
                 </div>
               ))}
@@ -380,6 +495,158 @@ const STATE_LABELS = {
   CLOSED: "Closed",
   CANCELLED: "Cancelled",
 };
+/*
+ * P12: who is away, who covers, and the re-forecast that follows — offered,
+ * never applied on its own. The people are the owning team's members; the
+ * dates default to the away person's own availability record when there is
+ * one, so the common case needs no typing.
+ */
+function ResourceChange({ c, form, setForm, disabled }: any) {
+  const team = M.team(c.owner_team_id),
+    members = team?.members || [],
+    away = members.find((m) => m.id === form.awayId) || null,
+    cover = members.find((m) => m.id === form.coverId) || null,
+    record = away?.availability?.find((a) => a.to >= M.SNAPSHOT) || away?.availability?.[0] || null,
+    from = form.awayFrom || record?.from || "",
+    to = form.awayTo || record?.to || "",
+    /*
+     * c6-05 (slice 6, 19 Sep 2026): the share of covered days is shown as a
+     * number the owning team manager can change before applying, because the
+     * engineering-manager sponsor accepted a stated assumption only on the
+     * condition that it can be changed (18 Sep, 19:39; 14:24). The default
+     * stays in model.js COVER_FACTOR and in the data package's assumption
+     * register; a change lives in this update only and is saved with it
+     * (resource_change.factor_pct), so nobody edits a global assumption from
+     * a deliverable form. The block says "rule", not "suggested": a figure
+     * the system computes is business logic, not a recommendation
+     * (engineering-manager sponsor, 42:09).
+     */
+    factorPct =
+      form.coverFactor === "" || form.coverFactor == null ? null : Number(form.coverFactor),
+    suggestion = M.coverSuggestion(
+      c,
+      away,
+      cover,
+      from,
+      to,
+      factorPct == null ? undefined : factorPct / 100,
+    );
+  return (
+    <div className="resource-change">
+      <div className="form-grid">
+        <label>
+          Who is away
+          <Select
+            value={form.awayId || ""}
+            onValueChange={(v) =>
+              setForm({ ...form, awayId: v, awayFrom: "", awayTo: "", coverFactor: "" })
+            }
+            disabled={disabled}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Choose a person" />
+            </SelectTrigger>
+            <SelectContent>
+              {members.map((m) => (
+                <SelectItem key={m.id} value={m.id}>
+                  {m.name} · {m.seniority.toLowerCase()}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </label>
+        <label>
+          Who covers
+          <Select
+            value={form.coverId || "none"}
+            onValueChange={(v) =>
+              setForm({ ...form, coverId: v === "none" ? "" : v, coverFactor: "" })
+            }
+            disabled={disabled}
+          >
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">No cover</SelectItem>
+              {members
+                .filter((m) => m.id !== form.awayId)
+                .map((m) => (
+                  <SelectItem key={m.id} value={m.id}>
+                    {m.name} · {m.seniority.toLowerCase()}
+                  </SelectItem>
+                ))}
+            </SelectContent>
+          </Select>
+        </label>
+        <label>
+          Away from
+          <Input
+            type="date"
+            value={from}
+            disabled={disabled}
+            onChange={(e) => setForm({ ...form, awayFrom: e.target.value })}
+          />
+        </label>
+        <label>
+          Away to
+          <Input
+            type="date"
+            value={to}
+            disabled={disabled}
+            onChange={(e) => setForm({ ...form, awayTo: e.target.value })}
+          />
+        </label>
+      </div>
+      {suggestion ? (
+        <div className="cover-suggestion">
+          <div className="cover-head">
+            <Icon name="Info" size={15} />
+            <strong>
+              Re-forecast by rule {M.fmt(suggestion.from)} → {M.fmt(suggestion.to)}
+              {suggestion.addDays ? ` · +${suggestion.addDays} day${suggestion.addDays === 1 ? "" : "s"}` : " · no change"}
+            </strong>
+            <span className="assumption-tag">Assumption · editable</span>
+          </div>
+          <p>
+            {suggestion.pair}:{" "}
+            <Input
+              type="number"
+              min="0"
+              max="100"
+              step="5"
+              className="cover-factor"
+              aria-label="Share of the covered working days added to the forecast, in percent"
+              value={factorPct == null ? Math.round(suggestion.ruleFactor * 100) : form.coverFactor}
+              disabled={disabled}
+              onChange={(e) => setForm({ ...form, coverFactor: e.target.value })}
+            />
+            % of {suggestion.workingDays} working days
+            {suggestion.edited ? ` (the rule says ${Math.round(suggestion.ruleFactor * 100)}%)` : ""}.{" "}
+            {record && !form.awayFrom
+              ? `Dates from ${away.name}'s availability record. `
+              : ""}
+            The forecast is yours: apply this, or set your own date above.
+          </p>
+          {!disabled && suggestion.addDays > 0 && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => setForm({ ...form, forecast: suggestion.to })}
+            >
+              Apply this date
+            </Button>
+          )}
+        </div>
+      ) : (
+        <p className="permission-note">
+          Choose who is away and the dates to see the re-forecast the rule gives.
+        </p>
+      )}
+    </div>
+  );
+}
 export function CommitmentPanel({ id, onClose, p, me, update }: any) {
   const c = p.data.commitments.find((c) => c.id === id),
     [form, setForm] = useState<any>({});
@@ -414,6 +681,29 @@ export function CommitmentPanel({ id, onClose, p, me, update }: any) {
       );
       return;
     }
+    /*
+     * c6-10 (slice 6, 19 Sep 2026): a forecast that moves later raises one
+     * notification carrying the differential, so the program manager and the
+     * downstream owners hear of it in the Inbox instead of finding it by
+     * looking. The engineering-manager sponsor, 18 Sep, 21:48: "it can do the
+     * differential analysis on the delivery and it can notify the PM"; the
+     * cybersecurity sponsor, 28:17: the big picture for everyone, the smaller
+     * details not, so a progress-only update or an earlier forecast raises
+     * nothing. The differential comes from RippleImpact.simulate on the data
+     * as it stands before the write; nothing is stored but the notification
+     * itself, and status stays computed (I-13). Recipients follow the P20
+     * rule (M.eventRecipients): the owner and every team downstream, and the
+     * program manager because a forecast slipped.
+     */
+    const before = c.latest_update?.forecast || c.planned_end,
+      slipped = form.forecast > before;
+    let sim = null;
+    if (slipped)
+      try {
+        sim = (window as any).RippleImpact.simulate(p.data, c.id, form.forecast);
+      } catch {
+        sim = null;
+      }
     update((s) => {
       const item = s.projects
         .find((x) => x.id === p.id)
@@ -429,6 +719,50 @@ export function CommitmentPanel({ id, onClose, p, me, update }: any) {
         as_of: p.data.meta.snapshot_at,
       };
       item.acceptance_criteria = form.criteria;
+      // P12: the resource change is recorded alongside the update that
+      // carries it, so the narrative and the reason code are not the only
+      // trace of why the date moved.
+      if (form.reason === "CAPACITY_LOST" && form.awayId) {
+        const team = M.team(item.owner_team_id),
+          who = (n) => team?.members.find((m) => m.id === n)?.name || null;
+        item.latest_update.resource_change = {
+          away: who(form.awayId),
+          cover: who(form.coverId) || null,
+          from: form.awayFrom || null,
+          to: form.awayTo || null,
+          // c6-05: the share of covered days the manager used, when they
+          // changed it from the rule's default; null means the default.
+          factor_pct:
+            form.coverFactor === "" || form.coverFactor == null
+              ? null
+              : Number(form.coverFactor),
+        };
+      }
+      if (slipped) {
+        const delta = M.days(before, form.forecast),
+          r = M.eventRecipients({ kind: "forecast", commitment_id: c.id, delta }, p.data),
+          downstream = sim ? sim.affected.length : 0;
+        s.notifications = s.notifications || [];
+        s.notifications.unshift({
+          id: Date.now(),
+          projectId: p.id,
+          kind: "forecast",
+          commitId: c.id,
+          teamIds: r.teamIds,
+          pm: r.pm,
+          leadership: false,
+          by: me.name,
+          at: new Date().toISOString(),
+          title: `${c.label} ${c.name} forecast moved`,
+          detail:
+            `Forecast ${M.fmt(before)} → ${M.fmt(form.forecast)} (+${delta} day${delta === 1 ? "" : "s"})` +
+            ` · ${downstream} downstream deliverable${downstream === 1 ? "" : "s"}` +
+            (sim && sim.launchAfter !== sim.launchBefore
+              ? ` · launch ${M.fmt(sim.launchBefore)} → ${M.fmt(sim.launchAfter)}`
+              : " · launch forecast unchanged"),
+          rule: r.rule,
+        });
+      }
     }, "Deliverable update saved");
     onClose();
   }
@@ -531,6 +865,46 @@ export function CommitmentPanel({ id, onClose, p, me, update }: any) {
                   </Select>
                 </label>
               </div>
+              {/*
+                P12 (wireframe build, 18 Sep 2026): log a resource change.
+                The sponsors' own worked example (28 Aug) is a senior going on
+                leave with a junior covering, and the deliverable taking
+                longer. Choosing a reason of "capacity lost" opens this block:
+                who is away, who covers, and the dates. The re-forecast is
+                offered as a suggestion with its rule in plain words, because
+                the size of a delay is an assumption, not a record, and the
+                forecast belongs to the owning team manager (03_… §4.3) —
+                nothing moves until they apply it, and they can edit the date
+                afterwards. The availability record and seniority come from
+                the bundle; M.coverSuggestion holds the rule.
+              */}
+              <label>
+                Reason
+                <Select
+                  value={form.reason || "ON_PLAN"}
+                  onValueChange={(reason) => setForm({ ...form, reason })}
+                  disabled={!can}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(M.REASON_WORDS).map(([v, label]) => (
+                      <SelectItem key={v} value={v}>
+                        {label as string}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </label>
+              {form.reason === "CAPACITY_LOST" && (
+                <ResourceChange
+                  c={c}
+                  form={form}
+                  setForm={setForm}
+                  disabled={!can}
+                />
+              )}
               <label>
                 Team update
                 <Textarea
@@ -624,13 +998,111 @@ export function CommitmentPanel({ id, onClose, p, me, update }: any) {
     </Sheet>
   );
 }
+/*
+ * Launch guardrail (wireframe proposal P4, review R-08; built 17 Sep 2026 in
+ * the construction Aneesh picked in design-lab round 2, F04 C: status-board
+ * day bars). One bar per day from two weeks before the communicated target
+ * to a week after the internal limit: green up to the target, amber inside
+ * the schedule buffer, red beyond it up to the limit, grey outside; the
+ * scenario's launch forecast is the white bar. The buffer is the package's
+ * BUFFER_POLICY (10 % of the plan, visibility ALL); the internal limit is the
+ * HARD_STOP constraint, PRIVILEGED (I-09): it is passed in only for P1 and
+ * P3, so a team manager sees target and buffer but no limit and no red zone.
+ * It lives only inside the What-if sheet (Aneesh, 16 Sep) and is recomputed
+ * from the scenario on every render (I-13).
+ */
+function Guardrail({ p, result, hardStop }: any) {
+  const target = p.target,
+    forecast = result.launchAfter,
+    pct =
+      p.data.constraints?.find((c) => c.kind === "BUFFER_POLICY")?.numeric_value ?? 10,
+    bufferDays = Math.max(1, Math.round((M.days(p.start, target) * pct) / 100)),
+    bufferEnd = M.addDays(target, bufferDays),
+    limit = hardStop ? hardStop.date_value : null,
+    used = Math.max(0, M.days(target, forecast)),
+    left = Math.max(0, bufferDays - used),
+    over = forecast > target,
+    beyondBuffer = forecast > bufferEnd,
+    toLimit = limit ? M.days(forecast, limit) : null,
+    t0 = M.addDays(target, -14),
+    t1 = M.addDays(limit || bufferEnd, 7),
+    days = Array.from({ length: M.days(t0, t1) + 1 }, (_, i) => M.addDays(t0, i));
+  return (
+    <div className="guardrail">
+      <div className="guardrail-head">
+        <strong>Launch guardrail</strong>
+        <span className={beyondBuffer ? "amber" : ""}>
+          {over ? `${used} of ${bufferDays} buffer days used` : "On target · buffer intact"}
+        </span>
+      </div>
+      <div
+        className="guardrail-bars"
+        role="img"
+        aria-label={`Forecast ${M.fmt(forecast)}; target ${M.fmt(target)}; buffer to ${M.fmt(bufferEnd)}${limit ? `; internal limit ${M.fmt(limit)}` : ""}`}
+      >
+        {days.map((d) => {
+          const fc = d === forecast,
+            cls = fc
+              ? "fc"
+              : d <= target
+                ? "ok"
+                : d <= bufferEnd
+                  ? "buffer"
+                  : limit && d <= limit
+                    ? "over"
+                    : "none";
+          return (
+            <i
+              key={d}
+              className={cls}
+              title={M.fmt(d)}
+              style={{ opacity: fc || d <= forecast ? 1 : 0.55 }}
+            />
+          );
+        })}
+      </div>
+      <div className="guardrail-dates">
+        <span>{M.fmt(t0)}</span>
+        <span>Target {M.fmt(target)}</span>
+        <span>Buffer {M.fmt(bufferEnd)}</span>
+        {limit && <span>Limit {M.fmt(limit)}</span>}
+      </div>
+      <div className="guardrail-legend">
+        <span>
+          <i className="fc" />
+          Forecast {M.fmt(forecast)}
+        </span>
+        <span>
+          <i className="ok" />
+          On target
+        </span>
+        <span>
+          <i className="buffer" />
+          Buffer {pct}% · {bufferDays} days{over ? ` · ${left} left` : ""}
+        </span>
+        {limit && (
+          <span className={beyondBuffer ? "amber" : ""}>
+            <i className="over" />
+            {toLimit >= 0
+              ? `${toLimit} day${toLimit === 1 ? "" : "s"} to the internal limit`
+              : `${-toLimit} day${toLimit === -1 ? "" : "s"} past the internal limit`}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
 export function ScenarioPanel({ open, onClose, p, me, update }: any) {
   const [id, setId] = useState(""),
     [date, setDate] = useState(""),
     [hours, setHours] = useState(40),
     [rate, setRate] = useState(90),
     [weeks, setWeeks] = useState(2),
-    [result, setResult] = useState<any>(null);
+    [result, setResult] = useState<any>(null),
+    // P4: confirmation before applying a forecast that lands past the
+    // internal limit (a confirmation, not a block: relief is leadership's
+    // decision, 03_… §5.3).
+    [confirm, setConfirm] = useState(false);
   useEffect(() => {
     if (open) {
       /*
@@ -656,7 +1128,22 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
       setResult(null);
     }
   }, [open, p.id, me.id]);
-  const cost = hours * rate * weeks;
+  /*
+   * c6-03 (slice 6, 19 Sep 2026): a team manager states hours and weeks and
+   * never sees a rate or a cost. On the 18 Sep sync the engineer sponsor said
+   * budgeting means nothing to the teams (30:04-30:30) and the
+   * engineering-manager sponsor said the inputs are the manager's hours, the
+   * output is derived (17:37). The request still raises a decision that
+   * carries a cost, priced at the owning team's blended demo rate
+   * (M.teamRate, c6-04), so the program manager and leadership see a figure
+   * on the Inbox row; the team manager's own row shows the hours instead.
+   * Same test as the person sheet's canSeeCost. Nothing stored but the
+   * request itself (I-13).
+   */
+  const canSeeCost = me.role !== "P2",
+    ownerTeam = p.data.commitments.find((c) => c.id === id)?.owner_team_id,
+    effectiveRate = canSeeCost ? rate : M.teamRate(ownerTeam),
+    cost = hours * effectiveRate * weeks;
   /*
    * h11 (A/B round 2, re-specified by Aneesh 16 Sep 2026): the internal hard
    * stop read against the scenario's launch forecast. The constraint record is
@@ -715,6 +1202,63 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
             forecast: result.after[c.id].end,
             narrative: "Forecast updated from reviewed scenario.",
           };
+      /*
+       * c6-11 (slice 6, 19 Sep 2026): every owner whose forecast the scenario
+       * moved is told what moved and by how much, with Acknowledge / Dispute
+       * in the Inbox as for any other notification. The engineering-manager
+       * sponsor, 18 Sep, 21:48: the differential analysis is what the other
+       * side needs to see; the cybersecurity sponsor, 26:55 and 27:15: the
+       * problem with access is one manager changing another team's data
+       * without them knowing. The ripple write itself is kept, because
+       * applying a reviewed scenario is the program manager's decision right
+       * (03_… §2); the notification is how the owning teams hear of it. The
+       * program manager is not a recipient of their own decision; the
+       * activity log records it. Recipients are the owning team of each
+       * moved deliverable, including the scenario's own starting point.
+       */
+      const src = p.data.commitments.find((c) => c.id === result.source),
+        label = (id) => {
+          const c = p.data.commitments.find((x) => x.id === id);
+          return c ? `${c.label} ${c.name}` : id;
+        },
+        moved = [
+          ...(src
+            ? [
+                {
+                  id: src.id,
+                  teamId: src.owner_team_id,
+                  before: result.before[src.id].end,
+                  after: result.after[src.id].end,
+                  days: M.days(result.before[src.id].end, result.after[src.id].end),
+                },
+              ]
+            : []),
+          ...result.affected,
+        ],
+        at = new Date().toISOString(),
+        signed = (n) => `${n > 0 ? "+" : ""}${n} day${Math.abs(n) === 1 ? "" : "s"}`;
+      s.notifications = s.notifications || [];
+      moved.forEach((m, i) => {
+        if (!m.days) return;
+        s.notifications.unshift({
+          id: `${Date.now()}-${i}`,
+          projectId: p.id,
+          kind: "forecast",
+          commitId: m.id,
+          teamIds: [m.teamId],
+          pm: false,
+          leadership: false,
+          by: me.name,
+          at,
+          title: `${label(m.id)} moved by the program manager's scenario`,
+          detail:
+            `${M.fmt(m.before)} → ${M.fmt(m.after)} (${signed(m.days)})` +
+            (m.id === result.source
+              ? ""
+              : ` · follows ${label(result.source)} moving to ${M.fmt(result.newForecast)}`),
+          rule: "the owning team because their forecast moved with the reviewed scenario",
+        });
+      });
     }, "Scenario applied to project forecasts");
     onClose();
   }
@@ -791,26 +1335,13 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                   <strong>{M.fmt(result.launchAfter)}</strong>
                   <small>Previously {M.fmt(result.launchBefore)}</small>
                   {/*
-                    h11: the limit sits in the card where the forecast is read,
-                    turns amber and says by how many days when the scenario
-                    lands after it. Replaces the muted "Internal planning limit"
-                    note that sat below the impact list. R-08's threatened-gates
-                    list remains a separate defect fix.
+                    h11 (round 2) put the internal limit here as one line; P4
+                    replaces it with the guardrail below, which shows the same
+                    limit as a position among the buffer days (P1/P3 only).
                   */}
-                  {hardStop && (
-                    <small
-                      className={
-                        "limit-line" + (limitBreach > 0 ? " amber" : "")
-                      }
-                    >
-                      Internal limit {M.fmt(hardStop.date_value)}
-                      {limitBreach > 0
-                        ? ` · exceeded by ${limitBreach} day${limitBreach === 1 ? "" : "s"}`
-                        : ""}
-                    </small>
-                  )}
                 </Card>
               </div>
+              <Guardrail p={p} result={result} hardStop={hardStop} />
               <Head
                 title="Downstream impact"
                 subtitle={
@@ -838,7 +1369,7 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                 title="Resource option"
                 subtitle="Estimate additional support for a decision request"
               />
-              <div className="form-grid three">
+              <div className={"form-grid" + (canSeeCost ? " three" : "")}>
                 <label>
                   Hours / week
                   <Input
@@ -848,15 +1379,17 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                     onChange={(e) => setHours(Math.max(0, +e.target.value))}
                   />
                 </label>
-                <label>
-                  Hourly rate ($)
-                  <Input
-                    type="number"
-                    min="0"
-                    value={rate}
-                    onChange={(e) => setRate(Math.max(0, +e.target.value))}
-                  />
-                </label>
+                {canSeeCost && (
+                  <label>
+                    Hourly rate ($)
+                    <Input
+                      type="number"
+                      min="0"
+                      value={rate}
+                      onChange={(e) => setRate(Math.max(0, +e.target.value))}
+                    />
+                  </label>
+                )}
                 <label>
                   Weeks
                   <Input
@@ -868,11 +1401,16 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                 </label>
               </div>
               <div className="cost-total">
-                <span>Estimated additional cost</span>
-                <strong>{M.money(cost)}</strong>
+                <span>{canSeeCost ? "Estimated additional cost" : "Additional support"}</span>
+                <strong>
+                  {canSeeCost
+                    ? M.money(cost)
+                    : `${hours * weeks}h over ${weeks} week${weeks === 1 ? "" : "s"}`}
+                </strong>
               </div>
               <p className="muted">
-                This cost option does not automatically shorten the schedule.
+                This {canSeeCost ? "cost" : "support"} option does not automatically shorten
+                the schedule.
               </p>
               <div className="scenario-actions">
                 <Button
@@ -886,6 +1424,10 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                           name: `Support for ${p.data.commitments.find((c) => c.id === id)?.name}`,
                           person: me.name,
                           cost,
+                          // c6-03: the hours behind the cost, so a team
+                          // manager's Inbox row can read hours, not money.
+                          hours,
+                          weeks,
                           state: "Pending",
                           scenario: result,
                         }),
@@ -897,7 +1439,7 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                   Request decision
                 </Button>
                 {me.role === "P1" && (
-                  <Button onClick={apply}>
+                  <Button onClick={() => (limitBreach > 0 ? setConfirm(true) : apply())}>
                     Apply forecast
                     <Icon name="Check" />
                   </Button>
@@ -908,6 +1450,33 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                   Program managers can apply forecast changes.
                 </p>
               )}
+              <Dialog open={confirm} onOpenChange={setConfirm}>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Apply a forecast past the internal limit?</DialogTitle>
+                    <DialogDescription>
+                      This scenario lands on {M.fmt(result.launchAfter)},{" "}
+                      {limitBreach} day{limitBreach === 1 ? "" : "s"} after the internal limit of{" "}
+                      {hardStop ? M.fmt(hardStop.date_value) : "—"}. Relief from the limit is
+                      leadership's decision; applying records the forecast, it does not grant
+                      relief.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <DialogFooter>
+                    <Button variant="outline" onClick={() => setConfirm(false)}>
+                      Cancel
+                    </Button>
+                    <Button
+                      onClick={() => {
+                        setConfirm(false);
+                        apply();
+                      }}
+                    >
+                      Apply anyway
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
             </>
           )}
         </div>

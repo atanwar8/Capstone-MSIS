@@ -45,6 +45,7 @@ import {
   Search,
   ShieldCheck,
   SquarePlus,
+  Table2,
   Tags,
   UserRound,
   UsersRound,
@@ -99,6 +100,7 @@ const Icons = {
   Search,
   ShieldCheck,
   SquarePlus,
+  Table2,
   Tags,
   UserRound,
   UsersRound,
@@ -120,6 +122,7 @@ import {
   TableCell,
 } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   Select,
   SelectTrigger,
@@ -176,6 +179,12 @@ import * as M from "./model";
 import Builder from "./Builder";
 import { TeamPanel, CommitmentPanel, ScenarioPanel } from "./Panels";
 import TimelineBoard from "./TimelineBoard";
+import DesignLab from "./DesignLab";
+import { AttentionTable, ContractDetail } from "./Attention";
+import { NotificationList } from "./Notifications";
+import { CheckinSheet } from "./Checkin";
+import { TeamMap } from "./TeamMap";
+import { PersonSheet } from "./PersonSheet";
 const labels = {
   done: "Complete",
   on_plan: "On track",
@@ -253,7 +262,11 @@ export function Metric({ label, value, detail, icon, extra }: any) {
 }
 export default function App() {
   const [state, setState] = useState<any>(M.initial),
-    [page, setPage] = useState("projects"),
+    [page, setPage] = useState(() =>
+      // Design lab (docs/ui-review/lab): variant sheets for the wireframe
+      // build, reachable only through ?lab in the URL. Not a product view.
+      new URLSearchParams(window.location.search).has("lab") ? "lab" : "projects",
+    ),
     [view, setView] = useState("overview"),
     [teamId, setTeamId] = useState<any>(null),
     [commitId, setCommitId] = useState<string | null>(null),
@@ -266,7 +279,21 @@ export default function App() {
     // h03 (A/B round 1): team filter for the Deliverables table. null means
     // "not chosen yet", which resolves to the persona's own team for a P2 team
     // manager and to every team for everyone else (see effectiveTeamFilter).
-    [teamFilter, setTeamFilter] = useState<string | null>(null);
+    [teamFilter, setTeamFilter] = useState<string | null>(null),
+    // P10: the handoff whose contract change is open in place on the
+    // Dependencies tab (null = none).
+    [openHandoff, setOpenHandoff] = useState<string | null>(null),
+    // P11: the check-in summary sheet, opened from the Overview and from
+    // the Deliverables card head.
+    [checkin, setCheckin] = useState(false),
+    // P9: Table · Map on the Dependencies tab, and the team a map click
+    // filtered the table to (null = every team).
+    [depView, setDepView] = useState("table"),
+    [depTeam, setDepTeam] = useState<string | null>(null),
+    // P15/P17: the person whose sheet is open, and the week it reads, so a
+    // Workload row opens the week on screen and an org node opens the
+    // snapshot week.
+    [personSheet, setPersonSheet] = useState<any>(null);
   const p =
       state.projects.find((p) => p.id === state.current) || state.projects[0],
     me = M.personas.find((p) => p.id === state.personaId) || M.personas[0],
@@ -388,6 +415,12 @@ export default function App() {
       .sort(
         (a, b) => (M.editable(b, me) ? 1 : 0) - (M.editable(a, me) ? 1 : 0),
       );
+  // P1: how many of this launch's deliverables are blocked and at risk now.
+  const signalCounts = risks.reduce((acc, c) => {
+    const level = M.status(c, p.data).level;
+    acc[level] = (acc[level] || 0) + 1;
+    return acc;
+  }, {} as Record<string, number>);
   const progress = Math.round(
     active.reduce((s, c) => s + M.pct(c), 0) / Math.max(1, active.length),
   );
@@ -433,9 +466,20 @@ export default function App() {
    * Measured on Aneesh-branch: 41 flat rows over four screens with no grouping.
    * Rows keep their bundle order inside a group; nothing is stored (I-13).
    */
+  /*
+   * P9: when a map node hands a team back, the table shows the dependencies
+   * that team is part of, either end, so the click answers "what does this
+   * team wait on and owe?" rather than only what it waits on.
+   */
+  const visibleDeps = p.data.dependencies.filter((d) => {
+    if (!depTeam) return true;
+    const a = cs.find((c) => c.id === d.predecessor),
+      b = cs.find((c) => c.id === d.successor);
+    return a?.owner_team_id === depTeam || b?.owner_team_id === depTeam;
+  });
   const depGroups = (() => {
     const byTeam: Record<string, any[]> = {};
-    for (const d of p.data.dependencies) {
+    for (const d of visibleDeps) {
       const succ = cs.find((c) => c.id === d.successor);
       const key = succ?.owner_team_id || "other";
       (byTeam[key] = byTeam[key] || []).push(d);
@@ -467,6 +511,18 @@ export default function App() {
       .filter((id) => active.some((c) => c.owner_team_id === id))
       .map((id) => [id, M.teamHealth(id, p.data)]),
   );
+  /*
+   * P11: the last check-in date in the package's own trail before the
+   * snapshot, and how many changes were recorded since. Both drive the
+   * links to the check-in summary sheet.
+   */
+  const lastCheckin =
+      M.CHECKINS.filter((d) => d < M.SNAPSHOT).at(-1) || M.CHECKINS[0],
+    checkinCount = M.checkinSummary(p.data, lastCheckin).total;
+  // P20: unread notifications routed to this persona (bell badge).
+  const bellCount = M.notificationFeed(p.data, state, p.id).filter(
+    (n) => M.notifiedTo(n, me) && !(state.acks || {})[n.id],
+  ).length;
   const exportData = () => {
     const exported = M.clone(p);
     if (me.role === "P2")
@@ -665,7 +721,9 @@ export default function App() {
           <span>Workspace</span>
           <Icon name="ChevronRight" size={14} />
           <strong>
-            {page === "builder"
+            {page === "lab"
+              ? "Design lab"
+              : page === "builder"
               ? "New project"
               : page === "capacity"
                 ? "People & capacity"
@@ -683,26 +741,43 @@ export default function App() {
             >
               <Icon name="Search" />
             </Button>
+            {/*
+              P20: the bell counts the notifications the rule routed to this
+              persona that have not been acknowledged or disputed yet.
+            */}
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Open inbox"
+              className="bell-button"
+              aria-label={`Open inbox${bellCount ? `, ${bellCount} unread notification${bellCount === 1 ? "" : "s"}` : ""}`}
               onClick={() => navigate("inbox")}
             >
               <Icon name="Bell" />
+              {bellCount > 0 && <span className="bell-count">{bellCount}</span>}
             </Button>
           </div>
         </header>
         <div className="content">
-          {page === "builder" ? (
+          {page === "lab" ? (
+            <DesignLab p={p} state={state} me={me} />
+          ) : page === "builder" ? (
             <Builder
               me={me}
               p={p}
+              state={state}
+              update={update}
               onTeam={showTeam}
               onCreate={(project) => {
                 update((s) => {
+                  // P18: the plans stated on the canvas become the new
+                  // project's allocations, then the canvas is cleared.
+                  Object.assign(s.allocations, project.allocations || {});
+                  delete project.allocations;
                   s.projects.push(project);
                   s.current = project.id;
+                  s.plans = {};
+                  s.planNote = "";
+                  s.draft = null;
                 }, "Project created");
                 setPage("projects");
                 setView("overview");
@@ -793,10 +868,40 @@ export default function App() {
                       </div>
                       <div className="grow">
                         <strong>{d.name}</strong>
+                        {/*
+                          P19: a resource plan sent by the program manager
+                          reads as what leadership is approving — the rolled-up
+                          labour, the teams that are in, and the note the
+                          program manager wrote. A scenario support request
+                          keeps the cost wording and P2's if-approved total.
+                        */}
+                        {/*
+                          c6-03 (slice 6, 19 Sep 2026): the cost fragment is
+                          for the program manager and leadership; a team
+                          manager reads who asked and, for a support request,
+                          the hours behind it (engineer sponsor, 18 Sep,
+                          30:04-30:30).
+                        */}
                         <p>
-                          {d.person} · {M.money(d.cost)} estimated additional
-                          cost
+                          {d.kind === "plan"
+                            ? `${d.person}${
+                                me.role !== "P2" ? ` · ${M.money(d.cost)} indicative labour` : ""
+                              }${d.teams?.length ? ` · ${d.teams.join(" · ")}` : ""}`
+                            : me.role === "P2"
+                              ? `${d.person}${
+                                  d.hours
+                                    ? ` · ${d.hours}h / week over ${d.weeks} week${d.weeks === 1 ? "" : "s"}`
+                                    : ""
+                                }`
+                              : `${d.person} · ${M.money(d.cost)} estimated additional cost${
+                                  d.state === "Pending" && d.projectId === p.id
+                                    ? ` · if approved ${M.money(M.budget(p, state) + d.cost)}`
+                                    : ""
+                                }`}
                         </p>
+                        {d.kind === "plan" && d.note && (
+                          <p className="decision-note">“{d.note}”</p>
+                        )}
                       </div>
                       <Badge variant="secondary">{d.state}</Badge>
                       {me.role === "P3" && d.state === "Pending" && (
@@ -838,37 +943,46 @@ export default function App() {
                   </div>
                 )}
               </Card>
+              <Card className="inbox-card">
+                <Head
+                  title="Notifications"
+                  subtitle="Routed by rule: affected managers always; the program manager when a gate, a contract or a gate-feeding forecast moves, or a dispute or escalation is raised; leadership for decisions."
+                />
+                {/*
+                  P20 (wireframe build, 17 Sep 2026): the impact notification
+                  feed with its routing rule (Notifications.tsx). key={me.id}
+                  resets the "Recipient is me" chip when the persona changes.
+                */}
+                <NotificationList
+                  key={me.id}
+                  p={p}
+                  state={state}
+                  me={me}
+                  update={update}
+                  openCommit={setCommitId}
+                />
+              </Card>
               <Card>
-                <Head title="Needs attention" subtitle={p.name} />
-                {risks.map((c) => (
-                  <button
-                    className="inbox-row full"
-                    key={c.id}
-                    onClick={() => setCommitId(c.id)}
-                  >
-                    <div className="action-icon">
-                      <Icon
-                        name={
-                          M.status(c, p.data).level === "blocked"
-                            ? "OctagonAlert"
-                            : "Clock3"
-                        }
-                      />
-                    </div>
-                    <div className="grow">
-                      <strong>{c.name}</strong>
-                      <p>
-                        {M.team(c.owner_team_id)?.name} ·{" "}
-                        {M.status(c, p.data).reason}
-                      </p>
-                    </div>
-                    <Status value={M.status(c, p.data).level} />
-                    <Icon name="ChevronRight" size={16} />
-                  </button>
-                ))}
-                {!risks.length && (
-                  <div className="empty-inline">Everything is on track.</div>
-                )}
+                <Head
+                  title="Needs attention"
+                  subtitle={`${p.name} · blockers, escalations, disputes, contracts, gates, risks and acknowledgements`}
+                />
+                {/*
+                  P10 (wireframe build, 17 Sep 2026; review R-09): the list of
+                  at-risk deliverables becomes the typed attention table from
+                  Attention.tsx, so the changed-but-unagreed contract, the
+                  dispute, the overdue gate and the qualified approval that
+                  RippleLogic.attentionItems already computed are finally
+                  shown, with a type filter (design-lab pick F01 C). The
+                  Overview's Action queue and the sidebar count still use the
+                  deliverable-level `risks` list above.
+                */}
+                <AttentionTable
+                  p={p}
+                  me={me}
+                  update={update}
+                  openCommit={setCommitId}
+                />
               </Card>
             </>
           ) : (
@@ -972,10 +1086,30 @@ export default function App() {
                   icon="CalendarDays"
                   extra={<Badge variant="secondary">Target</Badge>}
                 />
+                {/*
+                  P1 (wireframe build, 17 Sep 2026): the deck proposed a second
+                  leadership strip under these cards. The 17 Sep evaluation
+                  folded it in instead: the counts leadership came for go in
+                  the detail line of the card that already carries progress,
+                  the labour figure keeps its own card with the pending
+                  decision (P2), and "what changed" is a link on the readiness
+                  card (P11). No strip, and no hard stop on the landing view
+                  (Aneesh, 16 Sep). Counts are computed live from
+                  RippleLogic.commitmentStatus (I-13).
+                */}
                 <Metric
                   label="Delivery progress"
                   value={`${progress}%`}
-                  detail={`${complete} of ${active.length} complete`}
+                  detail={
+                    signalCounts.blocked || signalCounts.at_risk
+                      ? `${complete} of ${active.length} complete · ${[
+                          signalCounts.blocked && `${signalCounts.blocked} blocked`,
+                          signalCounts.at_risk && `${signalCounts.at_risk} at risk`,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}`
+                      : `${complete} of ${active.length} complete · none flagged`
+                  }
                   icon="ChartNoAxesCombined"
                   extra={
                     <span className="mini-progress">
@@ -1109,8 +1243,18 @@ export default function App() {
                         <i className="live-dot" />
                         Computed from team updates
                       </span>
-                      <button onClick={() => setView("deliverables")}>
-                        View deliverables
+                      {/*
+                        P11 (wireframe build, 17 Sep 2026): the link to the
+                        check-in summary. The 17 Sep evaluation kept the
+                        leadership strip off the Overview but said this one
+                        element deserved a place: P3's second question is
+                        "what changed since I last looked?" (02_… §5.4) and
+                        nothing answered it. The count is the recorded
+                        changes since the last check-in in the package
+                        history, computed live (I-13).
+                      */}
+                      <button onClick={() => setCheckin(true)}>
+                        What changed since {M.fmt(lastCheckin)} ({checkinCount})
                         <Icon name="ArrowRight" size={14} />
                       </button>
                     </div>
@@ -1268,16 +1412,100 @@ export default function App() {
                     </div>
                   </Card>
                   <Card className="budget-card">
-                    <Head
-                      title="Resource plan"
-                      subtitle="Indicative labor estimate"
-                    >
-                      <Icon name="Wallet" />
-                    </Head>
-                    <div className="big-number">
-                      {M.money(M.budget(p, state))}
-                    </div>
-                    <p>Based on planned allocations and demo role rates.</p>
+                    {/*
+                      c6-01 (slice 6, 19 Sep 2026): the labour figure and the
+                      cost of pending decisions are for the program manager
+                      and leadership. On the 18 Sep sync the engineer sponsor
+                      said budgeting means nothing to the teams (30:04-30:30)
+                      and that budget belongs with the program or portfolio
+                      manager and leadership (28:44-29:45); the formula
+                      itself, rate times hours, was confirmed by the
+                      cybersecurity sponsor (17:11) and the engineering-manager
+                      sponsor (17:15), so P1 and P3 keep it unchanged. A team
+                      manager sees the same card slot as their own team's
+                      hours this week (M.capacity, the figures the team sheet
+                      already shows), with no money anywhere on the Overview.
+                      Computed at render, nothing stored (I-13).
+                    */}
+                    {me.role === "P2" ? (
+                      (() => {
+                        const own = p.teamIds.includes(me.id)
+                          ? M.capacity(me.id, state)
+                          : null;
+                        return (
+                          <>
+                            <Head
+                              title="Team hours"
+                              subtitle="Your team's planned hours this week"
+                            >
+                              <Icon name="Clock3" />
+                            </Head>
+                            {own ? (
+                              <>
+                                <div className="big-number">
+                                  {Math.round(own.assigned)}h of {Math.round(own.available)}h
+                                </div>
+                                <p>
+                                  Planned across current work, from your team's own
+                                  allocations.
+                                </p>
+                                <div className="budget-line">
+                                  <span>Free</span>
+                                  <strong className={own.free ? "" : "amber"}>
+                                    {Math.round(own.free)}h / week
+                                  </strong>
+                                </div>
+                              </>
+                            ) : (
+                              <p>Hours are stated per team on the team sheet.</p>
+                            )}
+                          </>
+                        );
+                      })()
+                    ) : (
+                      <>
+                        <Head
+                          title="Resource plan"
+                          subtitle="Indicative labor estimate"
+                        >
+                          <Icon name="Wallet" />
+                        </Head>
+                        <div className="big-number">
+                          {M.money(M.budget(p, state))}
+                        </div>
+                        <p>Based on planned allocations and demo role rates.</p>
+                        {/*
+                          P2 (wireframe build, 17 Sep 2026): the budget impact of
+                          the decisions waiting in the Inbox, inside the card that
+                          already carries the labour figure instead of a second
+                          panel over the readiness table. Each pending decision
+                          carries the cost the What-if sheet estimated (hours ×
+                          rate × weeks); "If approved" is the labour figure plus
+                          that sum. P3 approves in the Inbox, where the same
+                          figure is repeated on the row (sponsors, 11 Sep).
+                        */}
+                        {(() => {
+                          const pending = state.decisions.filter(
+                              (d) => d.projectId === p.id && d.state === "Pending",
+                            ),
+                            extra = pending.reduce((sum, d) => sum + (d.cost || 0), 0);
+                          return pending.length ? (
+                            <>
+                              <div className="budget-line">
+                                <span>
+                                  Pending decision{pending.length === 1 ? "" : "s"} ({pending.length})
+                                </span>
+                                <strong className="amber">+{M.money(extra)}</strong>
+                              </div>
+                              <div className="budget-line">
+                                <span>If approved</span>
+                                <strong>{M.money(M.budget(p, state) + extra)}</strong>
+                              </div>
+                            </>
+                          ) : null;
+                        })()}
+                      </>
+                    )}
                     <div className="budget-line">
                       <span>Next checkpoint</span>
                       <strong>
@@ -1306,7 +1534,13 @@ export default function App() {
                 </div>
               )}
               {view === "workload" && (
-                <Workload p={p} state={state} showTeam={showTeam} me={me} />
+                <Workload
+                  p={p}
+                  state={state}
+                  showTeam={showTeam}
+                  me={me}
+                  openPerson={(person, week) => setPersonSheet({ person, week })}
+                />
               )}
               {view === "deliverables" && (
                 <Card className="deliverables">
@@ -1315,6 +1549,16 @@ export default function App() {
                     subtitle="The commitments that move this launch forward"
                   >
                     <div className="table-tools">
+                      {/* P11: the same check-in summary, from the table P1 runs the check-in on. */}
+                      <button
+                        type="button"
+                        className="filter-chip-btn"
+                        onClick={() => setCheckin(true)}
+                      >
+                        <Icon name="CalendarDays" size={14} />
+                        Check-in summary
+                        <small>{checkinCount}</small>
+                      </button>
                       {/*
                         h03: the active team filter as a clearable chip, so a
                         P2 reader can see why the list is short and widen it in
@@ -1452,10 +1696,56 @@ export default function App() {
                     title="Dependencies"
                     subtitle="Handoffs and contracts between participating teams"
                   >
-                    <Badge variant="secondary">
-                      {p.data.dependencies.length} connections
-                    </Badge>
+                    {/*
+                      P9 (wireframe build, 17 Sep 2026): Table · Map, the
+                      toggle group Aneesh picked in design-lab round 5 (F09 A).
+                      The table stays the default working surface; the map is
+                      the shape of the launch and a way in (17 Sep evaluation,
+                      screen 6), so a node click filters the table to that team.
+                    */}
+                    <div className="dep-tools">
+                      {depTeam && (
+                        <Badge variant="secondary" className="filter-chip">
+                          {M.team(depTeam)?.name}
+                          <button
+                            type="button"
+                            aria-label="Show all teams"
+                            onClick={() => setDepTeam(null)}
+                          >
+                            <Icon name="X" size={12} />
+                          </button>
+                        </Badge>
+                      )}
+                      <Badge variant="secondary">
+                        {visibleDeps.length} connections
+                      </Badge>
+                      <ToggleGroup
+                        type="single"
+                        variant="outline"
+                        size="sm"
+                        value={depView}
+                        onValueChange={(v) => v && setDepView(v)}
+                      >
+                        <ToggleGroupItem value="table" aria-label="Table" className="gap-1.5 px-2.5 text-[11.5px]">
+                          <Icon name="Table2" size={14} />
+                          Table
+                        </ToggleGroupItem>
+                        <ToggleGroupItem value="map" aria-label="Map" className="gap-1.5 px-2.5 text-[11.5px]">
+                          <Icon name="Network" size={14} />
+                          Map
+                        </ToggleGroupItem>
+                      </ToggleGroup>
+                    </div>
                   </Head>
+                  {depView === "map" ? (
+                    <TeamMap
+                      p={p}
+                      onTeam={(id) => {
+                        setDepTeam(id);
+                        setDepView("table");
+                      }}
+                    />
+                  ) : (
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -1483,7 +1773,8 @@ export default function App() {
                           b = cs.find((c) => c.id === d.successor),
                           h = M.latestHandoff(p.data, d.id);
                         return (
-                          <TableRow key={d.id}>
+                          <React.Fragment key={d.id}>
+                          <TableRow>
                             <TableCell>
                               {/*
                                 h04 (A/B round 1): each end of a dependency now
@@ -1535,18 +1826,55 @@ export default function App() {
                               </Badge>
                             </TableCell>
                             <TableCell>
+                              {/*
+                                P10 (wireframe build): "Review required" opens
+                                the contract change in place under the row
+                                (who changed it, the receiver, v1 and v2 terms,
+                                Notify), the same detail the Inbox row opens.
+                              */}
                               {h?.contract_changed_unagreed ? (
-                                <span className="amber">Review required</span>
+                                <button
+                                  type="button"
+                                  className="amber review-toggle"
+                                  aria-expanded={openHandoff === h.id}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setOpenHandoff(openHandoff === h.id ? null : h.id);
+                                  }}
+                                >
+                                  Review required
+                                  <Icon name="ChevronDown" size={13} />
+                                </button>
                               ) : (
                                 h?.state?.replaceAll("_", " ") || "—"
                               )}
                             </TableCell>
                           </TableRow>
+                          {h?.contract_changed_unagreed && openHandoff === h.id && (
+                            <TableRow className="detail-row">
+                              <TableCell colSpan={5}>
+                                <ContractDetail
+                                  contract={M.contractChange(p.data, h.id)}
+                                  p={p}
+                                  me={me}
+                                  update={update}
+                                  openCommit={setCommitId}
+                                />
+                              </TableCell>
+                            </TableRow>
+                          )}
+                          </React.Fragment>
                         );
                         }),
                       ])}
                     </TableBody>
                   </Table>
+                  )}
+                  {depView === "table" && !visibleDeps.length && (
+                    <div className="empty-inline">
+                      {M.team(depTeam)?.name} has no cross-team dependencies in this launch.
+                    </div>
+                  )}
                 </Card>
               )}
               {view === "activity" && (
@@ -1603,6 +1931,10 @@ export default function App() {
       </main>
       <TeamPanel
         id={teamId}
+        openPerson={(person, week) => {
+          setTeamId(null);
+          setPersonSheet({ person, week });
+        }}
         onClose={() => setTeamId(null)}
         state={state}
         me={me}
@@ -1619,6 +1951,28 @@ export default function App() {
         p={p}
         me={me}
         update={update}
+      />
+      <PersonSheet
+        person={personSheet?.person}
+        week={personSheet?.week}
+        onClose={() => setPersonSheet(null)}
+        p={p}
+        state={state}
+        me={me}
+        update={update}
+        openCommit={(id) => {
+          setPersonSheet(null);
+          setCommitId(id);
+        }}
+      />
+      <CheckinSheet
+        open={checkin}
+        onClose={() => setCheckin(false)}
+        p={p}
+        openCommit={(id) => {
+          setCheckin(false);
+          setCommitId(id);
+        }}
       />
       <ScenarioPanel
         open={scenario}
@@ -1730,7 +2084,7 @@ export default function App() {
     </div>
   );
 }
-function Workload({ p, state, showTeam, me }: any) {
+function Workload({ p, state, showTeam, me, openPerson }: any) {
   /*
    * h26 (A/B round 4): the team filter opens on the P2 persona's own team, the
    * same default the Deliverables tab adopted in round 1 (h03). A team manager
@@ -1752,12 +2106,9 @@ function Workload({ p, state, showTeam, me }: any) {
           p.teamIds.includes(t.id) && (selected === "all" || t.id === selected),
       )
       .flatMap((t) => t.members.map((r) => ({ ...r, functionalTeam: t })));
-  const workday = (r, d) => {
-    const dow = new Date(d + "T12:00:00Z").getUTCDay();
-    return r.functionalTeam.id === "reliability"
-      ? ![5, 6].includes(dow)
-      : ![0, 6].includes(dow);
-  };
+  // The working-week rule now lives in model.js, so the Workload grid and
+  // the person sheet (P15/P17) cannot drift apart.
+  const workday = (r, d) => M.isWorkday(r.functionalTeam.id, d);
   const value = (r, d) => (workday(r, d) ? M.resourceDay(r, d).hours : 0);
   const total = list.reduce(
     (s, r) => s + dates.reduce((sum, d) => sum + value(r, d), 0),
@@ -1836,28 +2187,88 @@ function Workload({ p, state, showTeam, me }: any) {
               return (
                 <TableRow key={r.id}>
                   <TableCell>
+                    {/*
+                      P15 (wireframe build, 18 Sep 2026): the row opens the
+                      person, not their team. "Can I move this person?" is the
+                      question the grid raises and the team sheet could not
+                      answer; the team is still one click away from the sheet.
+                    */}
                     <button
                       className="team-cell"
-                      onClick={() => showTeam(r.functionalTeam.id)}
+                      onClick={() => openPerson(r, week)}
+                      aria-label={`Open ${r.name}'s week`}
                     >
                       <Person name={r.name} title={r.title} />
+                      {/*
+                        P14: the availability record that touches this week,
+                        once. c6-09 (slice 6, 19 Sep 2026): when no record
+                        touches the week, the same line reads the person's
+                        state in the sponsors' three words (M.personState,
+                        shared with the person sheet): Assigned with the
+                        hours of capacity, or Unassigned with the free hours.
+                        The engineering-manager sponsor, 18 Sep, 34:39-35:09;
+                        the engineer sponsor, 37:09: the grid exists so a
+                        manager knows who is available.
+                      */}
+                      {(() => {
+                        const a = r.availability?.find(
+                          (x) => x.from <= dates[6] && x.to >= dates[0],
+                        );
+                        if (a)
+                          return (
+                            <small className={"person-avail" + (a.fraction === 0 ? " amber" : "")}>
+                              {M.availabilityWord(a)} · {M.fmt(a.from)}–{M.fmt(a.to)}
+                            </small>
+                          );
+                        const st = M.personState({
+                          assigned: Math.round(sum),
+                          capacity: Math.round(cap),
+                          away: null,
+                          projects: 0,
+                        });
+                        return (
+                          <small className="person-avail">
+                            {st.word} · {st.detail}
+                          </small>
+                        );
+                      })()}
                     </button>
                   </TableCell>
                   {dates.map((d) => {
-                    const h = value(r, d);
+                    const h = value(r, d),
+                      /*
+                       * P14 (wireframe build, 17 Sep 2026): a day covered by an
+                       * availability record says "Away" (fraction 0) or its
+                       * percentage instead of a silent "0h · Available"; the
+                       * record itself (kind and dates) is shown once under the
+                       * person's name in the People column (Aneesh's pick from
+                       * three in-place alternatives: least repetition, and the
+                       * dates are the fact a manager needs). Six kinds exist in
+                       * the bundle (PTO, leave, training, onboarding, part-time,
+                       * other), via M.availabilityOn. Also closes review R-06:
+                       * "Off" no longer relies on opacity alone. P2 reads the
+                       * grid to check "is my capacity statement still true?"
+                       * (02_… §4.4).
+                       */
+                      av = workday(r, d) ? M.availabilityOn(r, d) : null,
+                      away = av && av.fraction === 0;
                     return (
                       <TableCell
                         key={d}
-                        className={!workday(r, d) ? "day-cell off" : "day-cell"}
+                        className={"day-cell" + (!workday(r, d) ? " off" : "") + (away ? " away" : "")}
                       >
                         <strong>{h ? `${Number(h.toFixed(1))}h` : "–"}</strong>
                         <Progress value={Math.min(100, (h / 8) * 100)} />
                         <small>
                           {!workday(r, d)
                             ? "Off"
-                            : h
-                              ? "Assigned"
-                              : "Available"}
+                            : av
+                              ? away
+                                ? "Away"
+                                : `${Math.round(av.fraction * 100)}%`
+                              : h
+                                ? "Assigned"
+                                : "Available"}
                         </small>
                       </TableCell>
                     );
@@ -1883,6 +2294,62 @@ function Workload({ p, state, showTeam, me }: any) {
         </span>
       </div>
     </Card>
+  );
+}
+// P8: the signers a gate requires, and where each one stands.
+function GateSignoffs({ ms, p }: any) {
+  const so = M.gateSignoffs(ms);
+  if (!so.total) return null;
+  // A handoff whose contract changed without the receiver re-agreeing, on a
+  // deliverable that feeds this gate: a blocker on the gate, not a sign-off.
+  const deps = Object.fromEntries(p.data.dependencies.map((d) => [d.id, d])),
+    cs = Object.fromEntries(p.data.commitments.map((c) => [c.id, c])),
+    blocked = (p.data.handoffs || []).filter((h) => {
+      const d = deps[h.dependency_id];
+      return (
+        h.contract_changed_unagreed &&
+        d &&
+        (cs[d.successor]?.feeds_milestones || []).includes(ms.id)
+      );
+    });
+  return (
+    <div className="gate-signoffs">
+      <div className="gate-signoff-head">
+        <span>Sign-offs</span>
+        <strong>
+          {so.signed} of {so.total} signed
+          {so.qualified ? ` · ${so.qualified} qualified` : ""}
+        </strong>
+      </div>
+      {so.required.map((r) => (
+        <div className="gate-signoff-row" key={r.id}>
+          <span>
+            <strong>{r.teamName}</strong>
+            <small>{r.name}</small>
+          </span>
+          <span className={"signoff-state " + r.state.toLowerCase()}>
+            <Icon
+              name={
+                r.state === "APPROVED"
+                  ? "CircleCheck"
+                  : r.state === "QUALIFIED"
+                    ? "OctagonAlert"
+                    : "Circle"
+              }
+              size={13}
+            />
+            {M.stateWord(r.state)}
+            {r.at ? <small>{M.fmt(r.at)}</small> : null}
+          </span>
+        </div>
+      ))}
+      {blocked.length > 0 && (
+        <div className="gate-blocked-by">
+          <Icon name="GitPullRequest" size={12} />
+          Blocked by: contract v{blocked[0].version_no} not re-agreed
+        </div>
+      )}
+    </div>
   );
 }
 function Timeline({ p, open, state, update }: any) {
@@ -1914,6 +2381,23 @@ function Timeline({ p, open, state, update }: any) {
                   .level
               }
             />
+            {/*
+              P8 (wireframe build, 18 Sep 2026): who must sign this gate and
+              who has. The required signers are the GATE_APPROVER role
+              assignments PKG-0002 records against the milestone (one per
+              accountable team; G4 needs three, G2C two, most gates one), and
+              a signer's state is the outcome of their own GATE_OUTCOME
+              approval, or pending when they have not recorded one
+              (M.gateSignoffs). Construction is the design-lab pick F03 A:
+              Linear property rows inside the card, team and person on the
+              left, state word and date at the right, so "who has not signed"
+              is readable without opening anything. A contract that changed
+              without the receiver re-agreeing is shown as a separate
+              "Blocked by" line, because a handoff is not an approval (17 Sep
+              evaluation, screen 5). Computed on every render (I-13); no
+              sponsor approval is implied by any synthetic row.
+            */}
+            <GateSignoffs ms={g} p={p} />
             <details className="gate-criteria">
               <summary>View criteria ({g.criteria?.length || 0})</summary>
               {g.criteria?.map((ac, i) => (

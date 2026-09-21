@@ -1,5 +1,6 @@
 import source from "./data/ripple.bundle.json";
 import assignments from "./data/assignments.json";
+import history from "./data/ripple.history.json";
 export const clone = (x) => JSON.parse(JSON.stringify(x));
 export const SOURCE = source;
 export const ASSIGNMENTS = assignments;
@@ -137,6 +138,17 @@ export function initial() {
         activity: s.activity || [],
         decisions: s.decisions || [],
         timeline: s.timeline || {},
+        // P10/P20 (wireframe build): impact notifications raised in the app,
+        // and each persona's acknowledgements or disputes of a notification.
+        notifications: s.notifications || [],
+        acks: s.acks || {},
+        // P18/P19 (wireframe build): resource plans per team on the project
+        // being built, and the program manager's roll-up note.
+        plans: s.plans || {},
+        planNote: s.planNote || "",
+        // P18/P19: the project on the builder canvas, so the plan flow
+        // survives the persona switch it depends on.
+        draft: s.draft || null,
       };
   } catch {}
   return {
@@ -147,6 +159,11 @@ export function initial() {
     activity: [],
     decisions: [],
     timeline: {},
+    notifications: [],
+    acks: {},
+    plans: {},
+    planNote: "",
+    draft: null,
   };
 }
 export const status = (c, data) =>
@@ -210,14 +227,42 @@ export function capacity(id, state) {
     load: available ? Math.round((assigned / available) * 100) : 0,
   };
 }
-const rates = { LEAD: 150, SENIOR: 120, MID: 90, JUNIOR: 60 };
+/*
+ * c6-04 (slice 6, 19 Sep 2026): the demo hourly rates by seniority, in one
+ * exported table so every cost on every surface (the labour estimate below,
+ * the person sheet, the What-if resource option and the new-project roll-up)
+ * prices the same way, and so the data package's assumption register has one
+ * line to cite. Synthetic figures in US dollars: not Grainger's and not the
+ * sponsors'. The formula the sponsors confirmed on 18 Sep is rate per level
+ * times hours (cybersecurity sponsor 17:11, engineering-manager sponsor
+ * 17:15), derived from inputs rather than a fixed average (17:37).
+ */
+export const RATES = { LEAD: 150, SENIOR: 120, MID: 90, JUNIOR: 60 };
+export const UNIT_RATE = 100;
+const rates = RATES;
+/*
+ * A team's blended demo rate: the mean of its members' seniority rates. Used
+ * wherever a plan is stated per team and the people are not yet named (the
+ * new-project roll-up, a builder project's labour figure, a team manager's
+ * support request in the What-if sheet), so the cost still derives from who
+ * is on the team instead of a flat figure. Computed on every call (I-13).
+ */
+export function teamRate(teamId) {
+  const members = team(teamId)?.members || [];
+  if (!members.length) return RATES.MID;
+  const sum = members.reduce(
+    (s, m) => s + (m.is_unit ? UNIT_RATE : RATES[m.seniority] || RATES.MID),
+    0,
+  );
+  return Math.round(sum / members.length);
+}
 export function budget(p, state) {
   if (!p.isBaseline)
     return p.teamIds.reduce(
       (sum, id) =>
         sum +
         (state.allocations[p.id + ":" + id] || 0) *
-          90 *
+          teamRate(id) *
           ((days(p.start, p.target) + 1) / 7),
       0,
     );
@@ -229,7 +274,7 @@ export function budget(p, state) {
       a.effort_fraction *
         40 *
         ((days(a.effective_from, a.effective_to) + 1) / 7) *
-        (r?.is_unit ? 100 : rates[r?.seniority] || 90)
+        (r?.is_unit ? UNIT_RATE : rates[r?.seniority] || RATES.MID)
     );
   }, 0);
 }
@@ -302,7 +347,7 @@ export function createsCycle(edges, a, b) {
   }
   return false;
 }
-export function createProject(draft, me) {
+export function createProject(draft, me, plans) {
   if (!draft.name.trim()) throw Error("Give the project a name.");
   if (draft.nodes.length < 2) throw Error("Add at least two teams.");
   if (!draft.edges.length)
@@ -432,8 +477,22 @@ export function createProject(draft, me) {
       lag_days: 0,
       state: "PROPOSED",
     });
+  // P18: the hours the team managers stated on the canvas become the new
+  // project's allocations, so budget() and the capacity cards read them.
+  const allocations = {},
+    // c6-04 fix: the people each team manager named, kept on the project so
+    // the person sheet can attribute the hours (M.plannedHours).
+    plan = {};
+  for (const id of ids) {
+    const r = (plans || {})[DRAFT + ":" + id];
+    if (r?.hours > 0) allocations["project-" + uid + ":" + id] = Number(r.hours);
+    if (r?.people && Object.keys(r.people).length)
+      plan[id] = { people: { ...r.people }, by: r.by || null, at: r.at || null };
+  }
   return {
     id: "project-" + uid,
+    allocations,
+    plan,
     name: draft.name.trim(),
     subtitle: "Product launch · Cross-functional initiative",
     description:
@@ -533,4 +592,975 @@ export function launchForecast(p) {
   ].reduce((latest, d) => (d > latest ? d : latest));
   // days > 0 means the forecast lands after the communicated target.
   return { date, days: days(p.target, date), computed: true };
+}
+
+/*
+ * ---------------------------------------------------------------------------
+ * PKG-0002 history (added 17 Sep 2026 for the wireframe build; see
+ * tools/derive-history.mjs and docs/ui-review/23_…).
+ *
+ * The frontend bundle is one snapshot. src/data/ripple.history.json carries the
+ * PKG-0002 collections that the bundle never had: every state change
+ * (status_history), the check-in trail per commitment (progress_updates), who
+ * holds which role (role_assignments, including the GATE_APPROVER required on
+ * each gate), and the approvals with their approver. Everything below is a
+ * pure read over that file joined to the bundle by record id; nothing is
+ * stored, and status is still computed live (invariant I-13).
+ * ---------------------------------------------------------------------------
+ */
+export const HISTORY = history;
+// Distinct check-in dates in the progress trail (weekly Fridays, Jan 15 → Mar 5).
+export const CHECKINS = [
+  ...new Set(history.progress_updates.map((u) => u.as_of.slice(0, 10))),
+].sort();
+const STATE_WORDS = {
+  DRAFT: "Draft",
+  PROPOSED: "Proposed",
+  ACCEPTED: "Accepted",
+  IN_PROGRESS: "In progress",
+  DELIVERED: "Delivered",
+  CLOSED: "Closed",
+  CANCELLED: "Cancelled",
+  DECLARED: "Declared",
+  ACKNOWLEDGED: "Acknowledged",
+  CONFIRMED: "Confirmed",
+  SATISFIED: "Satisfied",
+  REJECTED: "Rejected",
+  PLANNED: "Planned",
+  OPEN: "Open",
+  PASSED: "Passed",
+  FAILED: "Failed",
+  WAIVED: "Waived",
+  REACHED: "Reached",
+  MET: "Met",
+  NOT_MET: "Not met",
+  AGREED: "Agreed",
+  CHANGED: "Changed",
+  RETIRED: "Retired",
+  ESCALATED: "Escalated",
+  RESOLVED: "Resolved",
+  PENDING: "Pending",
+  RECEIVED: "Received",
+  DISPUTED: "Disputed",
+  APPROVED: "Approved",
+  QUALIFIED: "Qualified",
+  DEFINED: "Defined",
+  COMMITTED: "Committed",
+  ACTIVE: "Active",
+};
+// Display word for a stored state code; the code itself is never changed.
+export const stateWord = (s) =>
+  s ? STATE_WORDS[s] || s.replaceAll("_", " ").toLowerCase() : "—";
+export const REASON_WORDS = {
+  ON_PLAN: "On plan",
+  SCOPE_GREW: "Scope grew",
+  CAPACITY_LOST: "Capacity lost",
+  DEPENDENCY_LATE: "Dependency late",
+  QUALITY_REWORK: "Quality rework",
+  EXTERNAL_INPUT_LATE: "External input late",
+  ESTIMATE_REVISED: "Estimate revised",
+  OTHER: "Other",
+};
+export const AVAILABILITY_WORDS = {
+  PTO: "PTO",
+  LEAVE: "Leave",
+  TRAINING: "Training",
+  ONBOARDING: "Onboarding",
+  PARTIAL_ALLOCATION: "Part-time",
+  OTHER: "Away",
+};
+const ROLE_WORDS = {
+  PROGRAM_MANAGER: "Program manager",
+  TEAM_MANAGER: "Team manager",
+  LEADERSHIP: "Leadership",
+  LAUNCH_SCOPE_OWNER: "Launch scope owner",
+  GATE_APPROVER: "Gate approver",
+  CUTOVER_LEAD: "Cutover lead",
+  REVIEWER: "Reviewer",
+};
+/*
+ * PKG-0002 users are role labels ("Team manager, Product Data"), not people.
+ * The frontend already carries a synthetic person per team manager
+ * (source.teams[].manager) and per persona, so a history row is shown with
+ * that name: the program manager is the P1 persona, leadership the P3
+ * persona, each TEAM_MANAGER assignment its team's manager. The one manager
+ * whose assignment ended (Content, 21 Feb) is labelled as the previous
+ * manager so the handover stays visible.
+ */
+const NAME_BY_USER = (() => {
+  const m = {
+    "USR-000": "Ripple (rule)",
+    "USR-001": personas[0].name,
+    "USR-002": personas.find((x) => x.role === "P3").name,
+    "USR-003": "Sponsor reviewer",
+  };
+  for (const a of history.role_assignments)
+    if (a.role === "TEAM_MANAGER") {
+      const t = source.teams.find((t) => t.id === a.team_id);
+      if (t) m[a.user_id] = a.to ? `Previous manager, ${t.name}` : t.manager;
+    }
+  return m;
+})();
+export const userName = (id) =>
+  NAME_BY_USER[id] || history.users.find((u) => u.id === id)?.name || id;
+export const roleAssignment = (id) =>
+  history.role_assignments.find((a) => a.id === id);
+// The source team a user manages (current assignment preferred), or null.
+export function userSourceTeam(userId) {
+  const as = history.role_assignments.filter(
+      (a) => a.user_id === userId && a.role === "TEAM_MANAGER",
+    ),
+    a = as.find((x) => !x.to) || as[0];
+  return a ? source.teams.find((t) => t.id === a.team_id) || null : null;
+}
+export function userTitle(userId) {
+  const t = userSourceTeam(userId);
+  if (t) return t.manager_title;
+  const r = history.role_assignments.find(
+    (a) => a.user_id === userId && a.role !== "GATE_APPROVER",
+  );
+  return r ? ROLE_WORDS[r.role] : "";
+}
+// Functional team ids (model.js teams) that a source team id maps to.
+export const teamsOfSource = (sourceId) =>
+  teams.filter((t) => t.sourceId === sourceId).map((t) => t.id);
+/*
+ * Gate sign-offs (wireframe proposal P8). The signers a gate requires are the
+ * GATE_APPROVER role assignments on that milestone in PKG-0002 (one per
+ * accountable team; G4 has three, G2C two, most gates one). A signer's state
+ * is the outcome of their latest GATE_OUTCOME approval on the gate, or
+ * PENDING when they have not recorded one. Computed on every call, never
+ * stored (I-13); no sponsor approval is implied by any synthetic row.
+ */
+export function gateSignoffs(ms) {
+  const required = history.role_assignments.filter(
+    (a) =>
+      a.role === "GATE_APPROVER" &&
+      a.milestone_id === ms.id &&
+      (!a.to || a.to >= SNAPSHOT),
+  );
+  const rows = required.map((a) => {
+    const apr = history.approvals
+        .filter(
+          (x) =>
+            x.kind === "GATE_OUTCOME" &&
+            x.target_id === ms.id &&
+            x.approver === a.id,
+        )
+        .sort((p, q) => q.as_of.localeCompare(p.as_of))[0],
+      t = userSourceTeam(a.user_id),
+      other = history.role_assignments.find(
+        (x) => x.user_id === a.user_id && x.role !== "GATE_APPROVER",
+      );
+    return {
+      id: a.id,
+      user_id: a.user_id,
+      name: userName(a.user_id),
+      title: userTitle(a.user_id),
+      teamName: t ? t.name : other ? ROLE_WORDS[other.role] : "Program",
+      teamIds: t ? teamsOfSource(t.id) : [],
+      state: apr ? apr.outcome : "PENDING",
+      at: apr ? apr.as_of : null,
+      rationale: apr ? apr.rationale : null,
+    };
+  });
+  return {
+    required: rows,
+    total: rows.length,
+    signed: rows.filter((r) => r.state === "APPROVED").length,
+    qualified: rows.filter((r) => r.state === "QUALIFIED").length,
+    pending: rows.filter((r) => r.state === "PENDING").length,
+    computed: true,
+  };
+}
+// The check-in trail of one commitment, oldest first (proposal P11).
+export const forecastHistory = (commitmentId) =>
+  history.progress_updates.filter((u) => u.commitment_id === commitmentId);
+/*
+ * Every recorded change as a readable event, newest first (proposals P11 and
+ * P20). Sources: status_history rows resolved against the project's records,
+ * plus forecast and progress moves derived from consecutive progress updates.
+ * `since` / `until` are ISO timestamps or dates; a row is included when
+ * since < at <= until. severity: 3 needs attention now, 2 worth a look,
+ * 1 routine. Rows whose record is not in this project are skipped, so a new
+ * project built in the app (no history) simply gets an empty list.
+ */
+export function historyEvents(data, since, until) {
+  const cs = Object.fromEntries(data.commitments.map((c) => [c.id, c])),
+    ms = Object.fromEntries((data.milestones || []).map((m) => [m.id, m])),
+    deps = Object.fromEntries((data.dependencies || []).map((d) => [d.id, d])),
+    hos = Object.fromEntries((data.handoffs || []).map((h) => [h.id, h])),
+    imps = Object.fromEntries((data.impediments || []).map((i) => [i.id, i])),
+    cons = Object.fromEntries(history.consumers.map((c) => [c.id, c])),
+    crit = {};
+  data.commitments.forEach((c) =>
+    (c.acceptance_criteria || []).forEach(
+      (a) => (crit[a.id] = { text: a.text, commitment_id: c.id }),
+    ),
+  );
+  (data.milestones || []).forEach((m) =>
+    (m.criteria || []).forEach(
+      (a) => (crit[a.id] = { text: a.text, milestone_id: m.id }),
+    ),
+  );
+  const sourceTeamName = (id) =>
+      source.teams.find((t) => t.id === id)?.name || id,
+    inWindow = (at) => (!since || at > since) && (!until || at <= until),
+    out = [];
+  for (const h of history.status_history) {
+    if (!inWindow(h.at)) continue;
+    const ev = {
+      id: h.id,
+      at: h.at,
+      source: h.source,
+      by: h.by,
+      byName: userName(h.by),
+      note: h.note,
+      from: h.from,
+      to: h.to,
+      entity: h.entity,
+      record_id: h.record_id,
+      severity: 1,
+      kind: "other",
+      title: `${h.entity.replaceAll("_", " ").toLowerCase()} ${h.record_id}`,
+      detail: `${stateWord(h.from)} → ${stateWord(h.to)}`,
+    };
+    if (h.entity === "COMMITMENT") {
+      const c = cs[h.record_id];
+      if (!c) continue;
+      // Delivered and cancelled are worth a look downstream (the thing a
+      // team waits on arrived, or will not); proposed / accepted / started
+      // are routine and stay in the history only.
+      Object.assign(ev, {
+        kind: "state",
+        commitment_id: c.id,
+        title: `${c.label} ${c.name}`,
+        severity: h.to === "CANCELLED" ? 3 : h.to === "DELIVERED" ? 2 : 1,
+      });
+    } else if (h.entity === "DEPENDENCY") {
+      const d = deps[h.record_id];
+      if (!d) continue;
+      const a = cs[d.predecessor],
+        b = cs[d.successor];
+      Object.assign(ev, {
+        kind: "dependency",
+        commitment_id: b?.id,
+        title: `Dependency ${a?.label} → ${b?.label}`,
+        severity: h.to === "REJECTED" ? 3 : 1,
+      });
+    } else if (h.entity === "COMMITMENT_CONSUMER") {
+      const cc = cons[h.record_id],
+        c = cc && cs[cc.commitment_id];
+      if (!c) continue;
+      const verb =
+        {
+          ACKNOWLEDGED: "acknowledged",
+          RECEIVED: "confirmed receipt of",
+          DISPUTED: "disputes",
+          PENDING: "has not acknowledged",
+        }[h.to] || h.to;
+      Object.assign(ev, {
+        kind: "ack",
+        commitment_id: c.id,
+        team_id: cc.team_id,
+        title: `${sourceTeamName(cc.team_id)} ${verb} ${c.label} ${c.name}`,
+        detail: h.note || `${stateWord(h.from)} → ${stateWord(h.to)}`,
+        severity: h.to === "DISPUTED" ? 3 : 1,
+      });
+    } else if (h.entity === "MILESTONE") {
+      const m = ms[h.record_id];
+      if (!m) continue;
+      Object.assign(ev, {
+        kind: "gate",
+        milestone_id: m.id,
+        title: `Gate ${m.label} ${m.name}`,
+        severity: h.to === "FAILED" ? 3 : h.to === "OPEN" ? 2 : 1,
+      });
+    } else if (h.entity === "ACCEPTANCE_CRITERION") {
+      const a = crit[h.record_id];
+      if (!a) continue;
+      Object.assign(ev, {
+        kind: "criterion",
+        commitment_id: a.commitment_id,
+        milestone_id: a.milestone_id,
+        title: `Criterion ${stateWord(h.to).toLowerCase()}: ${a.text}`,
+        detail: a.commitment_id
+          ? `${cs[a.commitment_id].label} ${cs[a.commitment_id].name}`
+          : ms[a.milestone_id]?.name,
+        severity: 1,
+      });
+    } else if (h.entity === "HANDOFF") {
+      const ho = hos[h.record_id];
+      if (!ho) continue;
+      const d = deps[ho.dependency_id],
+        b = d && cs[d.successor];
+      Object.assign(ev, {
+        kind: "handoff",
+        commitment_id: b?.id,
+        handoff_id: ho.id,
+        title: ho.name,
+        detail: h.note || `${stateWord(h.from)} → ${stateWord(h.to)}`,
+        severity: h.to === "CHANGED" ? 3 : 1,
+      });
+    } else if (h.entity === "IMPEDIMENT") {
+      const im = imps[h.record_id];
+      if (!im) continue;
+      const word =
+        h.to === "OPEN" && !h.from ? "raised" : stateWord(h.to).toLowerCase();
+      Object.assign(ev, {
+        kind: "impediment",
+        commitment_id: im.commitment_id,
+        impediment_id: im.id,
+        title: `${im.kind === "BLOCKER" ? "Blocker" : "Risk"} ${word}: ${im.name}`,
+        detail: im.description,
+        severity:
+          h.to === "RESOLVED"
+            ? 1
+            : im.kind === "BLOCKER" || h.to === "ESCALATED"
+              ? 3
+              : 2,
+      });
+    }
+    out.push(ev);
+  }
+  const trail = {};
+  for (const u of history.progress_updates)
+    (trail[u.commitment_id] = trail[u.commitment_id] || []).push(u);
+  for (const [cid, list] of Object.entries(trail)) {
+    const c = cs[cid];
+    if (!c) continue;
+    for (let i = 1; i < list.length; i++) {
+      const prev = list[i - 1],
+        u = list[i];
+      if (!inWindow(u.as_of)) continue;
+      const ra = roleAssignment(u.by_role),
+        byName = ra ? userName(ra.user_id) : team(c.owner_team_id)?.manager;
+      if (u.forecast !== prev.forecast) {
+        const delta = days(prev.forecast, u.forecast);
+        out.push({
+          id: u.id + ":forecast",
+          at: u.as_of,
+          source: "ENTERED",
+          byName,
+          kind: "forecast",
+          commitment_id: c.id,
+          title: `${c.label} ${c.name}`,
+          detail: `Forecast ${fmt(prev.forecast)} → ${fmt(u.forecast)} (${delta > 0 ? "+" : ""}${delta} days)`,
+          from: prev.forecast,
+          to: u.forecast,
+          delta,
+          reason: u.reason,
+          note: u.narrative,
+          severity: delta > 0 ? 2 : 1,
+        });
+      } else if (u.done !== prev.done) {
+        out.push({
+          id: u.id + ":progress",
+          at: u.as_of,
+          source: "ENTERED",
+          byName,
+          kind: "progress",
+          commitment_id: c.id,
+          title: `${c.label} ${c.name}`,
+          detail: `${prev.done} → ${u.done} of ${u.total} ${u.unit.toLowerCase().replaceAll("_", " ")}s`,
+          from: prev.done,
+          to: u.done,
+          reason: u.reason,
+          note: u.narrative,
+          severity: 1,
+        });
+      }
+    }
+  }
+  return out.sort((a, b) => b.at.localeCompare(a.at) || b.id.localeCompare(a.id));
+}
+/*
+ * Check-in summary (proposal P11): what moved since a date, grouped the way
+ * a program manager reads a check-in (03_… §5.2: the agenda is what changed).
+ */
+export function checkinSummary(data, since) {
+  const evs = historyEvents(data, since);
+  return {
+    since,
+    computed: true,
+    forecasts: evs.filter((e) => e.kind === "forecast"),
+    delivered: evs.filter(
+      (e) => e.kind === "state" && ["DELIVERED", "CLOSED"].includes(e.to),
+    ),
+    started: evs.filter((e) => e.kind === "state" && e.to === "IN_PROGRESS"),
+    signals: evs.filter(
+      (e) =>
+        e.kind === "impediment" ||
+        e.kind === "handoff" ||
+        (e.kind === "ack" && e.to === "DISPUTED"),
+    ),
+    gates: evs.filter((e) => e.kind === "gate"),
+    acks: evs.filter((e) => e.kind === "ack" && e.to !== "DISPUTED"),
+    progress: evs.filter((e) => e.kind === "progress"),
+    total: evs.length,
+  };
+}
+/*
+ * Who an event is sent to (proposal P20). The rule from the 17 Sep evaluation:
+ * the affected team managers always (the owner and every team that waits on
+ * the deliverable or consumes it); the program manager when a gate, a
+ * contract or the launch date moves, or a dispute or escalation is raised;
+ * leadership only for decision requests. The rule text is returned so the
+ * notification can show why it was sent (P1 trust need, 03_… §3.10).
+ *
+ * c6-10 (slice 6, 19 Sep 2026): the program manager is also told of every
+ * forecast that slips, not only one that feeds a gate. The
+ * engineering-manager sponsor, 18 Sep, 21:48: when a team manager changes a
+ * date, the system does the differential analysis and notifies the PM.
+ */
+export function eventRecipients(ev, data) {
+  const c = ev.commitment_id
+      ? data.commitments.find((x) => x.id === ev.commitment_id)
+      : null,
+    teamIds = new Set(),
+    why = [];
+  if (c) {
+    teamIds.add(c.owner_team_id);
+    for (const d of data.dependencies)
+      if (d.predecessor === c.id) {
+        const s = data.commitments.find((x) => x.id === d.successor);
+        if (s) teamIds.add(s.owner_team_id);
+      }
+    for (const cc of c.consumers || [])
+      teamsOfSource(cc.team_id).forEach((t) => teamIds.add(t));
+    why.push("the owner and every team downstream");
+  }
+  if (ev.team_id) teamsOfSource(ev.team_id).forEach((t) => teamIds.add(t));
+  const pm =
+      ev.kind === "gate" ||
+      ev.kind === "handoff" ||
+      (ev.kind === "ack" && ev.to === "DISPUTED") ||
+      (ev.kind === "impediment" && ev.severity === 3) ||
+      (ev.kind === "forecast" && ev.delta > 0),
+    leadership = ev.kind === "decision";
+  if (pm)
+    why.push(
+      ev.kind === "gate"
+        ? "the program manager because a gate moved"
+        : ev.kind === "handoff"
+          ? "the program manager because a contract changed"
+          : ev.kind === "ack"
+            ? "the program manager because a dispute was raised"
+            : ev.kind === "impediment"
+              ? "the program manager because a blocker or escalation was raised"
+              : "the program manager because a forecast slipped",
+    );
+  if (leadership) why.push("leadership because a decision is requested");
+  return {
+    teamIds: [...teamIds],
+    pm,
+    leadership,
+    rule: why.join("; ") || "no one: routine change kept in the activity log",
+    computed: true,
+  };
+}
+/*
+ * Availability record covering a date (wireframe proposal P14, 17 Sep 2026).
+ * The bundle's resources carry availability periods with a reason (PTO,
+ * LEAVE, TRAINING, ONBOARDING, PARTIAL_ALLOCATION, OTHER) and a fraction of
+ * the normal day; resourceDay already applies the fraction to capacity, but
+ * the Workload grid showed the result as a silent "0h · Available". This
+ * returns the record itself so a cell can say why.
+ */
+export const availabilityOn = (r, date) =>
+  r.availability?.find((a) => a.from <= date && a.to >= date) || null;
+// Short label for an availability record: "PTO", "Part-time 50%", "Training".
+export const availabilityWord = (a) =>
+  a
+    ? `${AVAILABILITY_WORDS[a.reason] || a.reason}${
+        a.fraction > 0 && a.fraction < 1 ? ` ${Math.round(a.fraction * 100)}%` : ""
+      }`
+    : "";
+/*
+ * Contract change (wireframe proposal P10, review R-09; 17 Sep 2026). The
+ * fixture carries one interface contract that moved to a new version without
+ * the receiving team re-agreeing (HO-0014 AGREED → CHANGED, HO-0015 v2
+ * PROPOSED, contract_changed_unagreed = true). This resolves a handoff to
+ * everything a reader needs: the dependency, both deliverables, the previous
+ * version's terms, who changed it and when (from the PKG-0002 status history
+ * when present). Computed on every call, never stored (I-13).
+ */
+export function contractChange(data, handoffId) {
+  const hos = data.handoffs || [],
+    ho = hos.find((h) => h.id === handoffId);
+  if (!ho) return null;
+  const dep = (data.dependencies || []).find((d) => d.id === ho.dependency_id),
+    cs = Object.fromEntries(data.commitments.map((c) => [c.id, c])),
+    up = dep ? cs[dep.predecessor] || null : null,
+    down = dep ? cs[dep.successor] || null : null,
+    prev =
+      (ho.previous_version_id && hos.find((h) => h.id === ho.previous_version_id)) ||
+      hos.find(
+        (h) =>
+          h.dependency_id === ho.dependency_id &&
+          h.id !== ho.id &&
+          (h.version_no || 1) === (ho.version_no || 1) - 1,
+      ) ||
+      null,
+    change = historyEvents(data).find(
+      (e) =>
+        e.kind === "handoff" &&
+        (e.handoff_id === ho.id || (prev && e.handoff_id === prev.id)),
+    );
+  return {
+    handoff: ho,
+    previous: prev,
+    dependency: dep || null,
+    up,
+    down,
+    version: ho.version_no || 1,
+    v1: prev ? prev.terms_summary : null,
+    v2: ho.terms_summary,
+    changerTeamId: up ? up.owner_team_id : null,
+    receiverTeamId: down ? down.owner_team_id : null,
+    changedAt: change ? change.at : null,
+    changedBy: change ? change.byName : null,
+    unagreed: !!ho.contract_changed_unagreed,
+    computed: true,
+  };
+}
+/*
+ * Typed attention items for the Inbox (P10). RippleLogic.attentionItems
+ * already ranks blockers, escalations, risks, overdue gates, the changed
+ * contract, disputed and pending acknowledgements and qualified or waived
+ * approvals (public/ripple.logic.js); this adds the display kind, the team,
+ * the deliverable or gate to open, a date where the records carry one, and
+ * the resolved contract change for the contract row.
+ */
+const ATTENTION_KIND = {
+  blocker: "Blocker",
+  escalated_risk: "Escalation",
+  risk: "Risk",
+  gate_overdue: "Gate",
+  contract_unagreed: "Contract",
+  handoff_disputed: "Dispute",
+  ack_pending: "Acknowledgement",
+  approval_qualified: "Approval",
+  approval_waived: "Approval",
+};
+export const ATTENTION_KINDS = [
+  "Blocker",
+  "Escalation",
+  "Dispute",
+  "Contract",
+  "Gate",
+  "Risk",
+  "Approval",
+  "Acknowledgement",
+];
+export function attentionRows(data) {
+  const items = attention(data),
+    cs = Object.fromEntries(data.commitments.map((c) => [c.id, c])),
+    ms = Object.fromEntries((data.milestones || []).map((x) => [x.id, x])),
+    events = historyEvents(data);
+  return items.map((it, i) => {
+    const row = {
+      id: `${it.type}:${it.ref}:${i}`,
+      type: it.type,
+      kind: ATTENTION_KIND[it.type] || it.type,
+      title: it.title,
+      detail: it.detail,
+      severity: it.severity,
+      commitId: null,
+      milestoneId: null,
+      teamId: null,
+      teamName: "—",
+      when: null,
+      contract: null,
+    };
+    if (it.type === "contract_unagreed") {
+      const c = contractChange(data, it.ref);
+      if (c) {
+        row.contract = c;
+        row.commitId = c.down ? c.down.id : null;
+        row.teamId = c.receiverTeamId;
+        row.when = c.changedAt;
+        row.title = `${c.up ? c.up.label : ""} → ${c.down ? c.down.label : ""}: contract v${c.version} proposed, ${team(c.receiverTeamId)?.name || "the receiver"} has not re-agreed`;
+      }
+    } else if (it.type === "gate_overdue") {
+      const m = ms[it.ref];
+      row.milestoneId = it.ref;
+      row.when = m ? m.planned_date : null;
+      row.teamName = m ? `Gate ${m.label}` : "Gate";
+      if (m) {
+        row.title = `Gate ${m.label} ${m.name} is overdue`;
+        row.detail = `Due ${fmt(m.planned_date)} · ${stateWord(m.state).toLowerCase()}, not passed`;
+      }
+    } else if (it.type.startsWith("approval_")) {
+      const m = ms[it.ref],
+        apr = (data.approvals || []).find(
+          (a) =>
+            a.target_id === it.ref &&
+            a.outcome === (it.type === "approval_waived" ? "WAIVED" : "QUALIFIED"),
+        );
+      row.milestoneId = m ? it.ref : null;
+      row.when = apr ? apr.as_of : null;
+      row.teamName = m ? `Gate ${m.label}` : it.ref;
+      if (apr) {
+        // "Qualified gate outcome at G2C Commercially ready", not the raw enum.
+        const what =
+          apr.kind === "GATE_OUTCOME"
+            ? "gate outcome"
+            : apr.kind === "WAIVER"
+              ? "waiver"
+              : String(apr.kind || "approval").toLowerCase().replaceAll("_", " ");
+        row.title = `${stateWord(apr.outcome)} ${what}${m ? ` at ${m.label} ${m.name}` : ""}`;
+      }
+    } else {
+      const c = cs[it.ref];
+      row.commitId = c ? c.id : null;
+      row.teamId = c ? c.owner_team_id : null;
+      if (["blocker", "risk", "escalated_risk"].includes(it.type)) {
+        const im = (data.impediments || []).find(
+          (x) => x.commitment_id === it.ref && x.name === it.title,
+        );
+        row.when = im ? im.raised_on : null;
+      } else {
+        const ev = events.find(
+          (e) =>
+            e.kind === "ack" &&
+            e.commitment_id === it.ref &&
+            e.to === (it.type === "handoff_disputed" ? "DISPUTED" : "PENDING"),
+        );
+        row.when = ev ? ev.at : null;
+      }
+    }
+    if (row.teamId) row.teamName = team(row.teamId)?.name || row.teamName;
+    return row;
+  });
+}
+/*
+ * Notification feed (wireframe proposal P20; 17 Sep 2026). Two sources,
+ * merged newest first: notifications raised in this session by an action
+ * (Notify on a contract change, a scenario request …), stored in
+ * state.notifications; and the events the package history already records
+ * (PKG-0002 status_history and the check-in trail through historyEvents)
+ * in the two weeks before the snapshot, kept when they are worth a look
+ * (severity 2 or 3) or a forecast moved. Each item carries who it was routed
+ * to and why (eventRecipients), so the Inbox can show the rule. Nothing is
+ * stored for the history side; the acknowledgement a persona records in the
+ * app lives in state.acks under the item id.
+ */
+export function notificationFeed(data, state, projectId, since) {
+  const app = (state.notifications || [])
+    .filter((n) => n.projectId === projectId)
+    .map((n) => ({
+      id: "n:" + n.id,
+      source: "app",
+      at: n.at,
+      kind: n.kind || "decision",
+      title: n.title,
+      detail: n.detail || null,
+      byName: n.by || null,
+      teamIds: n.teamIds || [],
+      pm: !!n.pm,
+      leadership: !!n.leadership,
+      rule: n.rule || "",
+      commitId: n.commitId || null,
+      severity: 3,
+    }));
+  const sys = historyEvents(data, since || addDays(SNAPSHOT, -14))
+    .filter((e) => e.severity >= 2 || e.kind === "forecast")
+    .map((e) => {
+      const r = eventRecipients(e, data);
+      return {
+        id: "e:" + e.id,
+        source: "history",
+        at: e.at,
+        kind: e.kind,
+        title: e.title,
+        detail: e.detail || null,
+        byName: e.byName || null,
+        teamIds: r.teamIds,
+        pm: r.pm,
+        leadership: r.leadership,
+        rule: r.rule,
+        commitId: e.commitId || null,
+        severity: e.severity,
+      };
+    });
+  /*
+   * c6-10 follow-up (19 Sep 2026): notifications raised in this session sit
+   * above the recorded history. The fixture's events are dated around the
+   * 5 Mar 2027 snapshot, later than the wall clock of a demo run, so a plain
+   * sort by timestamp buried a forecast slip saved a moment ago under
+   * twenty-two March items. Each group keeps its own newest-first order.
+   */
+  const desc = (a, b) => b.at.localeCompare(a.at);
+  return [...app.sort(desc), ...sys.sort(desc)];
+}
+// Whether the routing rule sends a notification to this persona.
+/*
+ * c6-11 fix (21 Sep 2026): a team-manager persona is one per source team and
+ * carries the id of the first functional team of that source (review R-04
+ * split), so a notification addressed to the second functional team of a
+ * split source never matched the manager who runs it. The test is now the
+ * manager of any addressed team, which is how the feed already groups the
+ * recipient avatars (one per person).
+ */
+export const notifiedTo = (n, me) =>
+  me.role === "P1"
+    ? n.pm
+    : me.role === "P3"
+      ? n.leadership
+      : n.teamIds.some((id) => id === me.id || team(id)?.manager === me.name);
+/*
+ * Resource plans on the project being built (wireframe proposals P18 and
+ * P19; 17 Sep 2026). The sponsors' flow of 11 Sep: the program manager asks
+ * each participating team for a plan, each team manager states the weekly
+ * hours their team will give, the cost rolls up automatically, and the
+ * program manager sends the total to leadership with a note. Plans live in
+ * state.plans under "draft:<team>" while the project is on the canvas and
+ * move into the project's allocations when it is created, so the same hours
+ * feed budget() afterwards. Three states, computed from the record: NONE (no
+ * one has asked), REQUESTED (asked, not answered), IN (hours stated).
+ */
+export const DRAFT = "draft";
+export const planKey = (teamId) => DRAFT + ":" + teamId;
+export function planFor(state, teamId) {
+  const r = (state.plans || {})[planKey(teamId)];
+  if (!r) return { code: "NONE", hours: 0, people: [], weeklyCost: 0 };
+  /*
+   * c6-04 fix (21 Sep 2026, Aneesh's pick Q2 d): a plan names people. The
+   * engineering-manager sponsor's formula on 18 Sep is per person: hourly
+   * rate times hours is a person's cost, and the project budget is the sum
+   * over the people on it; a team manager plans "per resource per project"
+   * (32:25). A plan therefore carries people as { resourceId: hours per
+   * week }; the team's hours are their sum and its weekly cost is the sum of
+   * each person's rate times hours, so no blended-rate assumption is needed.
+   * A plan saved before this change (hours only, no people) is priced at the
+   * team's blended rate as a fallback. Computed on every call (I-13).
+   */
+  const members = team(teamId)?.members || [],
+    people = Object.entries(r.people || {})
+      .map(([id, h]) => {
+        const m = members.find((x) => x.id === id);
+        return m && Number(h) > 0
+          ? {
+              id,
+              name: m.name,
+              title: m.title,
+              seniority: m.seniority,
+              hours: Number(h),
+              rate: m.is_unit ? UNIT_RATE : RATES[m.seniority] || RATES.MID,
+            }
+          : null;
+      })
+      .filter(Boolean),
+    hours = people.length ? people.reduce((s, p) => s + p.hours, 0) : r.hours || 0,
+    weeklyCost = people.length
+      ? people.reduce((s, p) => s + p.hours * p.rate, 0)
+      : hours * teamRate(teamId);
+  return {
+    code: hours > 0 ? "IN" : "REQUESTED",
+    hours,
+    people,
+    weeklyCost,
+    by: r.by || null,
+    at: r.at || null,
+  };
+}
+/*
+ * c6-04 fix: the hours a team manager planned for one person on a project
+ * built in Ripple (project.plan, written by createProject from the canvas
+ * plans). A standing weekly figure between the project's start and target,
+ * which is how the sponsors described allocation (18 Sep, 36:37).
+ */
+export function plannedHours(project, person) {
+  const t = personTeam(person);
+  if (!t) return 0;
+  return Number(project?.plan?.[t.id]?.people?.[person.id] || 0);
+}
+export const PLAN_WORDS = {
+  NONE: "No plan yet",
+  REQUESTED: "Plan requested",
+  IN: "Plan in",
+};
+// The roll-up: one row per participating team, and the cost of the stated
+// hours over the project's window at the demo mid rate ($90), the same rule
+// budget() applies to a created project.
+export function planRollup(state, teamIds, start, target) {
+  // c6-04 fix: each team's cost is the sum of its named people's rate times
+  // hours (planFor.weeklyCost) over the plan's weeks; `rate` per row is the
+  // resulting average, for display, and the roll-up rate is the hours-
+  // weighted mean across teams, for the subtitle.
+  const weeks = (days(start, target) + 1) / 7,
+    rows = teamIds
+      .map((id) => {
+        const plan = planFor(state, id);
+        return {
+          teamId: id,
+          name: team(id)?.name || id,
+          ...plan,
+          rate: plan.hours ? Math.round(plan.weeklyCost / plan.hours) : teamRate(id),
+        };
+      })
+      .sort((a, b) => b.hours - a.hours || a.name.localeCompare(b.name)),
+    hours = rows.reduce((sum, r) => sum + r.hours, 0),
+    cost = rows.reduce((sum, r) => sum + r.weeklyCost * weeks, 0),
+    rate = hours ? Math.round(cost / weeks / hours) : RATES.MID;
+  return {
+    rows,
+    weeks,
+    rate,
+    hours,
+    cost,
+    inCount: rows.filter((r) => r.code === "IN").length,
+    requestedCount: rows.filter((r) => r.code === "REQUESTED").length,
+    missingCount: rows.filter((r) => r.code === "NONE").length,
+    computed: true,
+  };
+}
+/*
+ * Resource-change re-forecast (wireframe proposal P12; 18 Sep 2026). The
+ * sponsors' own worked example, 28 Aug: a senior goes on leave, a junior
+ * covers, and the deliverable takes longer. The bundle carries the pieces —
+ * availability periods with a reason, seniority on each resource, and the
+ * CAPACITY_LOST reason code on an update — but the size of the delay is a
+ * rule, not a record. So this returns a *suggestion* with its rule shown,
+ * and the owning team manager confirms or edits it before anything is saved
+ * (the forecast is theirs, 03_… §4.3). The rule is stated in words so a
+ * reader can disagree with it: a junior covering a senior adds half the
+ * covered days, rounded up to whole working days.
+ */
+export const COVER_FACTOR = { LEAD: 0.5, SENIOR: 0.5, MID: 0.25, JUNIOR: 0 };
+export function coverSuggestion(c, person, cover, from, to, factorOverride) {
+  if (!c || !person || !from || !to) return null;
+  const awayDays = Math.max(0, days(from, to) + 1),
+    working = Math.round((awayDays * 5) / 7),
+    ruleFactor = cover
+      ? Math.max(
+          0,
+          (COVER_FACTOR[person.seniority] ?? 0.25) - (COVER_FACTOR[cover.seniority] ?? 0.25),
+        )
+      : (COVER_FACTOR[person.seniority] ?? 0.25),
+    /*
+     * c6-05 (slice 6, 19 Sep 2026): the factor is a stated assumption the
+     * owning team manager may change at the point of use. The
+     * engineering-manager sponsor accepted stated assumptions on the
+     * condition that "those can just be changed" (18 Sep, 19:39; 14:24 "if
+     * it's a variable that can be configured, it doesn't matter"). The
+     * default table above is the value the data package's assumption
+     * register cites; an override is clamped to 0..1 and applies to this
+     * suggestion only.
+     */
+    factor = Number.isFinite(factorOverride)
+      ? Math.max(0, Math.min(1, factorOverride))
+      : ruleFactor,
+    addDaysCount = Math.ceil(working * factor),
+    current = c.latest_update?.forecast || c.planned_end,
+    pair = cover
+      ? `${cover.seniority.toLowerCase()} covering a ${person.seniority.toLowerCase()}`
+      : `no cover for a ${person.seniority.toLowerCase()}`;
+  return {
+    awayDays,
+    workingDays: working,
+    addDays: addDaysCount,
+    from: current,
+    to: addDays(current, addDaysCount),
+    factor,
+    ruleFactor,
+    edited: factor !== ruleFactor,
+    pair,
+    rule: `${pair}: ${Math.round(factor * 100)}% of ${working} working days`,
+    assumption: true,
+    computed: true,
+  };
+}
+/*
+ * Over-capacity check (wireframe proposal P13; 18 Sep 2026). The sponsors'
+ * "siren": a request that would push a team past the hours it has. capacity()
+ * already computes available, assigned and free for a team from the bundle's
+ * assignments and availability; this compares a proposed weekly figure
+ * against it and says by how much. Cross-team suggestions are deliberately
+ * not offered: the fourteen functional teams are a frontend split of ten
+ * source teams (review R-04), so "the team next door has hours" would point
+ * at an artefact until that split is a record in the data package.
+ */
+export function capacityCheck(teamId, state, proposedHours) {
+  const cap = capacity(teamId, state),
+    proposed = Number(proposedHours) || 0,
+    over = proposed - cap.free;
+  return {
+    ...cap,
+    proposed,
+    over: Math.max(0, Math.round(over)),
+    exceeds: over > 0,
+    loadAfter: cap.available
+      ? Math.round(((cap.assigned + proposed) / cap.available) * 100)
+      : 0,
+    computed: true,
+  };
+}
+/*
+ * Working days and per-day assigned hours (P15/P17, 18 Sep 2026). The
+ * Workload grid already applies both rules; the person sheet needs the same
+ * ones, so they live here rather than being written twice. Reliability works
+ * Sunday to Thursday (the bundle's working_week_pattern on that team); every
+ * other team works Monday to Friday. A day the person is fully away carries
+ * no hours, however the assignment is dated.
+ */
+/*
+ * c6-08 (slice 6, 19 Sep 2026): a person's state in one of the three words
+ * the engineering-manager sponsor used on 18 Sep (34:39-35:09): assigned to
+ * one or more projects at some allocation, unassigned, or away (PTO). The
+ * availability record stays the record (P14); this is a reading of it for
+ * the week in view, plus the split behind it, so the person sheet and the
+ * Workload grid say the same word. Computed at render (I-13).
+ */
+export function personState({ assigned, capacity, away, projects }) {
+  if (away && away.fraction === 0)
+    return {
+      kind: "away",
+      word: availabilityWord(away),
+      detail: `${fmt(away.from)}–${fmt(away.to)}`,
+    };
+  if (assigned > 0) {
+    const n = projects || 0;
+    return {
+      kind: "assigned",
+      word: "Assigned",
+      detail: n
+        ? `${assigned}h across ${n} project${n === 1 ? "" : "s"}`
+        : `${assigned}h of ${capacity}h`,
+    };
+  }
+  return {
+    kind: "free",
+    word: "Unassigned",
+    detail: `${Math.max(0, capacity - assigned)}h free`,
+  };
+}
+export const personTeam = (person) =>
+  teams.find((t) => t.members.some((m) => m.id === person.id)) || null;
+export function isWorkday(functionalTeamId, date) {
+  const dow = new Date(date + "T12:00:00Z").getUTCDay();
+  return functionalTeamId === "reliability"
+    ? ![5, 6].includes(dow)
+    : ![0, 6].includes(dow);
+}
+// Hours one assignment contributes in a week, counted day by day, so an
+// assignment that covers two days of the week contributes two days of hours.
+export function assignmentHours(a, person, dates) {
+  const teamId = personTeam(person)?.id;
+  return dates.reduce((sum, d) => {
+    if (!isWorkday(teamId, d)) return sum;
+    if (a.effective_from > d || a.effective_to < d) return sum;
+    const av = availabilityOn(person, d);
+    if (av && av.fraction === 0) return sum;
+    return sum + a.effort_fraction * 8;
+  }, 0);
+}
+// The hours a person actually has in a week, after availability.
+export function personCapacity(person, dates) {
+  const teamId = personTeam(person)?.id;
+  return dates.reduce(
+    (sum, d) => (isWorkday(teamId, d) ? sum + resourceDay(person, d).capacity : sum),
+    0,
+  );
 }

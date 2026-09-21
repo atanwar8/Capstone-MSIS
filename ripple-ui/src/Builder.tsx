@@ -1,8 +1,17 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { Fragment, useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { toast } from "sonner";
 import { Icon } from "./App";
 import {
@@ -15,7 +24,7 @@ import {
 } from "./ProjectFlow";
 import * as M from "./model";
 const NODE_W = 210,
-  NODE_H = 115,
+  NODE_H = 128,
   ROW_H = 190,
   extraSize = { owner: [OWNER_W, OWNER_H], analytics: [ANALYTICS_W, ANALYTICS_H] },
   normal = { top: [0, -1], bottom: [0, 1], left: [-1, 0], right: [1, 0] },
@@ -167,18 +176,293 @@ function projectLayout(p, width) {
     ],
   };
 }
-export default function Builder({ me, onCreate, p }: any) {
-  const [draft, setDraft] = useState<any>({
-      name: "",
-      target: "2027-06-04",
-      nodes: [],
-      edges: [],
-      extras: [],
-    }),
+/*
+ * P18 / P19 (wireframe build, 17 Sep 2026): the resource plan for the
+ * project on the canvas. Each team's plan state sits inside its node card
+ * (P18: the deck drew floating chips; the 17 Sep evaluation put them in the
+ * card where "1 upstream · 1 downstream" already sits, so the canvas stays
+ * readable), and this panel carries the roll-up (P19). Decision rights
+ * (03_… §2): the program manager asks a team for a plan and sends the total
+ * to leadership with a note; a team manager states the hours for their own
+ * team only; leadership approves in the Inbox and is read-only here.
+ */
+function PlanState({ code }: any) {
+  return (
+    <span className={"plan-state " + code.toLowerCase()}>
+      <i />
+      {M.PLAN_WORDS[code]}
+    </span>
+  );
+}
+function ResourcePlan({ me, state, update, draft }: any) {
+  const ids = draft.nodes.map((n) => n.id).filter((id) => M.team(id)),
+    roll = M.planRollup(state, ids, "2027-03-08", draft.target),
+    [note, setNote] = useState(state.planNote || ""),
+    // c6-04 fix: what the team manager has typed per person, per team, before
+    // Save; the saved plan (state.plans) is the fallback for each field.
+    [people, setPeople] = useState<Record<string, Record<string, string>>>({});
+  if (!ids.length) return null;
+  /*
+   * c6-02 (slice 6, 19 Sep 2026): cost is for the program manager and
+   * leadership only. On the 18 Sep sync the engineer sponsor said budgeting
+   * means nothing to the teams (30:04-30:30) and that budget and internal
+   * dates belong with the program or portfolio manager and leadership
+   * (28:44-29:45); the engineering-manager sponsor asked the team manager to
+   * state hours per team per project (32:25), and our presenter said the
+   * budget would leave this screen for teams (31:36-32:00). So a team manager
+   * (P2) keeps the Plan and Hours / week columns, including the input for
+   * their own team, and never sees the Cost column, the rate or the labour
+   * total; the total line reads hours instead. Same test as the person
+   * sheet (PersonSheet.tsx canSeeCost); computed at render, nothing stored
+   * (I-13).
+   */
+  const canSeeCost = me.role !== "P2";
+  const request = (teamId) =>
+      update((s) => {
+        s.plans = s.plans || {};
+        s.plans[M.planKey(teamId)] = { hours: 0, by: me.name, at: new Date().toISOString() };
+      }, `Resource plan requested from ${M.team(teamId)?.name}`),
+    /*
+     * c6-04 fix (21 Sep 2026, Aneesh's pick Q2 d): the plan names people.
+     * The engineering-manager sponsor's formula, 18 Sep: a person's cost is
+     * their hourly rate times their hours, and the project budget is the sum
+     * over the people on it; a team manager plans per resource per project
+     * (32:25). Each member of the manager's team gets a weekly-hours field;
+     * the team's hours are the sum, and model.js prices each person at the
+     * demo rate for their seniority, so the roll-up needs no blended-rate
+     * assumption. The plan is saved as { hours, people: { id: hours } }.
+     */
+    entered = (teamId, m, saved) =>
+      people[teamId]?.[m.id] ?? (saved.find((p) => p.id === m.id)?.hours || ""),
+    save = (teamId) => {
+      const t = M.team(teamId),
+        saved = M.planFor(state, teamId).people,
+        map: Record<string, number> = {};
+      for (const m of t?.members || []) {
+        const h = Number(entered(teamId, m, saved) || 0);
+        if (!Number.isFinite(h) || h < 0) {
+          toast.error(`Enter ${m.name}'s weekly hours as a number.`);
+          return;
+        }
+        if (h > 0) map[m.id] = h;
+      }
+      const total = Object.values(map).reduce((s, h) => s + h, 0),
+        n = Object.keys(map).length;
+      update((s) => {
+        s.plans = s.plans || {};
+        s.plans[M.planKey(teamId)] = {
+          hours: total,
+          people: map,
+          by: me.name,
+          at: new Date().toISOString(),
+        };
+      }, `${t?.name} plans ${total}h / week across ${n} ${n === 1 ? "person" : "people"}`);
+    },
+    send = () =>
+      update((s) => {
+        s.planNote = note;
+        s.decisions.unshift({
+          id: Date.now(),
+          projectId: M.DRAFT,
+          kind: "plan",
+          name: `Resource plan for ${draft.name.trim() || "the new project"}`,
+          person: me.name,
+          cost: Math.round(roll.cost),
+          state: "Pending",
+          note,
+          teams: roll.rows.filter((r) => r.hours > 0).map((r) => `${r.name} ${r.hours}h`),
+        });
+      }, "Resource plan sent to leadership");
+  return (
+    <Card className="plan-card">
+      <div className="card-head">
+        <div>
+          <h3>Resource plan</h3>
+          <p>
+            Rolled up from the people each team manager named
+            {canSeeCost ? ` · each person at the demo rate for their seniority (${roll.rate}/h across the plan)` : ""}
+            {" "}over {Math.round(roll.weeks)} weeks
+          </p>
+        </div>
+        <Badge variant="secondary">
+          {roll.inCount} of {roll.rows.length} teams in
+        </Badge>
+      </div>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Team</TableHead>
+            <TableHead>Plan</TableHead>
+            <TableHead className="right">Hours / week</TableHead>
+            {canSeeCost && <TableHead className="right">Cost</TableHead>}
+            <TableHead />
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {roll.rows.map((r) => {
+            const own = me.role === "P2" && me.id === r.teamId,
+              members = M.team(r.teamId)?.members || [],
+              // The live sum of what is typed, so the foot of the editor
+              // answers before Save.
+              typed = members.reduce(
+                (s, m) => s + (Number(entered(r.teamId, m, r.people) || 0) || 0),
+                0,
+              ),
+              typedPeople = members.filter(
+                (m) => Number(entered(r.teamId, m, r.people) || 0) > 0,
+              ).length;
+            return (
+              <Fragment key={r.teamId}>
+              <TableRow>
+                <TableCell>{r.name}</TableCell>
+                <TableCell>
+                  <PlanState code={r.code} />
+                </TableCell>
+                <TableCell className="right">
+                  {r.hours ? (
+                    <>
+                      {r.hours}h
+                      {r.people.length > 0 && (
+                        <small className="plan-hours-note">
+                          {r.people.length} {r.people.length === 1 ? "person" : "people"}
+                        </small>
+                      )}
+                    </>
+                  ) : (
+                    "—"
+                  )}
+                </TableCell>
+                {canSeeCost && (
+                  <TableCell className="right muted">
+                    {r.hours ? M.money(r.weeklyCost * roll.weeks) : "—"}
+                  </TableCell>
+                )}
+                <TableCell className="right">
+                  {me.role === "P1" && r.code === "NONE" && (
+                    <Button size="sm" variant="outline" onClick={() => request(r.teamId)}>
+                      Request plan
+                    </Button>
+                  )}
+                  {r.code === "REQUESTED" && !own && (
+                    <span className="muted plan-waiting">
+                      Waiting on {M.team(r.teamId)?.manager}
+                    </span>
+                  )}
+                </TableCell>
+              </TableRow>
+              {own && (
+                <TableRow className="plan-people-row">
+                  <TableCell colSpan={canSeeCost ? 5 : 4}>
+                    <div className="plan-people">
+                      {members.map((m) => (
+                        <label key={m.id} className="plan-person">
+                          <span>
+                            <strong>{m.name}</strong>
+                            <small>
+                              {m.title} · {String(m.seniority).toLowerCase()} · up to{" "}
+                              {Math.round((m.capacity ?? 1) * 40)}h / week
+                            </small>
+                          </span>
+                          <Input
+                            type="number"
+                            min="0"
+                            step="5"
+                            aria-label={`Weekly hours for ${m.name}`}
+                            value={entered(r.teamId, m, r.people)}
+                            onChange={(e) =>
+                              setPeople({
+                                ...people,
+                                [r.teamId]: { ...(people[r.teamId] || {}), [m.id]: e.target.value },
+                              })
+                            }
+                          />
+                        </label>
+                      ))}
+                      <div className="plan-people-foot">
+                        <span>
+                          {typed}h / week across {typedPeople}{" "}
+                          {typedPeople === 1 ? "person" : "people"} · hours only; the program
+                          manager sees the cost
+                        </span>
+                        <Button size="sm" variant="outline" onClick={() => save(r.teamId)}>
+                          Save plan
+                        </Button>
+                      </div>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              )}
+              </Fragment>
+            );
+          })}
+        </TableBody>
+      </Table>
+      <div className="plan-total">
+        <span>
+          {canSeeCost ? "Indicative labour, teams in so far" : "Hours stated, teams in so far"}
+        </span>
+        <strong>{canSeeCost ? M.money(roll.cost) : `${roll.hours}h / week`}</strong>
+      </div>
+      {me.role === "P1" ? (
+        <div className="plan-send">
+          <label>
+            Note for leadership
+            <Textarea
+              value={note}
+              placeholder="What this plan assumes, and what you adjusted…"
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </label>
+          <Button onClick={send} disabled={!roll.inCount}>
+            <Icon name="ArrowUpRight" />
+            Send to leadership
+          </Button>
+          {!roll.inCount && (
+            <p className="permission-note">
+              No team has stated hours yet. Request a plan from the teams first.
+            </p>
+          )}
+        </div>
+      ) : (
+        <div className="permission-note plan-send">
+          <Icon name="LockKeyhole" size={15} />
+          {me.role === "P3"
+            ? "Leadership approves the plan in the Inbox once the program manager sends it."
+            : "The program manager sends the rolled-up plan to leadership."}
+        </div>
+      )}
+    </Card>
+  );
+}
+export default function Builder({ me, onCreate, p, state, update }: any) {
+  /*
+   * P18/P19 (17 Sep 2026): the canvas is kept in app state, not only in this
+   * component. The plan flow the sponsors described runs across personas —
+   * the program manager asks a team for a plan, the team manager states the
+   * hours — and every persona switch remounts the page. Interaction stays
+   * local so dragging is smooth; the draft is written back after each change.
+   */
+  const [draft, setDraft] = useState<any>(
+      () =>
+        state.draft || {
+          name: "",
+          target: "2027-06-04",
+          nodes: [],
+          edges: [],
+          extras: [],
+        },
+    ),
     [from, setFrom] = useState<string | null>(null),
     [link, setLink] = useState<any>(null),
     [selected, setSelected] = useState("category");
   const canvas = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      if (JSON.stringify(state.draft) !== JSON.stringify(draft))
+        update((s) => (s.draft = draft), null);
+    }, 400);
+    return () => clearTimeout(t);
+  }, [draft]);
   useEffect(() => {
     if (draft.nodes.some((n) => n.id === selected))
       setSelected(
@@ -443,7 +727,7 @@ export default function Builder({ me, onCreate, p }: any) {
         <Button
           onClick={() => {
             try {
-              onCreate(M.createProject(draft, me));
+              onCreate(M.createProject(draft, me, state.plans));
             } catch (e) {
               toast.error(e.message);
             }
@@ -668,6 +952,8 @@ export default function Builder({ me, onCreate, p }: any) {
                   </Button>
                 </div>
                 <small>{t.manager}</small>
+                {/* P18: this team's plan state, inside the card. */}
+                <PlanState code={M.planFor(state, n.id).code} />
                 {from && from !== n.id ? (
                   <button
                     className="connect-button"
@@ -704,6 +990,7 @@ export default function Builder({ me, onCreate, p }: any) {
           Q&A, Security, and Release gates are included on creation.
         </span>
       </div>
+      <ResourcePlan me={me} state={state} update={update} draft={draft} />
       {!!draft.edges.length && (
         <div className="edge-list">
           {draft.edges.map(([a, b]) => (

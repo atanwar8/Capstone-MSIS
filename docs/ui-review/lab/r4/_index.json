@@ -1,0 +1,27 @@
+{
+  "width": 1440,
+  "scale": 2,
+  "families": [
+    {
+      "id": "F07",
+      "title": "Team lanes inside a phase card on the timeline",
+      "variants": [
+        "A",
+        "B",
+        "C"
+      ],
+      "file": "F07-team-lanes-inside-a-phase-card-on-the-timeline.png"
+    },
+    {
+      "id": "F08",
+      "title": "Person sheet: where the hours go",
+      "variants": [
+        "A",
+        "B",
+        "C"
+      ],
+      "file": "F08-person-sheet-where-the-hours-go.png"
+    }
+  ],
+  "errors": []
+}

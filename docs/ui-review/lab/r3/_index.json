@@ -1,0 +1,27 @@
+{
+  "width": 1440,
+  "scale": 2,
+  "families": [
+    {
+      "id": "F05",
+      "title": "Change display: forecast moves, progress, budget deltas",
+      "variants": [
+        "A",
+        "B",
+        "C"
+      ],
+      "file": "F05-change-display-forecast-moves-progress-budget-de.png"
+    },
+    {
+      "id": "F06",
+      "title": "Team map: who depends on whom",
+      "variants": [
+        "A",
+        "B",
+        "C"
+      ],
+      "file": "F06-team-map-who-depends-on-whom.png"
+    }
+  ],
+  "errors": []
+}

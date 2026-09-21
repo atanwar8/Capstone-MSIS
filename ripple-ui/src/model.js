@@ -1289,8 +1289,20 @@ export function notificationFeed(data, state, projectId, since) {
   return [...app.sort(desc), ...sys.sort(desc)];
 }
 // Whether the routing rule sends a notification to this persona.
+/*
+ * c6-11 fix (21 Sep 2026): a team-manager persona is one per source team and
+ * carries the id of the first functional team of that source (review R-04
+ * split), so a notification addressed to the second functional team of a
+ * split source never matched the manager who runs it. The test is now the
+ * manager of any addressed team, which is how the feed already groups the
+ * recipient avatars (one per person).
+ */
 export const notifiedTo = (n, me) =>
-  me.role === "P1" ? n.pm : me.role === "P3" ? n.leadership : n.teamIds.includes(me.id);
+  me.role === "P1"
+    ? n.pm
+    : me.role === "P3"
+      ? n.leadership
+      : n.teamIds.some((id) => id === me.id || team(id)?.manager === me.name);
 /*
  * Resource plans on the project being built (wireframe proposals P18 and
  * P19; 17 Sep 2026). The sponsors' flow of 11 Sep: the program manager asks

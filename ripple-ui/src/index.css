@@ -3672,6 +3672,59 @@ fieldset:disabled textarea {
 .plan-card {
   margin-top: 20px;
 }
+/* c6-04 fix: the people editor under a team manager's own row, and the
+   people count under a team's hours. */
+.plan-hours-note {
+  display: block;
+  font-size: 10.5px;
+  color: #8c8c8c;
+  margin-top: 2px;
+}
+.plan-people-row td {
+  background: #161616;
+  padding: 10px 21px 14px;
+}
+.plan-people {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 28px;
+}
+.plan-person {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  font-size: 12px;
+}
+.plan-person span strong {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+}
+.plan-person span small {
+  display: block;
+  font-size: 10.5px;
+  color: #8c8c8c;
+  margin-top: 2px;
+}
+.plan-person input {
+  width: 88px;
+  height: 30px;
+  text-align: right;
+  flex-shrink: 0;
+}
+.plan-people-foot {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-top: 10px;
+  margin-top: 4px;
+  border-top: 1px solid #262626;
+  font-size: 11px;
+  color: #8c8c8c;
+}
 .plan-card .card-head p {
   margin-top: 5px;
 }

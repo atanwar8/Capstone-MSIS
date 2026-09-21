@@ -479,14 +479,20 @@ export function createProject(draft, me, plans) {
     });
   // P18: the hours the team managers stated on the canvas become the new
   // project's allocations, so budget() and the capacity cards read them.
-  const allocations = {};
+  const allocations = {},
+    // c6-04 fix: the people each team manager named, kept on the project so
+    // the person sheet can attribute the hours (M.plannedHours).
+    plan = {};
   for (const id of ids) {
     const r = (plans || {})[DRAFT + ":" + id];
     if (r?.hours > 0) allocations["project-" + uid + ":" + id] = Number(r.hours);
+    if (r?.people && Object.keys(r.people).length)
+      plan[id] = { people: { ...r.people }, by: r.by || null, at: r.at || null };
   }
   return {
     id: "project-" + uid,
     allocations,
+    plan,
     name: draft.name.trim(),
     subtitle: "Product launch · Cross-functional initiative",
     description:
@@ -1318,13 +1324,57 @@ export const DRAFT = "draft";
 export const planKey = (teamId) => DRAFT + ":" + teamId;
 export function planFor(state, teamId) {
   const r = (state.plans || {})[planKey(teamId)];
-  if (!r) return { code: "NONE", hours: 0 };
+  if (!r) return { code: "NONE", hours: 0, people: [], weeklyCost: 0 };
+  /*
+   * c6-04 fix (21 Sep 2026, Aneesh's pick Q2 d): a plan names people. The
+   * engineering-manager sponsor's formula on 18 Sep is per person: hourly
+   * rate times hours is a person's cost, and the project budget is the sum
+   * over the people on it; a team manager plans "per resource per project"
+   * (32:25). A plan therefore carries people as { resourceId: hours per
+   * week }; the team's hours are their sum and its weekly cost is the sum of
+   * each person's rate times hours, so no blended-rate assumption is needed.
+   * A plan saved before this change (hours only, no people) is priced at the
+   * team's blended rate as a fallback. Computed on every call (I-13).
+   */
+  const members = team(teamId)?.members || [],
+    people = Object.entries(r.people || {})
+      .map(([id, h]) => {
+        const m = members.find((x) => x.id === id);
+        return m && Number(h) > 0
+          ? {
+              id,
+              name: m.name,
+              title: m.title,
+              seniority: m.seniority,
+              hours: Number(h),
+              rate: m.is_unit ? UNIT_RATE : RATES[m.seniority] || RATES.MID,
+            }
+          : null;
+      })
+      .filter(Boolean),
+    hours = people.length ? people.reduce((s, p) => s + p.hours, 0) : r.hours || 0,
+    weeklyCost = people.length
+      ? people.reduce((s, p) => s + p.hours * p.rate, 0)
+      : hours * teamRate(teamId);
   return {
-    code: r.hours > 0 ? "IN" : "REQUESTED",
-    hours: r.hours || 0,
+    code: hours > 0 ? "IN" : "REQUESTED",
+    hours,
+    people,
+    weeklyCost,
     by: r.by || null,
     at: r.at || null,
   };
+}
+/*
+ * c6-04 fix: the hours a team manager planned for one person on a project
+ * built in Ripple (project.plan, written by createProject from the canvas
+ * plans). A standing weekly figure between the project's start and target,
+ * which is how the sponsors described allocation (18 Sep, 36:37).
+ */
+export function plannedHours(project, person) {
+  const t = personTeam(person);
+  if (!t) return 0;
+  return Number(project?.plan?.[t.id]?.people?.[person.id] || 0);
 }
 export const PLAN_WORDS = {
   NONE: "No plan yet",
@@ -1335,20 +1385,24 @@ export const PLAN_WORDS = {
 // hours over the project's window at the demo mid rate ($90), the same rule
 // budget() applies to a created project.
 export function planRollup(state, teamIds, start, target) {
-  // c6-04: each team is priced at its own blended demo rate (teamRate), so
-  // the roll-up derives from the seniority of the people on each team rather
-  // than a flat figure; `rate` is the hours-weighted mean, for the subtitle.
+  // c6-04 fix: each team's cost is the sum of its named people's rate times
+  // hours (planFor.weeklyCost) over the plan's weeks; `rate` per row is the
+  // resulting average, for display, and the roll-up rate is the hours-
+  // weighted mean across teams, for the subtitle.
   const weeks = (days(start, target) + 1) / 7,
     rows = teamIds
-      .map((id) => ({
-        teamId: id,
-        name: team(id)?.name || id,
-        rate: teamRate(id),
-        ...planFor(state, id),
-      }))
+      .map((id) => {
+        const plan = planFor(state, id);
+        return {
+          teamId: id,
+          name: team(id)?.name || id,
+          ...plan,
+          rate: plan.hours ? Math.round(plan.weeklyCost / plan.hours) : teamRate(id),
+        };
+      })
       .sort((a, b) => b.hours - a.hours || a.name.localeCompare(b.name)),
     hours = rows.reduce((sum, r) => sum + r.hours, 0),
-    cost = rows.reduce((sum, r) => sum + r.hours * r.rate * weeks, 0),
+    cost = rows.reduce((sum, r) => sum + r.weeklyCost * weeks, 0),
     rate = hours ? Math.round(cost / weeks / hours) : RATES.MID;
   return {
     rows,

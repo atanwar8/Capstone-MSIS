@@ -102,14 +102,21 @@ export function PersonSheet({ person, week, onClose, p, state, me, update, openC
             })
             .filter((r) => r && r.hours > 0)
             .sort((x, y) => y.hours - x.hours);
+          // c6-04 fix: hours the team manager planned for this person on a
+          // project built in Ripple, a standing weekly figure while the
+          // project runs (M.plannedHours), so a second project's hours are
+          // attributed to the person and count against their week.
+          const planned =
+            pr.start <= dates[6] && pr.target >= dates[0] ? M.plannedHours(pr, person) : 0;
           return {
             project: pr,
             rows: mine,
-            hours: mine.reduce((sum, r) => sum + r.hours, 0),
+            planned,
+            hours: mine.reduce((sum, r) => sum + r.hours, 0) + planned,
             teamHours: teamId ? Number(state?.allocations?.[pr.id + ":" + teamId] || 0) : 0,
           };
         })
-        .filter((g) => g.rows.length || g.teamHours || g.project.id === p.id)
+        .filter((g) => g.rows.length || g.planned || g.teamHours || g.project.id === p.id)
         .sort((a, b) => b.hours - a.hours || (b.project.isBaseline ? 1 : 0) - (a.project.isBaseline ? 1 : 0)),
       placed = new Set(projects.flatMap((g) => g.rows.map((r) => r.id))),
       // An assignment whose deliverable is in no project the sheet knows:
@@ -126,7 +133,9 @@ export function PersonSheet({ person, week, onClose, p, state, me, update, openC
         }))
         .filter((r) => r.hours > 0),
       rows = [...projects.flatMap((g) => g.rows), ...stray],
-      assigned = rows.reduce((sum, r) => sum + r.hours, 0),
+      assigned =
+        rows.reduce((sum, r) => sum + r.hours, 0) +
+        projects.reduce((sum, g) => sum + g.planned, 0),
       away = person.availability?.find((a) => a.from <= dates[6] && a.to >= dates[0]) || null,
       // c6-04: one rates table for every surface (model.js RATES).
       rate = M.RATES[person.seniority] || M.RATES.MID;
@@ -230,12 +239,12 @@ export function PersonSheet({ person, week, onClose, p, state, me, update, openC
           <Head
             title="Where the hours go"
             subtitle={
-              view.rows.length
+              view.assigned > 0
                 ? "By project first, then the deliverables inside each, counted day by day for this week"
                 : "No hours fall in this week"
             }
           />
-          {(view.rows.length > 0 || view.projects.some((g) => g.teamHours)) && (
+          {(view.rows.length > 0 || view.projects.some((g) => g.teamHours || g.planned)) && (
             <div className="person-table">
               <Table>
                 <TableHeader>
@@ -257,11 +266,15 @@ export function PersonSheet({ person, week, onClose, p, state, me, update, openC
                             <small>
                               {g.rows.length
                                 ? `${g.rows.length} deliverable${g.rows.length === 1 ? "" : "s"} this week`
-                                : g.teamHours
-                                  ? `Team-level plan: ${g.teamHours}h / week for ${
-                                      M.team(view.teamId)?.name || "the team"
-                                    } · not yet assigned to people`
-                                  : "No hours this week"}
+                                : g.planned
+                                  ? `${g.planned}h / week planned by ${
+                                      M.team(view.teamId)?.manager || "the team manager"
+                                    } · not yet tied to a deliverable`
+                                  : g.teamHours
+                                    ? `Team-level plan: ${g.teamHours}h / week for ${
+                                        M.team(view.teamId)?.name || "the team"
+                                      } · not yet assigned to people`
+                                    : "No hours this week"}
                             </small>
                           </div>
                         </TableCell>

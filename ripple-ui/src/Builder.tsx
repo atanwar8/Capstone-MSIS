@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { Fragment, useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -198,7 +198,9 @@ function ResourcePlan({ me, state, update, draft }: any) {
   const ids = draft.nodes.map((n) => n.id).filter((id) => M.team(id)),
     roll = M.planRollup(state, ids, "2027-03-08", draft.target),
     [note, setNote] = useState(state.planNote || ""),
-    [hours, setHours] = useState<Record<string, string>>({});
+    // c6-04 fix: what the team manager has typed per person, per team, before
+    // Save; the saved plan (state.plans) is the fallback for each field.
+    [people, setPeople] = useState<Record<string, Record<string, string>>>({});
   if (!ids.length) return null;
   /*
    * c6-02 (slice 6, 19 Sep 2026): cost is for the program manager and
@@ -220,16 +222,41 @@ function ResourcePlan({ me, state, update, draft }: any) {
         s.plans = s.plans || {};
         s.plans[M.planKey(teamId)] = { hours: 0, by: me.name, at: new Date().toISOString() };
       }, `Resource plan requested from ${M.team(teamId)?.name}`),
+    /*
+     * c6-04 fix (21 Sep 2026, Aneesh's pick Q2 d): the plan names people.
+     * The engineering-manager sponsor's formula, 18 Sep: a person's cost is
+     * their hourly rate times their hours, and the project budget is the sum
+     * over the people on it; a team manager plans per resource per project
+     * (32:25). Each member of the manager's team gets a weekly-hours field;
+     * the team's hours are the sum, and model.js prices each person at the
+     * demo rate for their seniority, so the roll-up needs no blended-rate
+     * assumption. The plan is saved as { hours, people: { id: hours } }.
+     */
+    entered = (teamId, m, saved) =>
+      people[teamId]?.[m.id] ?? (saved.find((p) => p.id === m.id)?.hours || ""),
     save = (teamId) => {
-      const h = Number(hours[teamId]);
-      if (!Number.isFinite(h) || h < 0) {
-        toast.error("Enter the weekly hours as a number.");
-        return;
+      const t = M.team(teamId),
+        saved = M.planFor(state, teamId).people,
+        map: Record<string, number> = {};
+      for (const m of t?.members || []) {
+        const h = Number(entered(teamId, m, saved) || 0);
+        if (!Number.isFinite(h) || h < 0) {
+          toast.error(`Enter ${m.name}'s weekly hours as a number.`);
+          return;
+        }
+        if (h > 0) map[m.id] = h;
       }
+      const total = Object.values(map).reduce((s, h) => s + h, 0),
+        n = Object.keys(map).length;
       update((s) => {
         s.plans = s.plans || {};
-        s.plans[M.planKey(teamId)] = { hours: h, by: me.name, at: new Date().toISOString() };
-      }, `${M.team(teamId)?.name} plans ${h}h / week`);
+        s.plans[M.planKey(teamId)] = {
+          hours: total,
+          people: map,
+          by: me.name,
+          at: new Date().toISOString(),
+        };
+      }, `${t?.name} plans ${total}h / week across ${n} ${n === 1 ? "person" : "people"}`);
     },
     send = () =>
       update((s) => {
@@ -252,8 +279,8 @@ function ResourcePlan({ me, state, update, draft }: any) {
         <div>
           <h3>Resource plan</h3>
           <p>
-            Rolled up from the teams' own plans
-            {canSeeCost ? ` · each team at its blended demo rate (${roll.rate}/h across the plan)` : ""}
+            Rolled up from the people each team manager named
+            {canSeeCost ? ` · each person at the demo rate for their seniority (${roll.rate}/h across the plan)` : ""}
             {" "}over {Math.round(roll.weeks)} weeks
           </p>
         </div>
@@ -273,38 +300,41 @@ function ResourcePlan({ me, state, update, draft }: any) {
         </TableHeader>
         <TableBody>
           {roll.rows.map((r) => {
-            const own = me.role === "P2" && me.id === r.teamId;
+            const own = me.role === "P2" && me.id === r.teamId,
+              members = M.team(r.teamId)?.members || [],
+              // The live sum of what is typed, so the foot of the editor
+              // answers before Save.
+              typed = members.reduce(
+                (s, m) => s + (Number(entered(r.teamId, m, r.people) || 0) || 0),
+                0,
+              ),
+              typedPeople = members.filter(
+                (m) => Number(entered(r.teamId, m, r.people) || 0) > 0,
+              ).length;
             return (
-              <TableRow key={r.teamId}>
+              <Fragment key={r.teamId}>
+              <TableRow>
                 <TableCell>{r.name}</TableCell>
                 <TableCell>
                   <PlanState code={r.code} />
                 </TableCell>
                 <TableCell className="right">
-                  {own ? (
-                    <div className="plan-hours">
-                      <Input
-                        type="number"
-                        min="0"
-                        aria-label={`Weekly hours for ${r.name}`}
-                        value={hours[r.teamId] ?? (r.hours || "")}
-                        onChange={(e) =>
-                          setHours({ ...hours, [r.teamId]: e.target.value })
-                        }
-                      />
-                      <Button size="sm" variant="outline" onClick={() => save(r.teamId)}>
-                        Save
-                      </Button>
-                    </div>
-                  ) : r.hours ? (
-                    `${r.hours}h`
+                  {r.hours ? (
+                    <>
+                      {r.hours}h
+                      {r.people.length > 0 && (
+                        <small className="plan-hours-note">
+                          {r.people.length} {r.people.length === 1 ? "person" : "people"}
+                        </small>
+                      )}
+                    </>
                   ) : (
                     "—"
                   )}
                 </TableCell>
                 {canSeeCost && (
                   <TableCell className="right muted">
-                    {r.hours ? M.money(r.hours * r.rate * roll.weeks) : "—"}
+                    {r.hours ? M.money(r.weeklyCost * roll.weeks) : "—"}
                   </TableCell>
                 )}
                 <TableCell className="right">
@@ -320,6 +350,49 @@ function ResourcePlan({ me, state, update, draft }: any) {
                   )}
                 </TableCell>
               </TableRow>
+              {own && (
+                <TableRow className="plan-people-row">
+                  <TableCell colSpan={canSeeCost ? 5 : 4}>
+                    <div className="plan-people">
+                      {members.map((m) => (
+                        <label key={m.id} className="plan-person">
+                          <span>
+                            <strong>{m.name}</strong>
+                            <small>
+                              {m.title} · {String(m.seniority).toLowerCase()} · up to{" "}
+                              {Math.round((m.capacity ?? 1) * 40)}h / week
+                            </small>
+                          </span>
+                          <Input
+                            type="number"
+                            min="0"
+                            step="5"
+                            aria-label={`Weekly hours for ${m.name}`}
+                            value={entered(r.teamId, m, r.people)}
+                            onChange={(e) =>
+                              setPeople({
+                                ...people,
+                                [r.teamId]: { ...(people[r.teamId] || {}), [m.id]: e.target.value },
+                              })
+                            }
+                          />
+                        </label>
+                      ))}
+                      <div className="plan-people-foot">
+                        <span>
+                          {typed}h / week across {typedPeople}{" "}
+                          {typedPeople === 1 ? "person" : "people"} · hours only; the program
+                          manager sees the cost
+                        </span>
+                        <Button size="sm" variant="outline" onClick={() => save(r.teamId)}>
+                          Save plan
+                        </Button>
+                      </div>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              )}
+              </Fragment>
             );
           })}
         </TableBody>

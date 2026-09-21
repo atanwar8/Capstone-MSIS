@@ -36,7 +36,6 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ButtonGroup } from "@/components/ui/button-group";
 import {
   HoverCard,
   HoverCardTrigger,
@@ -187,15 +186,33 @@ export function NotificationList({ p, state, me, update, openCommit }: any) {
                       </div>
                     </HoverCardContent>
                   </HoverCard>
+                  {/*
+                    c6-11 fix (21 Sep 2026, Aneesh's live check): the row is a
+                    grid of fixed columns (recipients, then actions) so the
+                    badges and the buttons line up down the list whatever the
+                    number of avatars or buttons. "Open" sits first in the
+                    group at a fixed width and is hidden, not removed, when
+                    there is no deliverable to open, so Acknowledge and
+                    Dispute keep the same place on every row.
+                  */}
                   {ack ? (
-                    <Badge variant="outline" className="text-[10.5px] font-normal">
+                    <Badge variant="outline" className="notif-ack text-[10.5px] font-normal">
                       {ack.state === "ACKNOWLEDGED" ? <CircleCheck /> : <Scale />}
                       {M.stateWord(ack.state)} · {ack.by}
                     </Badge>
                   ) : (
-                    <ButtonGroup>
+                    <div className="notif-buttons">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="notif-open"
+                        style={{ visibility: n.commitId ? "visible" : "hidden" }}
+                        onClick={() => n.commitId && openCommit(n.commitId)}
+                      >
+                        Open
+                      </Button>
                       {canAct && (
-                        <Button size="sm" variant="outline" onClick={() => act(n, "ACKNOWLEDGED")}>
+                        <Button size="sm" variant="secondary" onClick={() => act(n, "ACKNOWLEDGED")}>
                           Acknowledge
                         </Button>
                       )}
@@ -204,12 +221,7 @@ export function NotificationList({ p, state, me, update, openCommit }: any) {
                           Dispute
                         </Button>
                       )}
-                      {n.commitId && (
-                        <Button size="sm" variant={canAct ? "ghost" : "outline"} onClick={() => openCommit(n.commitId)}>
-                          Open
-                        </Button>
-                      )}
-                    </ButtonGroup>
+                    </div>
                   )}
                 </ItemActions>
               </Item>

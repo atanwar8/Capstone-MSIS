@@ -88,9 +88,13 @@ const addDays = (d, n) => {
 
 // 4. Determinism: deriving again gives exactly the committed file.
 {
+  // Line endings are a checkout setting (a Windows clone with autocrlf holds
+  // the file as CRLF), not part of the derivation, so both sides are compared
+  // with newlines normalised.
+  const lf = (s) => s.replace(/\r\n/g, "\n");
   const again = JSON.stringify(derive(), null, 2) + "\n";
-  const committed = readFileSync(join(here, "../src/data/allocations.json"), "utf8");
-  ok(again === committed, "tools/derive-allocations.mjs reproduces src/data/allocations.json byte for byte");
+  const committed = lf(readFileSync(join(here, "../src/data/allocations.json"), "utf8"));
+  ok(again === committed, "tools/derive-allocations.mjs reproduces src/data/allocations.json (newlines normalised)");
   ok(rows.every((r) => r.project_id === "launch-f" && r.source === "DERIVED_FROM_ASSIGNMENTS"), "baseline rows belong to the launch and say where they came from");
   ok(rows.every((r) => r.assignment_ids.length > 0), "every baseline row traces to at least one assignment");
 }

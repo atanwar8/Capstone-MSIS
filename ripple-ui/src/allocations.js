@@ -63,3 +63,72 @@ export function projectsOf(rows, personId, dates) {
 export function mergeRows(...lists) {
   return lists.filter(Array.isArray).flat();
 }
+
+/*
+ * The allocation rows the app itself holds, from its projects and its
+ * team-level allocations (model.js allocationRows adds the baseline rows in
+ * front of these):
+ *  PLAN rows: for each project and each team on its plan, one row per named
+ *    person with their weekly hours, from the project's start to its target
+ *    (the team manager plans "per resource per project", 18 Sep, 32:25);
+ *  TEAM_LEVEL rows: the hours in allocationsMap["<projectId>:<teamId>"] for
+ *    a project whose plan names nobody on that team ("Additional hours /
+ *    week" on a team sheet, or a plan saved with hours only). A team with
+ *    named people is represented by its PLAN rows alone, because
+ *    createProject writes both the team hours and the named people for the
+ *    same team; counting both would double the hours. person_id is null on
+ *    a team-level row, so it never counts for a person.
+ */
+export function stateRows(projects, allocationsMap) {
+  const plan = [],
+    teamLevel = [],
+    named = new Set(),
+    byId = Object.fromEntries((projects || []).map((p) => [p.id, p]));
+  for (const p of projects || []) {
+    for (const [teamId, r] of Object.entries(p.plan || {})) {
+      for (const [personId, h] of Object.entries(r?.people || {})) {
+        if (!(Number(h) > 0)) continue;
+        named.add(p.id + ":" + teamId);
+        plan.push({
+          allocation_id: `PLAN:${p.id}:${teamId}:${personId}`,
+          person_id: personId,
+          project_id: p.id,
+          functional_team_id: teamId,
+          hours_per_week: Number(h),
+          from: p.start,
+          to: p.target,
+          source: "PLAN",
+        });
+      }
+    }
+  }
+  for (const [key, v] of Object.entries(allocationsMap || {})) {
+    if (named.has(key) || !(Number(v) > 0)) continue;
+    const [projectId, teamId] = key.split(":"),
+      p = byId[projectId];
+    teamLevel.push({
+      allocation_id: `TEAM:${key}`,
+      person_id: null,
+      project_id: projectId,
+      functional_team_id: teamId,
+      hours_per_week: Number(v),
+      from: p?.start ?? null,
+      to: p?.target ?? null,
+      source: "TEAM_LEVEL",
+    });
+  }
+  return mergeRows(plan, teamLevel);
+}
+
+// The standing hours of one functional team on the projects the app holds
+// (PLAN and TEAM_LEVEL rows), regardless of dates: the figure the team
+// capacity card adds to the baseline week (model.js capacity).
+export function standingTeamHours(rows, functionalTeamId) {
+  return rows
+    .filter(
+      (r) =>
+        r.source !== "DERIVED_FROM_ASSIGNMENTS" &&
+        r.functional_team_id === functionalTeamId,
+    )
+    .reduce((sum, r) => sum + r.hours_per_week, 0);
+}

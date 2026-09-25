@@ -2109,7 +2109,14 @@ function Workload({ p, state, showTeam, me, openPerson }: any) {
   // The working-week rule now lives in model.js, so the Workload grid and
   // the person sheet (P15/P17) cannot drift apart.
   const workday = (r, d) => M.isWorkday(r.functionalTeam.id, d);
-  const value = (r, d) => (workday(r, d) ? M.resourceDay(r, d).hours : 0);
+  /*
+   * ERD v2, step 2 (25 Sep 2026): a day's hours come from the allocation
+   * rows (M.allocationRows through M.resourceDay with the app state), so a
+   * person named on the plan of a project built in Ripple shows as booked
+   * here from that project's start, not only on their person sheet. The
+   * baseline launch's rows reproduce the old assignment figures exactly.
+   */
+  const value = (r, d) => (workday(r, d) ? M.resourceDay(r, d, state).hours : 0);
   const total = list.reduce(
     (s, r) => s + dates.reduce((sum, d) => sum + value(r, d), 0),
     0,
@@ -2224,7 +2231,10 @@ function Workload({ p, state, showTeam, me, openPerson }: any) {
                           assigned: Math.round(sum),
                           capacity: Math.round(cap),
                           away: null,
-                          projects: 0,
+                          // ERD v2: the projects behind the hours, so the
+                          // word reads "40h across 2 projects" when a plan
+                          // built in Ripple names this person as well.
+                          projects: M.personProjects(state, r, dates).length,
                         });
                         return (
                           <small className="person-avail">

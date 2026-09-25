@@ -149,10 +149,13 @@ export function PersonSheet({ person, week, onClose, p, state, me, update, openC
         assigned,
         capacity,
         away: away && away.fraction === 0 ? away : null,
-        projects: projects.filter((g) => g.hours > 0).length,
+        // ERD v2, step 2 (25 Sep 2026): the projects behind the hours come
+        // from the allocation rows (M.personProjects), the same list the
+        // Workload grid reads, so both surfaces say the same word.
+        projects: M.personProjects(state, person, dates).length,
       }),
     };
-  }, [person, week, p.data, state?.projects, state?.allocations]);
+  }, [person, week, p.data, state?.projects, state?.allocations, state?.plans]);
   if (!person || !view) return null;
   const canSeeCost = me.role !== "P2",
     canAct = me.role !== "P3",

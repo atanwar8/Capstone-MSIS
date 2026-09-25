@@ -12,6 +12,8 @@ import {
   projectsOf,
   rowsInWeek,
   mergeRows,
+  stateRows,
+  standingTeamHours,
 } from "../src/allocations.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -136,6 +138,57 @@ const addDays = (d, n) => {
     ],
   );
   ok(true, "overlapping assignments become three traceable runs");
+}
+
+// 6. The rows the app adds from its own state (ERD v2, step 2). A project
+//    built in Ripple carries both the team hours (project.allocations, merged
+//    into state.allocations) and the named people (project.plan); the named
+//    people win, and a team with nobody named keeps its team-level hours.
+{
+  const projects = [
+    { id: "launch-f", isBaseline: true, start: "2027-01-11", target: "2027-04-23" },
+    {
+      id: "project-1",
+      start: "2027-03-08",
+      target: "2027-04-30",
+      plan: { search: { people: { "RS-0020": 20, "RS-0021": 10 }, hours: 30 } },
+    },
+  ];
+  const map = { "project-1:search": 30, "project-1:qa": 16, "launch-f:pricing": 8 };
+  const rows = stateRows(projects, map);
+  const plan = rows.filter((r) => r.source === "PLAN"),
+    teamLevel = rows.filter((r) => r.source === "TEAM_LEVEL");
+  assert.deepEqual(plan.map((r) => [r.person_id, r.hours_per_week, r.from, r.to]), [
+    ["RS-0020", 20, "2027-03-08", "2027-04-30"],
+    ["RS-0021", 10, "2027-03-08", "2027-04-30"],
+  ]);
+  ok(true, "named people become PLAN rows dated over the project");
+  assert.deepEqual(teamLevel.map((r) => [r.project_id, r.functional_team_id, r.hours_per_week]), [
+    ["project-1", "qa", 16],
+    ["launch-f", "pricing", 8],
+  ]);
+  ok(true, "team hours survive only where nobody is named, on any project including the baseline");
+  ok(teamLevel.every((r) => r.person_id === null), "a team-level row belongs to no person");
+  // Capacity parity: what capacity() adds for a team equals the old
+  // state.allocations figure for that team (createProject keeps the team
+  // hours equal to the sum of its named people's hours).
+  assert.equal(standingTeamHours(rows, "search"), 30);
+  assert.equal(standingTeamHours(rows, "qa"), 16);
+  assert.equal(standingTeamHours(rows, "pricing"), 8);
+  ok(true, "standingTeamHours reproduces the old team-level figure");
+  assert.equal(hoursOnDay(rows, "RS-0020", "2027-03-10"), 4, "20 h a week is 4 h a day on the plan's dates");
+  assert.equal(hoursOnDay(rows, "RS-0020", "2027-03-05"), 0, "nothing before the project starts");
+  ok(true, "PLAN rows count for the person only inside the project's dates");
+}
+
+// 7. Guard for the capacity card's reasoning: a project built in Ripple starts
+//    after the snapshot day, so its named people never overlap the baseline
+//    week that capacity() sums (model.js createProject and SNAPSHOT).
+{
+  const model = readFileSync(join(here, "../src/model.js"), "utf8");
+  const snapshot = model.match(/export const SNAPSHOT = "(\d{4}-\d{2}-\d{2})"/)?.[1];
+  const start = model.match(/const start = "(\d{4}-\d{2}-\d{2})";/)?.[1];
+  ok(snapshot && start && start > snapshot, `projects built in Ripple start (${start}) after the snapshot (${snapshot})`);
 }
 
 console.log(JSON.stringify({ passed, allocationRows: rows.length, people: new Set(rows.map((r) => r.person_id)).size }, null, 2));

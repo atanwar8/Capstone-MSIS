@@ -340,6 +340,8 @@ export function ZoomControls({ zoom, setZoom, onFit }: any) {
 function OrgProps({ r }: any) {
   const skill = r.skills?.[0],
     away = r.availability?.find((a) => a.to >= M.SNAPSHOT),
+    // ERD v2: baseline rows only (no app state here); every project built in
+    // Ripple starts after the snapshot day, so the figure is the same either way.
     day = M.resourceDay(r, M.SNAPSHOT),
     free = Math.max(0, Math.round((day.capacity - day.hours) * 5));
   /*

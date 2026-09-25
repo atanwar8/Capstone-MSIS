@@ -1,6 +1,15 @@
 import source from "./data/ripple.bundle.json";
 import assignments from "./data/assignments.json";
 import history from "./data/ripple.history.json";
+import allocations from "./data/allocations.json";
+import {
+  hoursOnDay,
+  allocationHours as allocationHoursPure,
+  projectsOf,
+  mergeRows,
+  stateRows,
+  standingTeamHours,
+} from "./allocations.js";
 export const clone = (x) => JSON.parse(JSON.stringify(x));
 export const SOURCE = source;
 export const ASSIGNMENTS = assignments;
@@ -193,18 +202,73 @@ export function teamHealth(id, data) {
         ? "done"
         : "on_plan";
 }
-export function resourceDay(r, date) {
+/*
+ * ERD v2, step 2 (25 Sep 2026): one record for a person's hours against a
+ * project. The engineering-manager sponsor, 18 Sep, 36:37: "40 hours is
+ * 100 % ... If 20 is going to project A and 20 is going to project B, there
+ * you go, that's 100 %. It's an individual's hours allocation against the
+ * project is all that we're modeling here, nothing more." Until this change
+ * the hours lived in three places that did not join: the bundle's
+ * deliverable-level assignments (read by resourceDay), the team-level
+ * "additional hours" in state.allocations (read by capacity and budget) and
+ * the named people on a plan for a project built in Ripple (read by
+ * plannedHours on the person sheet only). allocationRows() is now the single
+ * list every reader uses. It is computed on every call and stored nowhere
+ * (I-13).
+ *
+ * The rows, in order:
+ *  (a) the baseline launch: src/data/allocations.json, derived from
+ *      assignments.json by tools/derive-allocations.mjs so the numbers are
+ *      the ones the app showed before (tests/allocations.test.mjs proves the
+ *      equality on every resource and every day);
+ *  (b) PLAN rows: for each project built in Ripple and each team on its plan,
+ *      one row per named person, a standing weekly figure from the project's
+ *      start to its target (the team manager plans "per resource per
+ *      project", 18 Sep, 32:25);
+ *  (c) TEAM_LEVEL rows: the team hours in state.allocations ("Additional
+ *      hours / week" on a team sheet, or the hours of a plan that names
+ *      nobody) for a project whose plan names nobody on that team.
+ *      createProject writes both the team hours and the named people for
+ *      the same team, so a team with named people is represented by (b)
+ *      alone; counting both would double the hours. A team-level row has
+ *      person_id null and is never counted for a person; capacity() adds it
+ *      for the team, as before.
+ */
+export const ALLOCATIONS = allocations.rows;
+export function allocationRows(state) {
+  if (!state) return ALLOCATIONS;
+  return mergeRows(ALLOCATIONS, stateRows(state.projects, state.allocations));
+}
+/*
+ * A person's capacity and allocated hours on one day. `state` is optional:
+ * with it, the hours include the projects built in Ripple (PLAN rows);
+ * without it, the baseline launch only, which is what every caller had
+ * before ERD v2. hours_per_week / 5 on a day equals the old
+ * effort_fraction * 8, so the baseline figures do not move.
+ */
+export function resourceDay(r, date, state) {
   const avail = r.availability?.find((a) => a.from <= date && a.to >= date);
   const capacity = (avail ? avail.fraction : r.capacity) * 8;
-  const hours = assignments
-    .filter(
-      (a) =>
-        a.resource_id === r.id &&
-        a.effective_from <= date &&
-        a.effective_to >= date,
-    )
-    .reduce((s, a) => s + a.effort_fraction * 8, 0);
+  const hours = hoursOnDay(allocationRows(state), r.id, date);
   return { capacity, hours };
+}
+// The hours one allocation row gives a person in a week, day by day, on the
+// person's working days and not on a day they are fully away: the same rule
+// assignmentHours applies to the deliverable-level rows.
+export function allocationHours(row, person, dates) {
+  const teamId = personTeam(person)?.id;
+  return allocationHoursPure(
+    row,
+    person,
+    dates,
+    (d) => isWorkday(teamId, d),
+    availabilityOn,
+  );
+}
+// The projects a person is allocated to in a week, for the three-state word
+// ("assigned to one or more projects at some allocation", 18 Sep, 34:39).
+export function personProjects(state, person, dates) {
+  return projectsOf(allocationRows(state), person.id, dates);
 }
 export function capacity(id, state) {
   const t = team(id);
@@ -212,13 +276,24 @@ export function capacity(id, state) {
     (s, r) => s + resourceDay(r, SNAPSHOT).capacity * 5,
     0,
   );
+  /*
+   * The team's assigned hours: each member's baseline-launch hours in the
+   * snapshot week, plus every standing allocation of this team on a project
+   * built in Ripple or entered on a team sheet (PLAN and TEAM_LEVEL rows),
+   * regardless of their dates. The card is the manager's standing view, not
+   * a calendar week: the engineering-manager sponsor, 18 Sep, 33:24: "If I
+   * can tell I've got someone committed for the next four weeks at 40 hours,
+   * I shouldn't staff them." Before ERD v2 the same figure came from
+   * state.allocations, which createProject kept equal to the sum of the
+   * named people's hours, so the numbers on this card are unchanged; the
+   * Workload grid and the person sheet, which are calendar weeks, read the
+   * dated rows through resourceDay and allocationHours instead.
+   */
   const base = t.members.reduce(
     (s, r) => s + resourceDay(r, SNAPSHOT).hours * 5,
     0,
   );
-  const extra = Object.entries(state.allocations)
-    .filter(([k]) => k.endsWith(":" + id))
-    .reduce((s, [, v]) => s + Number(v), 0);
+  const extra = standingTeamHours(allocationRows(state), id);
   const assigned = base + extra;
   return {
     available,
@@ -1372,9 +1447,17 @@ export function planFor(state, teamId) {
  * which is how the sponsors described allocation (18 Sep, 36:37).
  */
 export function plannedHours(project, person) {
-  const t = personTeam(person);
-  if (!t) return 0;
-  return Number(project?.plan?.[t.id]?.people?.[person.id] || 0);
+  // ERD v2, step 2: read through the allocation rows of this one project, so
+  // the person sheet and every other reader agree on the figure. Same number
+  // as before: the PLAN rows are built from project.plan.
+  return allocationRows({ projects: [project], allocations: {} })
+    .filter(
+      (row) =>
+        row.source === "PLAN" &&
+        row.person_id === person.id &&
+        row.project_id === project?.id,
+    )
+    .reduce((sum, row) => sum + row.hours_per_week, 0);
 }
 export const PLAN_WORDS = {
   NONE: "No plan yet",
@@ -1521,13 +1604,17 @@ export function personState({ assigned, capacity, away, projects }) {
       detail: `${fmt(away.from)}–${fmt(away.to)}`,
     };
   if (assigned > 0) {
+    // ERD v2, step 2: both the Workload grid and the person sheet now pass
+    // the real number of projects (M.personProjects). One project reads as
+    // hours of capacity, which is what the grid always said; two or more
+    // read as hours across projects, the split the engineering-manager
+    // sponsor described (18 Sep, 36:37: 20 to project A, 20 to project B).
     const n = projects || 0;
     return {
       kind: "assigned",
       word: "Assigned",
-      detail: n
-        ? `${assigned}h across ${n} project${n === 1 ? "" : "s"}`
-        : `${assigned}h of ${capacity}h`,
+      detail:
+        n > 1 ? `${assigned}h across ${n} projects` : `${assigned}h of ${capacity}h`,
     };
   }
   return {

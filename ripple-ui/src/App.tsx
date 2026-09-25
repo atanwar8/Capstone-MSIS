@@ -910,10 +910,14 @@ export default function App() {
                             variant="outline"
                             onClick={() =>
                               update(
-                                (s) =>
-                                  (s.decisions.find(
-                                    (x) => x.id === d.id,
-                                  ).state = "Declined"),
+                                (s) => {
+                                  const x = s.decisions.find((y) => y.id === d.id);
+                                  x.state = "Declined";
+                                  // ERD v2, step 4: who decided, and when,
+                                  // on the record itself.
+                                  x.decided_by = me.id;
+                                  x.decided_at = new Date().toISOString();
+                                },
                                 "Decision declined",
                               )
                             }
@@ -923,10 +927,12 @@ export default function App() {
                           <Button
                             onClick={() =>
                               update(
-                                (s) =>
-                                  (s.decisions.find(
-                                    (x) => x.id === d.id,
-                                  ).state = "Approved"),
+                                (s) => {
+                                  const x = s.decisions.find((y) => y.id === d.id);
+                                  x.state = "Approved";
+                                  x.decided_by = me.id;
+                                  x.decided_at = new Date().toISOString();
+                                },
                                 "Decision approved",
                               )
                             }

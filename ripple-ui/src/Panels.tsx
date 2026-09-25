@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -1105,6 +1105,43 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
     // internal limit (a confirmation, not a block: relief is leadership's
     // decision, 03_… §5.3).
     [confirm, setConfirm] = useState(false);
+  /*
+   * ERD v2, step 4 (25 Sep 2026): a what-if is a scenario record. Its id is
+   * the question itself (project, deliverable, proposed date), so a decision
+   * raised for a scenario and a forecast applied for the same scenario, even
+   * days apart, land on one record. The engineering-manager sponsor, 18 Sep,
+   * 33:58: "What happens if I put someone else on it? What happens if I cut
+   * them to half? ... it can propose and then I can choose"; 21:48: the
+   * differential analysis is what is proposed and the program manager is
+   * told. The impact itself stays computed (I-13); the record carries the
+   * question, the proposed changes and the decision.
+   */
+  const scenarioId = useMemo(
+    () => (result ? `SCN:${p.id}:${result.source}:${result.newForecast}` : ""),
+    [result, p.id],
+  );
+  const nameOf = (cid) => {
+    const c = p.data.commitments.find((x) => x.id === cid);
+    return c ? `${c.label} ${c.name}` : cid;
+  };
+  const scenarioChanges = () =>
+    result
+      ? [
+          {
+            target_type: "deliverable",
+            target_id: result.source,
+            field: "forecast",
+            proposed_value: result.newForecast || result.after?.[result.source]?.end || date,
+          },
+          {
+            target_type: "allocation",
+            target_id: p.data.commitments.find((c) => c.id === result.source)?.owner_team_id || null,
+            field: "hours_per_week",
+            proposed_value: Number(hours) || 0,
+            weeks: Number(weeks) || 0,
+          },
+        ]
+      : [];
   useEffect(() => {
     if (open) {
       /*
@@ -1261,6 +1298,18 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
           rule: "the owning team because their forecast moved with the reviewed scenario",
         });
       });
+      /*
+       * ERD v2, step 4: the decision raised for this scenario, if there is
+       * one, records that the program manager applied it (state Applied,
+       * applied_by, applied_at). The forecast writes above and the c6-11
+       * notifications are unchanged; this is the record of the choice.
+       */
+      const d = (s.decisions || []).find((x) => x.scenario_id && x.scenario_id === scenarioId);
+      if (d) {
+        d.state = "Applied";
+        d.applied_by = me.id;
+        d.applied_at = at;
+      }
     }, "Scenario applied to project forecasts");
     onClose();
   }
@@ -1432,6 +1481,14 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                           weeks,
                           state: "Pending",
                           scenario: result,
+                          // ERD v2, step 4: the scenario record's own fields.
+                          kind: "SCENARIO",
+                          scenario_id: scenarioId,
+                          requested_by: me.id,
+                          requested_at: new Date().toISOString(),
+                          source: "MANAGER",
+                          question: `What if ${nameOf(result.source)} moves to ${M.fmt(result.newForecast || date)}?`,
+                          changes: scenarioChanges(),
                         }),
                       "Decision request added to inbox",
                     );

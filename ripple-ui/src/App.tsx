@@ -296,7 +296,9 @@ export default function App() {
     [personSheet, setPersonSheet] = useState<any>(null);
   const p =
       state.projects.find((p) => p.id === state.current) || state.projects[0],
-    me = M.personas.find((p) => p.id === state.personaId) || M.personas[0],
+    // ERD v2 personas: the person previewing, from the data's users and
+    // role assignments; an old saved id ("maya", a team id) is mapped.
+    me = M.personaFor(state.personaId),
     cs = p.data.commitments;
   /*
    * h03 (A/B round 1): which team's deliverables the Deliverables table shows
@@ -311,7 +313,7 @@ export default function App() {
    * restores the default because the choice is not persisted.
    */
   const effectiveTeamFilter =
-    teamFilter ?? (me.role === "P2" && M.team(me.id) ? me.id : "all");
+    teamFilter ?? (me.view === "P2" && me.teams[0] ? me.teams[0] : "all");
   useEffect(() => setTeamFilter(null), [me.id]);
   useEffect(() => {
     localStorage.setItem("ripple.react.v4", JSON.stringify(state));
@@ -525,7 +527,7 @@ export default function App() {
   ).length;
   const exportData = () => {
     const exported = M.clone(p);
-    if (me.role === "P2")
+    if (!M.can(me, "see_hard_stop"))
       exported.data.constraints = exported.data.constraints.filter(
         (c) => c.visibility === "ALL",
       );
@@ -536,7 +538,7 @@ export default function App() {
               project: exported,
               allocations: state.allocations,
               decisions:
-                me.role === "P2"
+                !M.can(me, "see_cost")
                   ? []
                   : state.decisions.filter((d) => d.projectId === p.id),
             },
@@ -685,12 +687,27 @@ export default function App() {
             className="persona-menu"
           >
             <DropdownMenuLabel>Preview as</DropdownMenuLabel>
+            {/*
+              ERD v2 personas: the list is the data's users with a role active
+              at the snapshot (M.people), and each entry shows the roles the
+              person holds beyond their title, so "one person, many roles" is
+              visible: the product and category manager also owns the launch
+              scope, the platform manager is also the cutover lead.
+            */}
             {M.personas.map((person) => (
               <DropdownMenuItem
                 key={person.id}
                 onSelect={() => update((s) => (s.personaId = person.id), null)}
               >
-                <Person name={person.name} title={person.title} small />
+                <Person
+                  name={person.name}
+                  title={
+                    M.roleLine(person.roles)
+                      ? `${person.title} · ${M.roleLine(person.roles)}`
+                      : person.title
+                  }
+                  small
+                />
                 {person.id === me.id && <Icon name="Check" size={16} />}
               </DropdownMenuItem>
             ))}
@@ -915,9 +932,9 @@ export default function App() {
                         <p>
                           {d.kind === "plan"
                             ? `${d.person}${
-                                me.role !== "P2" ? ` · ${M.money(d.cost)} indicative labour` : ""
+                                M.can(me, "see_cost") ? ` · ${M.money(d.cost)} indicative labour` : ""
                               }${d.teams?.length ? ` · ${d.teams.join(" · ")}` : ""}`
-                            : me.role === "P2"
+                            : !M.can(me, "see_cost")
                               ? `${d.person}${
                                   d.hours
                                     ? ` · ${d.hours}h / week over ${d.weeks} week${d.weeks === 1 ? "" : "s"}`
@@ -934,7 +951,7 @@ export default function App() {
                         )}
                       </div>
                       <Badge variant="secondary">{d.state}</Badge>
-                      {me.role === "P3" && d.state === "Pending" && (
+                      {M.can(me, "approve_budget") && d.state === "Pending" && (
                         <>
                           <Button
                             variant="outline"
@@ -1463,10 +1480,11 @@ export default function App() {
                       already shows), with no money anywhere on the Overview.
                       Computed at render, nothing stored (I-13).
                     */}
-                    {me.role === "P2" ? (
+                    {me.view === "P2" ? (
                       (() => {
-                        const own = p.teamIds.includes(me.id)
-                          ? M.capacity(me.id, state)
+                        const mine = me.teams.find((id) => p.teamIds.includes(id)),
+                          own = mine
+                          ? M.capacity(mine, state)
                           : null;
                         return (
                           <>
@@ -1724,6 +1742,7 @@ export default function App() {
                   open={setCommitId}
                   state={state}
                   update={update}
+                  me={me}
                 />
               )}
               {view === "dependencies" && (
@@ -2131,7 +2150,7 @@ function Workload({ p, state, showTeam, me, openPerson }: any) {
    * when the persona changes; not persisted.
    */
   const ownTeam = () =>
-    me?.role === "P2" && p.teamIds.includes(me.id) ? me.id : "all";
+    (me?.view === "P2" && me.teams.find((id) => p.teamIds.includes(id))) || "all";
   const [week, setWeek] = useState("2027-03-01"),
     [selected, setSelected] = useState(ownTeam);
   useEffect(() => setSelected(ownTeam()), [me?.id]);
@@ -2347,8 +2366,8 @@ function Workload({ p, state, showTeam, me, openPerson }: any) {
   );
 }
 // P8: the signers a gate requires, and where each one stands.
-function GateSignoffs({ ms, p }: any) {
-  const so = M.gateSignoffs(ms);
+function GateSignoffs({ ms, p, state, me, update }: any) {
+  const so = M.gateSignoffs(ms, state);
   if (!so.total) return null;
   // A handoff whose contract changed without the receiver re-agreeing, on a
   // deliverable that feeds this gate: a blocker on the gate, not a sign-off.
@@ -2390,6 +2409,40 @@ function GateSignoffs({ ms, p }: any) {
             />
             {M.stateWord(r.state)}
             {r.at ? <small>{M.fmt(r.at)}</small> : null}
+            {/*
+              ERD v2 personas: the approver previewing signs their own row.
+              The click records an APPROVAL (target the gate, kind
+              GATE_OUTCOME, outcome APPROVED, approver = the role assignment)
+              in the app state beside the package's approvals; the gate's
+              "signed" count is computed from both (M.gateSignoffs), never
+              stored (I-13). Deploying gates need QA and Security to sign
+              (engineering-manager sponsor, 11 Sep, 22:44).
+            */}
+            {me && update && r.state === "PENDING" && r.user_id === me.id && M.can(me, "sign_gate", ms.id) && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="signoff-button"
+                onClick={() =>
+                  update((s) => {
+                    s.approvals = s.approvals || [];
+                    s.approvals.push({
+                      id: `APR-APP-${Date.now()}`,
+                      target_type: "MILESTONE",
+                      target_id: ms.id,
+                      kind: "GATE_OUTCOME",
+                      outcome: "APPROVED",
+                      approver: r.id,
+                      by: me.id,
+                      as_of: new Date().toISOString(),
+                      rationale: `Signed in Ripple by ${me.name}`,
+                    });
+                  }, `${ms.name} signed by ${me.name}`)
+                }
+              >
+                Sign
+              </Button>
+            )}
           </span>
         </div>
       ))}
@@ -2402,7 +2455,7 @@ function GateSignoffs({ ms, p }: any) {
     </div>
   );
 }
-function Timeline({ p, open, state, update }: any) {
+function Timeline({ p, open, state, update, me }: any) {
   return (
     <Card className="timeline-card">
       <Head
@@ -2447,7 +2500,7 @@ function Timeline({ p, open, state, update }: any) {
               evaluation, screen 5). Computed on every render (I-13); no
               sponsor approval is implied by any synthetic row.
             */}
-            <GateSignoffs ms={g} p={p} />
+            <GateSignoffs ms={g} p={p} state={state} me={me} update={update} />
             <details className="gate-criteria">
               <summary>View criteria ({g.criteria?.length || 0})</summary>
               {g.criteria?.map((ac, i) => (

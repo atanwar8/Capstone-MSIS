@@ -217,7 +217,7 @@ export function TeamPanel({
             <p>
               {Number(cap.assigned.toFixed(1))}h allocated across current work
             </p>
-            {me.role === "P2" && me.name === t.manager ? (
+            {M.can(me, "edit_plan", id) ? (
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -1211,7 +1211,7 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
    * Same test as the person sheet's canSeeCost. Nothing stored but the
    * request itself (I-13).
    */
-  const canSeeCost = me.role !== "P2",
+  const canSeeCost = M.can(me, "see_cost"),
     ownerTeam = p.data.commitments.find((c) => c.id === id)?.owner_team_id,
     effectiveRate = canSeeCost ? rate : M.teamRate(ownerTeam),
     cost = hours * effectiveRate * weeks;
@@ -1226,7 +1226,7 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
    * on screen in any demo. Computed on every render, never stored (I-13).
    */
   const hardStop =
-      me.role !== "P2"
+      M.can(me, "see_hard_stop")
         ? p.data.constraints?.find((c) => c.kind === "HARD_STOP")
         : null,
     /*
@@ -1240,7 +1240,7 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
      */
     bufferPolicy = (() => {
       const c = p.data.constraints?.find((x) => x.kind === "BUFFER_POLICY");
-      return c && (c.visibility === "ALL" || me.role !== "P2") ? c : null;
+      return c && (c.visibility === "ALL" || M.can(me, "see_buffer")) ? c : null;
     })(),
     limitBreach =
       result && hardStop ? M.days(hardStop.date_value, result.launchAfter) : 0;
@@ -1542,14 +1542,14 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                 >
                   Request decision
                 </Button>
-                {me.role === "P1" && (
+                {M.can(me, "apply_forecast") && (
                   <Button onClick={() => (limitBreach > 0 ? setConfirm(true) : apply())}>
                     Apply forecast
                     <Icon name="Check" />
                   </Button>
                 )}
               </div>
-              {me.role !== "P1" && (
+              {!M.can(me, "apply_forecast") && (
                 <p className="permission-note">
                   Program managers can apply forecast changes.
                 </p>

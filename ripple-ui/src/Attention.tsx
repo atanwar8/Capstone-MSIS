@@ -67,7 +67,9 @@ export function KindBadge({ kind }: { kind: string }) {
 export function ContractDetail({ contract: c, p, me, update, openCommit }: any) {
   const changer = M.team(c.changerTeamId),
     receiver = M.team(c.receiverTeamId),
-    canNotify = me.role === "P1" || (c.up && M.editable(c.up, me));
+    // ERD v2 personas: the program manager, or whoever may enter on the
+    // changing team's deliverable (its manager or project manager).
+    canNotify = M.can(me, "change_dates") || (c.up && M.editable(c.up, me));
   const notify = () =>
     update((s) => {
       s.notifications = s.notifications || [];
@@ -128,7 +130,7 @@ export function ContractDetail({ contract: c, p, me, update, openCommit }: any) 
           </Button>
         )}
       </ButtonGroup>
-      {!canNotify && me.role !== "P3" && (
+      {!canNotify && M.can(me, "act") && (
         <p className="permission-note">
           Only {changer?.manager} or the program manager can notify {receiver?.name}.
         </p>

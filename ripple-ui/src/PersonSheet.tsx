@@ -157,8 +157,8 @@ export function PersonSheet({ person, week, onClose, p, state, me, update, openC
     };
   }, [person, week, p.data, state?.projects, state?.allocations, state?.plans]);
   if (!person || !view) return null;
-  const canSeeCost = me.role !== "P2",
-    canAct = me.role !== "P3",
+  const canSeeCost = M.can(me, "see_cost"),
+    canAct = M.can(me, "act"),
     offer = (kind) =>
       update((s) => {
         s.notifications = s.notifications || [];

@@ -2,6 +2,8 @@ import source from "./data/ripple.bundle.json";
 import assignments from "./data/assignments.json";
 import history from "./data/ripple.history.json";
 import allocations from "./data/allocations.json";
+import { viewOf, teamsOf, can as canPure, roleLine } from "./rights.js";
+export { roleLine };
 import {
   hoursOnDay,
   allocationHours as allocationHoursPure,
@@ -89,28 +91,75 @@ function mapTeam(c) {
   if (c.owner_team_id === "TM-08") return n === 27 ? "release" : "qa";
   return n === 32 ? "security" : "compliance";
 }
-export const personas = [
-  { id: "maya", name: "Maya Thompson", title: "Program Manager", role: "P1" },
-  { id: "alex", name: "Alex Morgan", title: "Portfolio Director", role: "P1" },
-  {
-    id: "daniel",
-    name: "Daniel Brooks",
-    title: "VP, Digital Commerce",
-    role: "P3",
-  },
-  {
-    id: "sarah",
-    name: "Sarah Chen",
-    title: "Engineering Director",
-    role: "P3",
-  },
-  ...source.teams.map((t) => ({
-    id: teams.find((x) => x.sourceId === t.id).id,
-    name: t.manager,
-    title: t.manager_title,
-    role: "P2",
-  })),
-];
+/*
+ * ERD v2 personas (25 Sep 2026): the people who can use Ripple come from the
+ * data, not from a list in code. PKG-0002's users are role labels ("Team
+ * manager, Product Data"), so the synthetic names the app shows are kept
+ * here for the non-team users and come from the bundle's team managers for
+ * the rest. A person's roles are their role assignments active at the
+ * snapshot (from, to); their view (P1 program manager, P2 team manager, P3
+ * leadership) and their rights follow from the roles (rights.js): the
+ * team's own model of 11 Sep, a persona is what someone sees, a role is
+ * what they may do, and one person can hold several (the product and
+ * category manager also owns the launch scope; the platform manager is also
+ * the cutover lead). Engineers are the bundle's resources and have no login
+ * (engineering-manager sponsor, 18 Sep, 31:09), so they are not listed.
+ */
+const DISPLAY = {
+  "USR-001": ["Maya Thompson", "Program Manager"],
+  "USR-002": ["Daniel Brooks", "VP, Digital Commerce"],
+  "USR-030": ["Alex Morgan", "Portfolio Director"],
+  "USR-031": ["Sarah Chen", "Engineering Director"],
+  "USR-032": ["Omar Haddad", "Project Manager, Search & Merchandising"],
+};
+const activeAt = (a) => a.from <= SNAPSHOT && (!a.to || a.to >= SNAPSHOT);
+export const people = (() => {
+  const order = ["PROGRAM_MANAGER", "LEADERSHIP", "PORTFOLIO_MANAGER", "TEAM_MANAGER", "PROJECT_MANAGER"];
+  const list = history.users
+    .filter((u) => u.active && !u.is_author && u.id !== "USR-003")
+    .map((u) => {
+      const roles = history.role_assignments
+        .filter((a) => a.user_id === u.id && activeAt(a))
+        .map((a) => ({
+          id: a.id,
+          role: a.role,
+          team_id: a.team_id,
+          teams: a.team_id ? teams.filter((t) => t.sourceId === a.team_id).map((t) => t.id) : [],
+          milestone_id: a.milestone_id,
+          launch_id: a.launch_id,
+        }));
+      const managed = roles.find((r) => r.role === "TEAM_MANAGER"),
+        t = managed && source.teams.find((x) => x.id === managed.team_id),
+        [name, title] = DISPLAY[u.id] || (t ? [t.manager, t.manager_title] : [u.name, ""]),
+        view = viewOf(roles);
+      return { id: u.id, name, title, roles, view, role: view, teams: teamsOf(roles), has_login: true };
+    })
+    .filter((x) => x.roles.length);
+  const rank = (x) => {
+      const i = order.findIndex((r) => x.roles.some((y) => y.role === r));
+      return i < 0 ? order.length : i;
+    },
+    teamOrder = (x) => {
+      const r = x.roles.find((y) => y.role === "TEAM_MANAGER" || y.role === "PROJECT_MANAGER");
+      return r ? source.teams.findIndex((t) => t.id === r.team_id) : 99;
+    };
+  return list.sort((a, b) => rank(a) - rank(b) || teamOrder(a) - teamOrder(b) || a.id.localeCompare(b.id));
+})();
+export const personas = people;
+export const person = (id) => people.find((x) => x.id === id) || null;
+// Rights, from the person's roles (rights.js): can(me, "edit_plan", teamId).
+export const can = (me, right, target) => canPure(me, right, target);
+// Saved states from before ERD v2 name the persona by an old id ("maya",
+// "daniel", or a team id for its manager); map them so nothing breaks.
+const OLD_PERSONA_IDS = { maya: "USR-001", alex: "USR-030", daniel: "USR-002", sarah: "USR-031" };
+export function personaFor(id) {
+  if (person(id)) return person(id);
+  if (OLD_PERSONA_IDS[id]) return person(OLD_PERSONA_IDS[id]) || people[0];
+  return (
+    people.find((x) => x.roles.some((r) => r.role === "TEAM_MANAGER" && r.teams.includes(id))) ||
+    people[0]
+  );
+}
 export function baseline() {
   const data = clone(source);
   data.commitments.forEach((c) => {
@@ -143,8 +192,12 @@ export function initial() {
       return {
         projects: s.projects,
         current: s.current || s.projects[0].id,
-        personaId: s.personaId || "maya",
+        personaId: s.personaId || "USR-001",
         allocations: s.allocations || {},
+        // ERD v2 personas: gate sign-offs recorded in the app (APPROVAL
+        // rows with target MILESTONE, kind GATE_OUTCOME), beside the
+        // package's own approvals.
+        approvals: s.approvals || [],
         activity: s.activity || [],
         decisions: s.decisions || [],
         timeline: s.timeline || {},
@@ -164,8 +217,9 @@ export function initial() {
   return {
     projects: [baseline()],
     current: "launch-f",
-    personaId: "maya",
+    personaId: "USR-001",
     allocations: {},
+    approvals: [],
     activity: [],
     decisions: [],
     timeline: {},
@@ -188,8 +242,9 @@ export const pct = (c) =>
       )
     : 0;
 export const done = (c) => ["DELIVERED", "CLOSED"].includes(c.state);
-export const editable = (c, me) =>
-  me.role === "P2" && team(c.owner_team_id)?.manager === me.name;
+// ERD v2 personas: the owning team's manager or its project manager may
+// enter a check-in on a deliverable (rights.js edit_forecast).
+export const editable = (c, me) => canPure(me, "edit_forecast", c.owner_team_id);
 export function teamHealth(id, data) {
   const cs = data.commitments.filter(
       (c) => c.owner_team_id === id && c.state !== "CANCELLED",
@@ -802,6 +857,8 @@ const ROLE_WORDS = {
   GATE_APPROVER: "Gate approver",
   CUTOVER_LEAD: "Cutover lead",
   REVIEWER: "Reviewer",
+  PORTFOLIO_MANAGER: "Portfolio manager",
+  PROJECT_MANAGER: "Project manager",
 };
 /*
  * PKG-0002 users are role labels ("Team manager, Product Data"), not people.
@@ -815,10 +872,9 @@ const ROLE_WORDS = {
 const NAME_BY_USER = (() => {
   const m = {
     "USR-000": "Ripple (rule)",
-    "USR-001": personas[0].name,
-    "USR-002": personas.find((x) => x.role === "P3").name,
     "USR-003": "Sponsor reviewer",
   };
+  for (const [id, [name]] of Object.entries(DISPLAY)) m[id] = name;
   for (const a of history.role_assignments)
     if (a.role === "TEAM_MANAGER") {
       const t = source.teams.find((t) => t.id === a.team_id);
@@ -857,15 +913,18 @@ export const teamsOfSource = (sourceId) =>
  * PENDING when they have not recorded one. Computed on every call, never
  * stored (I-13); no sponsor approval is implied by any synthetic row.
  */
-export function gateSignoffs(ms) {
+export function gateSignoffs(ms, state) {
   const required = history.role_assignments.filter(
     (a) =>
       a.role === "GATE_APPROVER" &&
       a.milestone_id === ms.id &&
       (!a.to || a.to >= SNAPSHOT),
   );
+  // ERD v2 personas: a signer's latest outcome is read across the package's
+  // approvals and the ones recorded in the app ("Sign" on the gate card).
+  const all = [...history.approvals, ...((state && state.approvals) || [])];
   const rows = required.map((a) => {
-    const apr = history.approvals
+    const apr = all
         .filter(
           (x) =>
             x.kind === "GATE_OUTCOME" &&
@@ -1428,12 +1487,15 @@ export function notificationFeed(data, state, projectId, since) {
  * manager of any addressed team, which is how the feed already groups the
  * recipient avatars (one per person).
  */
+// ERD v2 personas: a notification reaches the program manager when it is
+// flagged for the PM, leadership when flagged for leadership, and anyone
+// responsible for one of its teams (the team's manager, its project manager,
+// the portfolio manager over it: the first line each team has, engineer
+// sponsor, 18 Sep, 23:42).
 export const notifiedTo = (n, me) =>
-  me.role === "P1"
-    ? n.pm
-    : me.role === "P3"
-      ? n.leadership
-      : n.teamIds.some((id) => id === me.id || team(id)?.manager === me.name);
+  (n.pm && me.roles?.some((r) => r.role === "PROGRAM_MANAGER")) ||
+  (n.leadership && me.roles?.some((r) => r.role === "LEADERSHIP")) ||
+  n.teamIds.some((id) => (me.teams || []).includes(id));
 /*
  * Resource plans on the project being built (wireframe proposals P18 and
  * P19; 17 Sep 2026). The sponsors' flow of 11 Sep: the program manager asks

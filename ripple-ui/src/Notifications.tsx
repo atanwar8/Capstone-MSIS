@@ -70,11 +70,11 @@ export function NotificationList({ p, state, me, update, openCommit }: any) {
       () => M.notificationFeed(p.data, state, p.id),
       [p.data, state.notifications, p.id],
     ),
-    [mine, setMine] = useState(me.role === "P2"),
+    [mine, setMine] = useState(me.view === "P2"),
     acks = state.acks || {},
     visible = feed.filter((n) => !mine || M.notifiedTo(n, me)),
-    pm = M.personas.find((x) => x.role === "P1"),
-    lead = M.personas.find((x) => x.role === "P3"),
+    pm = M.personas.find((x) => x.roles.some((r) => r.role === "PROGRAM_MANAGER")),
+    lead = M.personas.find((x) => x.roles.some((r) => r.role === "LEADERSHIP")),
     act = (n, kind) =>
       update((s) => {
         s.acks = s.acks || {};
@@ -115,7 +115,7 @@ export function NotificationList({ p, state, me, update, openCommit }: any) {
             more = people.length - shown.length,
             ack = acks[n.id],
             forMe = M.notifiedTo(n, me),
-            canAct = me.role !== "P3" && forMe && !ack;
+            canAct = M.can(me, "acknowledge") && forMe && !ack;
           return (
             <React.Fragment key={n.id}>
               {i > 0 && <ItemSeparator />}

@@ -8,7 +8,7 @@
   "generated_at": "2027-01-11T08:00:00Z",
   "snapshot_at": "2027-03-05T18:00:00Z",
   "derived_at": "2026-09-17",
-  "note": "History collections of PKG-0002 joined onto the PKG-0001 view by record id. Synthetic data; no sponsor approval implied. ERD v2 (25 Sep 2026): RA-0031 to RA-0036 add the QA and Security managers as gate approvers on MS-G3A, MS-G3B and MS-G5; carry into the PKG-0002 source before the next derive-history run."
+  "note": "History collections of PKG-0002 joined onto the PKG-0001 view by record id. Synthetic data; no sponsor approval implied. ERD v2 (25 Sep 2026): RA-0031 to RA-0036 add the QA and Security managers as gate approvers on MS-G3A, MS-G3B and MS-G5; carry into the PKG-0002 source before the next derive-history run. ERD v2 personas (25 Sep 2026): USR-030 to USR-032 and RA-0037 to RA-0041 add a portfolio manager over three engineering teams, a second leadership user and a per-team project manager (roles PORTFOLIO_MANAGER, PROJECT_MANAGER), so every role in the ERD has a holder; carry into the PKG-0002 source."
  },
  "users": [
   {
@@ -98,6 +98,24 @@
   {
    "id": "USR-021",
    "name": "Team manager, Content & Digital Assets (from 22 Feb)",
+   "active": true,
+   "is_author": false
+  },
+  {
+   "id": "USR-030",
+   "name": "Portfolio manager, engineering teams",
+   "active": true,
+   "is_author": false
+  },
+  {
+   "id": "USR-031",
+   "name": "Leadership, engineering",
+   "active": true,
+   "is_author": false
+  },
+  {
+   "id": "USR-032",
+   "name": "Project manager, Search & Merchandising",
    "active": true,
    "is_author": false
   }
@@ -459,6 +477,56 @@
    "role": "GATE_APPROVER",
    "team_id": null,
    "milestone_id": "MS-G5",
+   "launch_id": "LI-0001",
+   "from": "2027-01-11",
+   "to": null
+  },
+  {
+   "id": "RA-0037",
+   "user_id": "USR-030",
+   "role": "PORTFOLIO_MANAGER",
+   "team_id": "TM-06",
+   "milestone_id": null,
+   "launch_id": null,
+   "from": "2027-01-11",
+   "to": null
+  },
+  {
+   "id": "RA-0038",
+   "user_id": "USR-030",
+   "role": "PORTFOLIO_MANAGER",
+   "team_id": "TM-07",
+   "milestone_id": null,
+   "launch_id": null,
+   "from": "2027-01-11",
+   "to": null
+  },
+  {
+   "id": "RA-0039",
+   "user_id": "USR-030",
+   "role": "PORTFOLIO_MANAGER",
+   "team_id": "TM-09",
+   "milestone_id": null,
+   "launch_id": null,
+   "from": "2027-01-11",
+   "to": null
+  },
+  {
+   "id": "RA-0040",
+   "user_id": "USR-031",
+   "role": "LEADERSHIP",
+   "team_id": null,
+   "milestone_id": null,
+   "launch_id": null,
+   "from": "2027-01-11",
+   "to": null
+  },
+  {
+   "id": "RA-0041",
+   "user_id": "USR-032",
+   "role": "PROJECT_MANAGER",
+   "team_id": "TM-06",
+   "milestone_id": null,
    "launch_id": "LI-0001",
    "from": "2027-01-11",
    "to": null

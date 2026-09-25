@@ -216,7 +216,7 @@ function ResourcePlan({ me, state, update, draft }: any) {
    * sheet (PersonSheet.tsx canSeeCost); computed at render, nothing stored
    * (I-13).
    */
-  const canSeeCost = me.role !== "P2";
+  const canSeeCost = M.can(me, "see_cost");
   /*
    * ERD v2, step 3 (25 Sep 2026): the resource plan is a record with a
    * state. The program manager requests it when staffing the project
@@ -327,7 +327,9 @@ function ResourcePlan({ me, state, update, draft }: any) {
         </TableHeader>
         <TableBody>
           {roll.rows.map((r) => {
-            const own = me.role === "P2" && me.id === r.teamId,
+            // ERD v2 personas: the team's manager edits its plan, wherever
+            // the manager's id came from (rights.js edit_plan).
+            const own = M.can(me, "edit_plan", r.teamId),
               members = M.team(r.teamId)?.members || [],
               // The live sum of what is typed, so the foot of the editor
               // answers before Save.
@@ -365,7 +367,7 @@ function ResourcePlan({ me, state, update, draft }: any) {
                   </TableCell>
                 )}
                 <TableCell className="right">
-                  {me.role === "P1" && r.code === "NONE" && (
+                  {M.can(me, "request_plan") && r.code === "NONE" && (
                     <Button size="sm" variant="outline" onClick={() => request(r.teamId)}>
                       Request plan
                     </Button>
@@ -465,7 +467,7 @@ function ResourcePlan({ me, state, update, draft }: any) {
         </span>
         <strong>{canSeeCost ? M.money(roll.cost) : `${roll.hours}h / week`}</strong>
       </div>
-      {me.role === "P1" ? (
+      {M.can(me, "send_to_leadership") ? (
         <div className="plan-send">
           <label>
             Note for leadership
@@ -488,7 +490,7 @@ function ResourcePlan({ me, state, update, draft }: any) {
       ) : (
         <div className="permission-note plan-send">
           <Icon name="LockKeyhole" size={15} />
-          {me.role === "P3"
+          {M.can(me, "approve_budget")
             ? "Leadership approves the plan in the Inbox once the program manager sends it."
             : "The program manager sends the rolled-up plan to leadership."}
         </div>

@@ -562,7 +562,21 @@ export function createProject(draft, me, plans) {
     const r = (plans || {})[DRAFT + ":" + id];
     if (r?.hours > 0) allocations["project-" + uid + ":" + id] = Number(r.hours);
     if (r?.people && Object.keys(r.people).length)
-      plan[id] = { people: { ...r.people }, by: r.by || null, at: r.at || null };
+      plan[id] = {
+        people: { ...r.people },
+        by: r.by || null,
+        at: r.at || null,
+        // ERD v2, step 3: the plan the team manager entered is accepted
+        // with the project (11 Sep, 24:44: the program manager cannot
+        // change the headcount or the plan, only accept it as the aggregate).
+        state: "ACCEPTED",
+        requested_by: r.requested_by || null,
+        requested_at: r.requested_at || null,
+        entered_by: r.entered_by || null,
+        entered_at: r.entered_at || null,
+        accepted_by: me?.id || null,
+        accepted_at: new Date().toISOString(),
+      };
   }
   return {
     id: "project-" + uid,
@@ -1438,7 +1452,56 @@ export function planFor(state, teamId) {
     weeklyCost,
     by: r.by || null,
     at: r.at || null,
+    // ERD v2, step 3: the record's own fields (additive; `code` above is
+    // still computed from the hours, so no caller changes).
+    state: r.state || (hours > 0 ? "IN" : "REQUESTED"),
+    requested_by: r.requested_by || null,
+    requested_at: r.requested_at || null,
+    entered_by: r.entered_by || null,
+    entered_at: r.entered_at || null,
   };
+}
+/*
+ * ERD v2, step 3: one row per resource plan the app holds, draft plans on
+ * the project being built (state.plans) and accepted plans on the projects
+ * built in Ripple (project.plan). Read-time roll-up, nothing stored.
+ */
+export function resourcePlans(state) {
+  const rows = [];
+  for (const [key, r] of Object.entries(state?.plans || {})) {
+    if (!key.startsWith(DRAFT + ":")) continue;
+    const teamId = key.slice(DRAFT.length + 1),
+      plan = planFor(state, teamId);
+    rows.push({
+      project_id: DRAFT,
+      team_id: teamId,
+      state: plan.state,
+      people: plan.people,
+      hours: plan.hours,
+      weeklyCost: plan.weeklyCost,
+      requested_by: r.requested_by || null,
+      entered_by: r.entered_by || null,
+    });
+  }
+  for (const p of state?.projects || [])
+    for (const [teamId, r] of Object.entries(p.plan || {})) {
+      const people = Object.entries(r.people || {}).map(([id, h]) => ({ id, hours: Number(h) })),
+        hours = people.reduce((s, x) => s + x.hours, 0);
+      rows.push({
+        project_id: p.id,
+        team_id: teamId,
+        state: r.state || "ACCEPTED",
+        people,
+        hours,
+        weeklyCost: people.reduce((s, x) => {
+          const m = team(teamId)?.members.find((y) => y.id === x.id);
+          return s + x.hours * (m ? (m.is_unit ? UNIT_RATE : RATES[m.seniority] || RATES.MID) : teamRate(teamId));
+        }, 0),
+        requested_by: r.requested_by || null,
+        entered_by: r.entered_by || null,
+      });
+    }
+  return rows;
 }
 /*
  * c6-04 fix: the hours a team manager planned for one person on a project

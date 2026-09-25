@@ -217,10 +217,29 @@ function ResourcePlan({ me, state, update, draft }: any) {
    * (I-13).
    */
   const canSeeCost = me.role !== "P2";
+  /*
+   * ERD v2, step 3 (25 Sep 2026): the resource plan is a record with a
+   * state. The program manager requests it when staffing the project
+   * (state REQUESTED, requested_by, requested_at); the team manager enters
+   * people and hours (state IN, entered_by, entered_at); createProject
+   * copies it onto the project as ACCEPTED. The engineering-manager sponsor,
+   * 11 Sep, 24:21: "The resource planning has to be the team manager. The
+   * aggregate resource plan is the program manager"; 18 Sep, 23:16: the PM
+   * creates the project and staffs teams, the EM staffs people. The fields
+   * are additive: planFor still computes the plan's code from the hours.
+   */
   const request = (teamId) =>
       update((s) => {
         s.plans = s.plans || {};
-        s.plans[M.planKey(teamId)] = { hours: 0, by: me.name, at: new Date().toISOString() };
+        const at = new Date().toISOString();
+        s.plans[M.planKey(teamId)] = {
+          hours: 0,
+          by: me.name,
+          at,
+          state: "REQUESTED",
+          requested_by: me.id,
+          requested_at: at,
+        };
       }, `Resource plan requested from ${M.team(teamId)?.name}`),
     /*
      * c6-04 fix (21 Sep 2026, Aneesh's pick Q2 d): the plan names people.
@@ -250,11 +269,19 @@ function ResourcePlan({ me, state, update, draft }: any) {
         n = Object.keys(map).length;
       update((s) => {
         s.plans = s.plans || {};
+        const at = new Date().toISOString(),
+          prior = s.plans[M.planKey(teamId)] || {};
         s.plans[M.planKey(teamId)] = {
           hours: total,
           people: map,
           by: me.name,
-          at: new Date().toISOString(),
+          at,
+          // ERD v2, step 3: keep who requested the plan, record who entered it.
+          state: total > 0 ? "IN" : "REQUESTED",
+          requested_by: prior.requested_by || null,
+          requested_at: prior.requested_at || null,
+          entered_by: me.id,
+          entered_at: at,
         };
       }, `${t?.name} plans ${total}h / week across ${n} ${n === 1 ? "person" : "people"}`);
     },

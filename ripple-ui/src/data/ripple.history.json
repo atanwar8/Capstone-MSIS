@@ -8,7 +8,7 @@
   "generated_at": "2027-01-11T08:00:00Z",
   "snapshot_at": "2027-03-05T18:00:00Z",
   "derived_at": "2026-09-17",
-  "note": "History collections of PKG-0002 joined onto the PKG-0001 view by record id. Synthetic data; no sponsor approval implied."
+  "note": "History collections of PKG-0002 joined onto the PKG-0001 view by record id. Synthetic data; no sponsor approval implied. ERD v2 (25 Sep 2026): RA-0031 to RA-0036 add the QA and Security managers as gate approvers on MS-G3A, MS-G3B and MS-G5; carry into the PKG-0002 source before the next derive-history run."
  },
  "users": [
   {
@@ -401,6 +401,66 @@
    "milestone_id": "MS-G2B",
    "launch_id": "LI-0001",
    "from": "2027-02-22",
+   "to": null
+  },
+  {
+   "id": "RA-0031",
+   "user_id": "USR-018",
+   "role": "GATE_APPROVER",
+   "team_id": null,
+   "milestone_id": "MS-G3A",
+   "launch_id": "LI-0001",
+   "from": "2027-01-11",
+   "to": null
+  },
+  {
+   "id": "RA-0032",
+   "user_id": "USR-020",
+   "role": "GATE_APPROVER",
+   "team_id": null,
+   "milestone_id": "MS-G3A",
+   "launch_id": "LI-0001",
+   "from": "2027-01-11",
+   "to": null
+  },
+  {
+   "id": "RA-0033",
+   "user_id": "USR-018",
+   "role": "GATE_APPROVER",
+   "team_id": null,
+   "milestone_id": "MS-G3B",
+   "launch_id": "LI-0001",
+   "from": "2027-01-11",
+   "to": null
+  },
+  {
+   "id": "RA-0034",
+   "user_id": "USR-020",
+   "role": "GATE_APPROVER",
+   "team_id": null,
+   "milestone_id": "MS-G3B",
+   "launch_id": "LI-0001",
+   "from": "2027-01-11",
+   "to": null
+  },
+  {
+   "id": "RA-0035",
+   "user_id": "USR-018",
+   "role": "GATE_APPROVER",
+   "team_id": null,
+   "milestone_id": "MS-G5",
+   "launch_id": "LI-0001",
+   "from": "2027-01-11",
+   "to": null
+  },
+  {
+   "id": "RA-0036",
+   "user_id": "USR-020",
+   "role": "GATE_APPROVER",
+   "team_id": null,
+   "milestone_id": "MS-G5",
+   "launch_id": "LI-0001",
+   "from": "2027-01-11",
    "to": null
   }
  ],

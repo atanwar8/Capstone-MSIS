@@ -4928,7 +4928,7 @@
    "date_value": null,
    "numeric_value": 10.0,
    "numeric_unit": "PERCENT",
-   "visibility": "ALL",
+   "visibility": "PRIVILEGED",
    "rationale": "Ten percent schedule buffer policy for the launch (synthetic)"
   },
   {

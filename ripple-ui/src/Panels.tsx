@@ -1013,13 +1013,16 @@ export function CommitmentPanel({ id, onClose, p, me, update }: any) {
  * It lives only inside the What-if sheet (Aneesh, 16 Sep) and is recomputed
  * from the scenario on every render (I-13).
  */
-function Guardrail({ p, result, hardStop }: any) {
+function Guardrail({ p, result, hardStop, bufferPolicy }: any) {
+  // ERD v2, step 5: the buffer is drawn only when the caller passed the
+  // policy, which it does for the personas allowed to see it (P1, P3).
+  // Without it the bars show target and forecast, nothing in between.
   const target = p.target,
     forecast = result.launchAfter,
-    pct =
-      p.data.constraints?.find((c) => c.kind === "BUFFER_POLICY")?.numeric_value ?? 10,
-    bufferDays = Math.max(1, Math.round((M.days(p.start, target) * pct) / 100)),
-    bufferEnd = M.addDays(target, bufferDays),
+    showBuffer = !!bufferPolicy,
+    pct = bufferPolicy?.numeric_value ?? 0,
+    bufferDays = showBuffer ? Math.max(1, Math.round((M.days(p.start, target) * pct) / 100)) : 0,
+    bufferEnd = showBuffer ? M.addDays(target, bufferDays) : target,
     limit = hardStop ? hardStop.date_value : null,
     used = Math.max(0, M.days(target, forecast)),
     left = Math.max(0, bufferDays - used),
@@ -1034,13 +1037,19 @@ function Guardrail({ p, result, hardStop }: any) {
       <div className="guardrail-head">
         <strong>Launch guardrail</strong>
         <span className={beyondBuffer ? "amber" : ""}>
-          {over ? `${used} of ${bufferDays} buffer days used` : "On target · buffer intact"}
+          {showBuffer
+            ? over
+              ? `${used} of ${bufferDays} buffer days used`
+              : "On target · buffer intact"
+            : over
+              ? `${used} day${used === 1 ? "" : "s"} past the target`
+              : "On target"}
         </span>
       </div>
       <div
         className="guardrail-bars"
         role="img"
-        aria-label={`Forecast ${M.fmt(forecast)}; target ${M.fmt(target)}; buffer to ${M.fmt(bufferEnd)}${limit ? `; internal limit ${M.fmt(limit)}` : ""}`}
+        aria-label={`Forecast ${M.fmt(forecast)}; target ${M.fmt(target)}${showBuffer ? `; buffer to ${M.fmt(bufferEnd)}` : ""}${limit ? `; internal limit ${M.fmt(limit)}` : ""}`}
       >
         {days.map((d) => {
           const fc = d === forecast,
@@ -1066,7 +1075,7 @@ function Guardrail({ p, result, hardStop }: any) {
       <div className="guardrail-dates">
         <span>{M.fmt(t0)}</span>
         <span>Target {M.fmt(target)}</span>
-        <span>Buffer {M.fmt(bufferEnd)}</span>
+        {showBuffer && <span>Buffer {M.fmt(bufferEnd)}</span>}
         {limit && <span>Limit {M.fmt(limit)}</span>}
       </div>
       <div className="guardrail-legend">
@@ -1078,10 +1087,12 @@ function Guardrail({ p, result, hardStop }: any) {
           <i className="ok" />
           On target
         </span>
-        <span>
-          <i className="buffer" />
-          Buffer {pct}% · {bufferDays} days{over ? ` · ${left} left` : ""}
-        </span>
+        {showBuffer && (
+          <span>
+            <i className="buffer" />
+            Buffer {pct}% · {bufferDays} days{over ? ` · ${left} left` : ""}
+          </span>
+        )}
         {limit && (
           <span className={beyondBuffer ? "amber" : ""}>
             <i className="over" />
@@ -1197,6 +1208,19 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
       me.role !== "P2"
         ? p.data.constraints?.find((c) => c.kind === "HARD_STOP")
         : null,
+    /*
+     * ERD v2, step 5 (25 Sep 2026): the buffer policy follows the same rule
+     * as the hard stop. The engineer sponsor, 18 Sep, 29:45: "individual
+     * teams shouldn't be able to see the buffer periods ... because that's
+     * what teams will then do." The constraint is PRIVILEGED in the data
+     * (CN-0003), so a team manager (P2) gets target and forecast only; the
+     * program manager and leadership see the buffer zone as before. A
+     * constraint still marked ALL stays visible to everyone.
+     */
+    bufferPolicy = (() => {
+      const c = p.data.constraints?.find((x) => x.kind === "BUFFER_POLICY");
+      return c && (c.visibility === "ALL" || me.role !== "P2") ? c : null;
+    })(),
     limitBreach =
       result && hardStop ? M.days(hardStop.date_value, result.launchAfter) : 0;
   function preview() {
@@ -1392,7 +1416,7 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                   */}
                 </Card>
               </div>
-              <Guardrail p={p} result={result} hardStop={hardStop} />
+              <Guardrail p={p} result={result} hardStop={hardStop} bufferPolicy={bufferPolicy} />
               <Head
                 title="Downstream impact"
                 subtitle={

@@ -778,6 +778,36 @@ export default function App() {
                   s.plans = {};
                   s.planNote = "";
                   s.draft = null;
+                  /*
+                   * ERD v2 follow-up (25 Sep 2026): every person the new
+                   * project's plans put over their weekly capacity raises a
+                   * notification to the program manager and to the team
+                   * that named them, with Acknowledge / Dispute in the
+                   * Inbox like any other. The plan itself is kept as
+                   * entered: the engineering-manager sponsor, 18 Sep, 21:04,
+                   * "I wouldn't think it would refuse it. I think it would
+                   * flag it and let me choose what to do."
+                   */
+                  const at = new Date().toISOString();
+                  s.notifications = s.notifications || [];
+                  M.overCapacity(s, project).forEach((o, i) => {
+                    s.notifications.unshift({
+                      id: `${Date.now()}-cap-${i}`,
+                      projectId: project.id,
+                      kind: "capacity",
+                      teamIds: [o.teamId],
+                      pm: true,
+                      leadership: false,
+                      by: project.plan?.[o.teamId]?.by || null,
+                      at,
+                      title: `${o.person.name} planned ${o.over}h over capacity`,
+                      detail:
+                        `${o.hours}h / week on ${project.name} on top of ${o.load.assigned}h already ` +
+                        `${o.load.projects.length === 1 ? "on " + (o.load.projects[0] === "launch-f" ? "the launch" : "another project") : "across " + o.load.projects.length + " projects"}` +
+                        ` · ${o.load.capacity}h available`,
+                      rule: "the program manager and the owning team because a plan puts a person over their weekly capacity; kept as entered, flagged for a decision",
+                    });
+                  });
                 }, "Project created");
                 setPage("projects");
                 setView("overview");
@@ -2242,8 +2272,11 @@ function Workload({ p, state, showTeam, me, openPerson }: any) {
                           // built in Ripple names this person as well.
                           projects: M.personProjects(state, r, dates).length,
                         });
+                        // ERD v2 follow-up: over 100 % reads amber, the
+                        // colour the app already uses for "at risk", so the
+                        // flag is seen and not only computed (18 Sep, 21:04).
                         return (
-                          <small className="person-avail">
+                          <small className={"person-avail" + (sum > cap ? " amber" : "")}>
                             {st.word} · {st.detail}
                           </small>
                         );
@@ -2290,9 +2323,10 @@ function Workload({ p, state, showTeam, me, openPerson }: any) {
                     );
                   })}
                   <TableCell className="right">
-                    <strong>{Number(sum.toFixed(1))}h</strong>
-                    <small className="block muted">
+                    <strong className={sum > cap ? "amber" : undefined}>{Number(sum.toFixed(1))}h</strong>
+                    <small className={"block " + (sum > cap ? "amber" : "muted")}>
                       {cap ? Math.round((sum / cap) * 100) : 0}% of {cap}h
+                      {sum > cap ? " · over capacity" : ""}
                     </small>
                   </TableCell>
                 </TableRow>

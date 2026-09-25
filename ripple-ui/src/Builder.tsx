@@ -381,13 +381,34 @@ function ResourcePlan({ me, state, update, draft }: any) {
                 <TableRow className="plan-people-row">
                   <TableCell colSpan={canSeeCost ? 5 : 4}>
                     <div className="plan-people">
-                      {members.map((m) => (
+                      {members.map((m) => {
+                        /*
+                         * ERD v2 follow-up (25 Sep 2026): the flag at the
+                         * moment the hours are typed. M.personLoad reads the
+                         * person's standing load across the launch and every
+                         * other plan that names them (the draft plan itself
+                         * is excluded); typing more than they have free shows
+                         * an amber "over" note next to the field. The save
+                         * still goes through: the engineering-manager
+                         * sponsor, 18 Sep, 21:04, "I wouldn't think it would
+                         * refuse it. I think it would flag it and let me
+                         * choose what to do." Computed at render (I-13).
+                         */
+                        const load = M.personLoad(state, m, M.DRAFT, { from: M.NEW_PROJECT_START, to: draft.target }),
+                          typedHours = Number(entered(r.teamId, m, r.people) || 0),
+                          over = Math.max(0, typedHours - load.free);
+                        return (
                         <label key={m.id} className="plan-person">
                           <span>
                             <strong>{m.name}</strong>
                             <small>
-                              {m.title} · {String(m.seniority).toLowerCase()} · up to{" "}
-                              {Math.round((m.capacity ?? 1) * 40)}h / week
+                              {m.title} · {String(m.seniority).toLowerCase()} · {load.free}h free of{" "}
+                              {load.capacity}h
+                              {load.assigned > 0 &&
+                                ` (${load.assigned}h ${load.projects.length === 1 && load.projects[0] === "launch-f" ? "on the launch" : "on " + load.projects.length + " project" + (load.projects.length === 1 ? "" : "s")} while this one runs)`}
+                              {over > 0 && (
+                                <span className="amber"> · {over}h over capacity</span>
+                              )}
                             </small>
                           </span>
                           <Input
@@ -404,12 +425,26 @@ function ResourcePlan({ me, state, update, draft }: any) {
                             }
                           />
                         </label>
-                      ))}
+                        );
+                      })}
                       <div className="plan-people-foot">
                         <span>
                           {typed}h / week across {typedPeople}{" "}
                           {typedPeople === 1 ? "person" : "people"} · hours only; the program
                           manager sees the cost
+                          {(() => {
+                            const n = members.filter(
+                              (m) =>
+                                Number(entered(r.teamId, m, r.people) || 0) >
+                                M.personLoad(state, m, M.DRAFT, { from: M.NEW_PROJECT_START, to: draft.target }).free,
+                            ).length;
+                            return n ? (
+                              <span className="amber">
+                                {" "}· {n} {n === 1 ? "person" : "people"} over capacity, saved as
+                                entered and flagged to the program manager
+                              </span>
+                            ) : null;
+                          })()}
                         </span>
                         <Button size="sm" variant="outline" onClick={() => save(r.teamId)}>
                           Save plan

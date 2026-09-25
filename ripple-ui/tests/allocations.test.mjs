@@ -14,6 +14,7 @@ import {
   mergeRows,
   stateRows,
   standingTeamHours,
+  standingLoad,
 } from "../src/allocations.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -191,8 +192,33 @@ const addDays = (d, n) => {
 {
   const model = readFileSync(join(here, "../src/model.js"), "utf8");
   const snapshot = model.match(/export const SNAPSHOT = "(\d{4}-\d{2}-\d{2})"/)?.[1];
-  const start = model.match(/const start = "(\d{4}-\d{2}-\d{2})";/)?.[1];
+  const start = model.match(/export const NEW_PROJECT_START = "(\d{4}-\d{2}-\d{2})";/)?.[1];
   ok(snapshot && start && start > snapshot, `projects built in Ripple start (${start}) after the snapshot (${snapshot})`);
+}
+
+// 8. The flag at entry (ERD v2 follow-up): a person's load over a project's
+//    window is their peak baseline week inside it plus other plans that
+//    overlap it. 20 h a week free is not enough for another 20 h when the
+//    launch takes 40 h from the second week of the window.
+{
+  const rows = [
+    { person_id: "P1", project_id: "launch-f", hours_per_week: 20, from: "2027-03-01", to: "2027-03-07", source: "DERIVED_FROM_ASSIGNMENTS" },
+    { person_id: "P1", project_id: "launch-f", hours_per_week: 40, from: "2027-03-08", to: "2027-04-23", source: "DERIVED_FROM_ASSIGNMENTS" },
+    { person_id: "P1", project_id: "project-9", hours_per_week: 10, from: "2027-05-01", to: "2027-05-31", source: "PLAN" },
+    { person_id: "P1", project_id: "project-7", hours_per_week: 5, from: "2027-03-08", to: "2027-04-30", source: "PLAN" },
+  ];
+  const w = { from: "2027-03-08", to: "2027-04-30" };
+  const load = standingLoad(rows, "P1", w, 40, "project-new");
+  assert.equal(load.assigned, 45, "peak launch week (40) plus the overlapping plan (5)");
+  assert.equal(load.free, 0);
+  assert.deepEqual(load.projects.sort(), ["launch-f", "project-7"], "the May plan is outside the window");
+  ok(true, "standingLoad reads the peak week inside the window and the overlapping plans");
+  const early = standingLoad(rows, "P1", { from: "2027-03-01", to: "2027-03-05" }, 40, null);
+  assert.equal(early.assigned, 20, "a window before the launch ramps up sees 20 h");
+  ok(true, "a window before the ramp-up sees the lower figure");
+  const excl = standingLoad(rows, "P1", w, 40, "project-7");
+  assert.equal(excl.assigned, 40, "the project being planned is left out");
+  ok(true, "excludeProjectId leaves the planned project's own hours out");
 }
 
 console.log(JSON.stringify({ passed, allocationRows: rows.length, people: new Set(rows.map((r) => r.person_id)).size }, null, 2));

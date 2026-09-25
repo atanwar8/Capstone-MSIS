@@ -54,3 +54,13 @@ Checks: the Timeline view's gate cards show Quality & Release Management and Sec
 - Step 6 (the per-person team-sheet form) waits for review of this pull request.
 - `ripple-data-foundation-v0.2/` was not touched; the two data fixes and the allocation record need to reach the foundation docs and PKG-0002 through Aneesh's workstream.
 - Three questions for the sponsors: sign-off per deploying deliverable or per gate; whether readiness gates count as deployments; who may change a stated assumption.
+
+## Follow-up, 25 Sep 2026: the over-capacity flag is seen, not only computed
+
+The allocation record made an over-booking visible as a number (150 % of 40h). This makes it a flag, without changing the rule that nothing is refused (18 Sep, 21:04).
+
+Files: `src/allocations.js` (`standingLoad`: a person's load over a project's window, the peak baseline week inside it plus overlapping plans), `src/model.js` (`NEW_PROJECT_START`, `personLoad`, `overCapacity`), `src/Builder.tsx` (each person's line in the plan panel reads "0h free of 40h (40h on the launch while this one runs)" and, when the typed hours exceed the free hours, an amber "20h over capacity"; the foot counts the people over and says the plan is saved as entered and flagged), `src/App.tsx` (Workload grid: the total, the percentage and the state line turn amber with "over capacity" when a person's week exceeds their capacity; on project creation, one "capacity" notification per over-booked person to the program manager and the naming team), `src/Panels.tsx` (the team sheet's "Additional hours / week" overrun also raises the notification), `src/Notifications.tsx` (icon for the new kind), `tests/allocations.test.mjs` (+3).
+
+Decision beyond the ask: the load is read over the project's window (start to target), not at the snapshot day, because a person on 20 h at the snapshot who goes to 40 h the following week is not free for a project that starts then. The team capacity card keeps its snapshot view.
+
+Checks: `npm test` 17 + 23; build and tsc clean; baseline screens byte-identical to the original capture; in the running app the Search manager typing 20 h for a person who is on 40 h sees the amber note and the foot line, `overCapacity()` reports that person at 20 h over, the Workload grid shows the amber total and state line, and the program manager's Inbox holds "planned 20h over capacity" with Acknowledge / Dispute.

@@ -238,8 +238,29 @@ export function TeamPanel({
                     return;
                   }
                   update(
-                    (s) =>
-                      (s.allocations[p.id + ":" + id] = Number(allocation)),
+                    (s) => {
+                      s.allocations[p.id + ":" + id] = Number(allocation);
+                      // ERD v2 follow-up (25 Sep 2026): an overrun also
+                      // reaches the program manager's Inbox, not only the
+                      // activity line, so the flag lands where decisions
+                      // are made (18 Sep, 21:04: flag it, let me choose).
+                      if (check.exceeds) {
+                        s.notifications = s.notifications || [];
+                        s.notifications.unshift({
+                          id: `${Date.now()}-cap`,
+                          projectId: p.id,
+                          kind: "capacity",
+                          teamIds: [id],
+                          pm: true,
+                          leadership: false,
+                          by: me.name,
+                          at: new Date().toISOString(),
+                          title: `${t.name} planned ${check.over}h over its free capacity`,
+                          detail: `${Number(allocation)}h / week requested · ${cap.free}h free of ${cap.available}h`,
+                          rule: "the program manager and the team because a team's hours exceed what it has free; kept as entered, flagged for a decision",
+                        });
+                      }
+                    },
                     `${t.name} allocation updated${
                       check.exceeds ? ` · ${check.over}h over free capacity` : ""
                     }`,

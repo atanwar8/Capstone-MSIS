@@ -61,6 +61,8 @@ const ICON = {
   forecast: TrendingUp,
   ack: Scale,
   decision: Megaphone,
+  // ERD v2 follow-up: a plan that puts a person over capacity.
+  capacity: TriangleAlert,
 };
 
 export function NotificationList({ p, state, me, update, openCommit }: any) {

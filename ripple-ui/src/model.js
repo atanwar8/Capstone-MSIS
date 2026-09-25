@@ -9,6 +9,7 @@ import {
   mergeRows,
   stateRows,
   standingTeamHours,
+  standingLoad,
 } from "./allocations.js";
 export const clone = (x) => JSON.parse(JSON.stringify(x));
 export const SOURCE = source;
@@ -270,6 +271,41 @@ export function allocationHours(row, person, dates) {
 export function personProjects(state, person, dates) {
   return projectsOf(allocationRows(state), person.id, dates);
 }
+/*
+ * ERD v2 follow-up (25 Sep 2026): a person's standing load across projects,
+ * for the flag at the moment hours are typed for them (Builder plan panel)
+ * and for the over-capacity notification when a project is created. The
+ * window is the project being planned (its start to its target; a draft
+ * starts on NEW_PROJECT_START): the person's peak baseline week inside it
+ * plus every other plan that overlaps it. `excludeProjectId` leaves out the
+ * project being planned so its own hours are not counted twice. Computed on
+ * every call, nothing stored (I-13).
+ */
+export const NEW_PROJECT_START = "2027-03-08";
+export function personLoad(state, person, excludeProjectId, window) {
+  const w = window || { from: NEW_PROJECT_START, to: addDays(NEW_PROJECT_START, 13 * 7) };
+  return standingLoad(
+    allocationRows(state),
+    person.id,
+    w,
+    resourceDay(person, w.from).capacity * 5,
+    excludeProjectId,
+  );
+}
+// The people a project's plans put over their weekly capacity, with the
+// figures behind the flag. Flagged, never refused (18 Sep, 21:04).
+export function overCapacity(state, project) {
+  const out = [];
+  for (const [teamId, r] of Object.entries(project?.plan || {}))
+    for (const [personId, h] of Object.entries(r?.people || {})) {
+      const person = team(teamId)?.members.find((m) => m.id === personId);
+      if (!person || !(Number(h) > 0)) continue;
+      const load = personLoad(state, person, project.id, { from: project.start, to: project.target }),
+        over = load.assigned + Number(h) - load.capacity;
+      if (over > 0) out.push({ person, teamId, hours: Number(h), load, over });
+    }
+  return out;
+}
 export function capacity(id, state) {
   const t = team(id);
   const available = t.members.reduce(
@@ -436,7 +472,7 @@ export function createProject(draft, me, plans) {
       }
   if (connected.size !== draft.nodes.length)
     throw Error("Connect every team to the initiative.");
-  const start = "2027-03-08";
+  const start = NEW_PROJECT_START;
   if (draft.target < addDays(start, 28))
     throw Error("Allow at least four weeks for preparation and review.");
   const ids = [

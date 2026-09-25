@@ -132,3 +132,39 @@ export function standingTeamHours(rows, functionalTeamId) {
     )
     .reduce((sum, r) => sum + r.hours_per_week, 0);
 }
+
+/*
+ * Load of one person over a window of weeks, across the projects the app
+ * holds (ERD v2 follow-up, 25 Sep 2026): the peak weekly rate of their
+ * baseline-launch rows inside the window, plus every PLAN row on other
+ * projects that overlaps it. Used to say, at the moment a team manager types
+ * hours for a person on a project, whether that person is already spoken for
+ * during that project. The engineering-manager sponsor, 18 Sep, 33:24: "If I
+ * can tell I've got someone committed for the next four weeks at 40 hours,
+ * I shouldn't staff them"; 21:04: flag it, do not refuse it. Row totals only
+ * change at row boundaries, so the peak is read at those dates.
+ */
+export function standingLoad(rows, personId, window, weeklyCapacity, excludeProjectId) {
+  const { from, to } = window;
+  const mine = rows.filter(
+    (r) =>
+      r.person_id === personId &&
+      r.project_id !== excludeProjectId &&
+      r.from <= to &&
+      r.to >= from,
+  );
+  const base = mine.filter((r) => r.source === "DERIVED_FROM_ASSIGNMENTS");
+  const dates = new Set([from, ...base.map((r) => r.from)].filter((d) => d >= from && d <= to));
+  let peak = 0;
+  for (const d of dates) peak = Math.max(peak, hoursOnDay(base, personId, d) * WORKDAYS_PER_WEEK);
+  const plans = mine
+    .filter((r) => r.source === "PLAN")
+    .reduce((sum, r) => sum + r.hours_per_week, 0);
+  const assigned = peak + plans;
+  return {
+    capacity: weeklyCapacity,
+    assigned,
+    free: Math.max(0, weeklyCapacity - assigned),
+    projects: [...new Set(mine.filter((r) => r.source !== "TEAM_LEVEL").map((r) => r.project_id))],
+  };
+}

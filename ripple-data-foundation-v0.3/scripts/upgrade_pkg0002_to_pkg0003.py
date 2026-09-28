@@ -56,6 +56,18 @@ AM-29  The application's people and roles enter the source (D10): project roles
 AM-30  Package header: PKG-0003, parent PKG-0002, schema ripple-logical-0.3
        (closed-list extension only; no new tables or fields); package-level
        provenance retargets to PKG-0003; the launch description says fourteen.
+AM-31  Reliability windows end on a Reliability working day (correction,
+       28 Sep 2026; finding F1 in docs/backend-w4-w5/decisions.md, corrected by
+       decision of the data owner). TM-09 works Sunday to Thursday (ASM-0012),
+       but its three commitments, and the six assignments on them, ended on
+       Fridays. Under golden rule D01 a finish on a non-working day rolls to the
+       next working day (Sunday), so the backend read them two days late and
+       gate G4 appeared to move. CMT-0029 and CMT-0030 now end on Thursday
+       15 Apr, CMT-0031 on Thursday 6 May; their assignments end with them.
+       Starts, effort fractions and every other field are unchanged; no
+       dependency has these commitments as predecessor. A guard rail now checks
+       that every window of a Sunday-to-Thursday team starts and ends on one of
+       its working days.
 
 Nothing else changes. Deterministic: no randomness; new IDs continue each
 series in a fixed order. The script refuses to write if a guard rail fails.
@@ -354,6 +366,26 @@ for cn in R['constraints']:
         cn['visibility_code'] = 'PRIVILEGED'
 
 # ==========================================================================
+# AM-31 — Reliability windows end on a Reliability working day (F1).
+# ==========================================================================
+AM31_ENDS = {'CMT-0029': ('2027-04-16', '2027-04-15'), 'CMT-0030': ('2027-04-16', '2027-04-15'),
+             'CMT-0031': ('2027-05-07', '2027-05-06')}
+am31_commitments, am31_assignments = [], []
+for c in R['commitments']:
+    if c['commitment_id'] in AM31_ENDS:
+        old_end, new_end = AM31_ENDS[c['commitment_id']]
+        assert c['owner_team_id'] == 'TM-09' and c['planned_end'] == old_end, c['commitment_id']
+        c['planned_end'] = new_end
+        am31_commitments.append({'commitment_id': c['commitment_id'], 'field': 'planned_end', 'from': old_end, 'to': new_end})
+for a in R['assignments']:
+    if a['commitment_id'] in AM31_ENDS and a['effective_to'] == AM31_ENDS[a['commitment_id']][0]:
+        old_end, new_end = AM31_ENDS[a['commitment_id']]
+        a['effective_to'] = new_end
+        am31_assignments.append({'assignment_id': a['assignment_id'], 'commitment_id': a['commitment_id'],
+                                 'field': 'effective_to', 'from': old_end, 'to': new_end})
+assert len(am31_commitments) == 3 and len(am31_assignments) == 6, (am31_commitments, am31_assignments)
+
+# ==========================================================================
 # Provenance for everything above: sources, assumptions and their links.
 # ==========================================================================
 def src(sid, typ, title, loc, date, note, auth):
@@ -367,6 +399,8 @@ src('SRC-0029', 'TEAM_DESIGN_CHOICE', 'docs/erd-v2/NOTES.md', 'ERD v2 follow-ups
     'Portfolio manager, second leadership user and a team project manager; QA and Security managers as gate approvers on G3A, G3B and G5', 'team draft')
 src('SRC-0030', 'SPONSOR_TRANSCRIPT', 'FA26CAP_TeamGrainger_Meeting Transcribed-W4.docx', '23:16, SPONSOR-A', '2026-09-18',
     'Project, team and personnel entities with manager relationships; the program manager staffs teams, the team manager staffs people', 'raw transcript; not sponsor-confirmed minutes')
+src('SRC-0031', 'TEAM_DECISION', 'docs/backend-w4-w5/decisions.md', 'Finding F1, decided 28 Sep 2026', '2026-09-28',
+    'Reliability works Sunday to Thursday; its windows end on its last working day, not on a Friday (AM-31)', 'team decision; not sponsor-approved')
 
 ASM = {a['assumption_id']: a for a in R['assumptions']}
 def asm(aid, cat, stmt, rat, impact, supersedes=None):
@@ -423,6 +457,11 @@ RE_POINTED = [cc['commitment_consumer_id'] for cc in R['commitment_consumers'] i
 for ccid in RE_POINTED: ras('COMMITMENT_CONSUMER', ccid, 'ASM-0038', 'consumer_team_id')
 rsr('CONSTRAINT', 'CN-0003', 'SRC-0028', 'visibility_code', 'Buffer visibility restricted (AM-28)')
 ras('CONSTRAINT', 'CN-0003', 'ASM-0037', 'visibility_code')
+for x in am31_commitments:
+    rsr('COMMITMENT', x['commitment_id'], 'SRC-0031', 'planned_end', f"Ends on Thursday {x['to']}, Reliability's last working day (AM-31); was {x['from']}")
+    ras('COMMITMENT', x['commitment_id'], 'ASM-0012', 'planned_end')
+for x in am31_assignments:
+    rsr('ASSIGNMENT', x['assignment_id'], 'SRC-0031', 'effective_to', f"Ends with {x['commitment_id']} on {x['to']} (AM-31); was {x['from']}")
 
 # ==========================================================================
 # AM-30 — package header and lineage.
@@ -465,6 +504,15 @@ for h in R['handoffs']:
     dp = DEPX[h['dependency_id']]
     assert owner(dp['predecessor_commitment_id']) != owner(dp['successor_commitment_id']), f"{h['handoff_id']} is intra-team"
 for t in team_ids: tm_ra_of(t)                     # exactly one active manager per team at the snapshot
+import datetime as _dt
+SUN_THU = {t['team_id'] for t in R['teams'] if t['working_week_pattern_code'] == 'SUN_THU'}
+_workday = lambda iso: _dt.date.fromisoformat(iso).isoweekday() in (7, 1, 2, 3, 4)     # Sunday..Thursday
+for c in R['commitments']:
+    if c['owner_team_id'] in SUN_THU:
+        assert _workday(c['planned_start']) and _workday(c['planned_end']), f"{c['commitment_id']} window is off its team's week"
+for a in R['assignments']:
+    if owner(a['commitment_id']) in SUN_THU:
+        assert _workday(a['effective_from']) and _workday(a['effective_to']), f"{a['assignment_id']} window is off its team's week"
 blob = json.dumps(d)
 assert 'ten synthetic teams' not in blob, 'stale ten-team text remains'
 
@@ -520,6 +568,7 @@ report = {
                                        if {r['resource_id']: r['team_id'] for r in R['resources']}[a['resource_id']] != owner(a['commitment_id'])),
     'assumptions': {'added': ['ASM-0035', 'ASM-0036', 'ASM-0037', 'ASM-0038'], 'superseded': {'ASM-0011': 'ASM-0035', 'ASM-0017': 'ASM-0036'}},
     'constraints_changed': [{'constraint_id': 'CN-0003', 'field': 'visibility_code', 'from': 'ALL', 'to': 'PRIVILEGED'}],
+    'windows_corrected': {'amendment': 'AM-31', 'commitments': am31_commitments, 'assignments': am31_assignments},
     'row_counts': {'before': before, 'after': after},
 }
 (MAP_DIR / 'pkg0003_upgrade_report.json').write_text(json.dumps(report, indent=1, ensure_ascii=False) + '\n')

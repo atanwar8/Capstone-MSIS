@@ -1,6 +1,6 @@
 # Verification evidence
 
-> **PKG-0003 (28 Sep 2026).** Both verifiers re-run on the fourteen-team package: `verify_baseline.py` 66 PASS · 0 FAIL · 0 WARN · 3 INFO; `verify_semantics.py` 67 PASS · 0 FAIL · 2 WARN · 1 INFO (four new edge conditions EC-21 to EC-24). Changes to the checks: V-ASG-01 allows staffing a sibling team under the same manager (ASM-0036); EC-14 names TM-14; F-06 names PKG-0003; the name scans compare SHA-256 hashes (`prohibited_terms.sha256`) so no name is stored. Full outputs: `verification_output_pkg0003.txt`, `semantic_output_pkg0003.txt`. The text below describes the PKG-0002 run.
+> **PKG-0003 (28 Sep 2026).** Both verifiers re-run on the fourteen-team package: `verify_baseline.py` 66 PASS · 0 FAIL · 0 WARN · 3 INFO; `verify_semantics.py` 67 PASS · 0 FAIL · 2 WARN · 1 INFO (four new edge conditions EC-21 to EC-24). Changes to the checks: V-ASG-01 allows staffing a sibling team under the same manager (ASM-0036); EC-14 names TM-14; F-06 names PKG-0003; the name scans compare SHA-256 hashes (`prohibited_terms.sha256`) so no name is stored. Full outputs: `verification_output_pkg0003.txt`, `semantic_output_pkg0003.txt`. Re-run after the AM-31 correction (three Reliability windows end on Thursdays): the same results, with the record counts up by 13 rows (one source, nine record sources, three record assumptions). The text below describes the PKG-0002 run.
 
 Package: PKG-0002 (parent PKG-0001), schema ripple-logical-0.2, SYNTHETIC, snapshot 2027-03-05T18:00:00Z, seed 20270111.
 

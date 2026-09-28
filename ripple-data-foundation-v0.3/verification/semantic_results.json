@@ -147,7 +147,7 @@
  {
   "level": "PASS",
   "rule": "C-01 every coded value belongs to its enumeration",
-  "detail": "3538 coded values across 39 fields conform"
+  "detail": "3551 coded values across 39 fields conform"
  },
  {
   "level": "PASS",

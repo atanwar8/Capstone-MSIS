@@ -587,20 +587,46 @@ class Seeder:
                 "transformations": TRANSFORMATIONS, "allocation_parity": parity, "warnings": self.warnings,
                 "rejected_rows": [], "synthetic": True}
 
+    def recorded_window_corrections(self) -> dict:
+        """Windows the data package corrected after the frontend's allocations.json
+        was derived: AM-31 (finding F1, 28 Sep 2026) ends the three Reliability
+        windows on Thursdays, Reliability's last working day. The offline build keeps
+        the older package's Friday ends by design, so for these assignments the
+        frontend's row ends one day later. Read from the package's own upgrade report
+        (data/mappings/pkg0003_upgrade_report.json): (person, old end) -> (new end, amendment)."""
+        path = config.DATA_PACKAGE.parent / "mappings" / "pkg0003_upgrade_report.json"
+        if not path.exists():
+            return {}
+        fixes = json.loads(path.read_text()).get("windows_corrected") or {}
+        person_of = {a["assignment_id"]: a["resource_id"] for a in self.rec["assignments"]}
+        return {(person_of[x["assignment_id"]], x["from"]): (x["to"], fixes.get("amendment"))
+                for x in fixes.get("assignments", [])}
+
     def parity_with_frontend(self, rows) -> dict:
         """The derived launch allocations must equal the frontend's allocations.json
-        (same person, dates and hours for every ID), so the screens' numbers carry over."""
+        (same person, dates and hours for every ID), so the screens' numbers carry over.
+        The only accepted differences are the package's recorded window corrections,
+        each listed in the report; any other difference is a warning."""
         path = config.REPO_DIR / "ripple-ui" / "src" / "data" / "allocations.json"
         if not path.exists():
             return {"checked": False, "reason": "ripple-ui/src/data/allocations.json not found"}
         fe = json.loads(path.read_text())["rows"]
         mine = [(f"ALC-{i:04d}", r["person"], r["from"].isoformat(), r["to"].isoformat(), r["total"] * FULL_WEEK_HOURS)
                 for i, r in enumerate(rows, 1)]
-        theirs = [(x["allocation_id"], x["person_id"], x["from"], x["to"], float(x["hours_per_week"])) for x in fe]
+        corrections, theirs, corrected = self.recorded_window_corrections(), [], []
+        for x in fe:
+            end = x["to"]
+            fix = corrections.get((x["person_id"], end))
+            if fix:
+                corrected.append({"allocation_id": x["allocation_id"], "person_id": x["person_id"], "frontend_to": end,
+                                  "package_to": fix[0], "amendment": fix[1]})
+                end = fix[0]
+            theirs.append((x["allocation_id"], x["person_id"], x["from"], end, float(x["hours_per_week"])))
         diff = sorted(set(mine) ^ set(theirs))
         if diff:
             self.warnings.append(f"{len(diff)} allocation rows differ from the frontend's allocations.json")
-        return {"checked": True, "rows": len(mine), "frontend_rows": len(theirs), "differences": [list(d) for d in diff[:20]]}
+        return {"checked": True, "rows": len(mine), "frontend_rows": len(theirs), "differences": [list(d) for d in diff[:20]],
+                "corrected_by_amendment": corrected}
 
 
 def seed(session: Session, src: Sources | None = None) -> dict:

@@ -313,7 +313,8 @@ The application has shown fourteen functional teams since 17 Sep 2026, splitting
 - **Requirement responsibility:** platform readiness (RQ-0007) moves to T12; every other requirement keeps its team.
 - **Consumers (ASM-0038):** a consumer link on a split team names the half that owns the dependent successor work; outputs every team consumes (C-01, C-02, C-24, C-27) reach every other team; eight remaining links follow the output's use (AM-26 table in the transform). 5 links were re-pointed and 17 added, each added link carrying a copy of its source link's acknowledgement history under the consuming team's own manager role.
 - **Handoffs (AM-27):** the Platform → Experience release-candidate handoffs HO-0020 and HO-0021, removed in PKG-0002 as same-team, are cross-team again and restored.
-- **Unchanged:** every commitment, dependency, date, window, state, progress update, approval, criterion and assignment row; resource attributes, skills and availability; the capacity unit in T3; T9's SUN_THU calendar; the four hands-on team managers (the Product Data, Pricing, Search and Security managers are each one of their team's engineers).
+- **Corrected (AM-31):** the three T9 windows end on Thursdays (C-29 and C-30 on 15 Apr, C-31 on 6 May), because T9 works Sunday to Thursday; their six assignments end with them.
+- **Unchanged:** every other commitment, dependency, date, window, state, progress update, approval, criterion and assignment row; resource attributes, skills and availability; the capacity unit in T3; T9's SUN_THU calendar; the four hands-on team managers (the Product Data, Pricing, Search and Security managers are each one of their team's engineers).
 
 ### 9.3 Summary
 

@@ -48,9 +48,9 @@ Dependencies were declared by the *successor's* team manager, acknowledged by th
 | Phases / milestones | 10 / 11 | Requirements / req.-commitment links | 11 / 30 | Availability periods | 11 |
 | Commitments | 40 (CLOSED 7 · DELIVERED 7 · IN_PROGRESS 6 · ACCEPTED 19 · CANCELLED 1) | Consumers / milestone feeds / criteria | **102** / 40 / 67 (v2: 85) | Dependencies / handoffs | 41 / **17** (v2: 15, v1: 23) |
 | Assignments | 68 | Progress updates | 36 | Impediments / approvals / constraints | 7 / 50 / 4 |
-| Source refs / record sources | **30** / **766** (v2: 26 / 691) | Assumptions / record assumptions | **38** / **809** (v2: 34 / 778) | Validation records / status history | **0** / **489** (v2: 458) |
+| Source refs / record sources | **31** / **775** (v2: 26 / 691) | Assumptions / record assumptions | **38** / **812** (v2: 34 / 778) | Validation records / status history | **0** / **489** (v2: 458) |
 
-Total 3,147 rows including 260 reference rows and the package header (v2: 2,954; v1: 2,978). Rule-generated (mechanical) rows: default record sources, field-level record assumptions and all history rows; `planned_effort_value` is derived from assignments by rule (AM-08). Hand-authored content rows: ≈ 1,000 including 214 enumeration labels.
+Total 3,160 rows including 260 reference rows and the package header (v2: 2,954; v1: 2,978). The three Reliability windows (C-29, C-30, C-31) end on Thursdays, Reliability's last working day, since the AM-31 correction. Rule-generated (mechanical) rows: default record sources, field-level record assumptions and all history rows; `planned_effort_value` is derived from assignments by rule (AM-08). Hand-authored content rows: ≈ 1,000 including 214 enumeration labels.
 
 ## 5. Deliberate edge conditions present (EC-01…EC-20 from `12_…` §13) — all 20 re-verified in PKG-0003, plus EC-21 (one manager runs two sibling teams), EC-22 (sibling-team staffing), EC-23 (restored cross-team handoffs) and EC-24 (buffer policy privileged)
 

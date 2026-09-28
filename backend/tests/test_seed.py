@@ -31,9 +31,15 @@ def test_every_package_row_is_imported(session):
 
 
 def test_allocations_match_the_frontend_exactly(session):
+    """Every derived launch allocation equals the frontend's allocations.json, except
+    the six Reliability rows whose windows the package corrected (AM-31, finding F1):
+    those end one day earlier, on Thursday, and the report names each one."""
     run = session.scalars(select(m.ImportRun)).one()
     parity = run.report["allocation_parity"]
     assert parity["checked"] and parity["rows"] == 69 and parity["differences"] == []
+    fixed = parity["corrected_by_amendment"]
+    assert len(fixed) == 6 and {x["amendment"] for x in fixed} == {"AM-31"}
+    assert {(x["frontend_to"], x["package_to"]) for x in fixed} == {("2027-04-16", "2027-04-15"), ("2027-05-07", "2027-05-06")}
 
 
 def test_allocation_hours_equal_assignment_hours_no_double_count(session):

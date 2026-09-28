@@ -2,7 +2,7 @@
  {
   "level": "PASS",
   "rule": "V-KEY-01 id pattern+prefix",
-  "detail": "2886 ids checked"
+  "detail": "2899 ids checked"
  },
  {
   "level": "PASS",
@@ -27,7 +27,7 @@
  {
   "level": "PASS",
   "rule": "V-PROV-04 synthetic_flag on every record",
-  "detail": "2886 records all true"
+  "detail": "2899 records all true"
  },
  {
   "level": "PASS",
@@ -37,7 +37,7 @@
  {
   "level": "PASS",
   "rule": "V-PROV-01 every governed/link record cites a source",
-  "detail": "706 records covered by 766 links"
+  "detail": "706 records covered by 775 links"
  },
  {
   "level": "PASS",

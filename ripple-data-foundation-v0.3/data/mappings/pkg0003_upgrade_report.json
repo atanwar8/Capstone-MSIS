@@ -375,6 +375,73 @@
    "to": "PRIVILEGED"
   }
  ],
+ "windows_corrected": {
+  "amendment": "AM-31",
+  "commitments": [
+   {
+    "commitment_id": "CMT-0029",
+    "field": "planned_end",
+    "from": "2027-04-16",
+    "to": "2027-04-15"
+   },
+   {
+    "commitment_id": "CMT-0030",
+    "field": "planned_end",
+    "from": "2027-04-16",
+    "to": "2027-04-15"
+   },
+   {
+    "commitment_id": "CMT-0031",
+    "field": "planned_end",
+    "from": "2027-05-07",
+    "to": "2027-05-06"
+   }
+  ],
+  "assignments": [
+   {
+    "assignment_id": "ASG-0052",
+    "commitment_id": "CMT-0029",
+    "field": "effective_to",
+    "from": "2027-04-16",
+    "to": "2027-04-15"
+   },
+   {
+    "assignment_id": "ASG-0053",
+    "commitment_id": "CMT-0029",
+    "field": "effective_to",
+    "from": "2027-04-16",
+    "to": "2027-04-15"
+   },
+   {
+    "assignment_id": "ASG-0054",
+    "commitment_id": "CMT-0030",
+    "field": "effective_to",
+    "from": "2027-04-16",
+    "to": "2027-04-15"
+   },
+   {
+    "assignment_id": "ASG-0055",
+    "commitment_id": "CMT-0030",
+    "field": "effective_to",
+    "from": "2027-04-16",
+    "to": "2027-04-15"
+   },
+   {
+    "assignment_id": "ASG-0056",
+    "commitment_id": "CMT-0031",
+    "field": "effective_to",
+    "from": "2027-05-07",
+    "to": "2027-05-06"
+   },
+   {
+    "assignment_id": "ASG-0057",
+    "commitment_id": "CMT-0031",
+    "field": "effective_to",
+    "from": "2027-05-07",
+    "to": "2027-05-06"
+   }
+  ]
+ },
  "row_counts": {
   "before": {
    "source_references": 26,
@@ -408,7 +475,7 @@
    "status_history": 458
   },
   "after": {
-   "source_references": 30,
+   "source_references": 31,
    "assumptions": 38,
    "programs": 1,
    "launch_initiatives": 1,
@@ -434,8 +501,8 @@
    "progress_updates": 36,
    "impediments": 7,
    "approvals": 50,
-   "record_sources": 766,
-   "record_assumptions": 809,
+   "record_sources": 775,
+   "record_assumptions": 812,
    "status_history": 489
   }
  }

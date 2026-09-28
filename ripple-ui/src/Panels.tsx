@@ -679,6 +679,19 @@ const STATE_LABELS = {
  * dates default to the away person's own availability record when there is
  * one, so the common case needs no typing.
  */
+/*
+ * Q11 (Aneesh, 28 Sep 2026; golden rules D04 and D12): the manager may change
+ * the ramp-up curve for this resource change only, before the re-forecast
+ * runs. form.rampCurve holds the typed percentages for the weeks before full
+ * productivity; the final 100 % is fixed, because the server applies the same
+ * rule as the program-wide default (ramp.py validate_curve: shares rising week
+ * by week, ending at 1). null means the program manager's default applies.
+ * The curve used is sent with the preview and stored with the saved check-in.
+ */
+const rampCurveOf = (form) =>
+  form.coverId && form.coverFamiliarity === "NEW_TO_PROJECT" && Array.isArray(form.rampCurve)
+    ? [...form.rampCurve.map((v) => Number(v) / 100), 1]
+    : null;
 function ResourceChange({ c, form, setForm, disabled }: any) {
   const team = M.team(c.owner_team_id),
     members = team?.members || [],
@@ -720,7 +733,14 @@ function ResourceChange({ c, form, setForm, disabled }: any) {
    * is a proposal: nothing moves until the manager saves a forecast.
    */
   const [live, setLive] = useState<any>(null),
-    familiarity = form.coverFamiliarity || "FAMILIAR";
+    familiarity = form.coverFamiliarity || "FAMILIAR",
+    curve = rampCurveOf(form),
+    curveKey = curve ? curve.join(",") : "",
+    defaultCurve = M.rampDefault(),
+    // What the week inputs show: the typed values, or the default without its final 100 %.
+    shownCurve = Array.isArray(form.rampCurve)
+      ? form.rampCurve
+      : defaultCurve.slice(0, -1).map((x) => String(Math.round(x * 100)));
   useEffect(() => {
     if (!M.LIVE || !form.awayId || !from || !to) {
       setLive(null);
@@ -733,12 +753,13 @@ function ResourceChange({ c, form, setForm, disabled }: any) {
         cover_familiarity: form.coverId ? familiarity : "UNSPECIFIED",
         from,
         to,
+        ...(curve ? { ramp_curve: curve } : {}),
       })
         .then(setLive)
         .catch((e) => setLive({ error: e.message }));
     }, 250);
     return () => clearTimeout(timer);
-  }, [c.id, form.awayId, form.coverId, from, to, familiarity]);
+  }, [c.id, form.awayId, form.coverId, from, to, familiarity, curveKey]);
   return (
     <div className="resource-change">
       <div className="form-grid">
@@ -900,6 +921,42 @@ function ResourceChange({ c, form, setForm, disabled }: any) {
           Choose who is away and the dates to see the re-forecast the rule gives.
         </p>
       )}
+      {M.LIVE && form.coverId && familiarity === "NEW_TO_PROJECT" && shownCurve.length > 0 && (
+        <div className="ramp-curve">
+          <span>Ramp-up for this change</span>
+          {shownCurve.map((v, i) => (
+            <React.Fragment key={i}>
+              <Input
+                type="number"
+                min="5"
+                max="100"
+                step="5"
+                className="ramp-week"
+                aria-label={`Week ${i + 1}: share of the cover's hours that turns into progress (%)`}
+                value={v}
+                disabled={disabled}
+                onChange={(e) => {
+                  const next = [...shownCurve];
+                  next[i] = e.target.value;
+                  setForm({ ...form, rampCurve: next });
+                }}
+              />
+              <span>→</span>
+            </React.Fragment>
+          ))}
+          <span>100 % by working week</span>
+          <small className="ramp-curve-note">
+            {curve
+              ? `Set for this change only; the program manager's default is ${defaultCurve.map((x) => Math.round(x * 100)).join(", ")} %.`
+              : "The program manager's default. Changing it here applies to this change only."}
+            {curve && !disabled && (
+              <button type="button" className="ramp-reset" onClick={() => setForm({ ...form, rampCurve: null })}>
+                Use the default
+              </button>
+            )}
+          </small>
+        </div>
+      )}
     </div>
   );
 }
@@ -976,6 +1033,8 @@ export function CommitmentPanel({ id, onClose, p, me, update }: any) {
           away_person_id: form.awayId,
           cover_person_id: form.coverId || null,
           cover_familiarity: form.coverId ? form.coverFamiliarity || "FAMILIAR" : "UNSPECIFIED",
+          // Q11: the curve set for this change, stored with the check-in as evidence.
+          ...(rampCurveOf(form) ? { ramp_curve: rampCurveOf(form) } : {}),
           from: form.awayFrom || rec?.from,
           to: form.awayTo || rec?.to,
         };

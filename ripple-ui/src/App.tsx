@@ -186,7 +186,7 @@ import { TeamPanel, CommitmentPanel, ScenarioPanel } from "./Panels";
 import TimelineBoard from "./TimelineBoard";
 import DesignLab from "./DesignLab";
 import { AttentionTable, ContractDetail } from "./Attention";
-import { NotificationList } from "./Notifications";
+import { AnswerNote, NotificationList } from "./Notifications";
 import { CheckinSheet } from "./Checkin";
 import { TeamMap } from "./TeamMap";
 import { PersonSheet } from "./PersonSheet";
@@ -279,6 +279,8 @@ export default function App() {
     [search, setSearch] = useState(false),
     [mobile, setMobile] = useState(false),
     [reset, setReset] = useState(false),
+    // Q10: optional notes leadership types on pending decisions, by request id.
+    [decisionNotes, setDecisionNotes] = useState<Record<string, string>>({}),
     [filter, setFilter] = useState("all"),
     [query, setQuery] = useState(""),
     // h03 (A/B round 1): team filter for the Deliverables table. null means
@@ -1024,6 +1026,26 @@ export default function App() {
                         {d.kind === "plan" && d.note && (
                           <p className="decision-note">“{d.note}”</p>
                         )}
+                        {/*
+                          Q10 (Aneesh, 28 Sep 2026): leadership may add a note
+                          to Decline or Approve; the server keeps it with the
+                          decision and sends it to whoever asked. One click
+                          still decides without one. The note stays visible on
+                          the decided row.
+                        */}
+                        {M.LIVE && M.can(me, "approve_budget") && d.state === "Pending" && (
+                          <AnswerNote
+                            value={decisionNotes[d.id]}
+                            onChange={(v) => setDecisionNotes({ ...decisionNotes, [d.id]: v })}
+                            label="Add a note"
+                            placeholder={`Optional; sent to ${d.person || "the requester"} with your decision`}
+                          />
+                        )}
+                        {d.decisionNote && (
+                          <p className="answer-note-kept">
+                            {d.state} · {d.decisionNote}
+                          </p>
+                        )}
                       </div>
                       <Badge variant="secondary">{d.state}</Badge>
                       {M.can(me, "approve_budget") && d.state === "Pending" && (
@@ -1032,7 +1054,14 @@ export default function App() {
                             variant="outline"
                             onClick={() =>
                               M.LIVE
-                                ? act(() => post(`/decisions/${d.id}`, { outcome: "REJECTED" }), "Decision declined")
+                                ? act(
+                                    () =>
+                                      post(`/decisions/${d.id}`, {
+                                        outcome: "REJECTED",
+                                        note: (decisionNotes[d.id] || "").trim() || null,
+                                      }),
+                                    "Decision declined",
+                                  )
                                 : update(
                                 (s) => {
                                   const x = s.decisions.find((y) => y.id === d.id);
@@ -1051,7 +1080,14 @@ export default function App() {
                           <Button
                             onClick={() =>
                               M.LIVE
-                                ? act(() => post(`/decisions/${d.id}`, { outcome: "APPROVED" }), "Decision approved")
+                                ? act(
+                                    () =>
+                                      post(`/decisions/${d.id}`, {
+                                        outcome: "APPROVED",
+                                        note: (decisionNotes[d.id] || "").trim() || null,
+                                      }),
+                                    "Decision approved",
+                                  )
                                 : update(
                                 (s) => {
                                   const x = s.decisions.find((y) => y.id === d.id);

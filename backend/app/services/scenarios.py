@@ -49,9 +49,10 @@ from . import audit, notifications, suggestions
 from .capacity import person_window
 from .cost import project_cost
 from .data import Data
-from .effort import ramp_curve, suggest_reforecast
+from .effort import default_familiarity, ramp_curve, suggest_reforecast
 from .errors import Conflict
 from .events import fmt_date
+from .ramp import FAMILIARITY, validate_curve
 from .rights import Actor, Forbidden, require
 from .schedule import CycleError, simulate
 
@@ -63,7 +64,6 @@ CHANGE_TYPES = {
     ("staffing", "add"): "Another person added",
     ("project", "approved_budget"): "A budget change",
 }
-FAMILIARITY = ("UNSPECIFIED", "FAMILIAR", "NEW_TO_PROJECT")
 
 
 def _date(v, what: str) -> dt.date:
@@ -112,13 +112,18 @@ def parse_changes(data: Data, project_id: str, raw: list[dict]) -> list[dict]:
             team = data.plans[a.plan_id].team_id
             if p.team_id != team:
                 raise ValueError(f"{p.name} is not in {data.team_name(team)}; their own manager staffs them")
-            fam = v.get("familiarity") or "NEW_TO_PROJECT"
+            # D04: a blank familiarity is resolved by the default-familiarity assumption
+            # (ASM-A06, familiar) when the re-forecast runs, and the explanation says so.
+            fam = v.get("familiarity") or "UNSPECIFIED"
             if fam not in FAMILIARITY:
                 raise ValueError("Familiarity is FAMILIAR, NEW_TO_PROJECT or left unspecified")
             start = _date(v.get("from") or max(a.from_date, data.as_of + dt.timedelta(days=1)), "The swap date")
             if not (a.from_date <= start <= a.to_date):
                 raise ValueError(f"The swap date falls outside the allocation ({fmt_date(a.from_date)} to {fmt_date(a.to_date)})")
-            v = {"person_id": pid, "familiarity": fam, "from": start}
+            # Q11 (D04, D12): the manager may set the ramp-up curve for this scenario only;
+            # it is validated like the program-wide default and stored with the change.
+            curve = validate_curve(v["ramp_curve"]) if v.get("ramp_curve") is not None else None
+            v = {"person_id": pid, "familiarity": fam, "from": start, **({"ramp_curve": curve} if curve else {})}
         elif key == ("staffing", "add"):
             if tid not in data.teams:
                 raise LookupError(f"No team {tid}")
@@ -135,7 +140,7 @@ def parse_changes(data: Data, project_id: str, raw: list[dict]) -> list[dict]:
             start, end = _date(v.get("from"), "The start"), _date(v.get("to"), "The end")
             if end < start:
                 raise ValueError("The end date is before the start date")
-            fam = v.get("familiarity") or ("NEW_TO_PROJECT" if pid else "UNSPECIFIED")
+            fam = v.get("familiarity") or "UNSPECIFIED"          # D04: blank follows ASM-A06 (familiar)
             dlv = v.get("deliverable_id")
             if dlv and (dlv not in data.deliverables or data.deliverables[dlv].project_id != project_id):
                 raise ValueError(f"{dlv} is not a deliverable of this project")
@@ -207,7 +212,8 @@ def evaluate(data: Data, project_id: str, changes: list[dict]) -> dict:
             for d_id in touched:
                 s = suggest_reforecast(data, d_id, {"away_person_id": old, "cover_person_id": v["person_id"], "from": start,
                                                     "to": max(a.to_date, data.forecast_end(d_id)),
-                                                    "cover_familiarity": v["familiarity"]})
+                                                    "cover_familiarity": v["familiarity"],
+                                                    "ramp_curve": v.get("ramp_curve")})
                 explanations.append(s)
                 if s.get("suggested") and s["extra_working_days"]:
                     new = dt.date.fromisoformat(s["suggested"])
@@ -265,6 +271,7 @@ def evaluate(data: Data, project_id: str, changes: list[dict]) -> dict:
     added_cost = cost_after["forecast_total"] - cost_before["forecast_total"]
     budget_changed = budget_after != project.approved_budget_cents
     _, ramp_id = ramp_curve(data)
+    _, familiarity_id = default_familiarity(data)
     return {
         "project_id": project_id, "base_project_revision": project.revision,
         "schedule_fingerprint": schedule_fingerprint(data, project_id),
@@ -284,7 +291,7 @@ def evaluate(data: Data, project_id: str, changes: list[dict]) -> dict:
         "needs": {"leadership_approval": added_cost > 0 or budget_changed,
                   "revised_plans": staffing_teams,
                   "hard_stop_confirmation": bool(hard and launch_after and launch_after > hard.date_value)},
-        "inputs": {"assumption_ids": sorted(filter(None, [ramp_id, "ASM-A01", "ASM-A02", "ASM-A03", "ASM-A04"])),
+        "inputs": {"assumption_ids": sorted(filter(None, [ramp_id, familiarity_id, "ASM-A01", "ASM-A02", "ASM-A03", "ASM-A04"])),
                    "rate_card_ids": sorted(r.rate_card_id for r in data.rate_cards), "as_of": data.as_of.isoformat()},
         "computed": True,
     }

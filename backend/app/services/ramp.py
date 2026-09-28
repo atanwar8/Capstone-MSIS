@@ -16,7 +16,8 @@ What D04 adds, approved 28 Sep 2026:
 - A manager may mark a person "already familiar" or "new to this project".
   Familiar contributes 100 %; new-to-project 50 %, 75 %, 90 %, 100 % in
   successive working weeks from the join date. Blank means familiar, and the
-  assumption is shown. The curve can be changed before a simulation.
+  assumption is shown. The curve can be changed before a simulation: for one
+  resource change or scenario, without changing the program-wide default (Q11).
 - Contribution factors estimate productive effort only; paid hours and cost do
   not change.
 """
@@ -28,6 +29,28 @@ import json
 from .calendar import WorkCalendar
 
 DEFAULT_CURVE = [0.5, 0.75, 0.9, 1.0]
+FAMILIARITY = ("UNSPECIFIED", "FAMILIAR", "NEW_TO_PROJECT")
+
+
+def validate_curve(value) -> list[float]:
+    """The rule for any ramp-up curve: the program-wide default the program manager
+    maintains (ASM-A05, admin.update_assumption) and a curve set for one resource
+    change or one scenario (Q11, Aneesh, 28 Sep 2026; D04 "the manager can change
+    the curve before simulation", D12). Both follow the same rule, so a curve set
+    for one change can never be something the default could not be: 1 to 12 weekly
+    shares between 0 and 1, rising week by week, ending at 1 (fully productive)."""
+    if not (isinstance(value, list) and 1 <= len(value) <= 12
+            and all(isinstance(x, (int, float)) and not isinstance(x, bool) and 0 < x <= 1 for x in value)):
+        raise ValueError("Each week of the ramp-up is more than 0 % and at most 100 %, for 1 to 12 weeks "
+                         "(as shares: [0.5, 0.75, 0.9, 1.0] is 50, 75, 90, 100 %)")
+    if any(b < a for a, b in zip(value, value[1:])) or value[-1] != 1:
+        raise ValueError("The ramp-up rises week by week and ends at 100 % (fully productive)")
+    return [float(x) for x in value]
+
+
+def curve_words(curve: list[float]) -> str:
+    """'50, 75, 90, 100 % by week' for the explanations the screens show."""
+    return ", ".join(f"{x * 100:g}" for x in curve) + " % by week"
 
 
 def curve_from_assumption(value: str | None) -> list[float]:

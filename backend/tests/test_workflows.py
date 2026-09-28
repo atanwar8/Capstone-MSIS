@@ -114,6 +114,51 @@ def test_resource_change_preview_uses_ramp_up_not_seniority(client):
     assert fam["suggested"] == fam["current_forecast"]
 
 
+def test_a_curve_set_for_one_change_is_used_shown_and_stored(client, session):
+    """Q11 (Aneesh, 28 Sep 2026; D04, D12): a manager may set the ramp-up curve for
+    one resource change. The suggestion uses it and says so, the default is kept
+    beside it, the check-in stores it, and the program-wide default is unchanged."""
+    url = "/api/deliverables/CMT-0016/resource-change/preview"
+    body = {"away_person_id": "RS-0021", "cover_person_id": "RS-0019", "cover_familiarity": "NEW_TO_PROJECT",
+            "from": "2027-03-08", "to": "2027-03-19"}
+    default = client.post(url, json=body, headers=as_(SEARCH_MGR)).json()
+    slower = client.post(url, json={**body, "ramp_curve": [0.25, 0.5, 0.75, 1.0]}, headers=as_(SEARCH_MGR)).json()
+    assert default["inputs"]["curve_source"] == "ASSUMPTION" and default["inputs"]["curve"] == [0.5, 0.75, 0.9, 1.0]
+    assert slower["inputs"]["curve_source"] == "CHANGE" and slower["inputs"]["curve"] == [0.25, 0.5, 0.75, 1.0]
+    assert slower["inputs"]["default_curve"] == [0.5, 0.75, 0.9, 1.0]
+    assert slower["extra_working_days"] > default["extra_working_days"]
+    assert "25, 50, 75, 100 % by week, set for this change" in slower["explanation"]
+    # The same rule as the program-wide default: shares between 0 and 1, rising, ending at 1.
+    for bad in ([0.5, 0.4, 1.0], [0.5, 0.9], [], [0, 1.0], [1.5], "fast"):
+        assert client.post(url, json={**body, "ramp_curve": bad}, headers=as_(SEARCH_MGR)).status_code == 422
+    checkin = {"done": 1, "total": 3, "forecast_end": slower["suggested"], "reason": "CAPACITY_LOST",
+               "resource_change": {**body, "ramp_curve": [0.25, 0.5, 0.75, 1.0]}}
+    r = client.post("/api/deliverables/CMT-0016/checkins", json=checkin, headers=as_(SEARCH_MGR))
+    assert r.status_code == 200, r.text
+    assert session.get(m.ProgressUpdate, r.json()["update_id"]).resource_change["ramp_curve"] == [0.25, 0.5, 0.75, 1.0]
+    again = client.post(url, json=body, headers=as_(SEARCH_MGR)).json()
+    assert again["inputs"]["curve_source"] == "ASSUMPTION" and again["inputs"]["curve"] == [0.5, 0.75, 0.9, 1.0]
+
+
+def test_blank_familiarity_is_familiar_and_a_swap_can_carry_its_own_curve(client):
+    """D04: with no familiarity given, the default-familiarity assumption (ASM-A06,
+    familiar) applies, in scenarios as in check-ins. Q11: a swap may carry a curve
+    for that scenario only, stored with its change."""
+    base = {"target_type": "staffing", "target_id": "ALC-0035", "field": "swap"}
+    url = "/api/projects/LI-0001/scenarios/preview"
+    blank = client.post(url, json={"changes": [{**base, "value": {"person_id": "RS-0019", "from": "2027-03-08"}}]},
+                        headers=as_(PM)).json()
+    exp = blank["schedule"]["explanations"][0]
+    assert exp["inputs"]["cover_familiarity_used"] == "FAMILIAR" and "familiar with the project" in exp["explanation"]
+    new = {"person_id": "RS-0019", "from": "2027-03-08", "familiarity": "NEW_TO_PROJECT", "ramp_curve": [0.25, 0.5, 1.0]}
+    s = client.post("/api/projects/LI-0001/scenarios", json={"changes": [{**base, "value": new}]}, headers=as_(PM)).json()
+    exp = s["result"]["schedule"]["explanations"][0]
+    assert exp["inputs"]["curve_source"] == "CHANGE" and exp["inputs"]["curve"] == [0.25, 0.5, 1.0]
+    assert s["changes"][0]["value"]["ramp_curve"] == [0.25, 0.5, 1.0]
+    bad = {**new, "ramp_curve": [0.9, 0.5, 1.0]}
+    assert client.post(url, json={"changes": [{**base, "value": bad}]}, headers=as_(PM)).status_code == 422
+
+
 # -- scenarios ------------------------------------------------------------------------------
 def _slip(client, user, day="2027-05-21"):
     return client.post("/api/projects/PRJ-0002/scenarios",
@@ -276,6 +321,30 @@ def test_scenario_decision_reaches_the_requester_only(client):
     assert mine[0]["kind"] == "scenario_decided" and mine[0]["audience"] == "REQUESTER"
     pm_feed = client.get("/api/notifications", headers=as_("USR-032")).json()
     assert not any(n["kind"] == "scenario_decided" for n in pm_feed)
+
+
+def test_new_project_gates_are_signed_as_on_the_launch(client):
+    """Q9 (Aneesh, 28 Sep 2026): the canvas sends the readiness gate with the
+    creating program manager as signer, and the go-live gate with that program
+    manager plus the QA and Security managers, mirroring the launch's G1 and G5."""
+    pm_person = next(p["person_id"] for p in client.get("/api/personas").json() if p["user_id"] == PM)
+    proj = {"name": "Signer check", "start": "2027-06-07", "target": "2027-07-30", "team_ids": ["TM-06", "TM-08", "TM-10"],
+            "phases": [{"key": "p1", "name": "Build", "start": "2027-06-07", "end": "2027-07-30"}],
+            "milestones": [{"key": "NEW-READY", "name": "Team readiness", "phase": "p1", "date": "2027-06-18",
+                            "signer_person_ids": [pm_person]},
+                           {"key": "NEW-LIVE", "name": "Go-live authorization", "phase": "p1", "date": "2027-07-30",
+                            "signer_team_ids": ["TM-08", "TM-10"], "signer_person_ids": [pm_person]}],
+            "deliverables": [{"key": "a", "name": "Build it", "owner_team_id": "TM-06", "phase": "p1", "start": "2027-06-07",
+                              "end": "2027-07-16", "feeds": ["NEW-LIVE"]}],
+            "dependencies": []}
+    r = client.post("/api/projects", json=proj, headers=as_(PM))
+    assert r.status_code == 200, r.text
+    pid = r.json()["project_id"]
+    w = client.get("/api/workspace", headers=as_(PM)).json()
+    users = {u["person_id"]: u["id"] for u in w["history"]["users"] if u.get("person_id")}
+    signers = {ms["name"]: sorted(users[s["person_id"]] for s in ms["signers"]) for ms in w["project_data"][pid]["milestones"]}
+    assert signers["Team readiness"] == [PM]
+    assert signers["Go-live authorization"] == sorted([PM, QA_MGR, SEC_MGR])
 
 
 def test_project_structure_with_an_unknown_key_is_a_clear_422(client):

@@ -13,7 +13,11 @@ The model, in words:
 - Each working day, each assigned person adds effort fraction x their team's
   standard day x their availability that day x their contribution: 100 % when
   familiar with the project, or the ramp-up curve (50, 75, 90, 100 % by working
-  week, ASM-A05) when new to it. Paid hours and cost are not affected.
+  week, ASM-A05) when new to it. Paid hours and cost are not affected. A manager
+  may set a different curve for one change (`ramp_curve`, Q11); it is used for
+  that suggestion only, shown in its inputs and stored with the change, and the
+  program-wide default is not touched (D04, D12). Blank familiarity follows the
+  default-familiarity assumption (ASM-A06: familiar).
 - A resource change (someone away for a period, optionally covered by someone
   else) changes who contributes on which days. The suggestion is the number of
   extra working days the same remaining work then takes, added to the owning
@@ -30,7 +34,7 @@ import json
 from .capacity import availability_on
 from .data import Data
 from .events import fmt_date
-from .ramp import DEFAULT_CURVE, contribution, curve_from_assumption
+from .ramp import DEFAULT_CURVE, FAMILIARITY, contribution, curve_from_assumption, curve_words, validate_curve
 
 MAX_DAYS = 400   # a projection that runs longer than this is reported as "cannot finish"
 
@@ -42,6 +46,25 @@ def ramp_curve(data: Data) -> tuple[list[float], str | None]:
         return DEFAULT_CURVE, None
     a = sorted(rows, key=lambda a: a.assumption_id)[-1]
     return curve_from_assumption(a.value), a.assumption_id
+
+
+def default_familiarity(data: Data) -> tuple[str, str | None]:
+    """What a blank familiarity means (D04: familiar, with the assumption shown):
+    the current ramp.default_familiarity assumption (ASM-A06) and its ID."""
+    rows = [a for a in data.assumptions.values() if a.key == "ramp.default_familiarity" and a.state != "SUPERSEDED"]
+    if not rows:
+        return "FAMILIAR", None
+    a = sorted(rows, key=lambda a: a.assumption_id)[-1]
+    try:
+        value = json.loads(a.value) if a.value else "FAMILIAR"
+    except (ValueError, TypeError):
+        value = a.value
+    return (value if value in ("FAMILIAR", "NEW_TO_PROJECT") else "FAMILIAR"), a.assumption_id
+
+
+def resolved_familiarity(data: Data, familiarity: str | None) -> str:
+    """FAMILIAR or NEW_TO_PROJECT: a stated value, or the default when blank."""
+    return familiarity if familiarity in ("FAMILIAR", "NEW_TO_PROJECT") else default_familiarity(data)[0]
 
 
 def remaining_effort(data: Data, deliverable_id: str) -> dict:
@@ -69,7 +92,7 @@ def project_finish(data: Data, deliverable_id: str, start: dt.date, hours_left: 
     """Walk the owner's working days from `start` until the remaining effort is done."""
     d = data.deliverables[deliverable_id]
     cal = data.calendar_of_team(d.owner_team_id)
-    curve, _ = ramp_curve(data)
+    curve = (change or {}).get("ramp_curve") or ramp_curve(data)[0]     # Q11: a curve set for this change wins
     rows = _team_members_on(data, deliverable_id)
     if not rows:
         return {"finish": None, "reason": "No one is assigned to this deliverable; assign people to get a suggestion"}
@@ -77,7 +100,7 @@ def project_finish(data: Data, deliverable_id: str, start: dt.date, hours_left: 
     cover = change.get("cover_person_id") if change else None
     c_from = change.get("from") if change else None
     c_to = change.get("to") if change else None
-    cover_fam = (change or {}).get("cover_familiarity") or "UNSPECIFIED"
+    cover_fam = resolved_familiarity(data, (change or {}).get("cover_familiarity"))
     done, day, n = 0.0, cal.roll_forward(start), 0
     last_assignment_end = max(a.to_date for a in rows)
     while done + 1e-9 < hours_left:
@@ -114,7 +137,9 @@ def suggest_reforecast(data: Data, deliverable_id: str, change: dict) -> dict:
     """The D04 suggestion for a resource change on one deliverable (a proposal)."""
     d = data.deliverables[deliverable_id]
     cal = data.calendar_of_team(d.owner_team_id)
-    curve, assumption_id = ramp_curve(data)
+    default_curve, assumption_id = ramp_curve(data)
+    curve = change.get("ramp_curve") or default_curve
+    fam = resolved_familiarity(data, change.get("cover_familiarity"))
     current = data.forecast_end(deliverable_id)
     rem = remaining_effort(data, deliverable_id)
     start = cal.next_working_day(data.as_of) if data.as_of >= d.planned_start else d.planned_start
@@ -122,7 +147,10 @@ def suggest_reforecast(data: Data, deliverable_id: str, change: dict) -> dict:
     with_change = project_finish(data, deliverable_id, start, rem["hours"], change)
     inputs = {"remaining_hours": rem["hours"], "remaining_basis": rem["basis"], "effort_hours": rem["effort_hours"],
               "from": start.isoformat(), "curve": curve, "assumption_id": assumption_id,
-              "cover_familiarity": change.get("cover_familiarity") or "UNSPECIFIED",
+              # Q11: where the curve came from; the default is kept beside an override.
+              "curve_source": "CHANGE" if change.get("ramp_curve") else "ASSUMPTION", "default_curve": default_curve,
+              "cover_familiarity": change.get("cover_familiarity") or "UNSPECIFIED", "cover_familiarity_used": fam,
+              "default_familiarity_id": default_familiarity(data)[1],
               "rule": ("Effort counts only for people assigned to this deliverable; after their planned windows the "
                        "last assigned people continue at the same fraction; no seniority multiplier")}
     if base["finish"] is None or with_change["finish"] is None:
@@ -134,8 +162,9 @@ def suggest_reforecast(data: Data, deliverable_id: str, change: dict) -> dict:
     who = data.persons.get(change.get("away_person_id"))
     cov = data.persons.get(change.get("cover_person_id")) if change.get("cover_person_id") else None
     words = (f"{who.name if who else 'Someone'} away {fmt_date(change.get('from'))} to {fmt_date(change.get('to'))}"
-             + (f", {cov.name} covering" + (" (new to this project: 50, 75, 90, 100 % by week)"
-                                           if (change.get('cover_familiarity') == 'NEW_TO_PROJECT') else " (familiar with the project)")
+             + (f", {cov.name} covering" + (f" (new to this project: {curve_words(curve)}"
+                                            + (", set for this change)" if change.get("ramp_curve") else ")")
+                                            if fam == "NEW_TO_PROJECT" else " (familiar with the project)")
                 if cov else ", no cover"))
     return {"deliverable_id": deliverable_id, "current_forecast": current.isoformat(), "suggested": suggested.isoformat(),
             "extra_working_days": extra, **cal.days_between(current, suggested),
@@ -156,6 +185,10 @@ def parse_change(raw: dict | None) -> dict | None:
     for k in ("from", "to"):
         if isinstance(out.get(k), str) and out[k]:
             out[k] = dt.date.fromisoformat(out[k])
+    if out.get("cover_familiarity") not in (None, "", *FAMILIARITY):
+        raise ValueError("Familiarity is FAMILIAR, NEW_TO_PROJECT or left unspecified")
+    if out.get("ramp_curve") is not None:
+        out["ramp_curve"] = validate_curve(out["ramp_curve"])     # Q11: the same rule as the default
     return out
 
 

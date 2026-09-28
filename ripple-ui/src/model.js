@@ -79,6 +79,10 @@ const liveDay = (date) => {
   return i >= 0 && i < n ? i : -1;
 };
 const liveRow = (personId) => LIVE_DATA?.capacity?.people?.[personId] || null;
+// Q11: the program-wide ramp-up curve (assumption ASM-A05, maintained by the
+// program manager) as weekly shares, from the server's assumption register.
+export const rampDefault = () =>
+  (LIVE_DATA?.assumptions || []).find((a) => a.key === "ramp.new_to_project")?.value || [0.5, 0.75, 0.9, 1];
 import { viewOf, teamsOf, can as canPure, roleLine } from "./rights.js";
 export { roleLine };
 import {
@@ -863,9 +867,12 @@ export function createProject(draft, me, plans) {
  * Stage 3 (D11): the project the canvas built (createProject above), as the
  * structure the server creates. The server issues every ID, checks for cycles,
  * sets the target date, and asks each team for its resource plan. Gate
- * signers: the go-live gate is signed by the QA and Security managers (D08),
- * the readiness gate by the program manager who creates the project (as G1 on
- * the launch).
+ * signers mirror the launch in the data package (Q9, answered by Aneesh on
+ * 28 Sep 2026): the readiness gate is signed by the program manager who
+ * creates the project, as the launch's G1 "Plan committed" is; the go-live
+ * gate by that program manager together with the QA and Security managers,
+ * as the launch's G5 "Go / No-go" is (D08: signers are explicit role
+ * assignments, created here as GATE_APPROVER rows by the server).
  */
 export function projectPayload(project, me) {
   const d = project.data,
@@ -891,7 +898,7 @@ export function projectPayload(project, me) {
       phase: phaseAt(ms.planned_date),
       criteria: (ms.criteria || []).map((c) => c.text),
       signer_team_ids: ms.id === "NEW-LIVE" ? [tm("qa"), tm("security")] : [],
-      signer_person_ids: ms.id === "NEW-READY" && me?.person_id ? [me.person_id] : [],
+      signer_person_ids: (ms.id === "NEW-READY" || ms.id === "NEW-LIVE") && me?.person_id ? [me.person_id] : [],
     })),
     deliverables: d.commitments.map((c) => ({
       key: c.id,

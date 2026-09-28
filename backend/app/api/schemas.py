@@ -14,10 +14,16 @@ class ResourceChange(BaseModel):
     cover_familiarity: Literal["UNSPECIFIED", "FAMILIAR", "NEW_TO_PROJECT"] = "UNSPECIFIED"
     from_: dt.date = Field(alias="from")
     to: dt.date
+    # Q11 (D04, D12): a ramp-up curve for this change only, as weekly shares
+    # (e.g. [0.25, 0.5, 0.75, 1.0]); validated by the service like the default.
+    ramp_curve: Optional[list[float]] = None
 
     def as_dict(self) -> dict:
-        return {"away_person_id": self.away_person_id, "cover_person_id": self.cover_person_id,
-                "cover_familiarity": self.cover_familiarity, "from": self.from_, "to": self.to}
+        out = {"away_person_id": self.away_person_id, "cover_person_id": self.cover_person_id,
+               "cover_familiarity": self.cover_familiarity, "from": self.from_, "to": self.to}
+        if self.ramp_curve is not None:
+            out["ramp_curve"] = self.ramp_curve
+        return out
 
 
 class CheckIn(BaseModel):

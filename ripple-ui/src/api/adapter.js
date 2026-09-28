@@ -171,6 +171,8 @@ export function adapt(ws) {
         state: dec ? (dec.outcome === "APPROVED" ? "Approved" : "Declined") : "Pending",
         decided_by: dec?.approver_person_id || null,
         decided_at: dec?.as_of || null,
+        // Q10: leadership's optional note, kept with the decision record.
+        decisionNote: dec?.rationale || null,
         target_type: req.target_type,
         target_id: req.target_id,
       });

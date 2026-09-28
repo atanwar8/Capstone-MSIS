@@ -36,6 +36,7 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   HoverCard,
   HoverCardTrigger,
@@ -67,6 +68,37 @@ const ICON = {
   capacity: TriangleAlert,
 };
 
+/*
+ * Q10 (Aneesh, 28 Sep 2026): an optional note with an answer. Disputing a
+ * notification or declining a budget request stays one click (the accepted
+ * Inbox design); "Add a note" opens a one-line field in the row's text
+ * column, so the fixed button columns of the c6-11 fix do not move. The note
+ * goes with whichever answer is clicked next: the server keeps it with the
+ * answer (notifications.respond, approvals.decide_budget), a dispute passes
+ * it to the program manager, and a decision passes it to whoever asked.
+ * Without a note the recipient reads "No reason given" / "No note given".
+ */
+export function AnswerNote({ value, onChange, label, placeholder }: any) {
+  const [open, setOpen] = useState(!!value);
+  if (!open)
+    return (
+      <button type="button" className="answer-note-toggle" onClick={() => setOpen(true)}>
+        {label}
+      </button>
+    );
+  return (
+    <Input
+      className="answer-note"
+      autoFocus
+      maxLength={500}
+      value={value || ""}
+      placeholder={placeholder}
+      aria-label={label}
+      onChange={(e) => onChange(e.target.value)}
+    />
+  );
+}
+
 export function NotificationList({ p, state, me, update, openCommit }: any) {
   const feed = useMemo(
       () => M.notificationFeed(p.data, state, p.id),
@@ -77,18 +109,22 @@ export function NotificationList({ p, state, me, update, openCommit }: any) {
     visible = feed.filter((n) => !mine || M.notifiedTo(n, me)),
     pm = M.personas.find((x) => x.roles.some((r) => r.role === "PROGRAM_MANAGER")),
     lead = M.personas.find((x) => x.roles.some((r) => r.role === "LEADERSHIP")),
-    act = (n, kind) =>
+    [notes, setNotes] = useState<Record<string, string>>({}),
+    act = (n, kind) => {
+      // Q10: the optional note typed in the row, if any, travels with the answer.
+      const note = (notes[n.id] || "").trim() || null;
       // Stage 3 (D12): acknowledging or disputing is recorded by the server with
       // who and when; a dispute is shown to the program manager and undoes nothing.
-      M.LIVE
+      return M.LIVE
         ? serverAct(
-            () => post(`/notifications/${n.id}/respond`, { state: kind }),
+            () => post(`/notifications/${n.id}/respond`, { state: kind, note }),
             `${kind === "ACKNOWLEDGED" ? "Acknowledged" : "Disputed"}: ${n.title}`,
           )
         : update((s) => {
-        s.acks = s.acks || {};
-        s.acks[n.id] = { state: kind, by: me.name, at: new Date().toISOString() };
-      }, `${kind === "ACKNOWLEDGED" ? "Acknowledged" : "Disputed"}: ${n.title}`);
+            s.acks = s.acks || {};
+            s.acks[n.id] = { state: kind, by: me.name, at: new Date().toISOString(), note };
+          }, `${kind === "ACKNOWLEDGED" ? "Acknowledged" : "Disputed"}: ${n.title}`);
+    };
   return (
     <>
       <div className="attention-tools">
@@ -146,6 +182,15 @@ export function NotificationList({ p, state, me, update, openCommit }: any) {
                   <ItemDescription className="notif-desc">
                     {[n.detail, n.byName, M.fmt(n.at)].filter(Boolean).join(" · ")}
                   </ItemDescription>
+                  {canAct && (
+                    <AnswerNote
+                      value={notes[n.id]}
+                      onChange={(v) => setNotes({ ...notes, [n.id]: v })}
+                      label="Add a note"
+                      placeholder="Optional; a dispute sends it to the program manager"
+                    />
+                  )}
+                  {ack?.note && <p className="answer-note-kept">Note: {ack.note}</p>}
                 </ItemContent>
                 <ItemActions className="notif-actions">
                   <HoverCard openDelay={100}>

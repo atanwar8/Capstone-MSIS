@@ -25,6 +25,7 @@ from .. import models as m
 from . import audit
 from .data import Data
 from .errors import Conflict
+from .ramp import validate_curve
 from .rights import Actor, require, restricted_assumption_ids
 
 LEVELS = ("JUNIOR", "MID", "SENIOR", "LEAD", "POOL")
@@ -33,10 +34,7 @@ COST_KINDS = ("TOOL", "LICENSE", "CONSULTANT", "OVERHEAD")
 
 def _validate(key: str, value):
     if key == "ramp.new_to_project":
-        if not (isinstance(value, list) and 1 <= len(value) <= 12 and all(isinstance(x, (int, float)) and 0 < x <= 1 for x in value)):
-            raise ValueError("The ramp-up curve is a list of weekly shares between 0 and 1, e.g. [0.5, 0.75, 0.9, 1.0]")
-        if any(b < a for a, b in zip(value, value[1:])) or value[-1] != 1:
-            raise ValueError("The ramp-up curve rises week by week and ends at 1 (fully productive)")
+        validate_curve(value)             # the same rule as a curve set for one change (ramp.py)
     if key == "ramp.default_familiarity" and value not in ("FAMILIAR", "NEW_TO_PROJECT"):
         raise ValueError("The default is FAMILIAR or NEW_TO_PROJECT")
     return value

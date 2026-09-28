@@ -1,0 +1,36 @@
+{
+  "console": {
+    "P2-1440": [],
+    "P2-375": [],
+    "P1-1440": [],
+    "P1-375": []
+  },
+  "overflow": {
+    "001-P2-1440-workload": 0,
+    "002-P2-375-workload": 0,
+    "003-P1-1440-workload": 0,
+    "004-P1-375-workload": 0
+  },
+  "targets": {
+    "001-P2-1440-workload": [
+      {
+        "w": 21,
+        "h": 24,
+        "tag": "button",
+        "label": "Build project"
+      }
+    ],
+    "002-P2-375-workload": [],
+    "003-P1-1440-workload": [
+      {
+        "w": 21,
+        "h": 24,
+        "tag": "button",
+        "label": "Build project"
+      }
+    ],
+    "004-P1-375-workload": []
+  },
+  "axe": {},
+  "notes": {}
+}

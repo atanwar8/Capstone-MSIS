@@ -1,0 +1,347 @@
+[
+ {
+  "level": "PASS",
+  "rule": "V-KEY-01 id pattern+prefix",
+  "detail": "2886 ids checked"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-KEY-02 id uniqueness",
+  "detail": "no duplicates"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-KEY-03 every reference resolves",
+  "detail": "all typed refs resolve"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-POLY-01/02 polymorphic targets",
+  "detail": "all polymorphic targets valid and in allowed sets"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-PKG-02 data_origin SYNTHETIC",
+  "detail": "SYNTHETIC"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-PROV-04 synthetic_flag on every record",
+  "detail": "2886 records all true"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-PKG-05 nothing timestamped after snapshot (blocker B-4)",
+  "detail": "0 rows after 2027-03-05T18:00:00Z"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-PROV-01 every governed/link record cites a source",
+  "detail": "706 records covered by 766 links"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-PROV-02 sponsor/external sources carry locators",
+  "detail": "all locators present"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-PROV-09 prohibited-name scan (blocker B-3)",
+  "detail": "3 hits, all in source_references.title (exempt per AM-04); 0 elsewhere"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-CN-07 hard-stop value leak scan (blocker B-2)",
+  "detail": "hard stop 2027-05-14 appears only on CN row + its S2-inheriting records"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-PROV-07 / I-13 no stored status field",
+  "detail": "no status/RAG-like field exists"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-SH-04 no DERIVED history rows",
+  "detail": "source types are ENTERED/SYSTEM only"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-PH-02 phase windows valid",
+  "detail": "10 phases ordered"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-PH-01 unique sequence_no",
+  "detail": "sequences [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-CN-03 hard stop >= target date",
+  "detail": "target 2027-04-23, hard stop on file"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-CN-03 go-live <= target",
+  "detail": "2027-04-23"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-PH-03 phases end on/before hard stop",
+  "detail": "all phases inside"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-MS-08 gates have feeders+criteria; event has none",
+  "detail": "10 gates + 1 event correct"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-MS-07/AM-17 phase-closing gates",
+  "detail": "one closer max per phase; G5 non-closing as amended"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-RQ-01 committed requirements have accepted work from the responsible team",
+  "detail": "11 requirements grounded"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-CMT-01 exactly one owner",
+  "detail": "40 commitments, one owner each (single REF field)"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-CMT-02/03 one-level parent, converging owners",
+  "detail": "parents: {'CMT-0025': 5}"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-CMT-05 commitment windows valid",
+  "detail": "all windows ordered"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-CMT-06/I-10 windows inside phase or excepted",
+  "detail": "exceptions on file: ['CMT-0014']"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-CMT-10 accepted \u21d2 criterion + consumer/gate + P1 approval",
+  "detail": "all 40 grounded"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-CC-01 consumer \u2260 owner, unique pairs",
+  "detail": "85 consumer links clean"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-CC-03/AM-06 DISPUTED only after delivery (blocker B-4)",
+  "detail": "the one DISPUTED link sits on a DELIVERED commitment"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-CMT-07/AM-20 QA window >= ratio x longest validated build",
+  "detail": "QA 20d vs longest predecessor CMT-0021 20d at ratio 1.0 (boundary case by design)"
+ },
+ {
+  "level": "PASS",
+  "rule": "AM-08 effort reproduces from staffing (blocker B-6)",
+  "detail": "39/39 efforts reproduce (fraction x calendar-weeks, 0.5 steps); cancelled row null"
+ },
+ {
+  "level": "INFO",
+  "rule": "ASM-0020 wording note",
+  "detail": "\"window weeks\" in ASM-0020 means CALENDAR weeks (inclusive days/7); suggest one clarifying line in 13_"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-DEP-01/03/04/05 edge basics",
+  "detail": "41 edges: FS, valid states, lag>=0, no self-loop"
+ },
+ {
+  "level": "INFO",
+  "rule": "edge split",
+  "detail": "36 schedule-bearing, 5 informational (documented: 36 / 5)"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-DEP-06 schedule-bearing graph is acyclic",
+  "detail": "32 nodes, 36 edges, topological order complete"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-DEP-08 nothing started past an unsatisfied blocking dependency",
+  "detail": "blocked work is genuinely not started"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-DEP-09 planned dates respect precedence",
+  "detail": "every SB successor starts after its predecessor ends"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-HO-01/02/03 + AM-01 handoff versioning",
+  "detail": "17 handoffs on 16 dependencies; one live version max"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-HO-04 handoff provider != receiver (AM-24, F2-01 regression)",
+  "detail": "all 17 handoffs cross team boundaries"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-RA-03 one active team manager per team per date",
+  "detail": "48 role assignments; TM-03 handover is clean (no overlap)"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-AV-01 availability periods never overlap",
+  "detail": "11 periods disjoint per resource"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-ASG-02 assignments inside commitment windows",
+  "detail": "68 assignments inside their windows"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-ASG-01/I-15 own-team or sibling-team staffing (ASM-0036)",
+  "detail": "no loaned resources; 15 assignments reach a sibling team under the same manager"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-ASG-03 nobody staffed beyond availability x capacity",
+  "detail": "739 resource-days checked, none over"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-RS-02/03 capacity fractions and pool rules",
+  "detail": "43 resources in range; pool has no user"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-PU-02/03/04/05 update shape and reporter rights",
+  "detail": "36 updates: counts, forecasts, owner-team managers only"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-APR-01/02/04 approval kinds, rights, rationales",
+  "detail": "50 approvals by the right roles"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-AC-05/V-MS-04 gate criteria carry real evidence (blocker B-5)",
+  "detail": "no MET criterion without delivered evidence; 1 waived criterion has a P1 waiver"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-IMP-02/03/04/06/08 + AM-13 impediment causes",
+  "detail": "7 impediments, causes structurally clean"
+ },
+ {
+  "level": "PASS",
+  "rule": "history \u21d4 current state coherence",
+  "detail": "every commitment and dependency state equals its last recorded transition"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-SH-03 history timestamps non-decreasing per record",
+  "detail": "489 rows ordered"
+ },
+ {
+  "level": "PASS",
+  "rule": "V-USR-03 one author account, no rights",
+  "detail": "USR-000 authored all rows, holds no role"
+ },
+ {
+  "level": "PASS",
+  "rule": "documented state distribution",
+  "detail": "{'CLOSED': 7, 'DELIVERED': 7, 'IN_PROGRESS': 6, 'ACCEPTED': 19, 'CANCELLED': 1} vs documented {'CLOSED': 7, 'DELIVERED': 7, 'IN_PROGRESS': 6, 'ACCEPTED': 19, 'CANCELLED': 1}"
+ },
+ {
+  "level": "INFO",
+  "rule": "doc discrepancy (overview \u00a75 EC-01)",
+  "detail": "baseline_launch_overview.md says CMT-0005 consumers are in \"3 ack states\"; the data (matching 12_ \u00a79.3) has all three ACKNOWLEDGED. Data is consistent; overview wording overstates. Fix the overview line."
+ },
+ {
+  "level": "PASS",
+  "rule": "EC-01 multi-consumer commitment with per-consumer acknowledgement",
+  "detail": "CMT-0005 has 3 consumers (['TM-06', 'TM-07', 'TM-03'], all ACKNOWLEDGED per 12_ \u00a79.3); all four ack states used across the dataset"
+ },
+ {
+  "level": "PASS",
+  "rule": "EC-02 contract v1 CHANGED, v2 PROPOSED unagreed",
+  "detail": "v1=CHANGED, v2=PROPOSED on DEP-0027"
+ },
+ {
+  "level": "PASS",
+  "rule": "EC-03 dependency-caused blocker",
+  "detail": "IMP-0001 on CMT-0017 via DEP-0009, successor not started"
+ },
+ {
+  "level": "PASS",
+  "rule": "EC-04 senior PTO + junior substitution",
+  "detail": "AV-0001 2027-03-08..2027-03-19; senior ends 2027-03-05, junior starts 2027-03-08"
+ },
+ {
+  "level": "PASS",
+  "rule": "EC-05 external risk escalated, decision pending",
+  "detail": "IMP-0002 ESCALATED; APR-0049 PENDING"
+ },
+ {
+  "level": "PASS",
+  "rule": "EC-06 manager handover mid-launch",
+  "detail": "[('RA-0006', '2027-01-11', '2027-02-21'), ('RA-0007', '2027-02-22', None)]"
+ },
+ {
+  "level": "PASS",
+  "rule": "EC-07 capacity unit exists",
+  "detail": "RS-CU01"
+ },
+ {
+  "level": "PASS",
+  "rule": "EC-08 pending acknowledgements",
+  "detail": "3 PENDING links"
+ },
+ {
+  "level": "PASS",
+  "rule": "EC-09 disputed receipt",
+  "detail": "TM-07 disputes CMT-0007"
+ },
+ {
+  "level": "PASS",
+  "rule": "EC-10 phase-window exception",
+  "detail": "exceptions: ['CMT-0014']"
+ },
+ {
+  "level": "PASS",
+  "rule": "EC-12 cancelled with re-baseline",
+  "detail": "APR-0045"
+ },
+ {
+  "level": "PASS",
+  "rule": "EC-15 qualified gate approval",
+  "detail": "['APR-0048']"
+ },
+ {
+  "level": "PASS",
+  "rule": "EC-16 gate open and overdue",
+  "detail": "G2a OPEN, planned 2027-02-26, snapshot 2027-03-05"
+ },
+ {
+  "level": "PASS",
+  "rule": "EC-17 SUN_THU team",
+  "detail": "TM-09"
+ },
+ {
+  "level": "PASS",
+  "rule": "EC-19 converging test children",
+  "detail": "['CMT-0035', 'CMT-0036', 'CMT-0037', 'CMT-0038', 'CMT-0039'] with owners ['TM-03', 'TM-04', 'TM-05', 'TM-06', 'TM-07']"
+ },
+ {
+  "level": "PASS",
+  "rule": "AM-15 REVIEWER role in place",
+  "detail": "[('RA-0003', 'USR-003')]"
+ }
+]

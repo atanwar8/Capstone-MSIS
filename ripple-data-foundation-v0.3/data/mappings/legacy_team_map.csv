@@ -1,0 +1,15 @@
+legacy_team_id,legacy_display_name,team_id,team_display_name,relation,shared_manager_user_id
+TM-01,Product & Category Management,TM-01,Product & Category Management,UNCHANGED,USR-011
+TM-02,Product Data (Master Data),TM-02,Product Data (Master Data),UNCHANGED,USR-012
+TM-03,Content & Digital Assets,TM-03,Content & Digital Assets,UNCHANGED,USR-021
+TM-04,Pricing & Commercial Rules,TM-04,Pricing & Commercial Rules,UNCHANGED,USR-014
+TM-05,Inventory & Availability,TM-05,Inventory & Availability,UNCHANGED,USR-015
+TM-06,Search & Merchandising,TM-06,Search,SPLIT_RETAINS_ID,USR-016
+TM-06,Search & Merchandising,TM-11,Merchandising,SPLIT_NEW_TEAM,USR-016
+TM-07,Commerce Experience & Platform Engineering,TM-07,Commerce Experience,SPLIT_RETAINS_ID,USR-017
+TM-07,Commerce Experience & Platform Engineering,TM-12,Platform Engineering,SPLIT_NEW_TEAM,USR-017
+TM-08,Quality & Release Management,TM-08,Quality Assurance,SPLIT_RETAINS_ID,USR-018
+TM-08,Quality & Release Management,TM-13,Release Management,SPLIT_NEW_TEAM,USR-018
+TM-09,Reliability & Operations,TM-09,Reliability & Operations,UNCHANGED,USR-019
+TM-10,Security & Compliance,TM-10,Security,SPLIT_RETAINS_ID,USR-020
+TM-10,Security & Compliance,TM-14,Compliance,SPLIT_NEW_TEAM,USR-020

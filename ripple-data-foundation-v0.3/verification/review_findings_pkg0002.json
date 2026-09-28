@@ -1,0 +1,112 @@
+[
+ {
+  "severity": "WARN",
+  "section": "C",
+  "message": "R08: CMT-0014 window 2027-03-15..2027-04-02 outside phase PH-07 2027-03-22..2027-04-16 (must be an approved exception)"
+ },
+ {
+  "severity": "WARN",
+  "section": "C",
+  "message": "R36: 85 governed rows carry no record_source link: ['PROGRESS_UPDATE:PU-0002', 'PROGRESS_UPDATE:PU-0003', 'PROGRESS_UPDATE:PU-0004', 'PROGRESS_UPDATE:PU-0005', 'PROGRESS_UPDATE:PU-0006', 'PROGRESS_UPDATE:PU-0007', 'PROGRESS_UPDATE:PU-0008', 'PROGRESS_UPDATE:PU-0009', 'PROGRESS_UPDATE:PU-0010', 'PROGRESS_UPDATE:PU-0011']\u2026"
+ },
+ {
+  "severity": "WARN",
+  "section": "F",
+  "message": "prohibited term \"grainger\" in source_references SRC-0001.title (source citations may be exempt \u2014 confirm rule V-TXT scope)"
+ },
+ {
+  "severity": "WARN",
+  "section": "F",
+  "message": "prohibited term \"grainger\" in source_references SRC-0002.title (source citations may be exempt \u2014 confirm rule V-TXT scope)"
+ },
+ {
+  "severity": "WARN",
+  "section": "F",
+  "message": "prohibited term \"grainger\" in source_references SRC-0003.title (source citations may be exempt \u2014 confirm rule V-TXT scope)"
+ },
+ {
+  "severity": "WARN",
+  "section": "F",
+  "message": "prohibited term \"grainger\" in source_references SRC-0004.title (source citations may be exempt \u2014 confirm rule V-TXT scope)"
+ },
+ {
+  "severity": "WARN",
+  "section": "F",
+  "message": "prohibited term \"grainger\" in source_references SRC-0005.title (source citations may be exempt \u2014 confirm rule V-TXT scope)"
+ },
+ {
+  "severity": "WARN",
+  "section": "F",
+  "message": "prohibited term \"grainger\" in source_references SRC-0006.title (source citations may be exempt \u2014 confirm rule V-TXT scope)"
+ },
+ {
+  "severity": "WARN",
+  "section": "F",
+  "message": "prohibited term \"grainger\" in source_references SRC-0007.title (source citations may be exempt \u2014 confirm rule V-TXT scope)"
+ },
+ {
+  "severity": "WARN",
+  "section": "F",
+  "message": "prohibited term \"grainger\" in source_references SRC-0008.title (source citations may be exempt \u2014 confirm rule V-TXT scope)"
+ },
+ {
+  "severity": "WARN",
+  "section": "F",
+  "message": "prohibited term \"grainger\" in source_references SRC-0009.title (source citations may be exempt \u2014 confirm rule V-TXT scope)"
+ },
+ {
+  "severity": "WARN",
+  "section": "F",
+  "message": "prohibited term \"grainger\" in source_references SRC-0010.title (source citations may be exempt \u2014 confirm rule V-TXT scope)"
+ },
+ {
+  "severity": "WARN",
+  "section": "F",
+  "message": "prohibited term \"grainger\" in source_references SRC-0011.title (source citations may be exempt \u2014 confirm rule V-TXT scope)"
+ },
+ {
+  "severity": "WARN",
+  "section": "F",
+  "message": "prohibited term \"grainger\" in source_references SRC-0012.title (source citations may be exempt \u2014 confirm rule V-TXT scope)"
+ },
+ {
+  "severity": "WARN",
+  "section": "F",
+  "message": "prohibited term \"grainger\" in source_references SRC-0013.title (source citations may be exempt \u2014 confirm rule V-TXT scope)"
+ },
+ {
+  "severity": "INFO",
+  "section": "A",
+  "message": "all date-typed fields parse as ISO-8601"
+ },
+ {
+  "severity": "INFO",
+  "section": "B",
+  "message": "all 47 declared FK fields + audit users + polymorphic targets resolve (0 dangling)"
+ },
+ {
+  "severity": "INFO",
+  "section": "C",
+  "message": "R15: schedule-bearing dependency graph is acyclic (36 edges)"
+ },
+ {
+  "severity": "INFO",
+  "section": "C",
+  "message": "R22: no resource exceeds availability on any day across all assignment windows"
+ },
+ {
+  "severity": "INFO",
+  "section": "C",
+  "message": "I-13: no collection carries a stored status/RAG field (state_code state machines only)"
+ },
+ {
+  "severity": "INFO",
+  "section": "D",
+  "message": "status_history: all 224 (target, field) chains are contiguous old->new sequences"
+ },
+ {
+  "severity": "INFO",
+  "section": "E",
+  "message": "row count: 2953 data+reference rows (+1 package header = 2954); documented figure is 2,978"
+ }
+]

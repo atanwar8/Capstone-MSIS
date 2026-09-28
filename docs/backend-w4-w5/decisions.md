@@ -118,3 +118,12 @@ Build deterministic suggestions and their calculation explanations first. A late
 Aneesh's words, 28 Sep 2026: "I approve all the proposed changes from D01 to D12. I want you to keep them as the golden rule. For D5, which keeps 14 teams by default instead of 10, I want to update the data source as well to 14 teams. I want to model that similarly to how you did for the 10 teams before."
 
 Approval is the team's, for the synthetic proof of concept. It does not record sponsor approval of any rule, and nothing built from these rules may say otherwise.
+
+## Details asked and answered during the build
+
+Small details the golden rules do not settle are asked before they enter the code (Aneesh's instruction), and recorded here.
+
+| Date | Detail | Answer (Aneesh) | Where it applies |
+|---|---|---|---|
+| 28 Sep 2026 | Four team managers are hands-on engineers in the source data (the Product Data, Pricing, Search and Security managers are each one of their team's engineers, linked by ID), while the application showed them as two different people. | **One person, with the manager's name.** The four managers carry their own project hours; the four engineer names the application used for them retire. | Backend seed overlay (display names); PERSON records (D05). The data package already links each resource to its user and is unchanged. |
+

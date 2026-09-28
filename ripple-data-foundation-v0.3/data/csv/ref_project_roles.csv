@@ -1,0 +1,10 @@
+code,label,description,persona_code,scope_type_code,sort_order,active_flag,list_kind
+PROGRAM_MANAGER,Program Manager,,P1,PROGRAM,1,true,CLOSED
+TEAM_MANAGER,Team Manager,,P2,TEAM,2,true,CLOSED
+LEADERSHIP,Leadership,,P3,PROGRAM,3,true,CLOSED
+LAUNCH_SCOPE_OWNER,Product Manager (Launch Scope Owner),,P2,LAUNCH,4,true,CLOSED
+GATE_APPROVER,Sign-off Owner (Gate Approver),,P2,MILESTONE,5,true,CLOSED
+CUTOVER_LEAD,Cutover Lead,,P2,LAUNCH,6,true,CLOSED
+REVIEWER,Reviewer (model validation only),,P3,PROGRAM,7,true,CLOSED
+PORTFOLIO_MANAGER,Portfolio Manager,"Oversees the delivery of a set of teams across projects; reads budget, buffers and the hard stop; does not enter plans or updates",P3,TEAM,8,true,CLOSED
+PROJECT_MANAGER,Project Manager,"A team's own project manager; may enter that team's check-ins and forecasts, not its resource plan",P2,TEAM,9,true,CLOSED

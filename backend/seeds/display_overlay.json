@@ -1,0 +1,341 @@
+{
+  "_about": "Synthetic display names, titles and team labels the Ripple application shows, kept outside the data package (the package uses role labels only). Extracted on 28 Sep 2026 from ripple-ui/src/data/ripple.bundle.json and the app's persona list. Hands-on managers (decision record, 28 Sep 2026): the resource that is also a team manager takes the manager's name; the engineer names the app used for those four resources are retired and listed below. All names are synthetic; none describes a real person. Team type (ERD TEAM.team_type; D11): Quality Assurance and Security are sign-off teams, because D08 names QA and Security as the signers on G3A, G3B, G4 and G5 beyond their own deliverables; every other team is a delivery team.",
+  "projects": {
+    "LI-0001": {
+      "short_name": "Product launch",
+      "subtitle": "Ferrogrip line → web storefront"
+    }
+  },
+  "teams": {
+    "TM-01": {
+      "name": "Product Category",
+      "icon": "Package",
+      "sort_order": 0,
+      "app_id": "category",
+      "team_type": "DELIVERY"
+    },
+    "TM-06": {
+      "name": "Search",
+      "icon": "Search",
+      "sort_order": 1,
+      "app_id": "search",
+      "team_type": "DELIVERY"
+    },
+    "TM-11": {
+      "name": "Merchandising",
+      "icon": "LayoutGrid",
+      "sort_order": 2,
+      "app_id": "merch",
+      "team_type": "DELIVERY"
+    },
+    "TM-07": {
+      "name": "Experience",
+      "icon": "PanelsTopLeft",
+      "sort_order": 3,
+      "app_id": "experience",
+      "team_type": "DELIVERY"
+    },
+    "TM-12": {
+      "name": "Platform",
+      "icon": "Code2",
+      "sort_order": 4,
+      "app_id": "platform",
+      "team_type": "DELIVERY"
+    },
+    "TM-09": {
+      "name": "Reliability",
+      "icon": "Activity",
+      "sort_order": 5,
+      "app_id": "reliability",
+      "team_type": "DELIVERY"
+    },
+    "TM-10": {
+      "name": "Security",
+      "icon": "ShieldCheck",
+      "sort_order": 6,
+      "app_id": "security",
+      "team_type": "SIGN_OFF"
+    },
+    "TM-14": {
+      "name": "Compliance",
+      "icon": "FileCheck2",
+      "sort_order": 7,
+      "app_id": "compliance",
+      "team_type": "DELIVERY"
+    },
+    "TM-08": {
+      "name": "Q&A",
+      "icon": "CheckCheck",
+      "sort_order": 8,
+      "app_id": "qa",
+      "team_type": "SIGN_OFF"
+    },
+    "TM-13": {
+      "name": "Release",
+      "icon": "Rocket",
+      "sort_order": 9,
+      "app_id": "release",
+      "team_type": "DELIVERY"
+    },
+    "TM-05": {
+      "name": "Inventory Availability",
+      "icon": "Boxes",
+      "sort_order": 10,
+      "app_id": "inventory",
+      "team_type": "DELIVERY"
+    },
+    "TM-04": {
+      "name": "Pricing",
+      "icon": "Tags",
+      "sort_order": 11,
+      "app_id": "pricing",
+      "team_type": "DELIVERY"
+    },
+    "TM-03": {
+      "name": "Content Asset",
+      "icon": "Image",
+      "sort_order": 12,
+      "app_id": "content",
+      "team_type": "DELIVERY"
+    },
+    "TM-02": {
+      "name": "Product Data",
+      "icon": "Database",
+      "sort_order": 13,
+      "app_id": "data",
+      "team_type": "DELIVERY"
+    }
+  },
+  "persons": {
+    "RS-0001": {
+      "name": "Aisha Rahman",
+      "title": "Lead Analyst"
+    },
+    "RS-0002": {
+      "name": "Ben Carter",
+      "title": "Senior Analyst"
+    },
+    "RS-0003": {
+      "name": "Chloe Dubois",
+      "title": "Analyst"
+    },
+    "RS-0004": {
+      "name": "Marcus Bell",
+      "title": "Manager, Product Data",
+      "user_id": "USR-012"
+    },
+    "RS-0005": {
+      "name": "Emma Larsson",
+      "title": "Senior Data Steward"
+    },
+    "RS-0006": {
+      "name": "Farid Haddad",
+      "title": "Data Steward"
+    },
+    "RS-0007": {
+      "name": "Grace Osei",
+      "title": "Data Steward"
+    },
+    "RS-0008": {
+      "name": "Hiro Tanaka",
+      "title": "Associate Data Steward"
+    },
+    "RS-0009": {
+      "name": "Ivan Petrov",
+      "title": "Senior Content Producer"
+    },
+    "RS-0010": {
+      "name": "Julia Moreau",
+      "title": "Content Producer"
+    },
+    "RS-0011": {
+      "name": "Kevin Wu",
+      "title": "Content Producer"
+    },
+    "RS-0012": {
+      "name": "Lena Fischer",
+      "title": "Associate Content Producer"
+    },
+    "RS-0013": {
+      "name": "David Okafor",
+      "title": "Manager, Pricing & Commercial",
+      "user_id": "USR-014"
+    },
+    "RS-0014": {
+      "name": "Nadia Ahmed",
+      "title": "Pricing Analyst"
+    },
+    "RS-0015": {
+      "name": "Oscar Lindberg",
+      "title": "Associate Pricing Analyst"
+    },
+    "RS-0016": {
+      "name": "Paula Mendes",
+      "title": "Lead Availability Engineer"
+    },
+    "RS-0017": {
+      "name": "Quentin Roy",
+      "title": "Availability Engineer"
+    },
+    "RS-0018": {
+      "name": "Rosa Delgado",
+      "title": "Availability Engineer"
+    },
+    "RS-0019": {
+      "name": "Rahul Menon",
+      "title": "Manager, Search & Merchandising",
+      "user_id": "USR-016"
+    },
+    "RS-0020": {
+      "name": "Tara Iyer",
+      "title": "Search Engineer"
+    },
+    "RS-0021": {
+      "name": "Umar Sheikh",
+      "title": "Search Engineer"
+    },
+    "RS-0022": {
+      "name": "Vera Novak",
+      "title": "Associate Search Engineer"
+    },
+    "RS-0023": {
+      "name": "Will Hastings",
+      "title": "Lead Platform Engineer"
+    },
+    "RS-0024": {
+      "name": "Xenia Popov",
+      "title": "Senior Platform Engineer"
+    },
+    "RS-0025": {
+      "name": "Yusuf Kaya",
+      "title": "Senior Platform Engineer"
+    },
+    "RS-0026": {
+      "name": "Zoe Bennett",
+      "title": "Senior Platform Engineer"
+    },
+    "RS-0027": {
+      "name": "Anika Rao",
+      "title": "Platform Engineer"
+    },
+    "RS-0028": {
+      "name": "Bruno Almeida",
+      "title": "Platform Engineer"
+    },
+    "RS-0029": {
+      "name": "Carla Ricci",
+      "title": "Associate Platform Engineer"
+    },
+    "RS-0030": {
+      "name": "Derek Lin",
+      "title": "Associate Platform Engineer"
+    },
+    "RS-0031": {
+      "name": "Esther Cole",
+      "title": "Lead QA Engineer"
+    },
+    "RS-0032": {
+      "name": "Felix Braun",
+      "title": "Senior QA Engineer"
+    },
+    "RS-0033": {
+      "name": "Gina Marino",
+      "title": "QA Engineer"
+    },
+    "RS-0034": {
+      "name": "Hassan Ali",
+      "title": "QA Engineer"
+    },
+    "RS-0035": {
+      "name": "Iris Chen",
+      "title": "Associate QA Engineer"
+    },
+    "RS-0036": {
+      "name": "Jonas Berg",
+      "title": "Lead Reliability Engineer"
+    },
+    "RS-0037": {
+      "name": "Kira Volkova",
+      "title": "Senior Reliability Engineer"
+    },
+    "RS-0038": {
+      "name": "Liam Doyle",
+      "title": "Reliability Engineer"
+    },
+    "RS-0039": {
+      "name": "Maya Kapoor",
+      "title": "Associate Reliability Engineer"
+    },
+    "RS-0040": {
+      "name": "Nathan Brooks",
+      "title": "Manager, Security & Compliance",
+      "user_id": "USR-020"
+    },
+    "RS-0041": {
+      "name": "Olivia Grant",
+      "title": "Senior Security Analyst"
+    },
+    "RS-0042": {
+      "name": "Petra Kovac",
+      "title": "Security Analyst"
+    },
+    "RS-CU01": {
+      "name": "Contract capacity",
+      "title": "Contract capacity (1 FTE pool)"
+    },
+    "USR-001": {
+      "name": "Maya Thompson",
+      "title": "Program Manager"
+    },
+    "USR-002": {
+      "name": "Daniel Brooks",
+      "title": "VP, Digital Commerce"
+    },
+    "USR-011": {
+      "name": "Priya Nair",
+      "title": "Manager, Category & Launch Analytics"
+    },
+    "USR-013": {
+      "name": "Content & Digital Assets manager (until 21 Feb)",
+      "title": "Manager, Content & Digital Assets (former)"
+    },
+    "USR-015": {
+      "name": "Sofia Lindqvist",
+      "title": "Manager, Inventory & Availability"
+    },
+    "USR-017": {
+      "name": "Grace Kim",
+      "title": "Manager, Commerce Experience & Platform"
+    },
+    "USR-018": {
+      "name": "Tomás Herrera",
+      "title": "Manager, Quality & Release"
+    },
+    "USR-019": {
+      "name": "Amara Diallo",
+      "title": "Manager, Reliability & Operations"
+    },
+    "USR-021": {
+      "name": "Elena Vasquez",
+      "title": "Manager, Content & Digital Assets"
+    },
+    "USR-030": {
+      "name": "Alex Morgan",
+      "title": "Portfolio Director"
+    },
+    "USR-031": {
+      "name": "Sarah Chen",
+      "title": "Engineering Director"
+    },
+    "USR-032": {
+      "name": "Omar Haddad",
+      "title": "Project Manager, Search & Merchandising"
+    }
+  },
+  "retired_display_names": {
+    "RS-0004": "Diego Santos",
+    "RS-0013": "Mateo Rossi",
+    "RS-0019": "Sam Whitfield",
+    "RS-0040": "Noah Feldman"
+  }
+}

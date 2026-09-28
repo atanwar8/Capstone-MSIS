@@ -1,0 +1,90 @@
+"""D10: a lossless, deterministic import."""
+import json
+import sqlite3
+
+from sqlalchemy import func, select, text
+
+from app import models as m
+from app.seed import seed
+
+
+def test_seed_counts_and_integrity(session):
+    assert session.scalar(select(func.count()).select_from(m.Team)) == 14
+    assert session.scalar(select(func.count()).select_from(m.Deliverable)) == 50       # 40 launch + 10 Project B
+    assert session.scalar(select(func.count()).select_from(m.Handoff)) == 19           # 17 + 2
+    assert session.scalar(select(func.count()).select_from(m.ChangeLog)) >= 489 + 26
+    assert not session.execute(text("PRAGMA foreign_key_check")).fetchall()
+
+
+def test_every_package_row_is_imported(session):
+    run = session.scalars(select(m.ImportRun)).one()
+    pk = run.report["package_row_counts"]
+    rows = run.report["row_counts"]
+    assert rows["deliverables"] - 10 == pk["commitments"]
+    assert rows["dependencies"] - 12 == pk["dependencies"]
+    assert rows["progress_updates"] == pk["progress_updates"]
+    assert rows["assignments"] == pk["assignments"]
+    assert rows["availability"] == pk["availability_periods"]
+    assert rows["approvals"] - 1 == pk["approvals"]
+    assert rows["role_assignments"] - 6 == pk["role_assignments"]
+    assert run.report["warnings"] == []
+
+
+def test_allocations_match_the_frontend_exactly(session):
+    run = session.scalars(select(m.ImportRun)).one()
+    parity = run.report["allocation_parity"]
+    assert parity["checked"] and parity["rows"] == 69 and parity["differences"] == []
+
+
+def test_allocation_hours_equal_assignment_hours_no_double_count(session):
+    """69 derived allocations carry exactly the assignments' hours (D10: never a second total)."""
+    from app.services.data import Data
+    from app.services.capacity import daterange
+    d = Data(session)
+    by_alloc = by_asg = 0.0
+    for a in d.active_allocations("LI-0001"):
+        cal = d.calendar_of_person(a.person_id)
+        by_alloc += sum(a.hours_per_week / 5 for day in daterange(a.from_date, a.to_date) if cal.is_working(day))
+    for a in d.assignments:
+        cal = d.calendar_of_person(a.person_id)
+        by_asg += sum(a.effort_fraction * 8 for day in daterange(a.from_date, a.to_date) if cal.is_working(day))
+    assert round(by_alloc, 6) == round(by_asg, 6)
+
+
+def test_reseeding_does_nothing(session):
+    before = session.scalar(select(func.count()).select_from(m.ChangeLog))
+    out = seed(session)
+    assert out.get("skipped")
+    assert session.scalar(select(func.count()).select_from(m.ChangeLog)) == before
+
+
+def test_two_fresh_seeds_are_identical(tmp_path):
+    """Deterministic: same inputs, same rows (the import time aside)."""
+    from app.cli import seed_database
+    dumps = []
+    for i in range(2):
+        url = f"sqlite:///{tmp_path}/s{i}.db"
+        seed_database(url)
+        con = sqlite3.connect(f"{tmp_path}/s{i}.db")
+        tables = [r[0] for r in con.execute("select name from sqlite_master where type='table' and name not in ('import_runs','alembic_version') order by name")]
+        dumps.append({t: con.execute(f"select * from {t} order by 1").fetchall() for t in tables})
+        con.close()
+    assert dumps[0] == dumps[1]
+
+
+def test_hands_on_managers_are_one_person_with_the_managers_name(session):
+    p = session.get(m.Person, "RS-0019")
+    assert p.user_id == "USR-016" and p.name == "Rahul Menon" and p.has_login
+    assert session.get(m.Person, "USR-016") is None
+
+
+def test_team_managers_are_team_scoped_and_shared_managers_run_two_teams(session):
+    ras = session.scalars(select(m.RoleAssignment).where(m.RoleAssignment.role == "TEAM_MANAGER",
+                                                         m.RoleAssignment.person_id == "RS-0019")).all()
+    assert sorted(r.team_id for r in ras) == ["TM-06", "TM-11"]
+    assert all(r.project_id is None for r in ras)
+
+
+def test_buffer_policy_stays_privileged_and_pool_is_labelled(session):
+    assert session.get(m.Constraint, "CN-0003").visibility == "PRIVILEGED"
+    assert session.get(m.Person, "RS-CU01").kind == "CAPACITY_POOL"

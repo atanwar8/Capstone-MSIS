@@ -1,0 +1,181 @@
+"""Request bodies. Types and required fields are checked here; business rules in the services."""
+from __future__ import annotations
+
+import datetime as dt
+from typing import Any, Literal, Optional
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class ResourceChange(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+    away_person_id: str
+    cover_person_id: Optional[str] = None
+    cover_familiarity: Literal["UNSPECIFIED", "FAMILIAR", "NEW_TO_PROJECT"] = "UNSPECIFIED"
+    from_: dt.date = Field(alias="from")
+    to: dt.date
+
+    def as_dict(self) -> dict:
+        return {"away_person_id": self.away_person_id, "cover_person_id": self.cover_person_id,
+                "cover_familiarity": self.cover_familiarity, "from": self.from_, "to": self.to}
+
+
+class CheckIn(BaseModel):
+    done: Optional[float] = None
+    total: Optional[float] = None
+    forecast_end: dt.date
+    reason: str = "ON_PLAN"
+    note: Optional[str] = None
+    lifecycle: Optional[str] = None
+    criteria: dict[str, str] = {}
+    resource_change: Optional[ResourceChange] = None
+    based_on_update_id: Optional[str] = None
+    corrects_update_id: Optional[str] = None
+
+
+class AllocationIn(BaseModel):
+    person_id: Optional[str] = None
+    hours_per_week: float
+    from_date: dt.date
+    to_date: dt.date
+    familiarity: Literal["UNSPECIFIED", "FAMILIAR", "NEW_TO_PROJECT"] = "UNSPECIFIED"
+    join_date: Optional[dt.date] = None
+    note: Optional[str] = None
+    expected_revision: Optional[int] = None
+
+
+class AllocationCheck(BaseModel):
+    person_id: str
+    hours_per_week: float
+    from_date: dt.date
+    to_date: dt.date
+    replacing_allocation_id: Optional[str] = None
+
+
+class PlanRequest(BaseModel):
+    team_id: str
+    note: Optional[str] = None
+
+
+class Note(BaseModel):
+    note: Optional[str] = None
+
+
+class Accept(BaseModel):
+    expected_revision: Optional[int] = None
+
+
+class ScenarioChange(BaseModel):
+    target_type: str
+    target_id: Optional[str] = None
+    field: str
+    value: Any = None
+
+
+class ScenarioIn(BaseModel):
+    changes: list[ScenarioChange]
+    question: Optional[str] = None
+    previous_id: Optional[str] = None
+
+
+class Decision(BaseModel):
+    outcome: str
+    note: Optional[str] = None
+
+
+class ApplyIn(BaseModel):
+    confirmation_reason: Optional[str] = None
+
+
+class SignIn(BaseModel):
+    outcome: str
+    rationale: Optional[str] = None
+
+
+class ContractIn(BaseModel):
+    terms: str
+    kind: Optional[str] = None
+
+
+class AckIn(BaseModel):
+    state: str
+    note: Optional[str] = None
+
+
+class ImpedimentIn(BaseModel):
+    kind: Literal["BLOCKER", "RISK"]
+    name: str
+    description: Optional[str] = None
+    caused_by_dependency_id: Optional[str] = None
+    target_resolution: Optional[dt.date] = None
+
+
+class ImpedimentState(BaseModel):
+    state: str
+    note: Optional[str] = None
+
+
+class NotificationResponse(BaseModel):
+    state: Literal["ACKNOWLEDGED", "DISPUTED"]
+    note: Optional[str] = None
+
+
+class TeamIn(BaseModel):
+    name: str
+    team_type: Literal["DELIVERY", "SIGN_OFF"] = "DELIVERY"
+    calendar_id: str = "MON_FRI"
+    manager_person_id: str
+    capability: Optional[str] = None
+    icon: Optional[str] = None
+
+
+class PersonIn(BaseModel):
+    name: str
+    title: Optional[str] = None
+    level: Literal["JUNIOR", "MID", "SENIOR", "LEAD"]
+    weekly_hours: float = 40.0
+    skills: list[dict] = []
+
+
+class AvailabilityIn(BaseModel):
+    from_date: dt.date
+    to_date: dt.date
+    fraction: float
+    reason: Literal["PTO", "LEAVE", "TRAINING", "ONBOARDING", "PARTIAL_ALLOCATION", "OTHER"]
+    description: Optional[str] = None
+
+
+class ProjectIn(BaseModel):
+    name: str
+    short_name: Optional[str] = None
+    subtitle: Optional[str] = None
+    description: Optional[str] = None
+    kind: str = "PRODUCT_LAUNCH"
+    start: dt.date
+    target: dt.date
+    team_ids: list[str]
+    phases: list[dict] = []
+    milestones: list[dict] = []
+    deliverables: list[dict] = []
+    dependencies: list[dict] = []
+    request_plans: bool = True
+    plan_note: Optional[str] = None
+
+
+class AssumptionIn(BaseModel):
+    value: Any
+    statement: Optional[str] = None
+    rationale: Optional[str] = None
+
+
+class RateIn(BaseModel):
+    level: Literal["JUNIOR", "MID", "SENIOR", "LEAD", "POOL"]
+    hourly_rate: float
+    effective_from: Optional[dt.date] = None
+
+
+class CostItemIn(BaseModel):
+    kind: Literal["TOOL", "LICENSE", "CONSULTANT", "OVERHEAD"]
+    description: str
+    amount: float
+    planned_on: Optional[dt.date] = None

@@ -1,0 +1,49 @@
+{
+  "console": {
+    "P2-1440": [],
+    "P2-375": [],
+    "P1-1440": [],
+    "P1-375": []
+  },
+  "overflow": {
+    "001-P2-1440-deliverables": 0,
+    "002-P2-375-deliverables": 0,
+    "003-P1-1440-deliverables": 0,
+    "004-P1-375-deliverables": 0
+  },
+  "targets": {
+    "001-P2-1440-deliverables": [
+      {
+        "w": 21,
+        "h": 24,
+        "tag": "button",
+        "label": "Build project"
+      },
+      {
+        "w": 12,
+        "h": 12,
+        "tag": "button",
+        "label": "Show all teams"
+      }
+    ],
+    "002-P2-375-deliverables": [
+      {
+        "w": 12,
+        "h": 12,
+        "tag": "button",
+        "label": "Show all teams"
+      }
+    ],
+    "003-P1-1440-deliverables": [
+      {
+        "w": 21,
+        "h": 24,
+        "tag": "button",
+        "label": "Build project"
+      }
+    ],
+    "004-P1-375-deliverables": []
+  },
+  "axe": {},
+  "notes": {}
+}

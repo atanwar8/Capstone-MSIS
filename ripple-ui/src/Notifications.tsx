@@ -52,6 +52,8 @@ import {
   ItemSeparator,
 } from "@/components/ui/item";
 import * as M from "./model";
+import { act as serverAct } from "./api/live";
+import { post } from "./api/client";
 
 const ICON = {
   handoff: Handshake,
@@ -76,13 +78,26 @@ export function NotificationList({ p, state, me, update, openCommit }: any) {
     pm = M.personas.find((x) => x.roles.some((r) => r.role === "PROGRAM_MANAGER")),
     lead = M.personas.find((x) => x.roles.some((r) => r.role === "LEADERSHIP")),
     act = (n, kind) =>
-      update((s) => {
+      // Stage 3 (D12): acknowledging or disputing is recorded by the server with
+      // who and when; a dispute is shown to the program manager and undoes nothing.
+      M.LIVE
+        ? serverAct(
+            () => post(`/notifications/${n.id}/respond`, { state: kind }),
+            `${kind === "ACKNOWLEDGED" ? "Acknowledged" : "Disputed"}: ${n.title}`,
+          )
+        : update((s) => {
         s.acks = s.acks || {};
         s.acks[n.id] = { state: kind, by: me.name, at: new Date().toISOString() };
       }, `${kind === "ACKNOWLEDGED" ? "Acknowledged" : "Disputed"}: ${n.title}`);
   return (
     <>
       <div className="attention-tools">
+        {/*
+          Stage 3 (D12): against the backend the feed is this person's own
+          notifications (the server routes and stores one per recipient), so
+          the "Recipient" chip has nothing to filter and is not shown.
+        */}
+        {!M.LIVE && (
         <button
           type="button"
           className={"filter-chip-btn" + (mine ? " active" : "")}
@@ -94,8 +109,11 @@ export function NotificationList({ p, state, me, update, openCommit }: any) {
           <small>{mine ? "is" : "is any"}</small>
           {mine && <span>me</span>}
         </button>
+        )}
         <span className="attention-count">
-          {visible.length} of {feed.length} · two weeks before the {M.fmt(M.SNAPSHOT)} snapshot and this session
+          {M.LIVE
+            ? `${feed.length} routed to you · from two weeks before the ${M.fmt(M.SNAPSHOT)} snapshot`
+            : `${visible.length} of ${feed.length} · two weeks before the ${M.fmt(M.SNAPSHOT)} snapshot and this session`}
         </span>
       </div>
       <ItemGroup className="notif-list">

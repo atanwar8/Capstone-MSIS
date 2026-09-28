@@ -30,6 +30,9 @@ import {
 import { toast } from "sonner";
 import { Icon, Person, Status, Head } from "./App";
 import * as M from "./model";
+import { act } from "./api/live";
+import { AddPersonForm } from "./Intake";
+import { del, post } from "./api/client";
 export function TeamPanel({
   id,
   onClose,
@@ -108,6 +111,7 @@ export function TeamPanel({
             subtitle="Leadership and direct reports"
           />
           <OrgChart key={t.id} t={t} openPerson={openPerson} />
+          <AddPersonForm t={t} me={me} />
           {/*
             h33 (A/B round 2, S-5): "Owes and is owed" sits after the org chart,
             which stays first (round-1 pick on h05: "likes to see the team
@@ -206,7 +210,11 @@ export function TeamPanel({
             ))}
           <Head
             title="Capacity & allocation"
-            subtitle="Additional weekly hours reserved for this initiative"
+            subtitle={
+              M.LIVE
+                ? `Named people and their weekly hours on ${p.name}`
+                : "Additional weekly hours reserved for this initiative"
+            }
           />
           <Card className="allocation-card">
             <div className="progress-label">
@@ -217,7 +225,9 @@ export function TeamPanel({
             <p>
               {Number(cap.assigned.toFixed(1))}h allocated across current work
             </p>
-            {M.can(me, "edit_plan", id) ? (
+            {M.LIVE ? (
+              <LiveAllocationForm t={t} p={p} me={me} />
+            ) : M.can(me, "edit_plan", id) ? (
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -504,6 +514,151 @@ function OrgChart({ t, openPerson }: any) {
     </div>
   );
 }
+/*
+ * Stage 3 (golden rules D02, D03, D06): a team's hours on a project are named
+ * people for dated weeks, saved into the team's resource plan for that project.
+ * Only the team's own manager enters them; an accepted plan opens a new
+ * revision that the program manager accepts, and the old one is kept. The
+ * check before saving is the server's, over the same dates: it flags an
+ * overrun and never refuses it (18 Sep, 21:04). The rows below are the team's
+ * current allocations on this project, from the server.
+ */
+function LiveAllocationForm({ t, p, me }: any) {
+  const plan = (p.plans || []).find((x) => x.team === t.id && x.active),
+    own = M.can(me, "edit_plan", t.id),
+    members = t.members || [],
+    [person, setPerson] = useState(members[0]?.id || ""),
+    [hours, setHours] = useState(20),
+    [from, setFrom] = useState(p.start > M.SNAPSHOT ? p.start : M.addDays(M.weekStart(M.SNAPSHOT), 7)),
+    [to, setTo] = useState(p.target),
+    [check, setCheck] = useState<any>(null);
+  useEffect(() => {
+    if (!own || !person || !(Number(hours) > 0) || !from || !to || to < from) {
+      setCheck(null);
+      return;
+    }
+    const timer = setTimeout(() => {
+      post("/allocations/check", { person_id: person, hours_per_week: Number(hours), from_date: from, to_date: to })
+        .then(setCheck)
+        .catch(() => setCheck(null));
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [own, person, hours, from, to]);
+  const who = members.find((m) => m.id === person);
+  if (!plan)
+    return (
+      <p className="permission-note">
+        <Icon name="Info" size={15} />
+        {t.name} has no resource plan on {p.name} yet; the program manager requests it.
+      </p>
+    );
+  const save = (e) => {
+    e.preventDefault();
+    if (!(Number(hours) >= 0) || to < from) {
+      toast.error("Enter zero or more hours and an end on or after the start.");
+      return;
+    }
+    act(
+      () =>
+        post(`/plans/${plan.plan_id}/allocations`, {
+          person_id: person,
+          hours_per_week: Number(hours),
+          from_date: from,
+          to_date: to,
+        }),
+      (out) =>
+        `${t.name} plan updated` +
+        (out?.flag ? ` · ${who?.name} over capacity, flagged` : "") +
+        (out?.plan_id !== plan.plan_id ? " · the new revision awaits the program manager" : ""),
+    );
+  };
+  return (
+    <>
+      {plan.allocations.length > 0 && (
+        <div className="plan-rows">
+          {plan.allocations.map((a) => (
+            <div className="plan-row" key={a.allocation_id}>
+              <span>
+                <strong>{a.person_name || "Unnamed request"}</strong>
+                <small>
+                  {a.hours_per_week}h / week · {M.fmt(a.from)}–{M.fmt(a.to)}
+                  {a.flag ? " · over capacity" : ""}
+                </small>
+              </span>
+              {own && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => act(() => del(`/allocations/${a.allocation_id}`), `${a.person_name || "Request"} removed from the plan`)}
+                >
+                  Remove
+                </Button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+      <p className="muted">
+        Plan {plan.state === "IN" ? "in, awaiting acceptance" : plan.state.toLowerCase()} · revision {plan.revision}
+      </p>
+      {own ? (
+        <form onSubmit={save}>
+          <div className="form-grid">
+            <label>
+              Person
+              <Select value={person} onValueChange={setPerson}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {members.map((m) => (
+                    <SelectItem key={m.id} value={m.id}>
+                      {m.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </label>
+            <label>
+              Hours / week
+              <Input type="number" min="0" value={hours} onChange={(e) => setHours(Number(e.target.value))} />
+            </label>
+            <label>
+              From
+              <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+            </label>
+            <label>
+              To
+              <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+            </label>
+          </div>
+          <Button type="submit">Save allocation</Button>
+          {check?.after?.over_capacity && (
+            <div className="capacity-warning">
+              <Icon name="OctagonAlert" size={15} />
+              <span>
+                <strong>
+                  {check.after.over_by_hours}h over what {who?.name} has from {M.fmt(from)} to {M.fmt(to)}
+                </strong>
+                <small>
+                  {check.after.demand_hours}h asked across projects against {check.after.capacity_hours}h available
+                  {check.conflict_days?.length ? ` · ${check.conflict_days.length} working days over` : ""}. You can still
+                  save it. Your call: reduce the hours, cut a person to half in their sheet, move the work in What-if,
+                  or ask the program manager.
+                </small>
+              </span>
+            </div>
+          )}
+        </form>
+      ) : (
+        <p className="permission-note">
+          <Icon name="LockKeyhole" size={15} />
+          Only {t.manager} enters {t.name}'s hours.
+        </p>
+      )}
+    </>
+  );
+}
 // h19 (A/B round 5): display labels for the commitment lifecycle states. The
 // stored values stay the bundle's enums (PROPOSED … CANCELLED, 07_… lifecycle);
 // only what the owner reads in the Delivery state control changes, from
@@ -546,14 +701,44 @@ function ResourceChange({ c, form, setForm, disabled }: any) {
      */
     factorPct =
       form.coverFactor === "" || form.coverFactor == null ? null : Number(form.coverFactor),
-    suggestion = M.coverSuggestion(
-      c,
-      away,
-      cover,
-      from,
-      to,
-      factorPct == null ? undefined : factorPct / 100,
-    );
+    suggestion = M.LIVE
+      ? null
+      : M.coverSuggestion(
+          c,
+          away,
+          cover,
+          from,
+          to,
+          factorPct == null ? undefined : factorPct / 100,
+        );
+  /*
+   * Stage 3 (golden rule D04): against the backend the re-forecast comes from
+   * the ramp-up rule on the server, not the cover factor above. A familiar
+   * cover contributes fully from day one; a cover new to this project ramps
+   * 50, 75, 90, 100 % by working week (the assumption the program manager
+   * maintains). Blank means familiar, and the block says so. The suggestion
+   * is a proposal: nothing moves until the manager saves a forecast.
+   */
+  const [live, setLive] = useState<any>(null),
+    familiarity = form.coverFamiliarity || "FAMILIAR";
+  useEffect(() => {
+    if (!M.LIVE || !form.awayId || !from || !to) {
+      setLive(null);
+      return;
+    }
+    const timer = setTimeout(() => {
+      post(`/deliverables/${c.id}/resource-change/preview`, {
+        away_person_id: form.awayId,
+        cover_person_id: form.coverId || null,
+        cover_familiarity: form.coverId ? familiarity : "UNSPECIFIED",
+        from,
+        to,
+      })
+        .then(setLive)
+        .catch((e) => setLive({ error: e.message }));
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [c.id, form.awayId, form.coverId, from, to, familiarity]);
   return (
     <div className="resource-change">
       <div className="form-grid">
@@ -621,7 +806,55 @@ function ResourceChange({ c, form, setForm, disabled }: any) {
           />
         </label>
       </div>
-      {suggestion ? (
+      {M.LIVE && live && !live.error && live.suggested ? (
+        <div className="cover-suggestion">
+          <div className="cover-head">
+            <Icon name="Info" size={15} />
+            <strong>
+              Re-forecast by rule {M.fmt(live.current_forecast)} → {M.fmt(live.suggested)}
+              {live.extra_working_days
+                ? ` · +${live.extra_working_days} working day${live.extra_working_days === 1 ? "" : "s"}`
+                : " · no change"}
+            </strong>
+            <span className="assumption-tag">Assumption · editable</span>
+          </div>
+          <p>
+            {live.explanation}{" "}
+            {form.coverId ? (
+              <>
+                The cover is{" "}
+                <Select
+                  value={familiarity}
+                  onValueChange={(v) => setForm({ ...form, coverFamiliarity: v })}
+                  disabled={disabled}
+                >
+                  <SelectTrigger className="cover-familiarity" aria-label="How familiar the cover is with this project">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="FAMILIAR">familiar with the project</SelectItem>
+                    <SelectItem value="NEW_TO_PROJECT">new to this project</SelectItem>
+                  </SelectContent>
+                </Select>
+                .{" "}
+              </>
+            ) : null}
+            {record && !form.awayFrom ? `Dates from ${away.name}'s availability record. ` : ""}
+            The forecast is yours: apply this, or set your own date above.
+          </p>
+          {!disabled && live.extra_working_days > 0 && (
+            <Button type="button" size="sm" variant="outline" onClick={() => setForm({ ...form, forecast: live.suggested })}>
+              Apply this date
+            </Button>
+          )}
+        </div>
+      ) : M.LIVE ? (
+        <p className="permission-note">
+          {live?.error || live?.reason
+            ? live.error || live.reason
+            : "Choose who is away and the dates to see the re-forecast the rule gives."}
+        </p>
+      ) : suggestion ? (
         <div className="cover-suggestion">
           <div className="cover-head">
             <Icon name="Info" size={15} />
@@ -687,8 +920,8 @@ export function CommitmentPanel({ id, onClose, p, me, update }: any) {
   function save(e) {
     e.preventDefault();
     if (
-      Number(form.done) > Number(form.total) ||
-      Number(form.done) < 0 ||
+      Number(form.done ?? 0) > Number(form.total ?? 1) ||
+      Number(form.done ?? 0) < 0 ||
       !form.forecast
     ) {
       toast.error("Enter a valid forecast and progress within the total.");
@@ -718,6 +951,40 @@ export function CommitmentPanel({ id, onClose, p, me, update }: any) {
      * rule (M.eventRecipients): the owner and every team downstream, and the
      * program manager because a forecast slipped.
      */
+    if (M.LIVE) {
+      /*
+       * Stage 3: the check-in is saved by the server in one transaction: the
+       * update (appended, never overwritten), the delivery state under the
+       * package's own transition rules, the criteria, the resource change, and
+       * the notification with the differential when the forecast slipped (D12).
+       */
+      const body: any = {
+        // The inputs show 0 of 1 until someone types, so those are the values sent.
+        done: Number(form.done ?? 0),
+        total: Number(form.total ?? 1),
+        forecast_end: form.forecast,
+        reason: form.reason || "ON_PLAN",
+        note: form.narrative || null,
+        lifecycle: form.state,
+        criteria: Object.fromEntries((form.criteria || []).map((x) => [x.id, x.state])),
+        based_on_update_id: c.latest_update?.update_id || null,
+      };
+      if (form.reason === "CAPACITY_LOST" && form.awayId) {
+        const team = M.team(c.owner_team_id),
+          rec = team?.members.find((m) => m.id === form.awayId)?.availability?.find((a) => a.to >= M.SNAPSHOT);
+        body.resource_change = {
+          away_person_id: form.awayId,
+          cover_person_id: form.coverId || null,
+          cover_familiarity: form.coverId ? form.coverFamiliarity || "FAMILIAR" : "UNSPECIFIED",
+          from: form.awayFrom || rec?.from,
+          to: form.awayTo || rec?.to,
+        };
+      }
+      act(() => post(`/deliverables/${c.id}/checkins`, body), (out) =>
+        out?.notes?.length ? `Deliverable update saved · ${out.notes[0]}` : "Deliverable update saved",
+      ).then((out) => out && onClose());
+      return;
+    }
     const before = c.latest_update?.forecast || c.planned_end,
       slipped = form.forecast > before;
     let sim = null;
@@ -734,8 +1001,8 @@ export function CommitmentPanel({ id, onClose, p, me, update }: any) {
       item.state = form.state;
       item.latest_update = {
         ...item.latest_update,
-        done: Number(form.done),
-        total: Number(form.total),
+        done: Number(form.done ?? 0),
+        total: Number(form.total ?? 1),
         forecast: form.forecast,
         narrative: form.narrative,
         reason: form.reason || "ON_PLAN",
@@ -1136,7 +1403,10 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
     // P4: confirmation before applying a forecast that lands past the
     // internal limit (a confirmation, not a block: relief is leadership's
     // decision, 03_… §5.3).
-    [confirm, setConfirm] = useState(false);
+    [confirm, setConfirm] = useState(false),
+    // Stage 3 (D07): the reason the program manager records when applying past
+    // the internal limit; the server keeps it with the applied scenario.
+    [reason, setReason] = useState("");
   /*
    * ERD v2, step 4 (25 Sep 2026): a what-if is a scenario record. Its id is
    * the question itself (project, deliverable, proposed date), so a decision
@@ -1214,7 +1484,57 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
   const canSeeCost = M.can(me, "see_cost"),
     ownerTeam = p.data.commitments.find((c) => c.id === id)?.owner_team_id,
     effectiveRate = canSeeCost ? rate : M.teamRate(ownerTeam),
-    cost = hours * effectiveRate * weeks;
+    // Stage 3 (D03): against the backend the added cost is the server's, priced
+    // from the rate card for an unnamed request on the owning team (privileged
+    // roles only; a team manager's preview carries no cost at all).
+    cost = M.LIVE ? (result?.server?.cost?.added ?? 0) : hours * effectiveRate * weeks;
+  /*
+   * Stage 3 (D01, D07): the what-if as the server's typed changes. The date
+   * change moves the chosen deliverable's forecast; the resource option is an
+   * unnamed request on the owning team for the stated hours and weeks, from
+   * the next working week. The preview, the decision request and the apply all
+   * send the same list, so what is approved is what was previewed.
+   */
+  const supportFrom = M.addDays(M.weekStart(M.SNAPSHOT), 7),
+    liveChanges = (withSupport: boolean) => [
+      { target_type: "deliverable", target_id: id, field: "forecast_end", value: date },
+      ...(withSupport && Number(hours) > 0 && Number(weeks) > 0
+        ? [
+            {
+              target_type: "staffing",
+              target_id: M.team(ownerTeam)?.sourceId || ownerTeam,
+              field: "add",
+              value: {
+                person_id: null,
+                hours_per_week: Number(hours),
+                from: supportFrom,
+                to: M.addDays(supportFrom, Number(weeks) * 7 - 3),
+              },
+            },
+          ]
+        : []),
+    ],
+    toResult = (r: any) => ({
+      source: id,
+      newForecast: date,
+      affected: r.schedule.affected.map((a: any) => ({
+        id: a.id,
+        name: a.name,
+        teamId: M.LIVE_DATA.slugOf[a.team_id] || a.team_id,
+        before: a.before,
+        after: a.after,
+        days: a.calendar_days,
+        workingDays: a.working_days,
+      })),
+      gates: r.schedule.gates,
+      launchBefore: r.schedule.launch_before,
+      launchAfter: r.schedule.launch_after,
+      server: r,
+    }),
+    livePreview = (report: boolean) =>
+      post(`/projects/${p.id}/scenarios/preview`, { changes: liveChanges(true) })
+        .then((r) => setResult(toResult(r)))
+        .catch((e) => report && toast.error(e.message));
   /*
    * h11 (A/B round 2, re-specified by Aneesh 16 Sep 2026): the internal hard
    * stop read against the scenario's launch forecast. The constraint record is
@@ -1245,6 +1565,7 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
     limitBreach =
       result && hardStop ? M.days(hardStop.date_value, result.launchAfter) : 0;
   function preview() {
+    if (M.LIVE) return livePreview(true);
     try {
       setResult((window as any).RippleImpact.simulate(p.data, id, date));
     } catch (e) {
@@ -1265,6 +1586,7 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
   useEffect(() => {
     if (!open || !id || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
     const timer = setTimeout(() => {
+      if (M.LIVE) return livePreview(false);
       try {
         setResult((window as any).RippleImpact.simulate(p.data, id, date));
       } catch {
@@ -1272,8 +1594,28 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
       }
     }, 300);
     return () => clearTimeout(timer);
-  }, [open, id, date, p.data]);
+  }, [open, id, date, p.data, hours, weeks]);
   function apply() {
+    if (M.LIVE) {
+      // D07: the program manager applies a reviewed scenario; the server writes
+      // every moved forecast as a check-in naming the scenario and tells each
+      // owner, in one transaction. A retried click cannot apply it twice.
+      const question = `What if ${nameOf(id)} moves to ${M.fmt(date)}?`;
+      act(
+        async () => {
+          const created = await post(`/projects/${p.id}/scenarios`, { changes: liveChanges(false), question });
+          return post(`/scenarios/${created.scenario_id}/apply`, { confirmation_reason: reason || null });
+        },
+        (out) => `Scenario applied · ${out?.moved?.length || 0} forecast${out?.moved?.length === 1 ? "" : "s"} moved`,
+      ).then((out) => {
+        if (out) {
+          setConfirm(false);
+          setReason("");
+          onClose();
+        }
+      });
+      return;
+    }
     update((s) => {
       const data = s.projects.find((pr) => pr.id === p.id).data;
       for (const c of data.commitments)
@@ -1416,8 +1758,9 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
           </Button>
           <div className="permission-note">
             <Icon name="Info" size={16} />
-            Uses calendar-day dependencies and available schedule slack.
-            Resource optimization is not included.
+            {M.LIVE
+              ? "Uses working-day dependencies (weekends and the six company holidays are skipped) and available schedule slack. Resource optimization is not included."
+              : "Uses calendar-day dependencies and available schedule slack. Resource optimization is not included."}
           </div>
           {result && (
             <>
@@ -1457,6 +1800,7 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                     <small className="amber">
                       {c.days > 0 ? "+" : ""}
                       {c.days} days
+                      {c.workingDays != null ? ` · ${c.workingDays > 0 ? "+" : ""}${c.workingDays} working` : ""}
                     </small>
                   </span>
                 </div>
@@ -1465,7 +1809,7 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                 title="Resource option"
                 subtitle="Estimate additional support for a decision request"
               />
-              <div className={"form-grid" + (canSeeCost ? " three" : "")}>
+              <div className={"form-grid" + (canSeeCost && !M.LIVE ? " three" : "")}>
                 <label>
                   Hours / week
                   <Input
@@ -1475,7 +1819,7 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                     onChange={(e) => setHours(Math.max(0, +e.target.value))}
                   />
                 </label>
-                {canSeeCost && (
+                {canSeeCost && !M.LIVE && (
                   <label>
                     Hourly rate ($)
                     <Input
@@ -1512,6 +1856,22 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                 <Button
                   variant="outline"
                   onClick={() => {
+                    if (M.LIVE) {
+                      act(
+                        () =>
+                          post(`/projects/${p.id}/scenarios`, {
+                            changes: liveChanges(true),
+                            question: `Support for ${nameOf(id)}: ${hours}h a week for ${weeks} week${weeks === 1 ? "" : "s"}`,
+                          }),
+                        // D07: only a scenario that adds cost goes to leadership; the
+                        // server opens that decision and says so in budget_approval.
+                        (out) =>
+                          out?.budget_approval
+                            ? "Decision request added to leadership's inbox"
+                            : "Scenario proposed · it adds no cost, so no leadership decision is needed",
+                      ).then((out) => out && onClose());
+                      return;
+                    }
                     update(
                       (s) =>
                         s.decisions.unshift({
@@ -1566,13 +1926,24 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                       relief.
                     </DialogDescription>
                   </DialogHeader>
+                  {M.LIVE && (
+                    <label className="confirm-reason">
+                      Reason, kept with the applied scenario
+                      <Textarea
+                        value={reason}
+                        placeholder="Why apply past the internal limit?"
+                        onChange={(e) => setReason(e.target.value)}
+                      />
+                    </label>
+                  )}
                   <DialogFooter>
                     <Button variant="outline" onClick={() => setConfirm(false)}>
                       Cancel
                     </Button>
                     <Button
+                      disabled={M.LIVE && !reason.trim()}
                       onClick={() => {
-                        setConfirm(false);
+                        if (!M.LIVE) setConfirm(false);
                         apply();
                       }}
                     >

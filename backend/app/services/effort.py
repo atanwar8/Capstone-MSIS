@@ -124,7 +124,7 @@ def suggest_reforecast(data: Data, deliverable_id: str, change: dict) -> dict:
               "from": start.isoformat(), "curve": curve, "assumption_id": assumption_id,
               "cover_familiarity": change.get("cover_familiarity") or "UNSPECIFIED",
               "rule": ("Effort counts only for people assigned to this deliverable; after their planned windows the "
-                       "last assigned people continue at the same fraction; no seniority multiplier (D04)")}
+                       "last assigned people continue at the same fraction; no seniority multiplier")}
     if base["finish"] is None or with_change["finish"] is None:
         return {"deliverable_id": deliverable_id, "current_forecast": current.isoformat(), "suggested": None,
                 "extra_working_days": None, "reason": base["reason"] or with_change["reason"], "inputs": inputs,

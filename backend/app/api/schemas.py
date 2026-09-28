@@ -179,3 +179,10 @@ class CostItemIn(BaseModel):
     description: str
     amount: float
     planned_on: Optional[dt.date] = None
+
+
+class OfferIn(BaseModel):
+    kind: Literal["hours", "cover"]
+    from_date: dt.date
+    to_date: dt.date
+    note: Optional[str] = None

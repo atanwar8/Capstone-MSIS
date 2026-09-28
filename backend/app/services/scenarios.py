@@ -90,7 +90,7 @@ def parse_changes(data: Data, project_id: str, raw: list[dict]) -> list[dict]:
             if d is None or d.project_id != project_id:
                 raise ValueError(f"{tid} is not a deliverable of this project")
             if d.lifecycle in ("CLOSED", "DELIVERED", "CANCELLED"):
-                raise Conflict(f"{d.planning_label} is {d.lifecycle.lower()}; finished work is not moved (D07)")
+                raise Conflict(f"{d.planning_label} is {d.lifecycle.lower()}; finished work is not moved")
             v = _date(v, "The date")
         elif key == ("dependency", "add"):
             up, down = data.deliverables.get(v.get("upstream_id")), data.deliverables.get(v.get("downstream_id"))
@@ -111,7 +111,7 @@ def parse_changes(data: Data, project_id: str, raw: list[dict]) -> list[dict]:
                 raise LookupError(f"No person {pid}")
             team = data.plans[a.plan_id].team_id
             if p.team_id != team:
-                raise ValueError(f"{p.name} is not in {data.team_name(team)}; their own manager staffs them (D06)")
+                raise ValueError(f"{p.name} is not in {data.team_name(team)}; their own manager staffs them")
             fam = v.get("familiarity") or "NEW_TO_PROJECT"
             if fam not in FAMILIARITY:
                 raise ValueError("Familiarity is FAMILIAR, NEW_TO_PROJECT or left unspecified")
@@ -128,7 +128,7 @@ def parse_changes(data: Data, project_id: str, raw: list[dict]) -> list[dict]:
                 if p is None:
                     raise LookupError(f"No person {pid}")
                 if p.team_id != tid:
-                    raise ValueError(f"{p.name} is not in {data.team_name(tid)}; their own manager staffs them (D06)")
+                    raise ValueError(f"{p.name} is not in {data.team_name(tid)}; their own manager staffs them")
             hours = float(v.get("hours_per_week") or 0)
             if hours <= 0:
                 raise ValueError("Hours per week must be more than zero")
@@ -203,7 +203,7 @@ def evaluate(data: Data, project_id: str, changes: list[dict]) -> dict:
                               and data.deliverables[x.deliverable_id].project_id == project_id})
             if not touched:
                 notes.append(f"{data.persons[old].name} is not named on any deliverable's work breakdown in this window, "
-                             "so no date effect is computed; cost and capacity still change (D04)")
+                             "so no date effect is computed; cost and capacity still change")
             for d_id in touched:
                 s = suggest_reforecast(data, d_id, {"away_person_id": old, "cover_person_id": v["person_id"], "from": start,
                                                     "to": max(a.to_date, data.forecast_end(d_id)),
@@ -396,7 +396,7 @@ def create(session: Session, data: Data, actor: Actor, project_id: str, raw_chan
         session.flush()
         notifications.notify(session, Data(session), kind="decision", source_type="approvals", source_id=apr.approval_id,
                              project_id=project_id, title=f"Decision requested: {question or _summary(fresh, changes)}",
-                             detail="A what-if that adds cost needs leadership approval before it is applied (D07)",
+                             detail="A what-if that adds cost needs leadership approval before it is applied",
                              team_ids=[], leadership=True, severity=3, created_at=at, created_by=actor.user_id,
                              exclude_person=actor.person_id)
     return s
@@ -479,16 +479,16 @@ def apply(session: Session, data: Data, actor: Actor, scenario_id: str, confirma
     result = s.result or {}
     if result.get("schedule_fingerprint") != schedule_fingerprint(data, s.project_id):
         raise Conflict(f"Forecasts, dependencies or dates of this project have changed since {scenario_id} was computed; "
-                       "recompute it as a new revision before applying (D07)")
+                       "recompute it as a new revision before applying")
     changes = _changes_of(session, scenario_id)
     budget = _budget_state(data, scenario_id, actor)
     if result["needs"]["leadership_approval"] and not (budget and budget["outcome"] == "APPROVED"):
-        raise Conflict("This scenario adds cost or changes the budget; leadership must approve it before it is applied (D07)")
+        raise Conflict("This scenario adds cost or changes the budget; leadership must approve it before it is applied")
     waiting = sorted({t for ch in changes if ch["target_type"] == "staffing"
                       for t in [_staffing_reflected(data, s.project_id, ch)] if t})
     if waiting:
         raise Conflict(f"{', '.join(data.team_name(t) for t in waiting)} must enter a revised plan with this staffing "
-                       "change, and the program manager accept it, before the scenario is applied (D07)")
+                       "change, and the program manager accept it, before the scenario is applied")
     if result["needs"]["hard_stop_confirmation"] and not (confirmation_reason or "").strip():
         raise Conflict("The launch would pass the internal limit; record the reason for applying anyway")
     at = audit.now(session)
@@ -496,13 +496,18 @@ def apply(session: Session, data: Data, actor: Actor, scenario_id: str, confirma
         audit.set_field(session, s, "state", "ACCEPTED", table="scenarios", record_id=scenario_id, actor=actor, at=at,
                         role_id=role, note="Accepted on apply")
         s.decided_by, s.decided_at = actor.user_id, at
-    # 1. New forecasts for every deliverable that moves, as check-ins naming the scenario.
-    before_ends = {d_id: data.forecast_end(d_id) for d_id in result["schedule"]["after_ends"]}
+    # 1. New forecasts for exactly the deliverables the scenario moves: its sources
+    #    and the ones its changes push (the reviewed "affected" list), as check-ins
+    #    naming the scenario. A deliverable whose computed date differs from its
+    #    stored forecast for other reasons is not rewritten (D07: no silent
+    #    rewriting of other teams' commitments).
+    scenario_ids = set(result["schedule"]["sources"]) | {a["id"] for a in result["schedule"]["affected"]}
+    before_ends = {d_id: data.forecast_end(d_id) for d_id in scenario_ids}
     explicit = {ch["target_id"] for ch in changes if ch["target_type"] == "deliverable"} | \
         {e["deliverable_id"] for e in result["schedule"]["explanations"] if e.get("suggested")}
     moved = []
-    for d_id, after in sorted(result["schedule"]["after_ends"].items()):
-        after = dt.date.fromisoformat(after)
+    for d_id in sorted(scenario_ids):
+        after = dt.date.fromisoformat(result["schedule"]["after_ends"][d_id])
         if after == before_ends[d_id]:
             continue
         latest = data.latest_update(d_id)

@@ -1,4 +1,6 @@
 """D02/D03 plans, D04 re-forecast, D07 scenarios, D08 contracts, D11 intake, D12 notifications."""
+import datetime as dt
+
 from sqlalchemy import func, select
 
 from app import models as m
@@ -33,6 +35,22 @@ def test_editing_an_accepted_plan_keeps_history_and_needs_acceptance(client, ses
     assert client.get(f"/api/plans/{new}", headers=as_(PM)).json()["state"] == "IN"
     assert client.post(f"/api/plans/{new}/accept", json={}, headers=as_(PM)).json()["state"] == "ACCEPTED"
     assert client.get("/api/plans/RP-B04", headers=as_(PM)).json()["state"] == "SUPERSEDED"
+
+
+def test_several_edits_to_an_accepted_plan_open_one_revision(client):
+    """The plan table saves one row at a time; changing two people on an accepted
+    plan must land both changes on the same new revision."""
+    first = client.put("/api/allocations/ALC-B04", json={"person_id": "RS-0021", "hours_per_week": 25,
+                                                         "from_date": "2027-04-05", "to_date": "2027-04-30"},
+                       headers=as_(SEARCH_MGR))
+    assert first.status_code == 200 and first.json()["plan_id"] != "RP-B03"
+    second = client.put("/api/allocations/ALC-B05", json={"person_id": "RS-0019", "hours_per_week": 15,
+                                                          "from_date": "2027-04-12", "to_date": "2027-04-30"},
+                        headers=as_(SEARCH_MGR))
+    assert second.status_code == 200 and second.json()["plan_id"] == first.json()["plan_id"]
+    rows = client.get(f"/api/plans/{first.json()['plan_id']}", headers=as_(PM)).json()["allocations"]
+    assert sorted(a["hours_per_week"] for a in rows) == [15, 25]
+    assert client.get("/api/plans/RP-B03", headers=as_(PM)).json()["state"] == "ACCEPTED"
 
 
 def test_unnamed_request_blocks_acceptance(client):
@@ -199,10 +217,9 @@ def test_new_terms_notify_both_owner_managers_and_the_pm(client):
         assert client.get("/api/notifications", headers=as_(user)).json()[0]["kind"] == "handoff"
 
 
-def test_dispute_needs_a_reason_and_reaches_the_pm(client):
+def test_dispute_reaches_the_pm_and_changes_nothing_else(client):
     feed = client.get("/api/notifications", headers=as_(EXP_MGR)).json()
     nid = feed[0]["id"]
-    assert client.post(f"/api/notifications/{nid}/respond", json={"state": "DISPUTED"}, headers=as_(EXP_MGR)).status_code == 422
     r = client.post(f"/api/notifications/{nid}/respond", json={"state": "DISPUTED", "note": "Not agreed with us"},
                     headers=as_(EXP_MGR))
     assert r.status_code == 200 and r.json()["ack_state"] == "DISPUTED"
@@ -268,3 +285,41 @@ def test_project_structure_with_an_unknown_key_is_a_clear_422(client):
                               "start": "2027-05-10", "end": "2027-05-28"}]}
     r = client.post("/api/projects", json=proj, headers=as_(PM))
     assert r.status_code == 422 and "Unknown phase" in r.json()["detail"]
+
+
+def test_offer_reaches_the_program_manager_only_from_the_persons_manager(client):
+    body = {"kind": "hours", "from_date": "2027-03-22", "to_date": "2027-03-26"}
+    assert client.post("/api/people/RS-0023/offer", json=body, headers=as_(SEARCH_MGR)).status_code == 403
+    r = client.post("/api/people/RS-0023/offer", json=body, headers=as_(EXP_MGR))
+    assert r.status_code == 200 and r.json()["notified"] >= 1
+    top = client.get("/api/notifications", headers=as_(PM)).json()[0]
+    assert "offered 20h" in top["title"]
+
+
+def test_contract_reminder_goes_to_the_receiver_and_the_pm(client):
+    assert client.post("/api/handoffs/HO-B02/remind", headers=as_(EXP_MGR)).status_code == 403
+    r = client.post("/api/handoffs/HO-B02/remind", headers=as_(SEARCH_MGR))
+    assert r.status_code == 200
+    assert client.get("/api/notifications", headers=as_(EXP_MGR)).json()[0]["kind"] == "handoff"
+
+
+def test_workspace_capacity_block_matches_the_service(client):
+    w = client.get("/api/workspace", headers=as_(PM)).json()
+    cap = w["capacity"]
+    i = (dt.date(2027, 3, 8) - dt.date.fromisoformat(cap["from"])).days
+    will = cap["people"]["RS-0023"]
+    assert sum(will["dem"][i:i + 5]) == 40 and sum(will["cap"][i:i + 5]) == 40
+    assert sum(will["proj"]["PRJ-0002"][i:i + 5]) == 20
+
+
+def test_apply_moves_only_what_the_scenario_moves(client):
+    """On the launch, several deliverables already differ from their stored forecast
+    (the C-05 slip, the Reliability Friday ends); applying a slip on C-05 must write
+    the source and its reviewed downstream deliverables only."""
+    body = {"changes": [{"target_type": "deliverable", "target_id": "CMT-0005", "field": "forecast_end", "value": "2027-03-17"}]}
+    preview = client.post("/api/projects/LI-0001/scenarios/preview", json=body, headers=as_(PM)).json()
+    expected = {"CMT-0005"} | {a["id"] for a in preview["schedule"]["affected"]}
+    s = client.post("/api/projects/LI-0001/scenarios", json=body, headers=as_(PM)).json()
+    out = client.post(f"/api/scenarios/{s['scenario_id']}/apply", json={}, headers=as_(PM)).json()
+    assert set(out["moved"]) == expected
+    assert "CMT-0029" not in out["moved"]

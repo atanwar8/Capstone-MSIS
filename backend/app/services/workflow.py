@@ -44,7 +44,7 @@ def sign_gate(session: Session, data: Data, actor: Actor, milestone_id: str, out
     if outcome not in SIGN_OUTCOMES:
         raise ValueError("A sign-off is APPROVED, QUALIFIED, WAIVED or REJECTED")
     if outcome != "APPROVED" and not (rationale or "").strip():
-        raise ValueError("Give the rationale for a qualified, waived or rejected sign-off (D08)")
+        raise ValueError("Give the rationale for a qualified, waived or rejected sign-off")
     before = gate_outcome(data, milestone_id)["outcome"]
     prior = sorted([a for a in data.approvals if a.kind == "GATE_OUTCOME" and a.target_id == milestone_id
                     and a.approver_role_assignment_id == role], key=lambda a: (a.decided_at, a.approval_id))
@@ -146,9 +146,9 @@ def acknowledge(session: Session, data: Data, actor: Actor, consumer_id: str, st
         raise LookupError(f"No consumer link {consumer_id}")
     role = require(actor, "agree_handoff", cc.team_id)            # the consuming team's manager (V-CC-02)
     if state not in ACK_NEXT.get(cc.ack_state, set()):
-        raise Conflict(f"{cc.ack_state.lower()} cannot move to {state.lower()} (V-CC-02)")
+        raise Conflict(f"{cc.ack_state.lower()} cannot move to {state.lower()}")
     if state == "DISPUTED" and not (note or "").strip():
-        raise ValueError("Say what is disputed (V-CC-02)")
+        raise ValueError("Say what is disputed")
     at = audit.now(session)
     d = data.deliverables[cc.deliverable_id]
     audit.set_field(session, cc, "ack_state", state, table="deliverable_consumers", record_id=consumer_id, actor=actor,
@@ -218,3 +218,27 @@ def update_impediment(session: Session, data: Data, actor: Actor, impediment_id:
                              created_by=actor.user_id, exclude_person=actor.person_id)
     audit.bump_project(session, d.project_id)
     return {"impediment_id": impediment_id, "state": state}
+
+
+def remind_contract(session: Session, data: Data, actor: Actor, handoff_id: str) -> dict:
+    """Ask the receiving team again to agree the latest version (proposal P10,
+    "Notify"). The program manager or the changing team's manager sends it; each
+    reminder is its own notification."""
+    ho = session.get(m.Handoff, handoff_id)
+    if ho is None:
+        raise LookupError(f"No handoff {handoff_id}")
+    dep = session.get(m.Dependency, ho.dependency_id)
+    up, down = data.deliverables[dep.upstream_id], data.deliverables[dep.downstream_id]
+    g = grant(actor, "change_dates") or grant(actor, "edit_forecast", up.owner_team_id, up.project_id)
+    if g is None:
+        raise Forbidden(f"{actor.name} may not send this reminder")
+    if ho.state != "PROPOSED":
+        raise Conflict(f"Version {ho.version_no} is {ho.state.lower()}; there is nothing to re-agree")
+    at = audit.now(session)
+    rows = notifications.notify(session, data, kind="handoff", source_type="handoff_reminders",
+                                source_id=handoff_id, revision=int(at.timestamp()), project_id=dep.project_id,
+                                title=f"{data.team_name(down.owner_team_id)} asked to re-agree contract v{ho.version_no} on "
+                                      f"{up.planning_label} → {down.planning_label}",
+                                detail=ho.terms_summary, team_ids=[down.owner_team_id], pm=True, severity=3,
+                                created_at=at, created_by=actor.user_id, exclude_person=actor.person_id)
+    return {"handoff_id": handoff_id, "notified": len(rows)}

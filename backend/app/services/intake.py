@@ -124,7 +124,7 @@ def add_availability(session: Session, data: Data, actor: Actor, *, person_id: s
     for a in data.availability.get(person_id, []):
         if a.from_date <= to_date and from_date <= a.to_date:
             raise Conflict(f"{p.name} already has {a.reason.lower().replace('_', ' ')} from {a.from_date} to {a.to_date}; "
-                           "change that period instead of adding an overlapping one (D02)")
+                           "change that period instead of adding an overlapping one")
     at = audit.now(session)
     row = m.Availability(availability_id=audit.next_id(session, "AV"), person_id=person_id, from_date=from_date,
                          to_date=to_date, fraction=fraction, reason=reason, description=description)
@@ -144,7 +144,7 @@ def add_availability(session: Session, data: Data, actor: Actor, *, person_id: s
                                         title=f"{p.name} is away with hours planned",
                                         detail=(f"{reason.replace('_', ' ').lower()} {from_date.isoformat()} to {to_date.isoformat()}: "
                                                 f"{len(w['conflict_days'])} working days with planned hours; the hours stay "
-                                                "planned until a manager revises them (D02)"),
+                                                "planned until a manager revises them"),
                                         team_ids=[p.team_id], pm=True, severity=2, created_at=at, created_by=actor.user_id,
                                         exclude_person=actor.person_id)
             notified += len(rows)
@@ -206,11 +206,15 @@ def create_project(session: Session, data: Data, actor: Actor, payload: dict) ->
         if (ms.get("kind") or "GATE") == "GATE":
             session.add(m.GatePolicy(milestone_id=msid, allow_qualified=False, allow_waived=False,
                                      rationale="Conservative default (D08): every required signer approves."))
-            for t in ms.get("signer_team_ids") or []:
-                for mgr in data.team_managers(t):
-                    session.add(m.RoleAssignment(role_assignment_id=audit.next_id(session, "RA"), person_id=mgr,
-                                                 role="GATE_APPROVER", project_id=pid, team_id=None, milestone_id=msid,
-                                                 from_date=data.as_of, to_date=None))
+            signers = [mgr for t in ms.get("signer_team_ids") or [] for mgr in data.team_managers(t)]
+            for person in ms.get("signer_person_ids") or []:
+                if person not in data.persons or not data.persons[person].has_login:
+                    raise ValueError(f"Gate signer {person} must be a person who can log in")
+                signers.append(person)
+            for mgr in dict.fromkeys(signers):
+                session.add(m.RoleAssignment(role_assignment_id=audit.next_id(session, "RA"), person_id=mgr,
+                                             role="GATE_APPROVER", project_id=pid, team_id=None, milestone_id=msid,
+                                             from_date=data.as_of, to_date=None))
         for text in ms.get("criteria") or []:
             session.add(m.AcceptanceCriterion(criterion_id=audit.next_id(session, "AC"), deliverable_id=None, milestone_id=msid,
                                               condition_text=text, state="OPEN"))

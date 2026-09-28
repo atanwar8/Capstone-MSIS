@@ -48,7 +48,7 @@ def movement_text(cal, before: dt.date, after: dt.date) -> tuple[str, dict]:
     return text, delta
 
 
-def _record_project(data: Data, table: str, record_id: str):
+def record_project(data: Data, table: str, record_id: str):
     """The project a changed record belongs to, and the deliverable it concerns."""
     if table == "deliverables" and record_id in data.deliverables:
         return data.deliverables[record_id].project_id, record_id
@@ -101,7 +101,7 @@ def history_events(data: Data, project_id: str | None = None, since: dt.datetime
             continue
         if not privileged and restricted_change(data, h.table_name, h.record_id, h.field):
             continue
-        proj, d_id = _record_project(data, h.table_name, h.record_id)
+        proj, d_id = record_project(data, h.table_name, h.record_id)
         if project_id and proj != project_id:
             continue
         ev = {"id": h.log_id, "at": h.changed_at.isoformat(), "source": h.source, "by": h.changed_by,

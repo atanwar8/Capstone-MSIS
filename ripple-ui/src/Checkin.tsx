@@ -291,7 +291,7 @@ export function CheckinSheet({ open, onClose, p, openCommit }: any) {
                     {ms && (
                       <Status
                         value={
-                          (window as any).RippleLogic.gateStatus(ms, { data: p.data }).level
+                          M.gateStatus(ms, p.data).level
                         }
                       />
                     )}

@@ -159,12 +159,22 @@ def request_plan(session: Session, data: Data, actor: Actor, project_id: str, te
 
 def _open_for_edit(session: Session, data: Data, actor: Actor, plan_id: str, at: dt.datetime) -> tuple[m.ResourcePlan, str]:
     """The revision the team manager may write to: the plan itself while REQUESTED
-    or IN; a new revision (copied allocations, state IN) when it was ACCEPTED."""
+    or IN; a new revision (copied allocations, state IN) when it was ACCEPTED; the
+    revision already opened from it when the accepted plan is no longer active."""
     plan = session.get(m.ResourcePlan, plan_id)
     if plan is None:
         raise LookupError(f"No plan {plan_id}")
     role = require(actor, "edit_plan", plan.team_id)
     if not plan.active:
+        # An edit addressed to the accepted plan (or one of its rows) after a new
+        # revision was opened from it goes to that open revision, so a manager who
+        # changes several people in one save revises the plan once, not once per row.
+        current = session.scalars(select(m.ResourcePlan).where(
+            m.ResourcePlan.project_id == plan.project_id, m.ResourcePlan.team_id == plan.team_id,
+            m.ResourcePlan.active.is_(True))).first()
+        if plan.state == "ACCEPTED" and current is not None and current.state in EDITABLE \
+                and current.revision > plan.revision:
+            return current, role
         raise Conflict(f"{plan_id} is an older revision; edit the active one")
     if plan.state in EDITABLE:
         return plan, role
@@ -327,10 +337,12 @@ def accept_plan(session: Session, data: Data, actor: Actor, plan_id: str, expect
         raise Conflict("The plan changed since it was read; reload and try again")
     if plan.state != "IN" or not plan.active:
         raise Conflict(f"{plan_id} is {plan.state}; only an entered plan can be accepted")
-    unnamed = [a.allocation_id for a in session.scalars(select(m.Allocation).where(
-        m.Allocation.plan_id == plan_id, m.Allocation.person_id.is_(None)))]
+    unnamed = list(session.scalars(select(m.Allocation).where(
+        m.Allocation.plan_id == plan_id, m.Allocation.person_id.is_(None))))
     if unnamed:
-        raise Conflict(f"Name the people for {', '.join(unnamed)} before accepting; an unnamed request is only an estimate (D03)")
+        what = "; ".join(f"{a.hours_per_week:g} h a week from {fmt_date(a.from_date)} to {fmt_date(a.to_date)}" for a in unnamed)
+        raise Conflict(f"Name the people for the unnamed request{'s' if len(unnamed) > 1 else ''} ({what}) before "
+                       "accepting; an unnamed request is only an estimate")
     at = audit.now(session)
     audit.set_field(session, plan, "state", "ACCEPTED", table="resource_plans", record_id=plan_id, actor=actor, at=at, role_id=role)
     plan.accepted_by, plan.accepted_at = actor.user_id, at

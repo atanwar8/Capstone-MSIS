@@ -25,9 +25,10 @@ import json
 from sqlalchemy.orm import Session
 
 from . import admin, approvals, notifications
-from .capacity import team_window
+from .capacity import daily_arrays, team_window
 from .cost import project_cost
 from .data import Data
+from .events import record_project
 from .gates import gate_outcome, handoff_flags
 from .health import all_health, attention_items, gate_health, project_completion, team_health
 from .plans import plan_view
@@ -273,11 +274,16 @@ def history_rows(data: Data, actor: Actor) -> dict:
     sh = []
     for h in data.change_log:
         entity = TABLE_ENTITY.get(h.table_name)
-        if not entity or (not actor.privileged and restricted_change(data, h.table_name, h.record_id, h.field)):
+        # The screens' history is a list of state changes (status_history); other
+        # field changes (a budget figure, an allocation) are not part of it.
+        if not entity or h.field not in FIELD_OUT:
             continue
-        sh.append({"id": h.log_id, "entity": entity, "record_id": h.record_id, "field": FIELD_OUT.get(h.field or "", h.field),
+        if not actor.privileged and restricted_change(data, h.table_name, h.record_id, h.field):
+            continue
+        project_id, _ = record_project(data, h.table_name, h.record_id)
+        sh.append({"id": h.log_id, "entity": entity, "record_id": h.record_id, "field": FIELD_OUT[h.field],
                    "from": h.old_value, "to": h.new_value, "by": h.changed_by, "by_role": h.acting_role_assignment_id,
-                   "at": iso(h.changed_at), "source": h.source, "note": h.note})
+                   "at": iso(h.changed_at), "source": h.source, "note": h.note, "project_id": project_id})
     consumers = [{"id": c.consumer_id, "commitment_id": c.deliverable_id, "team_id": c.team_id, "ack": c.ack_state}
                  for c in sorted(data.consumers, key=lambda c: c.consumer_id)]
     ups = []
@@ -336,9 +342,31 @@ def build(session: Session, data: Data, actor: Actor) -> dict:
         "calendars": {c: {"weekdays": sorted(cal.weekdays), "holidays": sorted(iso(h) for h in cal.holidays)}
                       for c, cal in data.calendars.items()},
     }
+    payload["capacity"] = capacity_block(data)
     if actor.privileged:
         payload["rates"] = admin.rates(data)
     return json.loads(json.dumps(payload, default=iso))
+
+
+def capacity_window(data: Data) -> tuple[dt.date, dt.date]:
+    """From the Monday of the week before the earliest project start to two weeks
+    after the latest target date, so the Workload grid can scroll a week either side."""
+    start = min(p.start_date for p in data.projects.values())
+    end = max(p.target_date for p in data.projects.values()) + dt.timedelta(days=14)
+    start -= dt.timedelta(days=start.weekday() + 7)
+    return start, end
+
+
+def capacity_block(data: Data) -> dict:
+    """Every allocatable person's daily capacity and demand over the window, by project
+    (D02), in compact arrays: the Workload grid, the person sheet and the team cards
+    read these instead of computing their own."""
+    start, end = capacity_window(data)
+    people = {}
+    for t in data.teams:
+        for p in data.members(t):
+            people[p.person_id] = daily_arrays(data, p.person_id, start, end)
+    return {"from": iso(start), "to": iso(end), "people": people, "computed": True}
 
 
 def _scopes(session: Session):

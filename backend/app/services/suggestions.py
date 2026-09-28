@@ -67,7 +67,7 @@ def for_overload(data: Data, person_id: str, start: dt.date, end: dt.date) -> di
     options.append({"kind": "what_if", "text": "Try the change in What-if before deciding"})
     return {"person_id": person_id, "window": {"from": start.isoformat(), "to": end.isoformat()},
             "over_by_hours": over, "options": options, "computed": True,
-            "rule": "Options come from capacity over the same dates; nothing is applied (D12)"}
+            "rule": "Options come from capacity over the same dates; nothing is applied"}
 
 
 def for_slip(data: Data, deliverable_id: str, after_end: dt.date) -> list[dict]:
@@ -84,7 +84,7 @@ def for_slip(data: Data, deliverable_id: str, after_end: dt.date) -> list[dict]:
     for c in people[:2]:
         out.append({"kind": "add_person", "person_id": c["person_id"],
                     "text": f"Add {c['name']} ({(c['level'] or 'pool').lower()}), {c['free_hours']:g} h free until "
-                            f"{fmt_date(after_end)}; if new to the project, expect 50, 75, 90, 100 % by week (D04)",
+                            f"{fmt_date(after_end)}; if new to the project, expect 50, 75, 90, 100 % by week",
                     "inputs": c})
     out.append({"kind": "accept_date", "text": "Accept the later date and tell the teams downstream"})
     return out

@@ -70,10 +70,15 @@ async function boot(browser, width, personaId) {
   page.on("pageerror", (e) => errors.push(`pageerror: ${String(e).slice(0, 300)}`));
   await page.goto(URL_, { waitUntil: "networkidle" });
   // The first render writes ripple.react.v4; set the persona there and reload for a clean state.
-  await page.evaluate((pid) => {
+  // Stage 3: the app connected to the backend keeps the persona (a user ID) under ripple.api.v1.
+  const USER_OF = { maya: "USR-001", category: "USR-011", daniel: "USR-002" };
+  await page.evaluate(([pid, uid]) => {
     const s = JSON.parse(localStorage.getItem("ripple.react.v4") || "null");
     if (s) { s.personaId = pid; localStorage.setItem("ripple.react.v4", JSON.stringify(s)); }
-  }, personaId);
+    const a = JSON.parse(localStorage.getItem("ripple.api.v1") || "{}");
+    a.personaId = uid;
+    localStorage.setItem("ripple.api.v1", JSON.stringify(a));
+  }, [personaId, USER_OF[personaId] || "USR-001"]);
   await page.reload({ waitUntil: "networkidle" });
   await page.waitForTimeout(300);
   return { ctx, page, errors };

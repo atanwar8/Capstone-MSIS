@@ -30,8 +30,10 @@ from sqlalchemy.orm import Session
 
 from .. import models as m
 from . import audit
+from .capacity import person_window
 from .data import Data
-from .rights import Actor, require
+from .events import fmt_date
+from .rights import Actor, Forbidden, grant, require
 
 PM_REASONS = {
     "gate": "the program manager because a gate moved",
@@ -44,6 +46,7 @@ PM_REASONS = {
     "plan": "the program manager because a plan is ready for acceptance",
     "scenario_proposed": "the program manager because a what-if was proposed",
     "decision_made": "the program manager because leadership decided a budget request",
+    "offer": "the program manager, because cross-project allocation is their decision",
 }
 
 
@@ -148,15 +151,14 @@ def feed(session: Session, data: Data, actor: Actor, project_id: str | None = No
 
 def respond(session: Session, data: Data, actor: Actor, notification_id: str, state: str, note: str | None) -> m.Notification:
     """Acknowledge or dispute one's own notification. A dispute tells the program
-    manager (a visible issue), and changes nothing else (D07, D08)."""
+    manager (a visible issue), and changes nothing else (D07, D08). A reason is
+    kept when given; D12 records the fact, actor and time and does not require one."""
     if state not in ("ACKNOWLEDGED", "DISPUTED"):
         raise ValueError("A notification is acknowledged or disputed")
     n = session.get(m.Notification, notification_id)
     if n is None or n.recipient_person_id != actor.person_id:
         raise LookupError("No such notification for this person")
     require(actor, "acknowledge")
-    if state == "DISPUTED" and not (note or "").strip():
-        raise ValueError("Say what is disputed, so the program manager can act on it")
     at = audit.now(session)
     old = n.ack_state
     n.ack_state, n.ack_by, n.ack_at, n.ack_note = state, actor.user_id, at, (note or None)
@@ -164,7 +166,7 @@ def respond(session: Session, data: Data, actor: Actor, notification_id: str, st
                      new=state, actor_user_id=actor.user_id, acting_role_id=None, at=at, note=note)
     if state == "DISPUTED":
         notify(session, data, kind="dispute", source_type="notifications", source_id=n.notification_id,
-               project_id=n.project_id, title=f"{actor.name} disputes: {n.title}", detail=note,
+               project_id=n.project_id, title=f"{actor.name} disputes: {n.title}", detail=note or "No reason given",
                deliverable_id=None, team_ids=None, pm=True, severity=3, created_at=at, created_by=actor.user_id,
                exclude_person=actor.person_id)
     return n
@@ -173,3 +175,38 @@ def respond(session: Session, data: Data, actor: Actor, notification_id: str, st
 def unread_count(session: Session, actor: Actor) -> int:
     return len(list(session.scalars(select(m.Notification.notification_id).where(
         m.Notification.recipient_person_id == actor.person_id, m.Notification.ack_state == "UNREAD"))))
+
+
+def offer(session: Session, data: Data, actor: Actor, person_id: str, kind: str, start, end, note: str | None = None) -> list:
+    """A team manager tells the program manager that a person has free hours, or
+    asks for cover while they are away (proposal P15/P17). Cross-project allocation
+    is the program manager's decision (D06), so this is a message with the computed
+    figures, never a change. Only the person's own manager, or the program manager, sends it."""
+    p = data.persons.get(person_id)
+    if p is None:
+        raise LookupError(f"No person {person_id}")
+    if grant(actor, "edit_plan", p.team_id) is None and grant(actor, "change_dates") is None:
+        raise Forbidden(f"{actor.name} may not offer {p.name}'s time")
+    if kind not in ("hours", "cover"):
+        raise ValueError("An offer is of hours or a request for cover")
+    if end < start:
+        raise ValueError("The end date is before the start date")
+    w = person_window(data, person_id, start, end)
+    at = audit.now(session)
+    away = [d for d in w["days"] if d["availability"] and d["availability"]["fraction"] == 0]
+    if kind == "hours":
+        title = f"{p.name} offered {w['free_hours']:g}h to another project"
+        detail = f"{w['free_hours']:g}h free from {fmt_date(start)} to {fmt_date(end)}"
+        if p.title:
+            detail = f"{p.title} · {detail}"
+    else:
+        n = len(w["by_project"])
+        title = f"Cover requested for {p.name}"
+        detail = (f"{len(away)} working days away between {fmt_date(start)} and {fmt_date(end)}; "
+                  f"{n} project{'s' if n != 1 else ''} with planned hours")
+    if note:
+        detail += f" · {note}"
+    return notify(session, data, kind="decision", pm_reason="offer", source_type="persons",
+                  source_id=f"{person_id}:{kind}:{start.isoformat()}", revision=int(at.timestamp()),
+                  project_id=next(iter(sorted(w["by_project"])), None), title=title, detail=detail, team_ids=[],
+                  pm=True, severity=2, created_at=at, created_by=actor.user_id, exclude_person=actor.person_id)

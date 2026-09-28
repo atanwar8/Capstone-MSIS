@@ -68,7 +68,8 @@ def request_budget(session: Session, data: Data, actor: Actor, project_id: str, 
 
 
 def decide_budget(session: Session, data: Data, actor: Actor, approval_id: str, outcome: str, note: str | None = None) -> m.Approval:
-    """Leadership approves or rejects a pending budget request."""
+    """Leadership approves or rejects a pending budget request. A reason is kept
+    when given; D07 does not require one for either outcome, so none is demanded."""
     role = require(actor, "approve_budget")
     req = session.get(m.Approval, approval_id)
     if req is None or req.kind != "BUDGET_APPROVAL":
@@ -77,8 +78,6 @@ def decide_budget(session: Session, data: Data, actor: Actor, approval_id: str, 
         raise Conflict(f"{approval_id} has already been decided")
     if outcome not in ("APPROVED", "REJECTED"):
         raise ValueError("A budget decision is APPROVED or REJECTED")
-    if outcome == "REJECTED" and not (note or "").strip():
-        raise ValueError("Give the reason for rejecting")
     at = audit.now(session)
     dec = m.Approval(approval_id=audit.next_id(session, "APR"), target_type=req.target_type, target_id=req.target_id,
                      kind="BUDGET_APPROVAL", approver_role_assignment_id=role, approver_person_id=actor.person_id,
@@ -95,7 +94,7 @@ def decide_budget(session: Session, data: Data, actor: Actor, approval_id: str, 
     requester = data.person_by_user.get(req.requested_by)
     notifications.notify(session, Data(session), kind="decision_made", source_type="approvals", source_id=dec.approval_id,
                          project_id=project_of_request(data, req), title=f"Leadership {outcome.lower()} the budget request",
-                         detail=note, team_ids=[], pm=True, pm_reason="decision_made", severity=2, created_at=at,
+                         detail=note or "No note given", team_ids=[], pm=True, pm_reason="decision_made", severity=2, created_at=at,
                          created_by=actor.user_id, exclude_person=actor.person_id,
                          people=[requester.person_id] if requester else None)
     return dec

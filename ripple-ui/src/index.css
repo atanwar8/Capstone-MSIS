@@ -500,6 +500,9 @@ button {
   align-items: center;
   gap: 6px;
 }
+.snapshot-label .short {
+  display: none;
+}
 .snapshot-label {
   font-size: 10px;
   border: 1px solid #303030;
@@ -2952,8 +2955,17 @@ fieldset:disabled textarea {
   .topbar-right {
     gap: 0;
   }
+  /* R-01 (agreed fix): the synthetic marker stays visible at every width,
+     shortened to "Synthetic data" on narrow screens. */
   .snapshot-label {
+    margin-right: 4px;
+    white-space: nowrap;
+  }
+  .snapshot-label .long {
     display: none;
+  }
+  .snapshot-label .short {
+    display: inline;
   }
   .content {
     padding: 23px 16px 0;
@@ -4268,4 +4280,99 @@ fieldset:disabled textarea {
   color: #b3b3b3;
   margin-top: 5px;
   line-height: 1.55;
+}
+
+/*
+ * Stage 3: the loading and error screen shown before the workspace arrives from
+ * the Ripple service (src/api/Boot.tsx). Existing tokens only; the palette and
+ * the dark theme are unchanged (CLAUDE.md, frozen).
+ */
+.boot-screen {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: var(--background);
+}
+.boot-card {
+  width: min(420px, 100%);
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+}
+.boot-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--muted-foreground);
+  line-height: 1.5;
+}
+.spin {
+  animation: ripple-spin 1s linear infinite;
+}
+@keyframes ripple-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/*
+ * Stage 3: a team's allocations on the project inside the team sheet
+ * (LiveAllocationForm), in the same row pattern as the What-if impact rows, and
+ * the two small inputs the connected forms add (the cover's familiarity in the
+ * resource-change rule, the reason recorded when applying past the limit).
+ * Existing colours only.
+ */
+.plan-rows {
+  display: grid;
+  margin-bottom: 8px;
+}
+.plan-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid #2b2b2b;
+  font-size: 12px;
+}
+.plan-row strong {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+}
+.plan-row small {
+  display: block;
+  margin-top: 3px;
+  color: #888;
+  font-size: 11px;
+}
+.cover-familiarity {
+  display: inline-flex;
+  width: auto;
+  height: 26px;
+  margin: 0 4px;
+  vertical-align: middle;
+}
+.confirm-reason {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+/* Stage 3: the entry forms (Intake.tsx) and the page-heading action next to the count. */
+.intake-form {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.intake-form > button {
+  justify-self: start;
+}
+.heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }

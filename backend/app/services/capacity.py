@@ -158,3 +158,23 @@ def check_request(data: Data, person_id: str, hours_per_week: float, start: dt.d
     return {"person_id": person_id, "before": {k: before[k] for k in ("capacity_hours", "demand_hours", "free_hours", "utilization")},
             "after": {k: after[k] for k in ("capacity_hours", "demand_hours", "free_hours", "utilization", "over_capacity", "over_by_hours")},
             "conflict_days": after["conflict_days"], "blocks_save": False, "computed": True}
+
+
+def daily_arrays(data: Data, person_id: str, start: dt.date, end: dt.date) -> dict:
+    """A person's capacity and demand for every day of a window, as arrays indexed
+    by day (the Workload grid and the person sheet read these; one source)."""
+    cap, dem, proj = [], [], defaultdict(list)
+    active = data.active_allocations()
+    n = 0
+    for day in daterange(start, end):
+        cap.append(round(capacity_on(data, person_id, day), 2))
+        per = demand_on(data, person_id, day, active)
+        dem.append(round(sum(per.values()), 2))
+        for k in set(proj) | set(per):
+            lst = proj[k]
+            lst.extend([0.0] * (n - len(lst)))
+            lst.append(round(per.get(k, 0.0), 2))
+        n += 1
+    for k in proj:
+        proj[k].extend([0.0] * (n - len(proj[k])))
+    return {"cap": cap, "dem": dem, "proj": dict(proj)}

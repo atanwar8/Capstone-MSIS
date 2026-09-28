@@ -58,21 +58,21 @@ def check_transition(data: Data, deliverable_id: str, old: str, new: str, *, don
         raise Conflict(f"The deliverable is {old.lower()}; it cannot change state")
     if new == "CANCELLED":
         if not (note or "").strip():
-            raise ValueError("Say why the deliverable is cancelled; the note is the cancellation record (D09)")
+            raise ValueError("Say why the deliverable is cancelled; the note is the cancellation record")
         return
     if new not in FORWARD or old not in FORWARD or FORWARD.index(new) < FORWARD.index(old):
         raise Conflict(f"A deliverable moves forward only ({old.lower().replace('_', ' ')} to {new.lower().replace('_', ' ')} "
-                       "would go back); moving back needs a rebaseline approval (V-CMT-09)")
+                       "would go back); moving back needs a rebaseline approval")
     if FORWARD.index(new) >= FORWARD.index("DELIVERED"):
         open_criteria = [cid for cid, st in criteria_states.items() if st not in ("MET", "WAIVED")]
         if open_criteria or total is None or (done or 0) < total:
-            raise Conflict("Complete the work and meet (or waive) every acceptance criterion before delivering (V-CMT-11)")
+            raise Conflict("Complete the work and meet (or waive) every acceptance criterion before delivering")
     if new == "CLOSED":
         waiting = [data.team_name(c.team_id) for c in data.consumers
                    if c.deliverable_id == deliverable_id and c.ack_state != "RECEIVED"]
         if waiting:
             raise Conflict(f"{', '.join(waiting)} {'has' if len(waiting) == 1 else 'have'} not confirmed receipt; "
-                           "the deliverable closes when every consumer has (V-CMT-12)")
+                           "the deliverable closes when every consumer has")
 
 
 def record_checkin(session: Session, data: Data, actor: Actor, deliverable_id: str, *, done: float | None,
@@ -101,7 +101,7 @@ def record_checkin(session: Session, data: Data, actor: Actor, deliverable_id: s
     notes = []
     if forecast_end != requested:
         notes.append(f"{fmt_date(requested)} is not a working day for {data.team_name(d.owner_team_id)}; "
-                     f"recorded as {fmt_date(forecast_end)} (D01)")
+                     f"recorded as {fmt_date(forecast_end)}")
     at = audit.now(session)
     # Acceptance criteria first, so the state rule sees the new states.
     crit_rows = {c.criterion_id: c for c in session.scalars(select(m.AcceptanceCriterion).where(

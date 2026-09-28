@@ -47,6 +47,7 @@ import {
   SquarePlus,
   Table2,
   Tags,
+  UserPlus,
   UserRound,
   UsersRound,
   Wallet,
@@ -102,6 +103,7 @@ const Icons = {
   SquarePlus,
   Table2,
   Tags,
+  UserPlus,
   UserRound,
   UsersRound,
   Wallet,
@@ -176,7 +178,10 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import * as M from "./model";
-import Builder from "./Builder";
+import { act, loadWorkspace, registerAct, savePrefs } from "./api/live";
+import { post } from "./api/client";
+import Builder, { ProjectPlans } from "./Builder";
+import { NewTeamDialog } from "./Intake";
 import { TeamPanel, CommitmentPanel, ScenarioPanel } from "./Panels";
 import TimelineBoard from "./TimelineBoard";
 import DesignLab from "./DesignLab";
@@ -316,8 +321,56 @@ export default function App() {
     teamFilter ?? (me.view === "P2" && me.teams[0] ? me.teams[0] : "all");
   useEffect(() => setTeamFilter(null), [me.id]);
   useEffect(() => {
-    localStorage.setItem("ripple.react.v4", JSON.stringify(state));
+    // Stage 3: against the backend only the viewer's layout choices are kept in
+    // the browser (the facts live in the Ripple service); the offline build
+    // keeps its whole state as before.
+    if (M.LIVE)
+      savePrefs({
+        personaId: state.personaId,
+        current: state.current,
+        timeline: state.timeline,
+        draft: state.draft,
+        planNote: state.planNote,
+      });
+    else localStorage.setItem("ripple.react.v4", JSON.stringify(state));
   }, [state]);
+  /*
+   * Stage 3: every change to a server fact goes through act(): the API call,
+   * then the acting persona's workspace again (what a person may see depends on
+   * their roles, D06), then the confirmation, or the server's own reason when it
+   * refused. The layout the viewer arranged (current project, timeline, canvas)
+   * survives the reload.
+   */
+  const keepLayout = (s, next) => ({
+    ...next,
+    current: next.projects.some((x) => x.id === s.current) ? s.current : next.current,
+    timeline: s.timeline,
+    draft: s.draft,
+    planNote: s.planNote,
+    activity: s.activity,
+  });
+  useEffect(() => {
+    registerAct(async (call, message) => {
+      try {
+        const out = await call();
+        await loadWorkspace(M.LIVE_DATA?.actor?.id || state.personaId);
+        setState((s) => keepLayout(s, M.initial()));
+        if (message) toast.success(typeof message === "function" ? message(out) : message);
+        return out;
+      } catch (e: any) {
+        toast.error(e?.message || "The change was not saved");
+        return null;
+      }
+    });
+  }, []);
+  const switchPersona = async (id: string) => {
+    try {
+      await loadWorkspace(id);
+      setState((s) => keepLayout(s, M.initial()));
+    } catch (e: any) {
+      toast.error(e?.message || "That person's workspace could not be loaded");
+    }
+  };
   useEffect(() => {
     const fn = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key === "k") {
@@ -697,7 +750,9 @@ export default function App() {
             {M.personas.map((person) => (
               <DropdownMenuItem
                 key={person.id}
-                onSelect={() => update((s) => (s.personaId = person.id), null)}
+                onSelect={() =>
+                  M.LIVE ? switchPersona(person.id) : update((s) => (s.personaId = person.id), null)
+                }
               >
                 <Person
                   name={person.name}
@@ -749,7 +804,10 @@ export default function App() {
                   : "Launch workspace"}
           </strong>
           <div className="topbar-right">
-            <span className="snapshot-label">Synthetic demo data</span>
+            <span className="snapshot-label">
+              <span className="long">Synthetic demo data</span>
+              <span className="short">Synthetic data</span>
+            </span>
             <Button
               variant="ghost"
               size="icon"
@@ -785,6 +843,18 @@ export default function App() {
               update={update}
               onTeam={showTeam}
               onCreate={(project) => {
+                if (M.LIVE) {
+                  // Stage 3 (D11): the server creates the project from the
+                  // canvas structure and asks each team for its plan; the plans
+                  // are then entered and accepted on the project's Overview.
+                  act(() => post("/projects", M.projectPayload(project, me)), "Project created").then((out) => {
+                    if (!out) return;
+                    setState((s) => ({ ...s, current: out.project_id, draft: null, plans: {}, planNote: "" }));
+                    setPage("projects");
+                    setView("overview");
+                  });
+                  return;
+                }
                 update((s) => {
                   // P18: the plans stated on the canvas become the new
                   // project's allocations, then the canvas is cleared.
@@ -841,10 +911,13 @@ export default function App() {
                     next.
                   </p>
                 </div>
-                <Badge variant="secondary">
-                  {M.teams.reduce((s, t) => s + t.members.length, 0)} people &
-                  resource units
-                </Badge>
+                <div className="heading-actions">
+                  <NewTeamDialog me={me} />
+                  <Badge variant="secondary">
+                    {M.teams.reduce((s, t) => s + t.members.length, 0)} people &
+                    resource units
+                  </Badge>
+                </div>
               </div>
               <div className="team-card-grid">
                 {M.teams.map((t) => {
@@ -932,7 +1005,9 @@ export default function App() {
                         <p>
                           {d.kind === "plan"
                             ? `${d.person}${
-                                M.can(me, "see_cost") ? ` · ${M.money(d.cost)} indicative labour` : ""
+                                M.can(me, "see_cost")
+                                  ? ` · ${M.money(d.cost)} ${M.LIVE ? "forecast total" : "indicative labour"}`
+                                  : ""
                               }${d.teams?.length ? ` · ${d.teams.join(" · ")}` : ""}`
                             : !M.can(me, "see_cost")
                               ? `${d.person}${
@@ -956,7 +1031,9 @@ export default function App() {
                           <Button
                             variant="outline"
                             onClick={() =>
-                              update(
+                              M.LIVE
+                                ? act(() => post(`/decisions/${d.id}`, { outcome: "REJECTED" }), "Decision declined")
+                                : update(
                                 (s) => {
                                   const x = s.decisions.find((y) => y.id === d.id);
                                   x.state = "Declined";
@@ -973,7 +1050,9 @@ export default function App() {
                           </Button>
                           <Button
                             onClick={() =>
-                              update(
+                              M.LIVE
+                                ? act(() => post(`/decisions/${d.id}`, { outcome: "APPROVED" }), "Decision approved")
+                                : update(
                                 (s) => {
                                   const x = s.decisions.find((y) => y.id === d.id);
                                   x.state = "Approved";
@@ -1587,6 +1666,13 @@ export default function App() {
                   </Card>
                 </div>
               )}
+              {/*
+                Stage 3: a project that is still being planned shows its teams'
+                resource plans on the Overview (Builder.tsx ProjectPlans): the
+                program manager requests and accepts, each team manager names
+                people and hours for their own team.
+              */}
+              {view === "overview" && M.LIVE && !p.isBaseline && <ProjectPlans p={p} me={me} />}
               {view === "workload" && (
                 <Workload
                   p={p}
@@ -1980,7 +2066,11 @@ export default function App() {
               <Icon name="Waves" size={15} />
               Ripple · Grainger capstone
             </span>
-            <span>Frontend preview · Changes saved on this browser</span>
+            <span>
+              {M.LIVE
+                ? "Connected to the Ripple service · synthetic data"
+                : "Frontend preview · Changes saved on this browser"}
+            </span>
           </footer>
         </div>
       </main>
@@ -2112,8 +2202,9 @@ export default function App() {
           <DialogHeader>
             <DialogTitle>Reset this demo?</DialogTitle>
             <DialogDescription>
-              This removes projects and changes saved in this browser and
-              restores the original launch data.
+              {M.LIVE
+                ? "The demo data lives in the Ripple service. This clears the layout saved in this browser; to restore the data itself, run python -m app.cli reset in backend/."
+                : "This removes projects and changes saved in this browser and restores the original launch data."}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -2122,6 +2213,16 @@ export default function App() {
             </Button>
             <Button
               onClick={() => {
+                if (M.LIVE) {
+                  try {
+                    localStorage.removeItem("ripple.api.v1");
+                  } catch {}
+                  setState((s) => ({ ...M.initial(), personaId: s.personaId, timeline: {}, draft: null, planNote: "" }));
+                  setReset(false);
+                  setPage("projects");
+                  toast.success("Layout cleared");
+                  return;
+                }
                 localStorage.removeItem("ripple.react.v4");
                 localStorage.removeItem("ripple.frontend.v3");
                 setState(M.initial());
@@ -2424,7 +2525,16 @@ function GateSignoffs({ ms, p, state, me, update }: any) {
                 variant="outline"
                 className="signoff-button"
                 onClick={() =>
-                  update((s) => {
+                  M.LIVE
+                    ? act(
+                        () =>
+                          post(`/milestones/${ms.id}/signoffs`, {
+                            outcome: "APPROVED",
+                            rationale: `Signed in Ripple by ${me.name}`,
+                          }),
+                        `${ms.name} signed by ${me.name}`,
+                      )
+                    : update((s) => {
                     s.approvals = s.approvals || [];
                     s.approvals.push({
                       id: `APR-APP-${Date.now()}`,
@@ -2478,12 +2588,7 @@ function Timeline({ p, open, state, update, me }: any) {
             />
             <small>{M.fmt(g.planned_date)}</small>
             <strong>{g.name}</strong>
-            <Status
-              value={
-                (window as any).RippleLogic.gateStatus(g, { data: p.data })
-                  .level
-              }
-            />
+            <Status value={M.gateStatus(g, p.data).level} />
             {/*
               P8 (wireframe build, 18 Sep 2026): who must sign this gate and
               who has. The required signers are the GATE_APPROVER role

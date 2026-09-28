@@ -242,6 +242,18 @@ def post_budget_decision(approval_id: str, body: S.Decision, actor: Actor = Depe
     return {"approval_id": a.approval_id, "outcome": a.outcome}
 
 
+@router.post("/people/{person_id}/offer", tags=["notifications"])
+def post_offer(person_id: str, body: S.OfferIn, actor: Actor = Depends(get_actor), session: Session = Depends(get_session)):
+    rows = write(session, notifications.offer, session, fresh(session), actor, person_id, body.kind, body.from_date,
+                 body.to_date, body.note)
+    return {"notified": len(rows)}
+
+
+@router.post("/handoffs/{handoff_id}/remind", tags=["work"])
+def post_remind(handoff_id: str, actor: Actor = Depends(get_actor), session: Session = Depends(get_session)):
+    return write(session, workflow.remind_contract, session, fresh(session), actor, handoff_id)
+
+
 # -- notifications --------------------------------------------------------------------
 @router.get("/notifications", tags=["notifications"])
 def get_notifications(project_id: str | None = None, actor: Actor = Depends(get_actor), session: Session = Depends(get_session)):

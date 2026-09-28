@@ -1,6 +1,6 @@
 # Ripple — Claude Code project instructions
 
-Ripple is a frontend-only React proof of concept for the IU Kelley MSIS Capstone (S546, Fall 2026) with W.W. Grainger: cross-team launch decision support at the level of **team commitments**, above tasks and tickets. The app lives in `ripple-ui/` (React 19, Vite 8, Tailwind v4, shadcn/ui new-york, Radix, Lucide, Recharts). The data package lives in `ripple-data-foundation-v0.3/` (golden synthetic baseline with fourteen teams, the model, foundation docs); `ripple-data-foundation-v0.2/` is the earlier ten-team version, kept unchanged as history. The backend lives in `backend/` (FastAPI, SQLAlchemy, SQLite, Alembic) and is built to the golden rules below.
+Ripple is a React proof of concept with a local FastAPI backend for the IU Kelley MSIS Capstone (S546, Fall 2026) with W.W. Grainger: cross-team launch decision support at the level of **team commitments**, above tasks and tickets. The app lives in `ripple-ui/` (React 19, Vite 8, Tailwind v4, shadcn/ui new-york, Radix, Lucide, Recharts). The data package lives in `ripple-data-foundation-v0.3/` (golden synthetic baseline with fourteen teams, the model, foundation docs); `ripple-data-foundation-v0.2/` is the earlier ten-team version, kept unchanged as history. The backend lives in `backend/` (FastAPI, SQLAlchemy, SQLite, Alembic) and is built to the golden rules below.
 
 **All data is synthetic.** Nothing in this repo describes real Grainger teams, people, systems, dates or metrics, and nothing you write may imply otherwise. Names of sponsors do not go into code, data or docs.
 
@@ -27,6 +27,14 @@ Ripple is a frontend-only React proof of concept for the IU Kelley MSIS Capstone
 - **Hard constraints that come from the data foundation, not from any spec:** status is computed live from data and never stored (invariant I-13); the hard-stop constraint is readable by P1 and P3 only (invariant I-09); P3 is read-only (`02_…` §5); the synthetic-data marker must be visible on every screen at every width; no sponsor approval may be implied anywhere.
 
 ## Commands
+
+```sh
+cd backend
+python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
+python -m app.cli reset     # local SQLite database from the data package and seeds (backend/var, never committed)
+uvicorn app.main:app --port 8000
+python -m pytest -q         # rule and API tests (see backend/README.md)
+```
 
 ```sh
 cd ripple-ui

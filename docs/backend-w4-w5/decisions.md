@@ -127,3 +127,24 @@ Small details the golden rules do not settle are asked before they enter the cod
 |---|---|---|---|
 | 28 Sep 2026 | Four team managers are hands-on engineers in the source data (the Product Data, Pricing, Search and Security managers are each one of their team's engineers, linked by ID), while the application showed them as two different people. | **One person, with the manager's name.** The four managers carry their own project hours; the four engineer names the application used for them retire. | Backend seed overlay (display names); PERSON records (D05). The data package already links each resource to its user and is unchanged. |
 
+
+## Details awaiting approval (proposed defaults in the code)
+
+While building Stage 2 without a live channel, the details below came up that D01–D12 do not settle. Each is implemented as a clearly labelled default, in one place, so it can be changed. None counts as approved until answered here.
+
+| # | Detail | Proposed default in the code | Why this default | Where it lives |
+|---|---|---|---|---|
+| Q1 | Which teams are sign-off teams (ERD TEAM.team_type) | Quality Assurance and Security are SIGN_OFF; the other twelve are DELIVERY | D08 names QA and Security as the signers on G3A, G3B, G4 and G5 beyond their own deliverables | `backend/seeds/display_overlay.json` |
+| Q2 | Gate G2C passes with one qualified sign-off | Its gate policy allows QUALIFIED with a rationale; every other gate uses the strict default | The package records the program manager's waiver (APR-0050) carrying the stock criterion to G4, and records G2C as passed | `backend/seeds/backend_reference.json` gate_policies |
+| Q3 | What "stale" means for a scenario (D07) | Stale when any fact the schedule is computed from has changed since: forecasts, dependencies, planned and gate dates, holidays. A team manager's revised plan, which a staffing change requires, does not make it stale | With a project-wide revision counter a staffing scenario could never be applied, because the plan revision D07 requires would itself make it stale | `services/scenarios.py` schedule_fingerprint |
+| Q4 | Leadership's approval of a what-if that adds cost | The request carries the added cost. On apply, a project with an approved budget has it raised by that amount; a project without one keeps none | D07 says extra budget is approved first; it does not say how the approved figure changes | `services/scenarios.py`, `services/approvals.py` |
+| Q5 | The re-forecast when the remaining work outlasts the planned assignment windows | The last assigned people continue at the same fraction | Without it, work that runs past the planned windows would never finish in the model; the rule affects the with-change and without-change projections equally | `services/effort.py` |
+| Q6 | The project-level status shown to leadership (charter F6) | LATE when the forecast launch is after the target date, ON_TIME otherwise, DONE when complete; counts of blocked and at-risk deliverables are shown beside it, not folded in | F6 asks for red when inputs push the project past its target; D09 forbids new thresholds beyond that | `services/workspace.py` |
+| Q7 | The clock for app writes in the synthetic demo | The business date stays on the snapshot (5 Mar 2027); each write is stamped one second after the previous one, starting at the snapshot | Wall-clock dates (2026) would sort new check-ins before the seeded history | `services/audit.py` |
+
+## Findings for the data workstream
+
+| # | Finding | Evidence | Suggested fix (the data owner decides) |
+|---|---|---|---|
+| F1 | The three Reliability deliverables (C-29, C-30, C-31) end on Fridays, but Reliability works Sunday to Thursday (ASM-0012). Under D01 and the sponsors' rule, a finish on a non-working day moves to the next working day, so they show two days late and gate G4 appears to move from 16 Apr to Sunday 18 Apr. | Backend schedule versus the frontend's calendar-day engine (verification.md, Stage 2) | Re-author the three windows to end on Thursdays in a PKG-0003 correction, or accept the two-day roll and say so in the demo |
+| F2 | Charter v3.1 and RAID assumption 12 still describe a 1.5–2.5× seniority speed factor and a labour-only POC budget with non-labour costs as candidate scope. D04 (no universal seniority multiplier) and D03 (explicit non-labour cost lines) were approved later, on 28 Sep. | Charter v3.1 scope layer 2 and candidate scope; RAID Assumptions row 12 | Align the charter and the RAID log with D03 and D04 through change control |

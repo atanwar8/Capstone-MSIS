@@ -1,0 +1,108 @@
+{
+  "console": {
+    "P2-1440": [],
+    "P2-375": [],
+    "P1-1440": [],
+    "P1-375": []
+  },
+  "overflow": {
+    "001-P2-1440-overview": 0,
+    "002-P2-1440-inbox": 0,
+    "003-P2-375-overview": 0,
+    "004-P2-375-inbox": 0,
+    "005-P1-1440-overview": 0,
+    "006-P1-1440-inbox": 0,
+    "007-P1-375-overview": 0,
+    "008-P1-375-inbox": 0
+  },
+  "targets": {
+    "001-P2-1440-overview": [
+      {
+        "w": 21,
+        "h": 24,
+        "tag": "button",
+        "label": "Build project"
+      },
+      {
+        "w": 104,
+        "h": 15,
+        "tag": "button",
+        "label": "View deliverables"
+      },
+      {
+        "w": 17,
+        "h": 17,
+        "tag": "button",
+        "label": "View all action items"
+      }
+    ],
+    "002-P2-1440-inbox": [
+      {
+        "w": 21,
+        "h": 24,
+        "tag": "button",
+        "label": "Build project"
+      }
+    ],
+    "003-P2-375-overview": [
+      {
+        "w": 96,
+        "h": 14,
+        "tag": "button",
+        "label": "View deliverables"
+      },
+      {
+        "w": 17,
+        "h": 17,
+        "tag": "button",
+        "label": "View all action items"
+      }
+    ],
+    "004-P2-375-inbox": [],
+    "005-P1-1440-overview": [
+      {
+        "w": 21,
+        "h": 24,
+        "tag": "button",
+        "label": "Build project"
+      },
+      {
+        "w": 104,
+        "h": 15,
+        "tag": "button",
+        "label": "View deliverables"
+      },
+      {
+        "w": 17,
+        "h": 17,
+        "tag": "button",
+        "label": "View all action items"
+      }
+    ],
+    "006-P1-1440-inbox": [
+      {
+        "w": 21,
+        "h": 24,
+        "tag": "button",
+        "label": "Build project"
+      }
+    ],
+    "007-P1-375-overview": [
+      {
+        "w": 96,
+        "h": 14,
+        "tag": "button",
+        "label": "View deliverables"
+      },
+      {
+        "w": 17,
+        "h": 17,
+        "tag": "button",
+        "label": "View all action items"
+      }
+    ],
+    "008-P1-375-inbox": []
+  },
+  "axe": {},
+  "notes": {}
+}

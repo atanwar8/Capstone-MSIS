@@ -90,7 +90,7 @@ The launch's allocations are derived from the package's deliverable assignments.
 - **A team, a person, availability or a project.** Use the entry endpoints under `/api/teams`, `/api/teams/{id}/people`, `/api/people/{id}/availability` and `/api/projects`. The same forms reach the UI (D11).
 - **A new column.** Add it to `app/models.py`, then run `alembic revision --autogenerate -m "..."`, review the file, and run `python -m app.cli migrate`. Check with `alembic check`.
 - **A new rule.** Put the calculation in the matching service module, cite the D-ID in its docstring, and add a test that states the example in words. A detail the golden rules do not settle is asked for first and recorded in `decisions.md`.
-- **Starting over.** `python -m app.cli reset` rebuilds the local database from the seed files. It is the only destructive command.
+- **Starting over.** `python -m app.cli reset` rebuilds the local database from the seed files. It is the only destructive command. Restart the running service afterwards: it keeps the previous database file open until it restarts.
 
 ## API overview
 

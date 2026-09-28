@@ -54,3 +54,45 @@ Acceptance examples from the implementation plan, each a named test:
 | Fresh database and repeated seed | `test_two_fresh_seeds_are_identical`, `test_reseeding_does_nothing`, `test_seed_counts_and_integrity` |
 
 Not yet checked at this stage: the frontend against the API (Stage 3), browser flows and screenshots.
+
+## Stage 3 — the frontend connected to the backend, 28 September 2026
+
+Checked on branch `codex/w4-w5-data-foundation` before the Stage 3 commit, on a freshly reset database (`python -m app.cli reset`, then the service restarted).
+
+| Check | Actual result | Limit |
+|---|---|---|
+| `python -m pytest -q` (in `backend/`) | **93 passed**. Five tests are new since Stage 2: the offer to the program manager, the contract reminder, the workspace capacity arrays, apply moving only what the scenario moves, and several edits to an accepted plan opening one revision | One deprecation warning from the test client library, not from this code |
+| `npm test` (in `ripple-ui/`) | PASS: 17 logic + 23 allocation + 31 rights = **71** | The offline logic; the connected screens are checked in the browser |
+| `npx tsc --noEmit` | PASS, no diagnostics | Strict mode stays off |
+| `npm run build` and `VITE_RIPPLE_API=off npx vite build` | Both PASS | The existing large-chunk warning remains |
+| Screenshots (`docs/ui-review/build/s7-backend/`) | 19 pictures for P1, P2 and P3 at 1440 px and P1 at 375 px: **0 console errors, 0 views with horizontal overflow**; results for all four runs in `_results.json` | The small-target list names existing controls only (the sidebar "+" and the notification routing-rule buttons) |
+| Service not running | The app shows "The Ripple service is not reachable" with a retry and the synthetic marker; it never falls back to the bundled data | Checked in the development server |
+
+Flows exercised in the browser against the service, each with the result the golden rules require:
+
+| Flow | Result |
+|---|---|
+| Check-in with a later forecast (D01, D12) | Saved as a new update; the program manager and the downstream managers were notified with the differential in calendar and working days |
+| Resource change (D04) | The re-forecast comes from the server's ramp-up rule; a familiar cover gives no delay, a cover new to the project ramps 50, 75, 90, 100 % |
+| What-if preview and apply (D01, D07) | The preview and the apply agree: four forecasts moved and each owner was notified. The refusal of a retried apply is covered by a backend test |
+| Decision request (D07) | A what-if that adds hours opens a leadership decision; one that adds nothing does not, and the message says so |
+| Resource plans (D02, D03, D06) | The program manager requests; the team manager names people and hours (anyone over capacity flagged, never refused); an unnamed request blocks acceptance with a message naming the hours and dates; the program manager accepts and sends the roll-up; leadership approves in the Inbox |
+| Revising an accepted plan | Two people changed in one save land on one new revision; the accepted plan is kept unchanged until the new revision is accepted |
+| Contract change (D08) | The program manager sees "Notify Reliability"; the Reliability manager sees "Agree v2"; after the agreement both actions disappear and the attention item clears |
+| Entry forms (D11) | A team manager adds a person; a manager records PTO (overlaps refused, planned hours flagged as a conflict); the program manager creates a team |
+| Persona switch (D06) | Each persona loads its own redacted workspace: a team manager sees no cost, rate, budget, buffer or hard stop on any screen; leadership and the portfolio manager are read-only |
+| Offline build | `VITE_RIPPLE_API=off` runs the earlier design build on the bundled data, unchanged |
+
+Fixed during the review before this commit:
+- An edit sent to an accepted plan after a new revision had been opened from it was refused, so changing two people in one save failed half-way. The service now writes it to the open revision. There is a test, and it fails without the fix.
+- The plan table cleared what a manager had typed when the server refused the save; it now keeps it.
+- Against the backend, "Agree" and "Notify" on a contract now appear only while the latest version awaits agreement.
+- The decision-request message now says whether leadership was asked.
+- A declined budget request without a note now tells the program manager "No note given" instead of an empty line.
+- A service that is not running now reads as unreachable, instead of "Request failed (500)" from the development server's forwarder.
+- Project B has its own subtitle on the scope card.
+
+Known limits, not fixed here:
+- The frontend's own rights check (`ripple-ui/src/rights.js`) does not scope a project manager's forecast right to their project. The server does, and when it refuses, the app shows the server's reason. The button can therefore appear where the save will be refused.
+- The screens that are not connected yet still read the bundled layout data: the builder canvas before a project is created, and the design lab.
+- No automated browser test suite exists. The flows above were run by hand, and the pictures are evidence, not a regression test.

@@ -1,5 +1,7 @@
 # Ripple frontend — React redesign
 
+> **Stage 3 (28 Sep 2026): the app now runs against the Ripple backend.** Start the service first (`backend/README.md`: `python -m app.cli reset`, then `uvicorn app.main:app --port 8000`), then `npm run dev`; Vite forwards `/api` to port 8000. The persona switcher chooses who is acting (synthetic demo mode, not sign-in) and the server checks every right and leaves out what a person may not see (golden rules D01–D12 in `docs/backend-w4-w5/decisions.md`). Health, forecasts in working days, capacity, cost and notifications come from the server. If the service is not running the app says so and offers a retry; it never falls back to the bundled data. For design work without the backend, `VITE_RIPPLE_API=off npm run dev` (or the `ripple-ui-offline` launch entry on port 5175) runs the earlier offline build on the bundled data, unchanged. The notes below describe that offline build.
+
 A frontend-only cross-functional planning workspace for the Grainger MSIS capstone. Rebuilt with React, Vite, Tailwind CSS, actual shadcn/ui components, Radix primitives, Lucide icons, and Recharts. The visual direction follows the supplied React Bits screenshots: near-black canvas, neutral cards, fine borders, white actions, and spacious tables.
 
 ## Run

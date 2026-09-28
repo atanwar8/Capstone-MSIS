@@ -130,7 +130,7 @@ Small details the golden rules do not settle are asked before they enter the cod
 
 ## Details awaiting approval (proposed defaults in the code)
 
-While building Stage 2 without a live channel, the details below came up that D01–D12 do not settle. Each is implemented as a clearly labelled default, in one place, so it can be changed. None counts as approved until answered here.
+While building Stages 2 and 3 without a live channel, the details below came up that D01–D12 do not settle. Each is implemented as a clearly labelled default, in one place, so it can be changed. None counts as approved until answered here.
 
 | # | Detail | Proposed default in the code | Why this default | Where it lives |
 |---|---|---|---|---|
@@ -141,6 +141,7 @@ While building Stage 2 without a live channel, the details below came up that D0
 | Q5 | The re-forecast when the remaining work outlasts the planned assignment windows | The last assigned people continue at the same fraction | Without it, work that runs past the planned windows would never finish in the model; the rule affects the with-change and without-change projections equally | `services/effort.py` |
 | Q6 | The project-level status shown to leadership (charter F6) | LATE when the forecast launch is after the target date, ON_TIME otherwise, DONE when complete; counts of blocked and at-risk deliverables are shown beside it, not folded in | F6 asks for red when inputs push the project past its target; D09 forbids new thresholds beyond that | `services/workspace.py` |
 | Q7 | The clock for app writes in the synthetic demo | The business date stays on the snapshot (5 Mar 2027); each write is stamped one second after the previous one, starting at the snapshot | Wall-clock dates (2026) would sort new check-ins before the seeded history | `services/audit.py` |
+| Q8 | Where resource plans are entered once the app is connected | The program manager creates the project on the canvas first; the server asks each team for its plan; team managers enter and the program manager accepts on the project's Overview | Plans belong to a project on the server and every write is checked against the person's team (D06, D11); on the canvas there is no project yet to hold them | `ripple-ui/src/App.tsx` (create), `ripple-ui/src/Builder.tsx` ProjectPlans |
 
 ## Findings for the data workstream
 
@@ -148,3 +149,20 @@ While building Stage 2 without a live channel, the details below came up that D0
 |---|---|---|---|
 | F1 | The three Reliability deliverables (C-29, C-30, C-31) end on Fridays, but Reliability works Sunday to Thursday (ASM-0012). Under D01 and the sponsors' rule, a finish on a non-working day moves to the next working day, so they show two days late and gate G4 appears to move from 16 Apr to Sunday 18 Apr. | Backend schedule versus the frontend's calendar-day engine (verification.md, Stage 2) | Re-author the three windows to end on Thursdays in a PKG-0003 correction, or accept the two-day roll and say so in the demo |
 | F2 | Charter v3.1 and RAID assumption 12 still describe a 1.5–2.5× seniority speed factor and a labour-only POC budget with non-labour costs as candidate scope. D04 (no universal seniority multiplier) and D03 (explicit non-labour cost lines) were approved later, on 28 Sep. | Charter v3.1 scope layer 2 and candidate scope; RAID Assumptions row 12 | Align the charter and the RAID log with D03 and D04 through change control |
+
+## Stage 3 screen changes awaiting review
+
+Connecting the screens to the service needed the changes below. Each one is built and working on the branch, uses only the existing components and palette, and can be reverted on its own. None counts as accepted until Aneesh reviews it. The pictures are in `docs/ui-review/build/s7-backend/`.
+
+| # | Change | Where | Rule | Why it was needed |
+|---|---|---|---|---|
+| U1 | A "Resource plans" card on the Overview of a project that is still being planned (the builder's own plan table, reused) | Overview, projects other than the launch | D02, D03, D06, D11 | Plans are entered after the project exists (Q8). The launch has no card, because its plans come from the package |
+| U2 | The team sheet's "additional hours" figure becomes named people with weekly hours and dates, with the server's over-capacity check before saving | Team sheet · Capacity & allocation | D02, D06 | An allocation is a person, a project, hours and dates (D02). A team-level figure cannot be priced or checked |
+| U3 | Three small entry forms: add a person (team sheet), record availability (person sheet), New team (People & capacity) | Existing sheets and page heading | D11 | D11 asks for structured entry instead of editing files |
+| U4 | The hourly-rate field is removed from What-if; the added cost is the server's, from the rate card | What-if · Resource option | D03 | Rates come from the rate card, not from a typed figure |
+| U5 | The cover factor in the resource-change rule becomes a choice: familiar with the project, or new to it | Deliverable sheet · capacity lost | D04 | D04 replaced the seniority factor with ramp-up by familiarity |
+| U6 | A reason field in the confirmation when applying past the internal limit (program manager only) | What-if · confirmation dialog | D07 | D07 requires the reason to be recorded with the applied scenario |
+| U7 | The Inbox "Recipient" chip is hidden when connected; the count reads "N routed to you" | Inbox · Notifications | D12 | The server stores one notification per recipient, so every item is already the viewer's |
+| U8 | "Agree v2" for the receiving team's manager on a changed contract; "Notify" sends a stored reminder | Contract detail | D08 | The agreement is per version and must be recorded (D08) |
+| U9 | The synthetic marker stays visible on narrow screens as "Synthetic data" | Top bar | CLAUDE.md, review finding R-01 | R-01 is a known defect with an agreed fix |
+| U10 | The footer reads "Connected to the Ripple service · synthetic data"; the Reset dialog explains that it clears only the layout and names the reset command | Footer, Reset dialog | D11 | The data no longer lives in the browser |

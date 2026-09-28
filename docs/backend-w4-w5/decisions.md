@@ -1,8 +1,8 @@
-# Detailed rules for approval
+# Detailed rules: the golden rules for the build
 
-**All decisions below are PENDING.** These are recommended implementation choices, not claims that the transcripts approved their exact details. Approval here means the user's approval for the synthetic POC. Record sponsor validation separately if received later.
+**All twelve decisions below are APPROVED (Aneesh, 28 September 2026) and are the golden rules for the database, backend and frontend integration.** They were written as recommended implementation choices and are approved as written, with one amendment to D05 recorded in the decision record at the end of this file. Approval here is the team's approval for the synthetic proof of concept; it is not sponsor sign-off. Record sponsor validation separately if it is received later.
 
-The user can approve all recommendations or identify changes by ID. No backend schema, migration, or business-rule implementation should use an unresolved recommendation as if it were approved.
+Every schema, migration, seed, service and screen built from here cites the D-ID it implements. A detail these rules do not cover is not assumed: it is asked for and recorded here before it enters the code.
 
 ## D01 — Calendar and dependency timing
 
@@ -112,6 +112,9 @@ Build deterministic suggestions and their calculation explanations first. A late
 
 | Item | State | Approved by / date | Changes |
 |---|---|---|---|
-| D01–D12 | Pending | — | — |
+| D01–D04, D06–D12 | **Approved as written; golden rules** | Aneesh, 28 Sep 2026 | None |
+| D05 | **Approved with an amendment; golden rule** | Aneesh, 28 Sep 2026 | The data source itself moves to fourteen teams. Beyond materializing the fourteen functional teams in the backend, the data foundation package is re-authored with fourteen teams, modeled the same way the ten were (team records with capability, working week and manager; members; owned commitments; requirement responsibility; role assignments). The ten legacy team IDs are kept in an explicit import mapping, and the ten-team package is kept unchanged as the historical version. |
 
-Approval reply example: “Approve D01–D12 except D04: use these ramp percentages …”. A partial approval authorizes only the independent corresponding slices; missing answers are not approval.
+Aneesh's words, 28 Sep 2026: "I approve all the proposed changes from D01 to D12. I want you to keep them as the golden rule. For D5, which keeps 14 teams by default instead of 10, I want to update the data source as well to 14 teams. I want to model that similarly to how you did for the 10 teams before."
+
+Approval is the team's, for the synthetic proof of concept. It does not record sponsor approval of any rule, and nothing built from these rules may say otherwise.

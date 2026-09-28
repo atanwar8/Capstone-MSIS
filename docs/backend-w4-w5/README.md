@@ -1,6 +1,6 @@
 # W4/W5 requirements and backend preparation
 
-Review date: 28 September 2026. **Stage 1 complete; business-rule approval pending.**
+Review date: 28 September 2026. **Stage 1 complete. D01–D12 approved by Aneesh on 28 September 2026 as the golden rules (D05 amended: the data source moves to fourteen teams); Stage 2 and Stage 3 in progress on this branch.**
 
 This review uses the four W4/W5 documents and the supplied ERD v2 image as evidence. It does not treat a question, a student's proposal, a meeting action item, or an older build brief as a new instruction from the user. Sponsor guidance is distinguished from implementation choices throughout.
 
@@ -32,4 +32,4 @@ See [verification.md](verification.md) for actual command results and their limi
 
 ## Approval boundary
 
-The next step is approval of [D01–D12](decisions.md). The user explicitly requested approval before small transcript details enter the code or backend design. The proposed mappings and rules here are review material, not finalized schema or silently accepted assumptions. Once approved, record the response and implement the slices in order on this branch. Test and review the branch before any later merge to main.
+[D01–D12](decisions.md) were approved on 28 September 2026 and are the golden rules; the decision record at the end of that file carries the D05 amendment. Any small transcript detail these rules do not cover is still asked for before it enters the code, and recorded there when answered. The slices are implemented in order on this branch, tested and reviewed before any later merge to main.

@@ -1,0 +1,117 @@
+# Detailed rules for approval
+
+**All decisions below are PENDING.** These are recommended implementation choices, not claims that the transcripts approved their exact details. Approval here means the user's approval for the synthetic POC. Record sponsor validation separately if received later.
+
+The user can approve all recommendations or identify changes by ID. No backend schema, migration, or business-rule implementation should use an unresolved recommendation as if it were approved.
+
+## D01 — Calendar and dependency timing
+
+Use Mon–Fri as the normal delivery calendar, retaining the existing Reliability Sun–Thu work calendar as an explicit synthetic team exception. Seed the six named company holidays. **Proposed, unconfirmed observance:** Saturday fixed-date holidays observed Friday; Sunday holidays observed Monday; editable per year/calendar. Do not add all federal holidays.
+
+Treat dates as date-only business values, not browser-local timestamps. A finish-to-start dependency with zero lag starts on the successor's next working day after the upstream finish. A positive lag skips that many additional successor working days. Measure deliverable duration in its owner's working days, including its start and end when both workdays. Example: Friday finish + zero lag + ordinary Mon–Fri calendar gives Monday start, or Tuesday when Monday is a holiday. A calculated nonworking finish rolls forward; an explicitly valid Friday date stays Friday. No inferred time-of-day cutoff. Show exact before/after dates; label business-day and calendar-day differences distinctly.
+
+This is more precise than W5-T 6:57–9:14. Cross-calendar rules and observed dates need this approval before implementation.
+
+## D02 — Capacity, availability and multi-project allocations
+
+Keep arbitrary internal projects in storage and seed two projects to prove the 20h+20h case. Each person has base weekly capacity, normally 40h; dated availability reduces that capacity. Date ranges are inclusive. For a five-day work pattern, 20h/week contributes 4h per working day; holidays remove working days without redistributing those hours automatically.
+
+**Proposed:** compare requested hours and available hours over the same selected dates on every view. Keep demand visible on PTO days so a booking conflict is not erased. Zero capacity plus positive demand shows a conflict, not 0% utilization. Exactly full capacity is not over-capacity; a part-time person's 30h request against 20h availability is over-capacity even below 40h. Warnings do not block valid saves. No automatic overtime rate premium.
+
+Reject overlapping entries for the same person/project interval unless the edit explicitly replaces/splits the old interval; different projects may overlap and are summed. Prevent ambiguous overlapping availability periods rather than taking the first matching row. Availability fraction is relative to base capacity, applied once; migration must distinguish an existing part-time baseline from a temporary reduction. Compute simultaneous peak demand from dated intervals, not the sum of separate non-overlapping project peaks. Derive assigned/unassigned/away; a mixed week shows its date-specific details.
+
+Evidence: R03/R07–R09. Exact interval, PTO, part-time and aggregation conventions are proposed.
+
+## D03 — Rates, forecast budget and actual cost
+
+Retain synthetic hourly rates initially: lead $150, senior $120, mid $90, junior $60; the existing contract pool uses $100 pending its mapping in D05. Version rates with effective dates. Price named allocations using applicable individual/level rates, with decimal money rounded at the displayed total. Rates are editable by privileged management, not team managers who cannot view cost.
+
+Compute **forecast labor cost** from dated planned allocation hours × rate; do not reduce paid hours using a productivity factor. An unresolved PTO allocation remains planned demand/cost until a manager revises it, and is flagged. No blended team rate where named people exist. An unnamed resource request is provisional, clearly estimated, and must be resolved before the plan is accepted.
+
+Add explicit non-labor forecast line items for tools, licenses, consultants and overhead, avoiding a consultant counted both in an allocation and a cost line. Compare forecast total with approved budget: exact currency equality means “met”; no hidden tolerance. Do not call forecast allocations “actual spend.” Actual expense recording/import and timesheets are deferred until separately specified; show actuals as unavailable, not zero.
+
+Evidence: R11/R21. Rates, rounding, non-labor structure and equality are POC choices requiring approval.
+
+## D04 — Ramp-up and resource-change assumptions
+
+No universal senior/junior speed multiplier. Managers can optionally select “already familiar” or “new to this project.” **Proposed synthetic default:** familiar = 100% effective contribution; new-to-project = 50%, 75%, 90%, 100% in successive working weeks from the join date. Missing optional context defaults to familiar with the assumption shown. The manager can change the curve before simulation. These percentages are proposed here, not approved in W5.
+
+Use contribution factors only to estimate productive effort. Paid allocation hours and cost stay separate. Do not also apply the old cover-delay factor or a second seniority multiplier to that same loss. Do not impose the student's “recover at most half” cap. No new-hire six-month model or individual performance profiling.
+
+The what-if engine may suggest an earlier/later finish from remaining effort and effective allocated capacity, but must label it as a proposal, expose the inputs, preserve a manager-entered forecast until explicit application, and avoid implying an exact prediction. Resource-to-deliverable work assignment must be explicit before allocating project-wide capacity to a particular deliverable; unassigned effort cannot be counted twice.
+
+Evidence: R10/R12/R13. This numeric default and the distinction from legacy cover logic particularly need approval.
+
+## D05 — People, functional teams and contract capacity
+
+Preserve the fourteen current functional teams and their visible membership. Materialize membership and ownership mappings now calculated from array position/ID rules; keep the ten legacy team IDs in an import mapping. Do not create fourteen unrelated managers: one person may manage both functional teams split from one source team. Derive the existing top-down org chart from those relationships without restyling it.
+
+Unify managers and engineers as PERSON records, with separate scoped role assignments and optional login capability; match by explicit IDs/mappings, never by display name. Preserve `RS-CU01` as a clearly labeled pooled resource through a small resource-kind extension rather than inventing a human identity or silently deleting it. Keep historical source IDs for traceability.
+
+Evidence: R02/R04/R19 and ERD PERSON/TEAM/ROLE_ASSIGNMENT; fourteen teams and the pooled-resource exception are existing fixture decisions, not sponsor organization facts.
+
+## D06 — Permissions and management exceptions
+
+Use scoped role permissions, not the P1/P2/P3 display mode as authorization. A PM manages projects and requests/accepts plans; owning team managers enter their people/hours. Preserve the existing team project-manager role's ability to enter that team's progress/forecast, but not staffing plans. An unrelated manager cannot edit those facts.
+
+Budget, rates, phase buffers and hard stops are returned only to the authorized PM, portfolio manager or leadership for the relevant scope. Team-manager API responses, exports, errors and scenario explanations must omit restricted values, not merely hide them visually. Leadership/portfolio views remain read-only for ordinary facts; preserve the existing **leadership budget-approval exception** and gate signatures only for explicitly assigned gate approvers. Portfolio managers do not gain budget-approval rights just by sharing the P3 view. Multiple roles combine permissions within their actual scopes.
+
+This reconciles the older “P3 read-only” wording with current `rights.js`. W4 confirms broad principles; exact exceptions and project scope need approval. Do not introduce enterprise SSO in this POC (D11).
+
+## D07 — Scenario review and application
+
+Upstream edits recalculate impacts and notify the PM; they do not silently rewrite downstream baseline commitments. A scenario is a versioned proposal containing all requested field changes, the source-data revision, relevant assumption/rate/calendar versions and a reproducible calculation result. IDs must be unique even if project, source deliverable and date are the same but resource changes differ.
+
+Retain explicit PM application of a reviewed scenario, updating forecasts and notifying affected owners. Acknowledgment/dispute does not undo it automatically. Any proposed staffing change still requires the owning team manager's accepted revised plan; PM scenario approval cannot bypass that ownership. A change requiring extra approved budget obtains leadership approval first; date-only scenarios do not automatically require leadership. Record the privileged user's confirmation/reason when applying beyond an internal hard stop; preserve the warning rather than refuse on capacity alone.
+
+Apply all authorized changes, audit records and notifications atomically; reject stale scenario revisions and duplicate application. Keep the old baseline unless a separate authorized rebaseline action is requested. The proposed states are draft → proposed → accepted/rejected → applied, with resubmission as a new revision.
+
+Evidence: R16/R17, ERD and the existing explicit-apply UI decision. Exact state machine and permission exceptions remain proposed.
+
+## D08 — Gates, sign-offs and handoff agreement
+
+Preserve existing explicit gate-approver assignments, including QA/Security on G3A, G3B, G4 and G5. Do not infer that every readiness gate or every deliverable requires both. Model required signers per target/kind, using actual scoped roles rather than a global role-name match.
+
+**Proposed conservative roll-up:** all required approvals must be approved; qualified or waived outcomes remain “needs decision” unless that target's policy explicitly permits them with rationale. Rejected approval prevents a passed outcome. No required-signoff configuration means not configured, not automatically passed. Append corrections/superseding decisions instead of erasing history.
+
+Handoff acknowledgment refers to the specific version. A new terms version invalidates the old agreement for those new terms and notifies both owner managers. Disagreement raises a visible issue but does not erase a dependency. Sign-off per deploying deliverable versus gate and readiness-gate participation remain sponsor questions; this proposal uses the existing explicit fixture configuration until answered.
+
+## D09 — Lifecycle and derived health
+
+Preserve legacy in-progress and cancelled facts during migration, extending the ERD's shorter lifecycle enumeration rather than falsely marking them accepted/closed. Store workflow decisions and inputs; calculate health, gate outcome, person state, cross-team flag and scenario impacts at read time with reasons.
+
+For the first integration, preserve existing `RippleLogic` health precedence/labels behind the same UI, replacing only the calendar-dependent timing after D01 approval. Document those legacy thresholds as POC assumptions, not W4/W5 facts; no new arbitrary red/amber thresholds. Project completion requires all non-cancelled required deliverables closed and required gates passed; a date passing or progress reaching 100% alone is insufficient. A cancelled item remains visible in history and is excluded from required completion only through an authorized cancellation record. An empty project is not complete.
+
+Evidence: ERD plus existing frontend contracts; the exact completion predicate and legacy-state extension require approval.
+
+## D10 — Lossless migration rather than literal ERD compression
+
+Treat all 22 ERD entities as the target domain coverage, allowing documented supporting relations. Retain a deliverable–milestone join: CMT-0027 feeds two milestones and CMT-0040 feeds none. A single required `milestone_id` would lose valid existing data. Preserve acceptance criteria, consumers, skills, readiness requirements, correction history and source/assumption links that the simplified image omits.
+
+Use the latest frontend additions where deliberate (new users/roles and private buffer visibility), reconciling them explicitly with the richer older CSV provenance. Do not overwrite the CSV package or erase historical differences. Keep source hashes, ID mappings and an import report. Keep the existing assignments as provenance/optional work breakdown; 69 derived allocation rows are not 69 additional people or a second demand total.
+
+Existing browser localStorage is outside the tracked-data inventory. Preserve it and provide a validated, previewable import if needed; do not auto-reset or silently import it into the shared database. Separate database files per local environment; migrations and deterministic synthetic seed definitions belong in Git, mutable runtime `.db` files do not.
+
+## D11 — Structured entry and frontend integration
+
+Use a local FastAPI service with SQLite, SQLAlchemy and Alembic as the initial implementation, keeping database access replaceable if measured POC performance requires PostgreSQL later. Keep the React app and its current design. Extract data access, hooks and small view components incrementally; no redesign or wholesale rewrite.
+
+**Proposed entry rights/fields:** PM creates a team with name, delivery/sign-off type, working calendar and a manager reference. The owning team manager adds a person with name, title, level, base weekly hours and team; role assignment is separate from job title, with manager/login permissions not self-granted by arbitrary form fields. Level selects the privileged rate card without exposing pay values to team managers. Optional skills and onboarding context may be left blank. PM creates projects with dates and selected teams; team managers fill dated resource plans; PM accepts a complete plan.
+
+Preserve the persona switcher in an explicit synthetic local-demo mode, while applying server-side role/ownership checks. It is not production authentication. No public deployment or production access implied. Before any shared deployment, choose real authentication separately. Add entry forms within existing Teams/People/Project panels using current primitives; any genuinely new view requires a separate concrete design review.
+
+## D12 — Assumptions, notifications and assistant boundary
+
+Store versioned assumptions with statement, value/unit, scope, provenance, author, date and superseded version. PM maintains project-wide assumptions; team managers may override only permitted staffing/ramp inputs for their own proposed scenario. Changes never silently rewrite already accepted scenario evidence. The existing 10% buffer remains a labeled synthetic assumption, visible only to privileged roles, until replaced by an approved project/phase constraint.
+
+Keep in-app notifications for every forecast slip (existing UI decision), relevant capacity/availability changes, changed handoff terms and scenario application. Route to the PM and affected team managers; a manager of two teams receives both scopes. Deduplicate by event + recipient + revision. Store unread/acknowledged/disputed facts with actor/time; no email or chat sending is implied.
+
+Build deterministic suggestions and their calculation explanations first. A later LLM uses those same validated tools/results, cannot invent records, and cannot apply changes or bypass approvals itself. No external model provider, credentials or transmission of meeting files is selected by this approval.
+
+## Decision record
+
+| Item | State | Approved by / date | Changes |
+|---|---|---|---|
+| D01–D12 | Pending | — | — |
+
+Approval reply example: “Approve D01–D12 except D04: use these ramp percentages …”. A partial approval authorizes only the independent corresponding slices; missing answers are not approval.

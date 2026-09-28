@@ -1,0 +1,39 @@
+{
+  "review_date": "2026-09-28",
+  "note": "User-supplied evidence; originals remain outside Git. Hashes identify the versions read, not sponsor approval.",
+  "sources": [
+    {
+      "filename": "FA26CAP_TeamGrainger_Meeting Transcribed-W4.docx",
+      "sha256": "614047086c0a9332efdc2e52163358e81fdab10985f314e169cd70a20e1daf28",
+      "bytes": 1322441,
+      "nonempty_paragraphs": 140,
+      "extracted_words": 7573
+    },
+    {
+      "filename": "FA26CAP_TeamGrainger_MeetingMinutes_W4.docx",
+      "sha256": "b2b68e4992474a9b54449eae1f5a81b2527f03868658ae39225f48ca98aa56f2",
+      "bytes": 29389,
+      "nonempty_paragraphs": 92,
+      "extracted_words": 1934
+    },
+    {
+      "filename": "FA26CAP_TeamGrainger_Meeting Transcribed-W5.docx",
+      "sha256": "b106b1f471bfef833a574fd3e4d425db076d5a43be630648be2c2bb71ac5941a",
+      "bytes": 708959,
+      "nonempty_paragraphs": 128,
+      "extracted_words": 5202
+    },
+    {
+      "filename": "FA26CAP_TeamGrainger_MeetingMinutes_W5.docx",
+      "sha256": "22dd616a61d435958ff377b4119013e8e474a44d431d82e5e3ffed5711b45954",
+      "bytes": 30200,
+      "nonempty_paragraphs": 92,
+      "extracted_words": 2069
+    },
+    {
+      "filename": "FA26CAP_Grainger_ERD_v2_1 (1).png",
+      "sha256": "4ac070466fcc78d66456d0c478a355655362e7208adab5e2360c956d8246d574",
+      "bytes": 966878
+    }
+  ]
+}

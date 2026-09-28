@@ -1,0 +1,136 @@
+{
+  "allocated_resource_count": 42,
+  "allocation_count": 69,
+  "approval_target_types": {
+    "COMMITMENT": 42,
+    "CONSTRAINT": 1,
+    "IMPEDIMENT": 1,
+    "LAUNCH_SCOPE": 1,
+    "MILESTONE": 5
+  },
+  "assignment_count": 68,
+  "buffer_visibility": {
+    "frontend": [
+      {
+        "id": "CN-0003",
+        "visibility": "PRIVILEGED"
+      }
+    ],
+    "golden": [
+      {
+        "id": "CN-0003",
+        "visibility": "ALL"
+      }
+    ]
+  },
+  "bundle_counts": {
+    "approvals": 50,
+    "commitments": 40,
+    "constraints": 4,
+    "dependencies": 41,
+    "handoffs": 23,
+    "impediments": 7,
+    "milestones": 11,
+    "phases": 10,
+    "readiness_requirements": 11,
+    "resources": 43,
+    "teams": 10
+  },
+  "capacity_unit_ids": [
+    "RS-CU01"
+  ],
+  "checked_reference_scope": "resource/team, deliverable/owner/phase, dependency endpoints, handoff dependency/version, assignment resource/deliverable, allocation resource/team, role user/team/gate, progress deliverable/role, approval role. Polymorphic targets, calendar semantics, cycles and overlaps are not checked here.",
+  "commitment_states": {
+    "ACCEPTED": 19,
+    "CANCELLED": 1,
+    "CLOSED": 7,
+    "DELIVERED": 7,
+    "IN_PROGRESS": 6
+  },
+  "duplicate_ids_within_collection": {},
+  "fixture_sha256": {
+    "allocations.json": "59be93bd97e62b3f5d39783437fb48cebdf349df5eef9965030e86bfdb3c9cac",
+    "assignments.json": "191fd0041601afad67960ea511c695f2a95a761ec1fb849ba6dfff98fb8c33d5",
+    "ripple.bundle.json": "ae0358fbe75b112158c63b6fd23282c944a11dd4377f091f27bd508b3c2cebd5",
+    "ripple.history.json": "aa52148d9ae6d23762bd4e31316b98839518b7098f2ecb9fa57d845e46733722"
+  },
+  "frontend_only_role_ids": [
+    "RA-0031",
+    "RA-0032",
+    "RA-0033",
+    "RA-0034",
+    "RA-0035",
+    "RA-0036",
+    "RA-0037",
+    "RA-0038",
+    "RA-0039",
+    "RA-0040",
+    "RA-0041"
+  ],
+  "frontend_only_user_ids": [
+    "USR-030",
+    "USR-031",
+    "USR-032"
+  ],
+  "golden_csv_counts": {
+    "acceptance_criteria": 67,
+    "approvals": 50,
+    "assignments": 68,
+    "assumptions": 34,
+    "availability_periods": 11,
+    "commitment_consumers": 85,
+    "commitment_milestones": 40,
+    "commitments": 40,
+    "constraints": 4,
+    "data_package": 1,
+    "dependencies": 41,
+    "handoffs": 23,
+    "impediments": 7,
+    "launch_initiatives": 1,
+    "launch_scopes": 1,
+    "milestones": 11,
+    "phases": 10,
+    "product_readiness_requirements": 11,
+    "programs": 1,
+    "progress_updates": 36,
+    "record_assumptions": 778,
+    "record_sources": 699,
+    "ref_application_personas": 3,
+    "ref_enumeration_values": 214,
+    "ref_project_roles": 7,
+    "ref_readiness_domains": 11,
+    "ref_skills": 21,
+    "requirement_commitments": 30,
+    "resource_skills": 83,
+    "resources": 43,
+    "role_assignments": 30,
+    "source_references": 26,
+    "status_history": 466,
+    "teams": 10,
+    "users": 15,
+    "validation_records": 0
+  },
+  "history_counts": {
+    "approvals": 50,
+    "consumers": 85,
+    "progress_updates": 36,
+    "role_assignments": 41,
+    "status_history": 458,
+    "users": 18
+  },
+  "milestone_cardinality_exceptions": [
+    {
+      "deliverable_id": "CMT-0027",
+      "milestone_ids": [
+        "MS-G4",
+        "MS-G5"
+      ]
+    },
+    {
+      "deliverable_id": "CMT-0040",
+      "milestone_ids": []
+    }
+  ],
+  "scope": "Tracked fixtures only; excludes browser localStorage, runtime projects and untracked user files. Targeted references only; not full schema validation.",
+  "unresolved_checked_references": []
+}

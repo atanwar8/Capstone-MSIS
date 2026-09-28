@@ -1,0 +1,36 @@
+{
+  "console": {
+    "P1-1440": [],
+    "P1-375": [],
+    "P2-1440": [],
+    "P2-375": []
+  },
+  "overflow": {
+    "001-P1-1440-dependencies": 0,
+    "002-P1-375-dependencies": 0,
+    "003-P2-1440-dependencies": 0,
+    "004-P2-375-dependencies": 0
+  },
+  "targets": {
+    "001-P1-1440-dependencies": [
+      {
+        "w": 21,
+        "h": 24,
+        "tag": "button",
+        "label": "Build project"
+      }
+    ],
+    "002-P1-375-dependencies": [],
+    "003-P2-1440-dependencies": [
+      {
+        "w": 21,
+        "h": 24,
+        "tag": "button",
+        "label": "Build project"
+      }
+    ],
+    "004-P2-375-dependencies": []
+  },
+  "axe": {},
+  "notes": {}
+}

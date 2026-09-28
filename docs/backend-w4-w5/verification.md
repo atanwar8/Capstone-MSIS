@@ -96,3 +96,22 @@ Known limits, not fixed here:
 - The frontend's own rights check (`ripple-ui/src/rights.js`) does not scope a project manager's forecast right to their project. The server does, and when it refuses, the app shows the server's reason. The button can therefore appear where the save will be refused.
 - The screens that are not connected yet still read the bundled layout data: the builder canvas before a project is created, and the design lab.
 - No automated browser test suite exists. The flows above were run by hand, and the pictures are evidence, not a regression test.
+
+## Answered decisions built — 28 September 2026
+
+Q9, Q10, Q11 and F1 built, and F2 drafted, after Aneesh answered them the same day (`decisions.md`).
+
+| Check | Actual result |
+|---|---|
+| `python -m pytest -q` | **96 passed** (three new tests: Q9 signers, Q11 curve on a resource change, Q11 curve on a scenario swap with blank familiarity meaning familiar; the parity test now names the six AM-31 rows) |
+| `npm test`, `npx tsc --noEmit` | 71 passed; no diagnostics |
+| PKG-0003 rebuild (AM-31) | Upgrade script run twice: byte-identical output. Exactly 3 commitments and 6 assignments changed (end dates), plus 1 source, 9 record sources and 3 record assumptions; 3,147 → 3,160 rows. `verify_baseline.py` 66 PASS · 0 FAIL · 0 WARN · 3 INFO and `verify_semantics.py` 67 PASS · 0 FAIL · 2 WARN · 1 INFO, the same results as before. SQLite foreign-key check passed. Planned effort unchanged (AM-08 rounding) |
+| F1 effect in the service | C-29 and C-30 forecast Thu 15 Apr, C-31 Thu 6 May (their planned ends); G4 16 Apr (was read as Sunday 18 Apr); launch 23 Apr unchanged. C-29 stays at risk for its own reason, the open contract risk IMP-0004 |
+| Allocation parity | 69 rows; no unexplained difference. The six Reliability rows end one day earlier than the offline build's `allocations.json`, which keeps the older package's Friday ends, and the import report lists each as `corrected_by_amendment` AM-31 |
+
+Browser checks against the service:
+- **Q11.** As the Search manager on C-16 (capacity lost, a cover new to the project), the default curve gives +3 working days. Week 1 at 25 % gives +5, and the sentence says the curve was set for this change. A falling curve shows the server's reason, and the week inputs stay so it can be corrected.
+- **Q10.** A dispute with a note reaches the program manager with the note; a one-click dispute reaches them as "No reason given". Leadership declined a support request with a note; the requester received it, and the decided row shows it. Leadership sees no note control on notifications (read-only).
+- **Q9.** The canvas payload sends the program manager as a signer on both gates, with the QA and Security teams on go-live.
+
+The demo database was reset to the corrected package afterwards.

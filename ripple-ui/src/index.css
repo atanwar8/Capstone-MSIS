@@ -4520,3 +4520,37 @@ fieldset:disabled textarea {
   width: 200px;
 }
 
+/* h40 (A/B round 6): the cost-line form in the budget card, with the sheet
+   forms' label style (.sheet-body label: 11 px, #acacac) and control spacing. */
+.cost-line-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+.cost-line-form label {
+  display: block;
+  color: #acacac;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.cost-line-form label > input,
+.cost-line-form label > [data-slot="select-trigger"] {
+  margin-top: 8px;
+}
+.cost-line-actions {
+  display: flex;
+  gap: 8px;
+}
+/* The card's own `.budget-card > button` rule stretches its footer button
+   ("Review allocations") across the card with space-between; the inline
+   action and the open form sit in the rows' 21 px inset instead, so the
+   "+ Add a cost line" icon stays beside its words. */
+.budget-card > .text-action {
+  width: auto;
+  margin: 12px 21px 4px;
+  justify-content: flex-start;
+}
+.budget-card > .cost-line-form {
+  margin: 12px 21px 8px;
+}
+

@@ -275,3 +275,102 @@ export function NewTeamDialog({ me }: any) {
     </>
   );
 }
+
+/*
+ * h40 (A/B round 6; decision D, 29 Sep 2026): a non-labour cost line (tool,
+ * license, consultant, overhead) entered by the program manager in the budget
+ * card. The sponsors counted these in a project's budget (25 Sep, 25:19); D03
+ * keeps them as explicit lines, so a consultant is not also a person with
+ * hours. The server checks the right and the values (services/admin.py
+ * add_cost_item, PM only) and logs the line; the card's totals then come back
+ * from the server with it. Opened from a text action, so the card stays short.
+ */
+const COST_KINDS = [
+  ["TOOL", "Tool"],
+  ["LICENSE", "License"],
+  ["CONSULTANT", "Consultant"],
+  ["OVERHEAD", "Overhead"],
+];
+export const COST_KIND_WORDS = Object.fromEntries(COST_KINDS);
+
+export function CostLineForm({ p, me }: any) {
+  const [open, setOpen] = useState(false),
+    [kind, setKind] = useState("TOOL"),
+    [description, setDescription] = useState(""),
+    [amount, setAmount] = useState(""),
+    [date, setDate] = useState("");
+  if (!M.LIVE || !M.can(me, "edit_cost_items")) return null;
+  if (!open)
+    return (
+      <button type="button" className="text-action small" onClick={() => setOpen(true)}>
+        <Icon name="Plus" size={13} />
+        Add a cost line
+      </button>
+    );
+  const submit = (e) => {
+    e.preventDefault();
+    if (!description.trim() || !(Number(amount) >= 0) || amount === "") {
+      toast.error("Describe the cost and enter an amount of zero or more.");
+      return;
+    }
+    act(
+      () =>
+        post(`/projects/${p.id}/cost-items`, {
+          kind,
+          description: description.trim(),
+          amount: Number(amount),
+          planned_on: date || null,
+        }),
+      `${COST_KIND_WORDS[kind]} line added: ${M.money(Number(amount))}`,
+    ).then((out) => {
+      if (out) {
+        setOpen(false);
+        setDescription("");
+        setAmount("");
+        setDate("");
+      }
+    });
+  };
+  return (
+    <form className="cost-line-form" onSubmit={submit}>
+      <label>
+        Kind
+        <Select value={kind} onValueChange={setKind}>
+          <SelectTrigger>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {COST_KINDS.map(([v, l]) => (
+              <SelectItem key={v} value={v}>
+                {l}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </label>
+      <label>
+        Description
+        <Input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What it pays for" />
+      </label>
+      <div className="form-grid">
+        <label>
+          Amount ($)
+          <Input type="number" min="0" step="100" value={amount} onChange={(e) => setAmount(e.target.value)} />
+        </label>
+        <label>
+          Planned on
+          <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+        </label>
+      </div>
+      <div className="cost-line-actions">
+        <Button type="submit" size="sm">
+          Add line
+        </Button>
+        <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)}>
+          Cancel
+        </Button>
+      </div>
+    </form>
+  );
+}
+

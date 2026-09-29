@@ -15,6 +15,12 @@ const ok = (cond, msg) => {
 };
 const P = (roles, view) => ({ id: "x", roles, view: view || viewOf(roles), teams: teamsOf(roles) });
 
+// h40 (R6): only the program manager enters non-labour cost lines (D03, server PM_ONLY).
+{
+  const pm = P([{ role: "PROGRAM_MANAGER" }]), lead = P([{ role: "LEADERSHIP" }]), pf = P([{ role: "PORTFOLIO_MANAGER", teams: ["search"] }]);
+  ok(can(pm, "edit_cost_items") && !can(lead, "edit_cost_items") && !can(pf, "edit_cost_items"), "only the program manager enters cost lines");
+}
+
 // 1. Views follow the base role; add-on roles do not change the view.
 {
   assert.equal(viewOf([{ role: "PROGRAM_MANAGER" }]), "P1");

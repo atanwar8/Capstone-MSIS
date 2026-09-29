@@ -113,6 +113,9 @@ export function can(me, right, target) {
       return teamRole(me, "TEAM_MANAGER", target) || teamRole(me, "PROJECT_MANAGER", target);
     // Programme-level moves: the program manager (11 Sep, 24:44: can
     // change the deadline; 18 Sep, 23:16: creates the project, staffs teams).
+    // h40 (R6): the program manager enters non-labour cost lines (D03; the
+    // server's PM_ONLY right of the same name, services/rights.py).
+    case "edit_cost_items":
     case "build_project":
     case "request_plan":
     case "apply_forecast":

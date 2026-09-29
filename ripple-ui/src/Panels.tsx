@@ -1582,6 +1582,61 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
    * Same test as the person sheet's canSeeCost. Nothing stored but the
    * request itself (I-13).
    */
+  /*
+   * h38 (A/B round 6; decision B, 29 Sep 2026): "why these dates move", in
+   * words, before any language model (golden rule D12: deterministic
+   * explanations first; W5 minutes: a what-if that can be explained through
+   * the Ripple assistant). Every sentence is assembled from values the server
+   * computed in the preview: each moved deliverable's driving dependency
+   * (schedule.affected[].via), the new ends (schedule.after_ends), the gates and
+   * the launch; the workspace supplies names, dependencies and which gates each
+   * deliverable feeds. No date or rule is recomputed here.
+   */
+  const why = useMemo(() => {
+    const srv = result?.server;
+    if (!M.LIVE || !srv) return [];
+    const s = srv.schedule,
+      byId = Object.fromEntries(p.data.commitments.map((c) => [c.id, c])),
+      ends = s.after_ends || {},
+      endOf = (cid) => ends[cid] || byId[cid]?.forecast?.end || byId[cid]?.planned_end,
+      lines = [];
+    for (const a of s.affected) {
+      const dep = p.data.dependencies.find((d) => d.id === a.via),
+        pred = dep && byId[dep.predecessor];
+      lines.push({
+        key: a.id,
+        title: `${a.label} ${a.name}`,
+        text: pred
+          ? `Follows ${pred.label} ${pred.name}${dep.lag_days ? ` with a ${dep.lag_days}-working-day lag` : ""}, which now ends ${M.fmt(endOf(pred.id))}. It starts the next working day and keeps its working days, so it ends ${M.fmt(a.after)}.`
+          : `Ends ${M.fmt(a.after)}.`,
+      });
+    }
+    // schedule.sources is keyed by deliverable id (services/schedule.py), so
+    // the moved set is its keys plus every affected deliverable.
+    const moved = [...Object.keys(s.sources || {}), ...s.affected.map((a) => a.id)];
+    for (const g of s.gates.filter((g) => g.before !== g.after)) {
+      const driver = moved
+        .filter((cid) => (byId[cid]?.feeds_milestones || []).includes(g.id))
+        .sort((x, y) => String(endOf(y)).localeCompare(String(endOf(x))))[0];
+      lines.push({
+        key: g.id,
+        title: `${g.label} ${g.name}`,
+        text: driver
+          ? `Waits for ${byId[driver].label} ${byId[driver].name}, which now ends ${M.fmt(endOf(driver))}, so it moves ${M.fmt(g.before)} → ${M.fmt(g.after)}.`
+          : `Moves ${M.fmt(g.before)} → ${M.fmt(g.after)}.`,
+      });
+    }
+    if (lines.length && s.launch_before === s.launch_after)
+      lines.push({
+        key: "launch",
+        title: "Launch",
+        // The server moved no launch date, so every moved deliverable either
+        // has no path to go-live or still ends in time for it (AM-32 gave the
+        // cutover chain a path, so "no path" alone would no longer be true).
+        text: `Stays ${M.fmt(s.launch_after)}: the moved work either does not lead to go-live or still ends in time for it.`,
+      });
+    return lines;
+  }, [result, p.data]);
   const canSeeCost = M.can(me, "see_cost"),
     ownerTeam = p.data.commitments.find((c) => c.id === id)?.owner_team_id,
     effectiveRate = canSeeCost ? rate : M.teamRate(ownerTeam),
@@ -1930,6 +1985,29 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                   </span>
                 </div>
               ))}
+              {why.length > 0 && (
+                <>
+                  <Head
+                    title="Why these dates move"
+                    subtitle="From the dependencies and the working-day calendar; nothing here is estimated"
+                  />
+                  {why.map((w) => (
+                    <div className="impact-row why" key={w.key}>
+                      <div>
+                        <strong>{w.title}</strong>
+                        <small>{w.text}</small>
+                      </div>
+                    </div>
+                  ))}
+                  <div className="permission-note tight">
+                    <Icon name="Info" size={15} />
+                    <span>
+                      Rules used: working days only, with weekends and the six company holidays skipped; a dependency starts
+                      its successor the working day after the predecessor ends; slack is used before any date moves.
+                    </span>
+                  </div>
+                </>
+              )}
               <Head
                 title="Resource option"
                 subtitle="Estimate additional support for a decision request"

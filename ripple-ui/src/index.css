@@ -4479,3 +4479,12 @@ fieldset:disabled textarea {
   font-size: 11px;
   line-height: 1.6;
 }
+
+/* h38 (A/B round 6): the explanation rows under "Why these dates move": the
+   impact row's layout with a sentence in the note size (.permission-note:
+   11 px, #8c8c8c) instead of the 9 px team label. */
+.impact-row.why small {
+  font-size: 11px;
+  line-height: 1.6;
+  color: #8c8c8c;
+}

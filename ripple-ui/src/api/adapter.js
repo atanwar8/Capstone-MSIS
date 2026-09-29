@@ -97,6 +97,7 @@ export function adapt(ws) {
       name: pr.short_name || pr.name,
       fullName: pr.name,
       subtitle: pr.subtitle || pr.kind?.replaceAll("_", " ").toLowerCase(),
+      kind: pr.kind, // h49: the page eyebrow names the project's kind
       description: pr.description,
       owner: creator?.name || "",
       start: pr.start,

@@ -637,7 +637,14 @@ export default function App() {
           <Icon name="Waves" size={25} />
         </div>
         <span>
-          Ripple<small>Grainger workspace</small>
+          {/*
+            h49 (29 Sep 2026): no client name in the product. The repository's
+            prohibited-terms list (ripple-data-foundation-v0.3/verification)
+            includes it, CLAUDE.md keeps sponsor names out of code, data and
+            docs, and a client's name beside "workspace" reads as if this were
+            the client's own system. The workspace is synthetic, so it says so.
+          */}
+          Ripple<small>Synthetic workspace</small>
         </span>
         <Icon name="ChevronsUpDown" size={15} />
       </div>
@@ -822,7 +829,8 @@ export default function App() {
                 ? "People & capacity"
                 : page === "inbox"
                   ? "Inbox"
-                  : "Launch workspace"}
+                  : // h49: the project the page shows, not "Launch workspace" on every project.
+                    p?.name || "Project"}
           </strong>
           <div className="topbar-right">
             <span className="snapshot-label">
@@ -1205,7 +1213,13 @@ export default function App() {
                     <span className="project-symbol">
                       <Icon name="Layers" size={13} />
                     </span>
-                    GRAINGER / CROSS-FUNCTIONAL LAUNCH
+                    {/* h49: the workspace, then this project's own kind (the server's project.kind). */}
+                    SYNTHETIC WORKSPACE /{" "}
+                    {p.kind === "IMPROVEMENT"
+                      ? "IMPROVEMENT PROJECT"
+                      : p.kind === "PRODUCT_LAUNCH" || p.isBaseline
+                        ? "CROSS-FUNCTIONAL LAUNCH"
+                        : "PROJECT"}
                   </div>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -2228,7 +2242,7 @@ export default function App() {
           <footer className="workspace-footer">
             <span>
               <Icon name="Waves" size={15} />
-              Ripple · Grainger capstone
+              Ripple · capstone proof of concept
             </span>
             <span>
               {M.LIVE

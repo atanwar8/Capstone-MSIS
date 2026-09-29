@@ -4480,10 +4480,10 @@ fieldset:disabled textarea {
   line-height: 1.6;
 }
 
-/* h38 (A/B round 6): the explanation rows under "Why these dates move": the
-   impact row's layout with a sentence in the note size (.permission-note:
-   11 px, #8c8c8c) instead of the 9 px team label. */
-.impact-row.why small {
+/* h38/h41 (A/B round 6): the reason under a moved deliverable or checkpoint
+   in the What-if ("waits for C-27, now ends Apr 23"), in the note size
+   (.permission-note: 11 px, #8c8c8c) rather than the 9 px team label. */
+.impact-row small.reason {
   font-size: 11px;
   line-height: 1.6;
   color: #8c8c8c;

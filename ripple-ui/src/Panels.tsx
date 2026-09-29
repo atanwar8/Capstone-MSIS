@@ -1592,50 +1592,57 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
    * the launch; the workspace supplies names, dependencies and which gates each
    * deliverable feeds. No date or rule is recomputed here.
    */
+  /*
+   * h41 (intuitiveness pass, 29 Sep 2026): the reasons sit where the program
+   * manager already reads the dates. h38 put them in a second list that named
+   * the same deliverables again and repeated the scheduling rule in every
+   * line; now each moved deliverable's row says what it waits for, the
+   * checkpoints that move get a short list of their own (they appeared
+   * nowhere else in the sheet), and the rule is said once, in the note under
+   * the lists. Same server values as h38; nothing is recomputed here.
+   */
   const why = useMemo(() => {
     const srv = result?.server;
-    if (!M.LIVE || !srv) return [];
+    if (!M.LIVE || !srv) return null;
     const s = srv.schedule,
       byId = Object.fromEntries(p.data.commitments.map((c) => [c.id, c])),
       ends = s.after_ends || {},
       endOf = (cid) => ends[cid] || byId[cid]?.forecast?.end || byId[cid]?.planned_end,
-      lines = [];
+      waitsFor = (cid, lag = 0) =>
+        `waits for ${byId[cid].label}, now ends ${M.fmt(endOf(cid))}${lag ? `, then a ${lag}-working-day lag` : ""}`,
+      byDeliverable = {};
     for (const a of s.affected) {
       const dep = p.data.dependencies.find((d) => d.id === a.via),
         pred = dep && byId[dep.predecessor];
-      lines.push({
-        key: a.id,
-        title: `${a.label} ${a.name}`,
-        text: pred
-          ? `Follows ${pred.label} ${pred.name}${dep.lag_days ? ` with a ${dep.lag_days}-working-day lag` : ""}, which now ends ${M.fmt(endOf(pred.id))}. It starts the next working day and keeps its working days, so it ends ${M.fmt(a.after)}.`
-          : `Ends ${M.fmt(a.after)}.`,
-      });
+      if (pred) byDeliverable[a.id] = waitsFor(pred.id, dep.lag_days);
     }
     // schedule.sources is keyed by deliverable id (services/schedule.py), so
     // the moved set is its keys plus every affected deliverable.
     const moved = [...Object.keys(s.sources || {}), ...s.affected.map((a) => a.id)];
-    for (const g of s.gates.filter((g) => g.before !== g.after)) {
-      const driver = moved
-        .filter((cid) => (byId[cid]?.feeds_milestones || []).includes(g.id))
-        .sort((x, y) => String(endOf(y)).localeCompare(String(endOf(x))))[0];
-      lines.push({
-        key: g.id,
-        title: `${g.label} ${g.name}`,
-        text: driver
-          ? `Waits for ${byId[driver].label} ${byId[driver].name}, which now ends ${M.fmt(endOf(driver))}, so it moves ${M.fmt(g.before)} → ${M.fmt(g.after)}.`
-          : `Moves ${M.fmt(g.before)} → ${M.fmt(g.after)}.`,
+    const gates = s.gates
+      .filter((g) => g.before !== g.after)
+      .map((g) => {
+        // A checkpoint waits for the last of the work that feeds it; the
+        // latest-ending moved deliverable among its feeders is the one to name.
+        const driver = moved
+          .filter((cid) => (byId[cid]?.feeds_milestones || []).includes(g.id))
+          .sort((x, y) => String(endOf(y)).localeCompare(String(endOf(x))))[0];
+        return {
+          id: g.id,
+          title: `${g.label} ${g.name}`,
+          before: g.before,
+          after: g.after,
+          days: g.calendar_days,
+          workingDays: g.working_days,
+          reason: driver ? waitsFor(driver) : "",
+        };
       });
-    }
-    if (lines.length && s.launch_before === s.launch_after)
-      lines.push({
-        key: "launch",
-        title: "Launch",
-        // The server moved no launch date, so every moved deliverable either
-        // has no path to go-live or still ends in time for it (AM-32 gave the
-        // cutover chain a path, so "no path" alone would no longer be true).
-        text: `Stays ${M.fmt(s.launch_after)}: the moved work either does not lead to go-live or still ends in time for it.`,
-      });
-    return lines;
+    // The server moved no launch date, so every moved deliverable either has
+    // no path to go-live or still ends in time for it (AM-32 gave the cutover
+    // chain a path, so "no path" alone would not be true).
+    const launchStays =
+      (s.affected.length || gates.length) && s.launch_before === s.launch_after ? s.launch_after : null;
+    return { byDeliverable, gates, launchStays };
   }, [result, p.data]);
   const canSeeCost = M.can(me, "see_cost"),
     ownerTeam = p.data.commitments.find((c) => c.id === id)?.owner_team_id,
@@ -1680,6 +1687,7 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
       typedForecast: date,
       affected: r.schedule.affected.map((a: any) => ({
         id: a.id,
+        label: a.label,
         name: a.name,
         teamId: M.LIVE_DATA.slugOf[a.team_id] || a.team_id,
         before: a.before,
@@ -1972,8 +1980,9 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
               {result.affected.map((c) => (
                 <div className="impact-row" key={c.id}>
                   <div>
-                    <strong>{c.name}</strong>
+                    <strong>{c.label ? `${c.label} ${c.name}` : c.name}</strong>
                     <small>{M.team(c.teamId)?.name}</small>
+                    {why?.byDeliverable[c.id] && <small className="reason">{why.byDeliverable[c.id]}</small>}
                   </div>
                   <span>
                     {M.fmt(c.before)} → {M.fmt(c.after)}
@@ -1985,28 +1994,47 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                   </span>
                 </div>
               ))}
-              {why.length > 0 && (
+              {why && (why.gates.length > 0 || why.launchStays) && (
                 <>
-                  <Head
-                    title="Why these dates move"
-                    subtitle="From the dependencies and the working-day calendar; nothing here is estimated"
-                  />
-                  {why.map((w) => (
-                    <div className="impact-row why" key={w.key}>
+                  <Head title="Checkpoints" subtitle="Each checkpoint waits for the last of its work to finish" />
+                  {why.gates.map((g) => (
+                    <div className="impact-row" key={g.id}>
                       <div>
-                        <strong>{w.title}</strong>
-                        <small>{w.text}</small>
+                        <strong>{g.title}</strong>
+                        {g.reason && <small className="reason">{g.reason}</small>}
                       </div>
+                      <span>
+                        {M.fmt(g.before)} → {M.fmt(g.after)}
+                        <small className="amber">
+                          {g.days > 0 ? "+" : ""}
+                          {g.days} days · {g.workingDays > 0 ? "+" : ""}
+                          {g.workingDays} working
+                        </small>
+                      </span>
                     </div>
                   ))}
-                  <div className="permission-note tight">
-                    <Icon name="Info" size={15} />
-                    <span>
-                      Rules used: working days only, with weekends and the six company holidays skipped; a dependency starts
-                      its successor the working day after the predecessor ends; slack is used before any date moves.
-                    </span>
-                  </div>
+                  {why.launchStays && (
+                    <div className="impact-row">
+                      <div>
+                        <strong>Launch</strong>
+                        <small className="reason">
+                          The moved work either does not lead to go-live or still ends in time for it
+                        </small>
+                      </div>
+                      <span>Stays {M.fmt(why.launchStays)}</span>
+                    </div>
+                  )}
                 </>
+              )}
+              {why && (result.affected.length > 0 || why.gates.length > 0) && (
+                <div className="permission-note tight">
+                  <Icon name="Info" size={15} />
+                  <span>
+                    Rules used: working days only, with weekends and the six company holidays skipped; a deliverable
+                    starts the working day after the work it waits for ends and keeps its own working days; slack is
+                    used before any date moves.
+                  </span>
+                </div>
               )}
               <Head
                 title="Resource option"

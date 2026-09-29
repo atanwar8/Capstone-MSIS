@@ -791,25 +791,6 @@ const rampCurveOf = (form) =>
   form.coverId && form.coverFamiliarity === "NEW_TO_PROJECT" && Array.isArray(form.rampCurve)
     ? [...form.rampCurve.map((v) => Number(v) / 100), 1]
     : null;
-/*
- * h42 (intuitiveness pass, 29 Sep 2026): which week of an edited ramp-up breaks
- * the server's rule (ramp.py validate_curve: every week above 0 % and at most
- * 100 %, never below the week before, ending at 100 %), so the team manager is
- * told the week to fix instead of the rule in general. The server still checks.
- */
-const curveProblem = (weeks) => {
-  for (let i = 0; i < weeks.length; i++) {
-    const v = Number(weeks[i]);
-    if (weeks[i] === "" || !Number.isFinite(v) || v <= 0 || v > 100)
-      return { week: i, text: `Week ${i + 1} needs a share above 0 % and at most 100 %` };
-    if (i > 0 && v < Number(weeks[i - 1]))
-      return {
-        week: i,
-        text: `Week ${i + 1} (${v} %) is below week ${i} (${Number(weeks[i - 1])} %); each week is at least the week before`,
-      };
-  }
-  return null;
-};
 function ResourceChange({ c, form, setForm, disabled }: any) {
   const team = M.team(c.owner_team_id),
     members = team?.members || [],
@@ -861,7 +842,7 @@ function ResourceChange({ c, form, setForm, disabled }: any) {
       : defaultCurve.slice(0, -1).map((x) => String(Math.round(x * 100))),
     problem =
       form.coverId && familiarity === "NEW_TO_PROJECT" && Array.isArray(form.rampCurve)
-        ? curveProblem(form.rampCurve)
+        ? M.curveProblem(form.rampCurve)
         : null,
     refused = !!problem || (!!live?.error && !!curve);
   useEffect(() => {

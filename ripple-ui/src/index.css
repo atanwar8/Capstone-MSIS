@@ -4375,17 +4375,31 @@ fieldset:disabled textarea {
   gap: 8px;
   margin-top: 8px;
 }
-.sheet-body .ramp-weeks label {
+.ramp-weeks label {
   display: grid;
   gap: 4px;
   width: 58px;
   margin: 0;
 }
-.sheet-body .ramp-weeks label > input {
+.ramp-weeks label > input {
+  width: 100%;
   margin-top: 0;
   padding: 0 8px;
 }
-.sheet-body .ramp-weeks label > input[aria-invalid="true"] {
+/* h50: in the assumptions editor the fields sit on the Save row, top-aligned,
+   with the week to fix on its own line under them. */
+.assumption-edit:has(.ramp-weeks) {
+  align-items: flex-start;
+}
+.assumption-edit:has(.ramp-weeks) > button {
+  margin-top: 3px; /* centred on the 39 px inputs, not their captions */
+}
+.assumption-problem {
+  display: block;
+  margin-top: 8px;
+  font-size: 11px;
+}
+.ramp-weeks label > input[aria-invalid="true"] {
   border-color: #e8ad42; /* .amber, the colour of the message naming the week */
 }
 .ramp-last {

@@ -123,6 +123,26 @@ export const freeWords = (r) =>
 // program manager) as weekly shares, from the server's assumption register.
 export const rampDefault = () =>
   (LIVE_DATA?.assumptions || []).find((a) => a.key === "ramp.new_to_project")?.value || [0.5, 0.75, 0.9, 1];
+/*
+ * h42 (intuitiveness pass, 29 Sep 2026): which week of an edited ramp-up breaks
+ * the server's rule (ramp.py validate_curve: every week above 0 % and at most
+ * 100 %, never below the week before, ending at 100 %), so the team manager is
+ * told the week to fix instead of the rule in general. The server still checks.
+ * h50: shared by the resource change (Panels.tsx) and the assumptions editor.
+ */
+export const curveProblem = (weeks) => {
+  for (let i = 0; i < weeks.length; i++) {
+    const v = Number(weeks[i]);
+    if (weeks[i] === "" || !Number.isFinite(v) || v <= 0 || v > 100)
+      return { week: i, text: `Week ${i + 1} needs a share above 0 % and at most 100 %` };
+    if (i > 0 && v < Number(weeks[i - 1]))
+      return {
+        week: i,
+        text: `Week ${i + 1} (${v} %) is below week ${i} (${Number(weeks[i - 1])} %); each week is at least the week before`,
+      };
+  }
+  return null;
+};
 import { viewOf, teamsOf, can as canPure, roleLine } from "./rights.js";
 export { roleLine };
 import {

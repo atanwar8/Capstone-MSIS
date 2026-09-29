@@ -82,6 +82,8 @@ export function AssumptionsCard({ me }: any) {
   const [editing, setEditing] = useState<string | null>(null),
     [draft, setDraft] = useState<any>(null);
   if (!M.LIVE) return null;
+  // h50: the week to fix, while the ramp-up is being edited.
+  const problem = editing === "ramp.new_to_project" && Array.isArray(draft) ? M.curveProblem(draft) : null;
   const rows = (M.LIVE_DATA?.assumptions || [])
       .filter((a: any) => a.key && a.state !== "SUPERSEDED")
       .sort((a: any, b: any) => String(a.key).localeCompare(String(b.key))),
@@ -132,27 +134,37 @@ export function AssumptionsCard({ me }: any) {
               {editing === a.key && (
                 <span className="assumption-edit">
                   {a.key === "ramp.new_to_project" ? (
-                    <>
-                      {draft.map((v: string, i: number) => (
-                        <React.Fragment key={i}>
-                          <Input
-                            type="number"
-                            min="5"
-                            max="100"
-                            step="5"
-                            aria-label={`Week ${i + 1} (%)`}
-                            value={v}
-                            onChange={(e) => {
-                              const next = [...draft];
-                              next[i] = e.target.value;
-                              setDraft(next);
-                            }}
-                          />
-                          <span>→</span>
-                        </React.Fragment>
-                      ))}
-                      <span>100 % by working week</span>
-                    </>
+                    /*
+                      h50 (29 Sep 2026): the same labelled week fields as the
+                      resource change (h42), so the curve reads the same in both
+                      places, with the same rule naming the week to fix.
+                    */
+                    <fieldset className="ramp-weeks" aria-label="Ramp-up by working week">
+                      <div>
+                        {draft.map((v: string, i: number) => (
+                          <label key={i}>
+                            <Input
+                              type="number"
+                              min="5"
+                              max="100"
+                              step="5"
+                              aria-label={`Week ${i + 1} (%)`}
+                              aria-invalid={problem?.week === i || undefined}
+                              value={v}
+                              onChange={(e) => {
+                                const next = [...draft];
+                                next[i] = e.target.value;
+                                setDraft(next);
+                              }}
+                            />
+                            <small>Week {i + 1}</small>
+                          </label>
+                        ))}
+                        <span className="ramp-last">
+                          100 %<small>Week {draft.length + 1} on</small>
+                        </span>
+                      </div>
+                    </fieldset>
                   ) : (
                     <Select value={draft} onValueChange={setDraft}>
                       <SelectTrigger aria-label="What a blank familiarity means">
@@ -164,7 +176,7 @@ export function AssumptionsCard({ me }: any) {
                       </SelectContent>
                     </Select>
                   )}
-                  <Button size="sm" onClick={() => save(a)}>
+                  <Button size="sm" onClick={() => save(a)} disabled={!!problem}>
                     Save
                   </Button>
                   <Button size="sm" variant="ghost" onClick={() => setEditing(null)}>
@@ -172,6 +184,7 @@ export function AssumptionsCard({ me }: any) {
                   </Button>
                 </span>
               )}
+              {editing === a.key && problem && <span className="assumption-problem amber">{problem.text}.</span>}
               {editing === a.key && EFFECT[a.key] && (
                 <span className="permission-note tight">
                   <Icon name="Info" size={15} />

@@ -22,7 +22,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Head } from "./App";
+import { Head, Icon } from "./App";
 import * as M from "./model";
 import { act } from "./api/live";
 import { put } from "./api/client";
@@ -38,6 +38,19 @@ const TITLES: Record<string, string> = {
   "notifications.slip_threshold_working_days": "Slip notifications",
 };
 const EDITABLE = new Set(["ramp.new_to_project", "ramp.default_familiarity"]);
+/*
+ * h46 (intuitiveness pass, 29 Sep 2026): what a change does, said where the
+ * program manager makes it. Both defaults are read only when a re-forecast is
+ * computed (services/effort.py ramp_curve, default_familiarity); forecasts
+ * already saved are stored dates and do not move, and a curve a manager sets
+ * for one resource change (Q11) still wins over the default.
+ */
+const EFFECT: Record<string, string> = {
+  "ramp.new_to_project":
+    "Used for every re-forecast from now on, unless a manager sets a curve for one change; dates already saved stay as they are.",
+  "ramp.default_familiarity":
+    "Used from now on whenever a manager leaves familiarity blank; dates already saved stay as they are.",
+};
 const pct = (x: number) => Math.round(x * 100);
 
 // The value in words, as the rest of the app writes figures.
@@ -96,9 +109,16 @@ export function AssumptionsCard({ me }: any) {
   };
   return (
     <Card>
+      {/*
+        h46: the subtitle in the reader's words. "Versioned on the server" and
+        "fixed for the POC" were the builder's words; the reader needs what the
+        list is, who can change what, and that nothing is lost.
+      */}
       <Head
         title="Assumptions Ripple calculates with"
-        subtitle="Versioned on the server: a change keeps the version it replaces. The program manager changes the ramp-up assumptions; the others are fixed for the POC."
+        subtitle={`What Ripple assumes when it works out dates, hours and cost. ${
+          canEdit ? "You can change" : "The program manager can change"
+        } the two ramp-up assumptions, and earlier versions are kept.`}
       />
       <div className="plan-rows assumption-rows">
         {rows.map((a: any) => (
@@ -150,6 +170,12 @@ export function AssumptionsCard({ me }: any) {
                   <Button size="sm" variant="ghost" onClick={() => setEditing(null)}>
                     Cancel
                   </Button>
+                </span>
+              )}
+              {editing === a.key && EFFECT[a.key] && (
+                <span className="permission-note tight">
+                  <Icon name="Info" size={15} />
+                  <span>{EFFECT[a.key]}</span>
                 </span>
               )}
             </span>

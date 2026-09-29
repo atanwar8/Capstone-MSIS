@@ -363,14 +363,37 @@ export function ProjectPlans({ p, me }: any) {
                                 <strong>{m.name}</strong>
                                 <small>
                                   {m.title} · {String(m.seniority).toLowerCase()}
-                                  {/* h35 (R6): room over this plan's weeks, before anything is typed. */}
+                                  {/*
+                                    h35 (R6): room over this plan's weeks, before anything is typed.
+                                    h44 (intuitiveness pass, 29 Sep 2026): a flagged row says its
+                                    state once. Before, the row read "booked in some weeks · up to
+                                    20h/wk free · Chloe Dubois is over capacity": the name again,
+                                    and "free" beside "over capacity" as if they disagreed. Now
+                                    the flag leads, with its count of days from the server
+                                    (plans.py allocation flag: over_days, away_days), and the
+                                    free hours follow as where the room is.
+                                  */}
                                   {(() => {
-                                    const f = M.freeRange(m.id, start, p.target);
+                                    const f = M.freeRange(m.id, start, p.target),
+                                      room = f && f.max > 0 ? ` · up to ${f.max}h/wk free in some weeks` : "";
+                                    if (row?.flag?.over_days)
+                                      return (
+                                        <span className="free-hours amber">
+                                          {" "}· over capacity on {row.flag.over_days} working day{row.flag.over_days === 1 ? "" : "s"}
+                                          {room}
+                                        </span>
+                                      );
+                                    if (row?.flag?.away_days)
+                                      return (
+                                        <span className="free-hours amber">
+                                          {" "}· booked on {row.flag.away_days} working day{row.flag.away_days === 1 ? "" : "s"} while away
+                                          {room}
+                                        </span>
+                                      );
                                     return f == null ? null : (
                                       <span className={f.min > 0 ? "free-hours" : "free-hours amber"}> · {M.freeWords(f)}</span>
                                     );
                                   })()}
-                                  {row?.flag ? <span className="amber"> · {row.flag.title}</span> : null}
                                 </small>
                               </span>
                               <Input

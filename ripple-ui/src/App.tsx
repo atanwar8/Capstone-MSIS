@@ -181,7 +181,7 @@ import * as M from "./model";
 import { act, loadWorkspace, registerAct, savePrefs } from "./api/live";
 import { post } from "./api/client";
 import Builder, { ProjectPlans } from "./Builder";
-import { COST_KIND_WORDS, CostLineForm, NewTeamDialog } from "./Intake";
+import { CostLineForm, CostLineRow, NewTeamDialog } from "./Intake";
 import { AssumptionsCard } from "./Assumptions";
 import { TeamPanel, CommitmentPanel, ScenarioPanel } from "./Panels";
 import TimelineBoard from "./TimelineBoard";
@@ -1712,12 +1712,7 @@ export default function App() {
                                 ) : null}
                                 {/* h40 (R6): the other cost lines behind the total, and the program manager's entry. */}
                                 {(c.non_labour_items || []).map((ci) => (
-                                  <div className="budget-line" key={ci.cost_item_id}>
-                                    <span>
-                                      {COST_KIND_WORDS[ci.kind] || ci.kind} · {ci.description}
-                                    </span>
-                                    <strong>{M.money(ci.amount)}</strong>
-                                  </div>
+                                  <CostLineRow key={ci.cost_item_id} ci={ci} me={me} />
                                 ))}
                                 <CostLineForm p={p} me={me} />
                               </>

@@ -32,7 +32,7 @@ import { toast } from "sonner";
 import { Head, Icon } from "./App";
 import * as M from "./model";
 import { act } from "./api/live";
-import { post } from "./api/client";
+import { del, post } from "./api/client";
 
 const LEVELS = [
   ["JUNIOR", "Junior"],
@@ -334,7 +334,7 @@ export function CostLineForm({ p, me }: any) {
   return (
     <form className="cost-line-form" onSubmit={submit}>
       <label>
-        Kind
+        Type of cost
         <Select value={kind} onValueChange={setKind}>
           <SelectTrigger>
             <SelectValue />
@@ -358,7 +358,7 @@ export function CostLineForm({ p, me }: any) {
           <Input type="number" min="0" step="100" value={amount} onChange={(e) => setAmount(e.target.value)} />
         </label>
         <label>
-          Planned on
+          Date (optional)
           <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </label>
       </div>
@@ -374,3 +374,51 @@ export function CostLineForm({ p, me }: any) {
   );
 }
 
+/*
+ * h45 (intuitiveness pass, 29 Sep 2026): a cost line the program manager can
+ * take back. h40 let the program manager add a line but not remove one, so a
+ * mistyped amount stayed in the forecast; the server already removes a line
+ * for the program manager only and logs it (services/admin.py
+ * remove_cost_item, DELETE /cost-items/{id}). The × asks first, in the row
+ * itself: "Remove this line?" with Remove and Keep, because the forecast and
+ * the outcome change the moment it goes. Other roles see the plain row.
+ */
+export function CostLineRow({ ci, me }: any) {
+  const [asking, setAsking] = useState(false),
+    words = `${COST_KIND_WORDS[ci.kind] || ci.kind} · ${ci.description}`,
+    canRemove = M.LIVE && M.can(me, "edit_cost_items");
+  if (asking)
+    return (
+      <div className="budget-line cost-line-confirm">
+        <span>
+          Remove this line? {words}, {M.money(ci.amount)}
+        </span>
+        <div className="cost-line-actions">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() =>
+              act(() => del(`/cost-items/${ci.cost_item_id}`), `${COST_KIND_WORDS[ci.kind] || ci.kind} line removed: ${M.money(ci.amount)}`)
+            }
+          >
+            Remove
+          </Button>
+          <Button type="button" size="sm" variant="ghost" onClick={() => setAsking(false)}>
+            Keep
+          </Button>
+        </div>
+      </div>
+    );
+  return (
+    <div className="budget-line">
+      <span>{words}</span>
+      <strong>{M.money(ci.amount)}</strong>
+      {canRemove && (
+        <button type="button" className="text-action cost-line-remove" aria-label={`Remove ${words}`} onClick={() => setAsking(true)}>
+          <Icon name="X" size={14} />
+        </button>
+      )}
+    </div>
+  );
+}

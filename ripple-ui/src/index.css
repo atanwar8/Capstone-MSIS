@@ -4602,3 +4602,17 @@ fieldset:disabled textarea {
   margin: 12px 21px 8px;
 }
 
+/* h45 (intuitiveness pass): the program manager's × on a cost line, in the
+   text-action grey, and the row's own "Remove this line?" question. */
+.budget-line .cost-line-remove {
+  align-self: flex-start;
+  margin-left: -4px;
+  padding-top: 1px;
+}
+.budget-line.cost-line-confirm {
+  display: grid;
+  gap: 10px;
+}
+.budget-line.cost-line-confirm > span {
+  color: #ddd;
+}

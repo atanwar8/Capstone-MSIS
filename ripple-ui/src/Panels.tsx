@@ -1614,7 +1614,12 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
     ],
     toResult = (r: any) => ({
       source: id,
-      newForecast: date,
+      // h37 (A/B round 6): the date the server will use. A weekend or company
+      // holiday rolls to the owner's next working day (D01; 25 Sep, 7:21-8:00:
+      // "it's always the next business day"), so the sheet shows that date,
+      // not the one typed, and says why below the field.
+      newForecast: r.schedule.after_ends?.[id] || date,
+      typedForecast: date,
       affected: r.schedule.affected.map((a: any) => ({
         id: a.id,
         name: a.name,
@@ -1858,6 +1863,13 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                 setResult(null);
               }}
             />
+            {/* h37 (R6): the typed date is not a working day for the owning team. */}
+            {M.LIVE && result?.typedForecast && result.newForecast !== result.typedForecast && (
+              <small className="date-rolled">
+                {M.fmt(result.typedForecast)} is not a working day for {M.team(ownerTeam)?.name || "this team"}; the
+                forecast is {M.fmt(result.newForecast)}, the next working day.
+              </small>
+            )}
           </label>
           <Button onClick={preview} disabled={!id || !date} className="wide">
             Preview impact

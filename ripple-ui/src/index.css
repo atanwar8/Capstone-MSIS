@@ -4519,3 +4519,12 @@ fieldset:disabled textarea {
   color: #8c8c8c;
   font-size: 11px;
 }
+
+/* h37 (A/B round 6): why the What-if uses a later date than the one typed. */
+.date-rolled {
+  display: block;
+  margin-top: 6px;
+  color: #e8ad42; /* the existing .amber text colour */
+  font-size: 11px;
+  line-height: 1.45;
+}

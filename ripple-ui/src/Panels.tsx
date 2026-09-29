@@ -628,9 +628,15 @@ function LiveAllocationForm({ t, p, me }: any) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
+                  {/* h35 (R6): each person's room over the dates chosen below. */}
                   {members.map((m) => (
                     <SelectItem key={m.id} value={m.id}>
                       {m.name}
+                      {M.freeRange(m.id, from, to) != null && (
+                        <span className={M.freeRange(m.id, from, to).min > 0 ? "free-hours" : "free-hours amber"}>
+                          {" "}· {M.freeWords(M.freeRange(m.id, from, to))}
+                        </span>
+                      )}
                     </SelectItem>
                   ))}
                 </SelectContent>

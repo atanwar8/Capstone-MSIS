@@ -363,6 +363,13 @@ export function ProjectPlans({ p, me }: any) {
                                 <strong>{m.name}</strong>
                                 <small>
                                   {m.title} · {String(m.seniority).toLowerCase()}
+                                  {/* h35 (R6): room over this plan's weeks, before anything is typed. */}
+                                  {(() => {
+                                    const f = M.freeRange(m.id, start, p.target);
+                                    return f == null ? null : (
+                                      <span className={f.min > 0 ? "free-hours" : "free-hours amber"}> · {M.freeWords(f)}</span>
+                                    );
+                                  })()}
                                   {row?.flag ? <span className="amber"> · {row.flag.title}</span> : null}
                                 </small>
                               </span>

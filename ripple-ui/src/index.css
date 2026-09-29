@@ -4497,3 +4497,11 @@ fieldset:disabled textarea {
 .overload-options li > button {
   margin-left: auto;
 }
+
+/* h35 (A/B round 6): a person's free hours beside their name while staffing. */
+.free-hours {
+  color: #8c8c8c;
+}
+.free-hours.amber {
+  color: #e8ad42; /* the existing .amber text colour */
+}

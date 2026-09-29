@@ -79,6 +79,46 @@ const liveDay = (date) => {
   return i >= 0 && i < n ? i : -1;
 };
 const liveRow = (personId) => LIVE_DATA?.capacity?.people?.[personId] || null;
+/*
+ * h35 (A/B round 6): a person's room over a window, week by week, from the
+ * server's capacity arrays (D02: capacity minus planned demand across every
+ * project, day by day), so the manager staffing a plan sees who has room
+ * before typing (18 Sep 33:24 "if I've got someone committed for the next four
+ * weeks at 40 hours, I shouldn't staff them"; 37:09 "the only driver is for the
+ * manager to know who's available"). Returns the least and most free hours in
+ * any whole week of the window (partial edge weeks are left out when there are
+ * whole weeks), because the tightest week decides whether a person can take
+ * more; an average would hide it. null outside the window or offline.
+ */
+export function freeRange(personId, from, to) {
+  const row = liveRow(personId);
+  if (!row || !from || !to || to < from) return null;
+  const weeks = {};
+  for (let d = from; d <= to; d = addDays(d, 1)) {
+    const i = liveDay(d);
+    if (i < 0) return null;
+    const k = weekStart(d);
+    weeks[k] = weeks[k] || { free: 0, days: 0 };
+    weeks[k].free += row.cap[i] - row.dem[i];
+    weeks[k].days += 1;
+  }
+  let list = Object.values(weeks);
+  const whole = list.filter((w) => w.days === 7);
+  if (whole.length) list = whole;
+  const vals = list.map((w) => Math.round(w.free));
+  return { min: Math.min(...vals), max: Math.max(...vals) };
+}
+// Words for it, shared by the plan table and the team hours form.
+export const freeWords = (r) =>
+  !r
+    ? ""
+    : r.max <= 0
+      ? "fully booked"
+      : r.min <= 0
+        ? `booked in some weeks · up to ${r.max}h/wk free`
+        : r.min === r.max
+          ? `${r.max}h/wk free`
+          : `${r.min}–${r.max}h/wk free`;
 // Q11: the program-wide ramp-up curve (assumption ASM-A05, maintained by the
 // program manager) as weekly shares, from the server's assumption register.
 export const rampDefault = () =>

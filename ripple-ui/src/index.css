@@ -4505,3 +4505,17 @@ fieldset:disabled textarea {
 .free-hours.amber {
   color: #e8ad42; /* the existing .amber text colour */
 }
+
+/* h36 (A/B round 6): the note under the budget lines (estimated unnamed hours). */
+/* The outcome's quiet state (no approved budget) and its amber state (over). */
+.budget-line strong.muted {
+  color: var(--muted-foreground);
+}
+.budget-line strong.amber {
+  color: #e8ad42;
+}
+.budget-note {
+  margin: 6px 0 0;
+  color: #8c8c8c;
+  font-size: 11px;
+}

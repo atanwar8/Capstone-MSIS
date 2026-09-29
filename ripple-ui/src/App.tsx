@@ -1651,16 +1651,70 @@ export default function App() {
                       })()
                     ) : (
                       <>
+                        {/*
+                          h36 (A/B round 6): against the backend the card reads as
+                          the sponsors framed project budget on 25 Sep (24:46-25:19):
+                          the forecast (planned hours × each person's rate, plus
+                          tools, licenses, consultants and overhead) against the
+                          approved budget, and the outcome, under, at or over
+                          (D03: exact equality is "at"). The server computes every
+                          figure (services/cost.py); the card only reads them. The
+                          offline build keeps its labour estimate.
+                        */}
                         <Head
-                          title="Resource plan"
-                          subtitle="Indicative labor estimate"
+                          title={M.LIVE ? "Budget" : "Resource plan"}
+                          subtitle={M.LIVE ? "Forecast against the approved budget" : "Indicative labor estimate"}
                         >
                           <Icon name="Wallet" />
                         </Head>
                         <div className="big-number">
                           {M.money(M.budget(p, state))}
                         </div>
-                        <p>Based on planned allocations and demo role rates.</p>
+                        {M.LIVE && p.data.cost ? (
+                          (() => {
+                            const c = p.data.cost,
+                              gap = c.approved_budget != null ? c.approved_budget - c.forecast_total : null,
+                              outcome =
+                                c.budget_outcome === "UNDER"
+                                  ? `Under by ${M.money(gap)}`
+                                  : c.budget_outcome === "OVER"
+                                    ? `Over by ${M.money(-gap)}`
+                                    : c.budget_outcome === "MET"
+                                      ? "At budget"
+                                      : "No approved budget yet";
+                            return (
+                              <>
+                                <p>
+                                  Forecast from planned hours × rates
+                                  {c.non_labour ? " and other cost lines" : ""}; not actual spend.
+                                </p>
+                                <div className="budget-line">
+                                  <span>Approved budget</span>
+                                  <strong>{c.approved_budget != null ? M.money(c.approved_budget) : "—"}</strong>
+                                </div>
+                                <div className="budget-line">
+                                  <span>Outcome</span>
+                                  <strong className={c.budget_outcome === "OVER" ? "amber" : c.budget_outcome === "NO_APPROVED_BUDGET" ? "muted" : ""}>
+                                    {outcome}
+                                  </strong>
+                                </div>
+                                <div className="budget-line">
+                                  <span>Labour · other costs</span>
+                                  <strong>
+                                    {M.money(c.labour)} · {M.money(c.non_labour || 0)}
+                                  </strong>
+                                </div>
+                                {c.labour_estimated_part ? (
+                                  <p className="budget-note">
+                                    Includes {M.money(c.labour_estimated_part)} estimated for hours not yet assigned to a person.
+                                  </p>
+                                ) : null}
+                              </>
+                            );
+                          })()
+                        ) : (
+                          <p>Based on planned allocations and demo role rates.</p>
+                        )}
                         {/*
                           P2 (wireframe build, 17 Sep 2026): the budget impact of
                           the decisions waiting in the Inbox, inside the card that

@@ -387,7 +387,7 @@ export default function App() {
   }, []);
   /*
    * h24 (A/B round 5): single-key shortcuts 1–6 switch the project views, the
-   * way Linear, Jira and Asana users expect (Jakob's law), and the check-in
+   * way Linear and Asana users expect (Jakob's law), and the check-in
    * walks all six views. Ignored while typing in a field, while any sheet or
    * dialog is open, with a modifier held, or outside the project pages, so
    * the digits never steal keystrokes from a form. The kbd chips on the tabs

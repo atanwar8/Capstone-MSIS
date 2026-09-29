@@ -580,7 +580,7 @@ export function capacity(id, state) {
  * exported table so every cost on every surface (the labour estimate below,
  * the person sheet, the What-if resource option and the new-project roll-up)
  * prices the same way, and so the data package's assumption register has one
- * line to cite. Synthetic figures in US dollars: not Grainger's and not the
+ * line to cite. Synthetic figures in US dollars: not the sponsor's and not the
  * sponsors'. The formula the sponsors confirmed on 18 Sep is rate per level
  * times hours (cybersecurity sponsor 17:11, engineering-manager sponsor
  * 17:15), derived from inputs rather than a fixed average (17:37).

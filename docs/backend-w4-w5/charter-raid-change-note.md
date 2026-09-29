@@ -11,7 +11,7 @@ The charter (v3.1) and the RAID log (last reviewed 25 Sep 2026) were written bef
 
 The build follows the rules. This note gives the replacement wording, so the two documents say the same as the build. It is the team's alignment for the synthetic proof of concept, not sponsor approval, and nothing here names a sponsor.
 
-## Charter v3.1 (`FA26CAP_Grainger_ProjectCharter_v3_1.docx`)
+## Project charter v3.1
 
 ### 1. Scope, Layer 2 "What we compute": the effort paragraph
 
@@ -27,7 +27,7 @@ The build follows the rules. This note gives the replacement wording, so the two
 
 **Replace the paragraph with:**
 
-> Budget: forecast cost is each named person's planned hours times their hourly rate, which Grainger derives from salary; the demonstration uses a stated rate for each level. Hours requested before a person is named are priced as an estimate at the team's rate, and the person must be named before the plan is accepted. Tools, licenses, consultants and overhead are entered as separate forecast cost lines, so the forecast total includes them. The budget position shows as under, at or over the approved budget, and an exact match counts as at plan. These are forecast hours against the project for internal tracking: not hours billed to a client, and not actual spend, which is shown as not yet available (September 11, 18 and 25 syncs; team decision D03, September 28).
+> Budget: forecast cost is each named person's planned hours times their hourly rate, which the sponsor derives from salary; the demonstration uses a stated rate for each level. Hours requested before a person is named are priced as an estimate at the team's rate, and the person must be named before the plan is accepted. Tools, licenses, consultants and overhead are entered as separate forecast cost lines, so the forecast total includes them. The budget position shows as under, at or over the approved budget, and an exact match counts as at plan. These are forecast hours against the project for internal tracking: not hours billed to a client, and not actual spend, which is shown as not yet available (September 11, 18 and 25 syncs; team decision D03, September 28).
 
 ### 3. Out of scope and candidate scope: the candidate-scope paragraph
 
@@ -39,11 +39,11 @@ The build follows the rules. This note gives the replacement wording, so the two
 
 ### 4. Assumptions (risks and assumptions section)
 
-**Now:** "Where Grainger has not given a number, the team uses a stated default that can be changed where it is used, such as the rates, the seniority factor and the onboarding curve (September 18 and 25 syncs)."
+**Now:** "Where the sponsor has not given a number, the team uses a stated default that can be changed where it is used, such as the rates, the seniority factor and the onboarding curve (September 18 and 25 syncs)."
 
 **Replace with:**
 
-> Where Grainger has not given a number, the team uses a stated default that can be changed where it is used, such as the rates and the ramp-up curve for a person new to a project (September 18 and 25 syncs; team decisions D03 and D04, September 28).
+> Where the sponsor has not given a number, the team uses a stated default that can be changed where it is used, such as the rates and the ramp-up curve for a person new to a project (September 18 and 25 syncs; team decisions D03 and D04, September 28).
 
 ### 5. Revision history: suggested entry
 
@@ -51,13 +51,13 @@ The build follows the rules. This note gives the replacement wording, so the two
 
 **No change needed** in the five what-if changes of F5, including "senior replaced by junior", or in F6, F11, F13 and F14. The what-if still exists; only how its effect is computed changes, and that is covered by edits 1 and 2.
 
-## RAID log (`FA26CAP_Grainger_RAIDLog_2.xlsx`), Assumptions sheet
+## RAID log v2, Assumptions sheet
 
 ### Assumption 12 (row 17, raised 25 Sep 2026)
 
 **Assumption Description (column D).** Now it includes "the seniority factor (1.5 to 2.5)". Replace with:
 
-> Where Grainger has not given a number, a stated default is used and can be changed where it is used: the demonstration rates by level and the ramp-up curve for a person new to a project (50, 75, 90, then 100 percent of their allocated hours by working week). No seniority speed factor is applied (team decision D04, September 28).
+> Where the sponsor has not given a number, a stated default is used and can be changed where it is used: the demonstration rates by level and the ramp-up curve for a person new to a project (50, 75, 90, then 100 percent of their allocated hours by working week). No seniority speed factor is applied (team decision D04, September 28).
 
 Columns E (reason), F (action to validate), G (impact) and H (status "Open") stay as they are. The rates are still waiting on the sponsors' confirmation.
 

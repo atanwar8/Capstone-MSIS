@@ -6,11 +6,11 @@ Status: evidence review, not implementation approval. All application examples a
 
 | ID | User-supplied source | Locator convention |
 |---|---|---|
-| W4-T | `FA26CAP_TeamGrainger_Meeting Transcribed-W4.docx` — 18 September 2026 | Elapsed recording timestamps |
-| W4-M | `FA26CAP_TeamGrainger_MeetingMinutes_W4.docx` | Section titles |
-| W5-T | `FA26CAP_TeamGrainger_Meeting Transcribed-W5.docx` — 25 September 2026 | Elapsed recording timestamps |
-| W5-M | `FA26CAP_TeamGrainger_MeetingMinutes_W5.docx` | Section titles |
-| ERD | `FA26CAP_Grainger_ERD_v2_1 (1).png` — Ripple ERD v2, revised 25 September | Named entity/field |
+| W4-T | W4 sync transcript (raw) — 18 September 2026 | Elapsed recording timestamps |
+| W4-M | W4 meeting minutes | Section titles |
+| W5-T | W5 sync transcript (raw) — 25 September 2026 | Elapsed recording timestamps |
+| W5-M | W5 meeting minutes | Section titles |
+| ERD | ERD v2.1 image — Ripple ERD v2, revised 25 September | Named entity/field |
 | UI-D | `docs/ui-review/DECISIONS.md` | D1–D4, S1–S4 and dated decisions |
 | ERD-N | `docs/erd-v2/NOTES.md` | Completed steps and 25 September follow-ups |
 
@@ -26,7 +26,7 @@ Ripple supports decisions about cross-team delivery: if a commitment, dependency
 
 | ID | Question raised | Answer and source | Requirement and remaining boundary |
 |---|---|---|---|
-| R01 | Must Ripple integrate with the current system? | W4-T 13:18, 22:27–22:44: ServiceNow is relevant context, but this POC is isolated and needs its own project IDs and hours model. | Standalone project/team/person data; no ServiceNow, Jira, payroll or organizational-directory integration required. |
+| R01 | Must Ripple integrate with the current system? | W4-T 13:18, 22:27–22:44: ServiceNow is relevant context, but this POC is isolated and needs its own project IDs and hours model. | Standalone project/team/person data; no ServiceNow, issue-tracker, payroll or organizational-directory integration required. |
 | R02 | Who creates a project and staffs it? | W4-T 23:16: PM creates the project and selects teams; engineering managers staff people from their teams. 32:25: managers state the hours. | Separate project orchestration from team-owned resource plans. Exact rights for creating teams/people still need a choice (D06/D11). |
 | R03 | Are several projects in scope? | W4-T 24:01 initially discourages multi-project prioritization complexity; 33:24–35:09 and 36:16–38:47 explicitly discuss 20 hours on A, 20 on B and remaining availability in Ripple. | Support person allocations across internal projects. Do not infer a portfolio optimization engine or external-project sync. D02 proposes two seeded projects, extensible storage. |
 | R04 | Who logs in? | W4-T 31:09–31:29: managers and above; engineers do not need the application. W5-T 4:31–4:38 repeats engineer access is out of scope. | People and login-capable people are different sets. Managers can hold several scoped roles; do not turn every engineer into a user. |

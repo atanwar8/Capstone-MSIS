@@ -205,7 +205,7 @@ export default function TeamView({ session, onSignOut }: { session: Session; onS
             delta={Math.round(now.load * 100) + "% load"}
             deltaGood={now.load <= 0.9 ? null : false}
             points={series.map((s) => s.load * 100)}
-            tone="#efa520"
+            tone="#b9b9b9"
             foot="Deliverables and project plans"
           />
           <Kpi

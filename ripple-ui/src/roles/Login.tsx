@@ -97,10 +97,10 @@ export default function Login({
       <section className="rv-auth-form">
         <div className="rv-auth-brand">
           <span className="rv-brand-mark">
-            <Icon name="Waves" size={20} />
+            <Icon name="Waves" size={25} />
           </span>
           <span>
-            Ripple<small>Launch workspace</small>
+            Ripple<small>Grainger workspace</small>
           </span>
         </div>
         <form onSubmit={submit} className="rv-auth-card" noValidate>

@@ -11,8 +11,8 @@
  * green is the timeline's existing tone #4fcb96, used only for "free".
  */
 import React, { useEffect, useRef, useState } from "react";
-import { LogOut, Network, ChevronDown } from "lucide-react";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { LogOut, Network } from "lucide-react";
+import AccountMenu from "./AccountMenu";
 import { Icon } from "../App";
 import * as M from "../model";
 
@@ -189,9 +189,9 @@ export function RoleTopBar({
     <header className="rv-topbar">
       <div className="rv-brand">
         <span className="rv-brand-mark">
-          <Icon name="Waves" size={20} />
+          <Icon name="Waves" size={25} />
         </span>
-        <span className="rv-brand-name">Ripple</span>
+        <span className="rv-brand-name">Ripple<small>Grainger workspace</small></span>
       </div>
       <nav className="rv-crumbs" aria-label="Breadcrumb">
         {crumbs.map((c, i) => (
@@ -205,23 +205,9 @@ export function RoleTopBar({
         {children}
         <span className="rv-synthetic" title="Every name, date and figure here is synthetic demo data">
           <i />
-          Synthetic data
+          Synthetic demo data
         </span>
-        <Popover>
-          <PopoverTrigger asChild>
-            <button className="rv-me" aria-label={`Your profile: ${me.name}`}>
-              <Monogram name={me.name} size={32} />
-              <span className="rv-me-text">
-                <strong>{me.name}</strong>
-                <small>{me.title}</small>
-              </span>
-              <ChevronDown size={14} />
-            </button>
-          </PopoverTrigger>
-          <PopoverContent align="end" sideOffset={10} className="rv-pop">
-            {profile}
-          </PopoverContent>
-        </Popover>
+        <AccountMenu me={me}>{profile}</AccountMenu>
       </div>
     </header>
   );

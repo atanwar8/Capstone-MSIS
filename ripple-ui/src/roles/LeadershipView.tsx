@@ -268,8 +268,8 @@ export default function LeadershipView({ session, onSignOut }: { session: Sessio
                       <stop offset="100%" stopColor="#ededed" stopOpacity={0} />
                     </linearGradient>
                     <linearGradient id="ldFc" x1="0" x2="0" y1="0" y2="1">
-                      <stop offset="0%" stopColor="#efa520" stopOpacity={0.22} />
-                      <stop offset="100%" stopColor="#efa520" stopOpacity={0} />
+                      <stop offset="0%" stopColor="#9b9b9b" stopOpacity={0.22} />
+                      <stop offset="100%" stopColor="#9b9b9b" stopOpacity={0} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid stroke="#232323" vertical={false} />
@@ -281,7 +281,7 @@ export default function LeadershipView({ session, onSignOut }: { session: Sessio
                     labelStyle={{ color: "#ededed" }}
                   />
                   <Area type="monotone" dataKey="planned" name="Planned" stroke="#ededed" strokeWidth={2} fill="url(#ldPlan)" />
-                  <Area type="monotone" dataKey="forecast" name="Forecast" stroke="#efa520" strokeWidth={2} fill="url(#ldFc)" />
+                  <Area type="monotone" dataKey="forecast" name="Forecast" stroke="#9b9b9b" strokeWidth={2} fill="url(#ldFc)" />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
@@ -314,7 +314,7 @@ export default function LeadershipView({ session, onSignOut }: { session: Sessio
               delta={last && prev ? last.risks - prev.risks : 0}
               deltaUnit=" risks"
               good={(n) => n <= 0}
-              tone="#efa520"
+              tone="#b9b9b9"
               note={`${last?.risks ?? 0} open risk${last?.risks === 1 ? "" : "s"} logged, by check-in`}
             />
             <KpiTile
@@ -423,7 +423,7 @@ export default function LeadershipView({ session, onSignOut }: { session: Sessio
               <div className="ld-runrate-spark">
                 <Sparkline
                   points={b.weekly.map((w) => w.cost)}
-                  tone="#efa520"
+                  tone="#b9b9b9"
                   height={56}
                   marker={Math.max(0, b.weekly.findIndex((w) => w.week <= M.SNAPSHOT && M.addDays(w.week, 6) >= M.SNAPSHOT))}
                 />

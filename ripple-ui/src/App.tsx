@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
+import AccountMenu from "./roles/AccountMenu";
+import { ProfileCard } from "./roles/kit";
 import {
   Activity,
   ArrowDownRight,
@@ -690,6 +692,7 @@ export default function App({
           <i />
           Demo workspace · Mar 5, 2027
         </div>
+        {!onSignOut && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button className="profile">
@@ -740,6 +743,8 @@ export default function App({
             )}
           </DropdownMenuContent>
         </DropdownMenu>
+        )}
+
       </div>
     </>
   );
@@ -794,6 +799,24 @@ export default function App({
               <Icon name="Bell" />
               {bellCount > 0 && <span className="bell-count">{bellCount}</span>}
             </Button>
+            {onSignOut && <AccountMenu me={me}>
+              <ProfileCard
+                name={me.name}
+                title={me.title}
+                place="Program workspace"
+                about="Plan delivery, coordinate teams, and review launch decisions."
+                tags={["Program manager"]}
+                stats={[
+                  { label: "Projects", value: state.projects.length },
+                  { label: "Teams", value: M.teams.length },
+                  { label: "Decisions", value: state.decisions.filter(d => d.state === "Pending").length },
+                ]}
+                onSignOut={onSignOut}
+              />
+              <div className="rv-account-utilities">
+                <button className="rv-btn ghost" onClick={() => setReset(true)}><Icon name="RotateCcw" size={15} />Reset demo changes</button>
+              </div>
+            </AccountMenu>}
           </div>
         </header>
         <div className="content">

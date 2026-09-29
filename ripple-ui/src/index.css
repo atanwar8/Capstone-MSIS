@@ -4348,15 +4348,62 @@ fieldset:disabled textarea {
   color: #888;
   font-size: 11px;
 }
-.cover-familiarity {
-  /* The c6-05 inline control's size (.cover-suggestion input.cover-factor). */
-  display: inline-flex;
-  width: auto;
-  height: 24px;
-  padding: 0 6px;
-  margin: 0 4px;
+/* h42 (intuitiveness pass): the cover's familiarity and the ramp-up as
+   labelled fields under the rule's sentence, in the sheet's label style
+   (.sheet-body label: 11 px, #acacac, control 8 px below). */
+.cover-controls {
+  margin-top: 14px;
+}
+.cover-controls > label {
+  margin-bottom: 0;
+}
+.ramp-weeks {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: #acacac;
   font-size: 11px;
-  vertical-align: middle;
+  line-height: 1.5;
+}
+.ramp-weeks legend {
+  padding: 0;
+}
+.ramp-weeks > div {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 8px;
+}
+.sheet-body .ramp-weeks label {
+  display: grid;
+  gap: 4px;
+  width: 58px;
+  margin: 0;
+}
+.sheet-body .ramp-weeks label > input {
+  margin-top: 0;
+  padding: 0 8px;
+}
+.sheet-body .ramp-weeks label > input[aria-invalid="true"] {
+  border-color: #e8ad42; /* .amber, the colour of the message naming the week */
+}
+.ramp-last {
+  display: grid;
+  gap: 4px;
+  grid-template-rows: 39px auto; /* level with the inputs (global 39 px min-height) */
+  align-items: center;
+  color: #ddd;
+}
+.ramp-weeks small {
+  display: block;
+  color: #8c8c8c;
+  font-size: 10px;
+}
+.ramp-weeks > small {
+  margin-top: 8px;
+  font-size: 11px;
+  line-height: 1.6;
 }
 .confirm-reason {
   display: grid;
@@ -4389,8 +4436,9 @@ fieldset:disabled textarea {
  *   - notes are .permission-note (icon, 11 px, #8c8c8c); .tight only closes
  *     the gap when the note sits under a field;
  *   - kept notes on answered rows are the Inbox's quoted .decision-note;
- *   - controls inside a rule sentence use the c6-05 inline input's size
- *     (.cover-suggestion input.cover-factor), see .cover-familiarity;
+ *   - one control inside a rule sentence uses the c6-05 inline input's size
+ *     (.cover-suggestion input.cover-factor); several sit under the sentence
+ *     as labelled fields (.cover-controls, h42);
  *   - option rows inside a capacity warning use the warning's own small text
  *     (.capacity-warning small: 11 px, #b3b3b3) and an outline button, as
  *     "Apply this date" does in the re-forecast block.

@@ -731,6 +731,25 @@ const rampCurveOf = (form) =>
   form.coverId && form.coverFamiliarity === "NEW_TO_PROJECT" && Array.isArray(form.rampCurve)
     ? [...form.rampCurve.map((v) => Number(v) / 100), 1]
     : null;
+/*
+ * h42 (intuitiveness pass, 29 Sep 2026): which week of an edited ramp-up breaks
+ * the server's rule (ramp.py validate_curve: every week above 0 % and at most
+ * 100 %, never below the week before, ending at 100 %), so the team manager is
+ * told the week to fix instead of the rule in general. The server still checks.
+ */
+const curveProblem = (weeks) => {
+  for (let i = 0; i < weeks.length; i++) {
+    const v = Number(weeks[i]);
+    if (weeks[i] === "" || !Number.isFinite(v) || v <= 0 || v > 100)
+      return { week: i, text: `Week ${i + 1} needs a share above 0 % and at most 100 %` };
+    if (i > 0 && v < Number(weeks[i - 1]))
+      return {
+        week: i,
+        text: `Week ${i + 1} (${v} %) is below week ${i} (${Number(weeks[i - 1])} %); each week is at least the week before`,
+      };
+  }
+  return null;
+};
 function ResourceChange({ c, form, setForm, disabled }: any) {
   const team = M.team(c.owner_team_id),
     members = team?.members || [],
@@ -779,7 +798,12 @@ function ResourceChange({ c, form, setForm, disabled }: any) {
     // What the week inputs show: the typed values, or the default without its final 100 %.
     shownCurve = Array.isArray(form.rampCurve)
       ? form.rampCurve
-      : defaultCurve.slice(0, -1).map((x) => String(Math.round(x * 100)));
+      : defaultCurve.slice(0, -1).map((x) => String(Math.round(x * 100))),
+    problem =
+      form.coverId && familiarity === "NEW_TO_PROJECT" && Array.isArray(form.rampCurve)
+        ? curveProblem(form.rampCurve)
+        : null,
+    refused = !!problem || (!!live?.error && !!curve);
   useEffect(() => {
     if (!M.LIVE || !form.awayId || !from || !to) {
       setLive(null);
@@ -866,82 +890,91 @@ function ResourceChange({ c, form, setForm, disabled }: any) {
           />
         </label>
       </div>
-      {M.LIVE && live && (live.suggested || (live.error && curve)) ? (
+      {M.LIVE && live && (live.suggested || refused) ? (
         <div className="cover-suggestion">
           <div className="cover-head">
             <Icon name="Info" size={15} />
             <strong>
-              {live.suggested ? (
+              {refused ? (
+                "Re-forecast by rule: fix the ramp-up below"
+              ) : (
                 <>
                   Re-forecast by rule {M.fmt(live.current_forecast)} → {M.fmt(live.suggested)}
                   {live.extra_working_days
                     ? ` · +${live.extra_working_days} working day${live.extra_working_days === 1 ? "" : "s"}`
                     : " · no change"}
                 </>
-              ) : (
-                "Re-forecast by rule: not computed"
               )}
             </strong>
             <span className="assumption-tag">Assumption · editable</span>
           </div>
-          <p>
-            {live.suggested ? live.explanation : <span className="amber">{live.error}.</span>}{" "}
-            {form.coverId ? (
-              <>
-                The cover is{" "}
+          <p>{refused ? <span className="amber">{problem ? problem.text : live.error}.</span> : live.explanation}</p>
+          {/*
+            h42 (intuitiveness pass, 29 Sep 2026): the sentence explains, the
+            controls sit under it as labelled fields, like "Who is away" and
+            "Who covers" above. With the familiarity and three week shares all
+            inside one sentence (the design pass's reading of c6-05) a team
+            manager had to read about sixty words to find four controls; c6-05's
+            single inline input stays the pattern for one value in a sentence.
+          */}
+          {form.coverId ? (
+            <div className="form-grid cover-controls">
+              <label>
+                Familiarity with this project
                 <Select
                   value={familiarity}
                   onValueChange={(v) => setForm({ ...form, coverFamiliarity: v })}
                   disabled={disabled}
                 >
-                  <SelectTrigger className="cover-familiarity" aria-label="How familiar the cover is with this project">
+                  <SelectTrigger aria-label="How familiar the cover is with this project">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="FAMILIAR">familiar with the project</SelectItem>
-                    <SelectItem value="NEW_TO_PROJECT">new to this project</SelectItem>
+                    <SelectItem value="FAMILIAR">Familiar with the project</SelectItem>
+                    <SelectItem value="NEW_TO_PROJECT">New to this project</SelectItem>
                   </SelectContent>
                 </Select>
-                .{" "}
-              </>
-            ) : null}
-            {/*
-              Q11 in the c6-05 construction (Aneesh's slice-6 pick "at the point
-              of use"): the weekly shares are small inputs inside the rule
-              sentence, and an edited curve names the default in brackets, as
-              the cover factor named the rule's share.
-            */}
-            {form.coverId && familiarity === "NEW_TO_PROJECT" && shownCurve.length > 0 ? (
-              <>
-                Ramp-up for this change:
-                {shownCurve.map((v, i) => (
-                  <React.Fragment key={i}>
-                    <Input
-                      type="number"
-                      min="5"
-                      max="100"
-                      step="5"
-                      className="cover-factor"
-                      aria-label={`Week ${i + 1}: share of the cover's hours that turns into progress (%)`}
-                      value={v}
-                      disabled={disabled}
-                      onChange={(e) => {
-                        const next = [...shownCurve];
-                        next[i] = e.target.value;
-                        setForm({ ...form, rampCurve: next });
-                      }}
-                    />
-                    →
-                  </React.Fragment>
-                ))}{" "}
-                100 % by working week
-                {curve ? ` (the program manager's default is ${defaultCurve.map((x) => Math.round(x * 100)).join(", ")} %)` : ""}.{" "}
-              </>
-            ) : null}
+              </label>
+              {familiarity === "NEW_TO_PROJECT" && shownCurve.length > 0 ? (
+                <fieldset className="ramp-weeks" disabled={disabled}>
+                  <legend>Ramp-up by working week</legend>
+                  <div>
+                    {shownCurve.map((v, i) => (
+                      <label key={i}>
+                        <Input
+                          type="number"
+                          min="5"
+                          max="100"
+                          step="5"
+                          aria-label={`Week ${i + 1}: share of the cover's hours that turns into progress (%)`}
+                          aria-invalid={problem?.week === i || undefined}
+                          value={v}
+                          onChange={(e) => {
+                            const next = [...shownCurve];
+                            next[i] = e.target.value;
+                            setForm({ ...form, rampCurve: next });
+                          }}
+                        />
+                        <small>Week {i + 1}</small>
+                      </label>
+                    ))}
+                    <span className="ramp-last">
+                      100 %<small>Week {shownCurve.length + 1} on</small>
+                    </span>
+                  </div>
+                  <small>
+                    % of the cover's hours that turns into progress; the program manager's default is{" "}
+                    {defaultCurve.map((x) => Math.round(x * 100)).join(", ")} %.
+                  </small>
+                </fieldset>
+              ) : null}
+            </div>
+          ) : null}
+          <p>
             {record && !form.awayFrom ? `Dates from ${away.name}'s availability record. ` : ""}
-            The forecast is yours: apply this, or set your own date above.
+            The forecast is yours: apply this date, or set your own above.
           </p>
-          {!disabled && live.suggested && live.extra_working_days > 0 && (
+          {!disabled && !refused && live.suggested && live.extra_working_days > 0 && (
             <Button type="button" size="sm" variant="outline" onClick={() => setForm({ ...form, forecast: live.suggested })}>
               Apply this date
             </Button>

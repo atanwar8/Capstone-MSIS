@@ -189,7 +189,11 @@ export function NotificationList({ p, state, me, update, openCommit }: any) {
                       value={notes[n.id]}
                       onChange={(v) => setNotes({ ...notes, [n.id]: v })}
                       label="Add a note"
-                      placeholder="Optional; a dispute sends it to the program manager"
+                      // h48 (intuitiveness pass, 29 Sep 2026): where the note goes for
+                      // either answer. services/notifications.py respond keeps it with
+                      // the answer (ack_note, shown on this row) and, on a dispute,
+                      // sends it to the program manager as the reason.
+                      placeholder="Optional; kept with your answer, and sent to the program manager if you dispute"
                     />
                   )}
                   {ack?.note && <p className="decision-note">“{ack.note}”</p>}

@@ -4466,7 +4466,7 @@ fieldset:disabled textarea {
 /* Q10 (28 Sep 2026): the optional note field with an answer, at the height of
    the plan rows' compact inputs (.plan-person input: 30 px). */
 .answer-note {
-  max-width: 420px;
+  max-width: 520px; /* h48: wide enough for the placeholder that says where the note goes */
   height: 30px;
   margin-top: 6px;
   font-size: 12px;

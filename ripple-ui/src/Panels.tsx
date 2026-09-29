@@ -532,11 +532,15 @@ function LiveAllocationForm({ t, p, me }: any) {
     [from, setFrom] = useState(p.start > M.SNAPSHOT ? p.start : M.addDays(M.weekStart(M.SNAPSHOT), 7)),
     [to, setTo] = useState(p.target),
     [check, setCheck] = useState<any>(null),
-    [options, setOptions] = useState<any[] | null>(null);
+    [options, setOptions] = useState<any[] | null>(null),
+    // h43: a smaller weekly figure that keeps the person within capacity, once
+    // the server has confirmed it; 0 when the tightest week has no room.
+    [fit, setFit] = useState<number | null>(null);
   useEffect(() => {
     if (!own || !person || !(Number(hours) > 0) || !from || !to || to < from) {
       setCheck(null);
       setOptions(null);
+      setFit(null);
       return;
     }
     const timer = setTimeout(() => {
@@ -552,10 +556,25 @@ function LiveAllocationForm({ t, p, me }: any) {
            * would this work for you?", and 18 Sep, 33:58: "it can propose and
            * then I can choose". Nothing is applied; the manager picks or keeps.
            */
-          if (!c?.after?.over_capacity) return setOptions(null);
+          if (!c?.after?.over_capacity) {
+            setFit(null);
+            return setOptions(null);
+          }
           get(`/suggestions/overload?person_id=${person}&from=${from}&to=${to}&add_hours_per_week=${Number(hours)}`)
             .then((s) => setOptions(s.options || []))
             .catch(() => setOptions(null));
+          /*
+           * h43: the most the person has free in their tightest whole week
+           * (M.freeRange, h35), offered only after the same server check says
+           * it clears the flag, so the button never promises what the check
+           * would contradict.
+           */
+          const f = M.freeRange(person, from, to)?.min;
+          if (f != null && f > 0 && f < Number(hours))
+            post("/allocations/check", { person_id: person, hours_per_week: f, from_date: from, to_date: to })
+              .then((c2) => setFit(c2?.after?.over_capacity ? null : f))
+              .catch(() => setFit(null));
+          else setFit(f != null && f <= 0 ? 0 : null);
         })
         .catch(() => setCheck(null));
     }, 250);
@@ -661,28 +680,69 @@ function LiveAllocationForm({ t, p, me }: any) {
               <Icon name="OctagonAlert" size={15} />
               <span>
                 <strong>
-                  {check.after.over_by_hours}h over what {who?.name} has from {M.fmt(from)} to {M.fmt(to)}
+                  {who?.name} would be {check.after.over_by_hours}h over capacity, {M.fmt(from)} – {M.fmt(to)}
                 </strong>
                 <small>
-                  {check.after.demand_hours}h asked across projects against {check.after.capacity_hours}h available
-                  {check.conflict_days?.length ? ` · ${check.conflict_days.length} working days over` : ""}. You can still
-                  save it.
+                  {check.after.demand_hours}h across projects, these included, against {check.after.capacity_hours}h
+                  available{check.conflict_days?.length ? `, over on ${check.conflict_days.length} working days` : ""}.
+                  You can still save it
                   {options
-                    ? " Options over the same dates:"
-                    : " Your call: reduce the hours, cut a person to half in their sheet, move the work in What-if, or ask the program manager."}
+                    ? ", or:"
+                    : ". Your call: reduce the hours, cut a person to half in their sheet, move the work in What-if, or ask the program manager."}
                 </small>
+                {/*
+                  h43 (intuitiveness pass, 29 Sep 2026): every line either does
+                  what it says or states a fact. The server's options
+                  (suggestions.for_overload) are kept as data, but "Keep it"
+                  repeated the heading and "You can still save it", "Try the
+                  change in What-if" could not be acted on from here, and "Move
+                  30 h to Aisha" sat beside a button that books Aisha for the
+                  whole weekly hours. Colleagues are described in the words the
+                  person list uses (M.freeWords, h35); "fewer hours" offers only
+                  an amount the server confirms keeps the person within capacity,
+                  or says the tightest week has no room. Every button changes the form only;
+                  nothing is saved until Save allocation.
+                */}
                 {options && (
                   <ul className="overload-options">
-                    {options.map((o, i) => (
-                      <li key={i}>
-                        <span>{o.text}</span>
-                        {o.kind === "move_to_person" && (
-                          <Button type="button" size="sm" variant="outline" onClick={() => setPerson(o.person_id)}>
-                            Use {o.inputs?.name?.split(" ")[0] || "them"} instead
+                    {options
+                      .filter((o) => o.kind === "move_to_person")
+                      .map((o) => {
+                        const r = M.freeRange(o.person_id, from, to);
+                        return (
+                          <li key={o.person_id}>
+                            <span>
+                              {o.inputs?.name} ({(o.inputs?.level || "pool").toLowerCase()}) ·{" "}
+                              {r ? M.freeWords(r) : `${o.inputs?.free_hours}h free over these dates`}
+                            </span>
+                            <Button type="button" size="sm" variant="outline" onClick={() => setPerson(o.person_id)}>
+                              Switch to {o.inputs?.name?.split(" ")[0] || "them"}
+                            </Button>
+                          </li>
+                        );
+                      })}
+                    {fit != null &&
+                      (fit > 0 ? (
+                        <li>
+                          <span>
+                            Fewer hours: {fit}h / week keeps {who?.name} within capacity
+                          </span>
+                          <Button type="button" size="sm" variant="outline" onClick={() => setHours(fit)}>
+                            Book {fit}h / week
                           </Button>
-                        )}
-                      </li>
-                    ))}
+                        </li>
+                      ) : (
+                        <li>
+                          <span>Fewer hours will not clear it: {who?.name} is fully booked in some weeks of these dates</span>
+                        </li>
+                      ))}
+                    {options
+                      .filter((o) => o.kind === "reduce_competing_work")
+                      .map((o) => (
+                        <li key="competing">
+                          <span>{o.text}</span>
+                        </li>
+                      ))}
                   </ul>
                 )}
               </span>

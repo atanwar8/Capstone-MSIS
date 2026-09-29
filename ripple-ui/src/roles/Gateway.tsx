@@ -36,14 +36,24 @@ export default function Gateway() {
 
   if (new URLSearchParams(window.location.search).has("lab")) return <App />;
 
+  /*
+   * The route is set here directly as well as in the address bar. Choosing a
+   * role on the sign-in page rewrites the address with replaceState (no
+   * history entry, and no hashchange event), so by the time the person signs
+   * in the hash may already read "#/team": assigning the same hash fires no
+   * event, and without this setRoute the page stayed on the sign-in form
+   * with the session saved behind it.
+   */
   const signOut = () => {
     clearSession();
     setSession(null);
+    setRoute(null);
     window.location.hash = "#/";
   };
   const signIn = (s: Session) => {
     writeSession(s);
     setSession(s);
+    setRoute(s.role);
     window.location.hash = "#/" + s.role;
     window.scrollTo(0, 0);
   };

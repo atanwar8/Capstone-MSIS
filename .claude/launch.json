@@ -4,9 +4,26 @@
     {
       "name": "ripple-ui",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
       "cwd": "ripple-ui",
       "port": 5174
+    },
+    {
+      "name": "ripple-role-views",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "5188",
+        "--strictPort"
+      ],
+      "cwd": "ripple-ui",
+      "port": 5188
     }
   ]
 }

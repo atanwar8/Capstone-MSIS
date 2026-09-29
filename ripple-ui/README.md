@@ -20,6 +20,10 @@ npx tsc --noEmit
 
 The production output is `dist/`. Serve that directory using a static web server. Fonts are bundled locally. No backend, external messaging, login, or live Grainger integration is involved.
 
+## Role views (branch `claude/role-views`)
+
+The app now opens on a sign-in page with three views behind it: **program manager** (this workspace, with Deliverables as a Kanban board), **team manager** (one department: people as cards, calendars with PTO, reporting line, and an Add-member form) and **leadership** (budgets, launch dates, and a read-only copy of the timeline). Preview links, demo passwords, the design mapping and the backend hand-off are in [`docs/role-views/README.md`](../docs/role-views/README.md). New code lives in `src/roles/`.
+
 ## Included workflows
 
 - Overview with project summary, computed team readiness, action queue, cumulative schedule chart, and labor estimate.

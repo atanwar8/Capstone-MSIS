@@ -212,6 +212,10 @@ export function initial() {
         // P18/P19: the project on the builder canvas, so the plan flow
         // survives the persona switch it depends on.
         draft: s.draft || null,
+        // Role views (29 Sep 2026): the delivery board's review trail —
+        // approvals, send-backs, stage moves and notes per deliverable
+        // (roles/DeliveryBoard.tsx).
+        boardLog: s.boardLog || [],
       };
   } catch {}
   return {
@@ -228,6 +232,7 @@ export function initial() {
     plans: {},
     planNote: "",
     draft: null,
+    boardLog: [],
   };
 }
 export const status = (c, data) =>

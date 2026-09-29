@@ -177,8 +177,25 @@ function PhaseLanes({ phase, p, open }: any) {
     </div>
   );
 }
-export default function TimelineBoard({ p, state, update, open }: any) {
-  const [zoom, setZoomRaw] = useState(1),
+/*
+ * Role views (29 Sep 2026): leadership sees this same board, smaller and
+ * read-only (roles/LeadershipView.tsx). `readOnly` keeps panning, zoom and
+ * the phase lanes but turns off moving and resizing cards (P3 is read-only,
+ * foundation 02 §5) and shows the plan, not the program manager's saved
+ * layout adjustments. `compact` shortens the lanes; `initialZoom` sets the
+ * starting scale. The program manager's board is unchanged (all default).
+ */
+export default function TimelineBoard({
+  p,
+  state,
+  update,
+  open,
+  readOnly = false,
+  compact = false,
+  initialZoom = 1,
+}: any) {
+  const LANE = compact ? 78 : LANE_H;
+  const [zoom, setZoomRaw] = useState(initialZoom),
     [drag, setDrag] = useState<any>(null),
     [sel, setSel] = useState<string | null>(null),
     [scrollX, setScrollX] = useState(0),
@@ -186,7 +203,7 @@ export default function TimelineBoard({ p, state, update, open }: any) {
     anchorDay = useRef<number | null>(null),
     base = useMemo(() => chunksOf(p), [p]);
   const px = BASE * zoom,
-    edits = state.timeline?.[p.id] || {},
+    edits = (!readOnly && state.timeline?.[p.id]) || {},
     committed = base.map((c) => ({
       ...c,
       ...edits[c.id],
@@ -257,6 +274,12 @@ export default function TimelineBoard({ p, state, update, open }: any) {
   function grab(e, c, mode) {
     if (e.button !== 0) return;
     e.stopPropagation();
+    if (readOnly) {
+      // Read-only: a click selects the phase (its team lanes open below);
+      // nothing moves.
+      if (mode === "move") setSel(c.id);
+      return;
+    }
     const el = e.currentTarget,
       x0 = e.clientX,
       y0 = e.clientY,
@@ -277,7 +300,7 @@ export default function TimelineBoard({ p, state, update, open }: any) {
         const d = clamp(dd, M.days(c.start, t0), M.days(c.end, t1));
         start = M.addDays(c.start, d);
         end = M.addDays(c.end, d);
-        lane = clamp(lane0 + Math.round(dy / LANE_H), 0, lanes);
+        lane = clamp(lane0 + Math.round(dy / LANE), 0, lanes);
       } else if (mode === "start")
         start = M.addDays(c.start, clamp(dd, M.days(c.start, t0), len));
       else end = M.addDays(c.end, clamp(dd, -len, M.days(c.end, t1)));
@@ -305,7 +328,7 @@ export default function TimelineBoard({ p, state, update, open }: any) {
       setSel(c.id);
       return;
     }
-    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    if (readOnly || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
     e.preventDefault();
     const d = e.key === "ArrowLeft" ? -1 : 1,
       end = M.addDays(c.end, d),
@@ -327,10 +350,11 @@ export default function TimelineBoard({ p, state, update, open }: any) {
         </Button>
         <span className="tl-hint">
           <Icon name="MousePointer2" size={14} />
-          Drag the board to pan, a card to move it, or its edges to change
-          dates. Board changes don’t alter reported forecasts.
+          {readOnly
+            ? "Drag the board to pan. Click a phase to see each team’s part of it. Read-only."
+            : "Drag the board to pan, a card to move it, or its edges to change dates. Board changes don’t alter reported forecasts."}
         </span>
-        {Object.keys(edits).length > 0 && (
+        {!readOnly && Object.keys(edits).length > 0 && (
           <Button
             variant="ghost"
             size="sm"
@@ -346,7 +370,7 @@ export default function TimelineBoard({ p, state, update, open }: any) {
           </Button>
         )}
       </div>
-      <div className="tl-wrap">
+      <div className={"tl-wrap" + (compact ? " tl-compact" : "") + (readOnly ? " tl-readonly" : "")}>
         <div
           className="tl-scroll"
           ref={scroll}
@@ -356,7 +380,7 @@ export default function TimelineBoard({ p, state, update, open }: any) {
             className="tl-board"
             style={{
               width: total * px,
-              height: HEAD_H + 14 + packed.count * LANE_H + 44,
+              height: HEAD_H + 14 + packed.count * LANE + (compact ? 24 : 44),
             }}
             onPointerDown={pan}
           >
@@ -420,7 +444,7 @@ export default function TimelineBoard({ p, state, update, open }: any) {
                   key={c.id}
                   role="button"
                   tabIndex={0}
-                  aria-label={`${c.label} ${c.name}, ${M.fmt(c.start)} to ${M.fmt(c.end)}. Arrow keys move it a day; Shift changes its length.`}
+                  aria-label={`${c.label} ${c.name}, ${M.fmt(c.start)} to ${M.fmt(c.end)}.${readOnly ? " Enter shows its teams." : " Arrow keys move it a day; Shift changes its length."}`}
                   className={[
                     "tl-card",
                     selected?.id === c.id ? "selected" : "",
@@ -431,7 +455,7 @@ export default function TimelineBoard({ p, state, update, open }: any) {
                   style={
                     {
                       left,
-                      top: HEAD_H + 14 + packed.lane[c.id] * LANE_H,
+                      top: HEAD_H + 14 + packed.lane[c.id] * LANE,
                       width: w,
                       "--tone": c.tone,
                     } as any
@@ -439,14 +463,18 @@ export default function TimelineBoard({ p, state, update, open }: any) {
                   onPointerDown={(e) => grab(e, c, "move")}
                   onKeyDown={(e) => onKey(e, c)}
                 >
-                  <span
-                    className="tl-handle start"
-                    onPointerDown={(e) => grab(e, c, "start")}
-                  />
-                  <span
-                    className="tl-handle end"
-                    onPointerDown={(e) => grab(e, c, "end")}
-                  />
+                  {!readOnly && (
+                    <>
+                      <span
+                        className="tl-handle start"
+                        onPointerDown={(e) => grab(e, c, "start")}
+                      />
+                      <span
+                        className="tl-handle end"
+                        onPointerDown={(e) => grab(e, c, "end")}
+                      />
+                    </>
+                  )}
                   <div className="tl-card-body" style={{ marginLeft: shift }}>
                     <strong title={c.name}>{c.name}</strong>
                     <div className="tl-card-meta">

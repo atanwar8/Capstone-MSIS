@@ -32,6 +32,7 @@ import {
   LayoutGrid,
   LayoutTemplate,
   LockKeyhole,
+  LogOut,
   Minus,
   MousePointer2,
   Network,
@@ -87,6 +88,7 @@ const Icons = {
   LayoutGrid,
   LayoutTemplate,
   LockKeyhole,
+  LogOut,
   Minus,
   MousePointer2,
   Network,
@@ -185,6 +187,7 @@ import { NotificationList } from "./Notifications";
 import { CheckinSheet } from "./Checkin";
 import { TeamMap } from "./TeamMap";
 import { PersonSheet } from "./PersonSheet";
+import DeliveryBoard from "./roles/DeliveryBoard";
 const labels = {
   done: "Complete",
   on_plan: "On track",
@@ -260,8 +263,21 @@ export function Metric({ label, value, detail, icon, extra }: any) {
     </Card>
   );
 }
-export default function App() {
-  const [state, setState] = useState<any>(M.initial),
+/*
+ * Role views (29 Sep 2026): the Gateway (roles/Gateway.tsx) renders this
+ * workspace for a signed-in program manager and passes who signed in
+ * (personaId, a USR-… id) and how to sign out. Both are optional, so the
+ * design lab (?lab) and any older entry point still render App on its own.
+ */
+export default function App({
+  personaId,
+  onSignOut,
+}: { personaId?: string; onSignOut?: () => void } = {}) {
+  const [state, setState] = useState<any>(() => {
+      const s = M.initial();
+      if (personaId) s.personaId = personaId;
+      return s;
+    }),
     [page, setPage] = useState(() =>
       // Design lab (docs/ui-review/lab): variant sheets for the wireframe
       // build, reachable only through ?lab in the URL. Not a product view.
@@ -716,6 +732,12 @@ export default function App() {
               <Icon name="RotateCcw" />
               Reset demo changes
             </DropdownMenuItem>
+            {onSignOut && (
+              <DropdownMenuItem onSelect={onSignOut}>
+                <Icon name="LogOut" />
+                Sign out
+              </DropdownMenuItem>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -1597,10 +1619,10 @@ export default function App() {
                 />
               )}
               {view === "deliverables" && (
-                <Card className="deliverables">
+                <Card className="deliverables deliverables-board">
                   <Head
                     title="Deliverables"
-                    subtitle="The commitments that move this launch forward"
+                    subtitle="Drag a card to change its stage, or open it to approve, send back or see what it waits on"
                   >
                     <div className="table-tools">
                       {/* P11: the same check-in summary, from the table P1 runs the check-in on. */}
@@ -1682,53 +1704,23 @@ export default function App() {
                       </div>
                     </div>
                   </Head>
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Deliverable</TableHead>
-                        <TableHead>Team</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>Progress</TableHead>
-                        <TableHead>Forecast</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {visibleDeliverables.map((c) => (
-                          <TableRow
-                            key={c.id}
-                            className="clickable"
-                            onClick={() => setCommitId(c.id)}
-                          >
-                            <TableCell>
-                              <button
-                                className="deliverable-name"
-                                onClick={() => setCommitId(c.id)}
-                              >
-                                <small>{c.label}</small>
-                                <strong>{c.name}</strong>
-                              </button>
-                            </TableCell>
-                            <TableCell>
-                              {M.team(c.owner_team_id)?.name}
-                            </TableCell>
-                            <TableCell>
-                              <Status value={M.status(c, p.data).level} />
-                            </TableCell>
-                            <TableCell>
-                              <div className="table-progress">
-                                <Progress value={M.pct(c)} />
-                                <span>{M.pct(c)}%</span>
-                              </div>
-                            </TableCell>
-                            <TableCell>
-                              {M.fmt(
-                                c.latest_update?.forecast || c.planned_end,
-                              )}
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                    </TableBody>
-                  </Table>
+                  {/*
+                    Role views (29 Sep 2026): the table became a delivery
+                    board (roles/DeliveryBoard.tsx): four lifecycle columns,
+                    a card per deliverable, and a side panel with Approve /
+                    Send back, "Waiting on" / "Unblocks" and the activity
+                    thread. The team chip, the status chips, the search and
+                    the check-in link above still filter it, so
+                    visibleDeliverables stays the single list both read.
+                  */}
+                  <DeliveryBoard
+                    p={p}
+                    items={visibleDeliverables}
+                    me={me}
+                    update={update}
+                    state={state}
+                    openFull={setCommitId}
+                  />
                   {!visibleDeliverables.length && (
                     <div className="empty-inline">
                       No deliverables match your search.
@@ -2124,6 +2116,8 @@ export default function App() {
               onClick={() => {
                 localStorage.removeItem("ripple.react.v4");
                 localStorage.removeItem("ripple.frontend.v3");
+                // Role views: people and time off added on the team page.
+                localStorage.removeItem("ripple.team.v1");
                 setState(M.initial());
                 setReset(false);
                 setPage("projects");

@@ -1,71 +1,90 @@
 # Role views: program manager, team manager and leadership
 
-Branch `claude/role-views`, cut from `origin/main` at `6f28b73` (29 Sep 2026). `main` is untouched.
-Frontend only. Every name, date and figure is synthetic.
+Branch `codex/role-views-polish`, from `origin/main` at `6f28b73`; `main` is untouched. Frontend only; every name, date and figure is synthetic.
 
 ## Run it
 
 ```sh
 cd ripple-ui
 npm ci
-npx vite --host 127.0.0.1 --port 5188    # or: npm run dev (port 5174)
+npx vite --host 127.0.0.1 --port 5188
 ```
 
-| Preview | Link | Sign in with |
+| View | Link | Sign in |
 | --- | --- | --- |
-| Program manager | http://127.0.0.1:5188/#/program | Maya Thompson · password `P` |
-| Team manager | http://127.0.0.1:5188/#/team | pick a department · its capital first letter (Merchandising → `M`) |
-| Leadership | http://127.0.0.1:5188/#/leadership | Daniel Brooks, Sarah Chen or Alex Morgan · password `L` |
+| Program manager | http://127.0.0.1:5188/#/program | password `P` |
+| Team manager | http://127.0.0.1:5188/#/team | pick a department, then its capital first letter (Merchandising → `M`) |
+| Leadership | http://127.0.0.1:5188/#/leadership | password `L` |
 
-Each link opens the sign-in page with that role already chosen. Once you are signed in, the bare address takes you to your own view. Sign out from the profile menu (top right; bottom left in the program manager's sidebar). **Reset demo changes** in the program manager's profile menu clears everything saved in the browser, including people added on the team page.
+The passwords are a demo rule in `src/roles/session.ts`, not access control. **Reset demo changes** (program manager's account menu) clears everything saved in the browser.
 
-The passwords are a demo rule written in `src/roles/session.ts`, not access control.
+## The three views
 
-## What was built, and where
+**Program manager.** The existing workspace, with Deliverables as a board:
 
-| Brief | Built as | File |
-| --- | --- | --- |
-| auth-1: a sign-in per role | Split page. The left side has role, account or department, and password. The right side is a slow marquee of the launch's own live signals. | `src/roles/Login.tsx`, `Gateway.tsx`, `session.ts` |
-| **Program manager**: keep everything, but make Deliverables a Kanban (kanban-4) | Four lifecycle columns (Planned, In progress, Delivered, Approved). A card opens a side panel with properties, **Move to**, **Approve / Send back** (a send-back needs a reason), plain-word dependencies (**Waiting on**, **Unblocks**) and an activity thread with notes. Cards drag between columns, and dragging follows the same rights. The status chips, the team chip, the search and the check-in link still filter the board. | `src/roles/DeliveryBoard.tsx`; wired in `src/App.tsx` |
-| **Team manager**: one department only; the people under the manager as cards (dashboard-9 → card-9); the manager's profile at the top right | Hero with week arrows, four KPI tiles (bento-6) and a card per person. Each card shows a status word (green Available, amber Limited or at-risk work, red Fully booked, Blocked work or Away), the week as five day bars, skills, a stat strip (free hours, deliverables, projects), "Assigned now", "Risky work", and **Calendar** / **Profile** buttons. "Team deliverables" lists what the department owes. | `src/roles/TeamView.tsx` |
-| profile-5 / profile-6: open a person | Spotlight card with three tabs. **Overview**: working hours, this week's work, skills, time off. **Calendar**: see the next row. **Reporting line**: the chain up to leadership, with the program and project managers as dotted lines. | `src/roles/MemberProfile.tsx` |
-| scheduling-4 with more colour: the calendar | Quick presets above a month grid and a one-slot-per-hour day column. Free days are green, partly booked amber, fully booked white, over capacity or blocked red, and PTO or leave a neon-red striped block. **Log time off** picks the dates on the calendar. | `src/roles/MemberProfile.tsx` (`AvailabilityCalendar`) |
-| contact-10: a detailed add-person pop-up | The left side says what happens and which tables it writes. The dense form covers identity, role and hours, skills with levels, planned time off and focus. | `src/roles/AddMember.tsx` |
-| bento-4: what happens after the form | An animated run: the person joins, team onboarding runs, and three table nodes light up (`resources`, `resource_skills`, `availability_periods`), with Replay and the saved rows. | `src/roles/AddMember.tsx` (`Saved`) |
-| **Leadership**: budgets, actual launch dates, where the budget goes (bento-2/6/9, dashboard-12, pricing-2) | The desk header carries the headline budget and four date and decision tiles. The pace chart sits beside KPI tiles with sparklines. A weekly-labour histogram has a today marker. The launch-dates track shows start, today, target, forecast and hard stop, with every gate. Budget cards (pricing-2): Committed, Run rate (weekly/monthly toggle; struck-through "was" when decisions are pending), and a breakdown by team, phase or seniority (used vs to come). There is also a portfolio table and the decisions leadership signs. | `src/roles/LeadershipView.tsx`, `leadMath.ts` |
-| "Make the leadership timeline exactly like the program manager's, smaller" | The same `TimelineBoard` component with `readOnly compact initialZoom={0.75}`. Leadership can pan and open a phase's team lanes, but cannot move anything. | `src/TimelineBoard.tsx` (three optional props; the program manager's board is unchanged) |
+- the launch's ten phases along the top (Scope to Stabilise, each with its progress and health; a click filters the board);
+- columns in the ERD v2 lifecycle (Proposed, Accepted, In progress, Delivered, Closed), where cards are neutral and status is a dot and a word;
+- **+** on Proposed to propose a new deliverable to a team, with the phase, due date and gate defaulted from the team's current work and the name suggested from product-launch templates;
+- a card's panel has one next-step button, **Approve** or **Send back** (with a reason) for delivered work, **Waiting on** and **Unblocks**, **Done when**, and the history.
 
-React Bits Pro (`npx shadcn add @reactbits-pro/…`) returns `401 Unauthorized` without a licence key, so none of its code was installed or copied. Each block's construction was rebuilt from the shadcn primitives already in `src/components/ui`, in the frozen dark palette. The only colour added is the timeline's existing green `#4fcb96`, used for "free".
+**Team manager.** One department only, as a dashboard:
 
-## Where the numbers come from
+- **Hours assigned** by week and **Free to staff** (two graphs, the week arrows move both);
+- **Due next** (the team's next deliverables) and **Needs you** (proposals to accept, notices to acknowledge, people over capacity);
+- people as cards: Available, Partly booked, Fully booked, Over capacity or Away, the week day by day, and what they are on;
+- a person opens to their hours, a month calendar (PTO as a red block, company holidays marked, **Log time off**) and their reporting line;
+- **Deliverables**: the team's work on a small schedule against today and the target date;
+- **Add person**: name, title, level and weekly hours, plus optional time off.
 
-- **Hours** (`src/roles/teamMath.ts`) follow the same rules as the Workload grid:
-  - working days come from the working-week pattern;
-  - capacity is the availability fraction × day hours;
-  - assigned hours come from the deliverable assignments plus named-person plans of projects built in Ripple;
-  - a day away carries no hours.
-- **Budget** (`src/roles/leadMath.ts`) is `model.js budget()` split by team, phase and seniority. Its total equals the program manager's labour estimate ($402,814 on the baseline).
-- **"To date"** is planned allocation through the 5 Mar 2027 snapshot. There are no timesheets.
-- **Reporting line** is derived from role assignments: person → team manager → portfolio manager scoped to the team → leadership. The data package has no reports-to column yet.
+**Leadership.** The two answers the sponsors asked for, **Budget** (forecast vs approved: under, on or over) and **Complete** (yes or no), the dates, the decisions waiting, delivery pace, weekly labour, launch dates and gates, where the budget goes, the projects, the program manager's timeline (read-only) and the decisions. **Approve budget** records ERD `PROJECT.approved_budget` as an APPROVAL of kind budget.
 
-## Backend hand-off
+## Changes flow between the views
 
-Every write from the new views goes through `src/roles/api.ts`, and only that file needs to change to connect the API.
+All three read and write one state (`src/roles/store.ts`); every open window reloads it when another saves.
 
-- `VITE_RIPPLE_API` unset (today): rows are saved in `localStorage` (`ripple.team.v1`), and open tabs update.
-- `VITE_RIPPLE_API=http://127.0.0.1:8000`: the same rows are POSTed:
+| Someone does | Everyone else sees |
+| --- | --- |
+| The program manager proposes a deliverable | It is under **Needs you** for the team, on its schedule, and on the timeline |
+| The team manager accepts, starts or delivers it | The card moves on the program manager's board; a delivery is flagged **Review** |
+| The program manager sends work back | The team is notified with the reason |
+| The team manager logs time off | The program manager gets a notification naming the deliverables in that window, and the person is away on the Workload grid and person sheet |
+| The team manager adds a person | The person is on the program manager's Workload grid and capacity |
+| Leadership approves the budget | The budget verdict appears for everyone |
 
-| Action | Endpoint | Body |
-| --- | --- | --- |
-| Add member | `POST /api/teams/{team_id}/members` | `{ resource, resource_skills[], availability_periods[], resource_profile }` |
-| Log time off | `POST /api/resources/{resource_id}/availability` | one `availability_periods` row |
+Health and people states are never stored; every screen computes them (invariant I-13).
 
-Column names match `ripple-data-foundation-v0.3/schema/schema.sql` (PKG-0003, on `codex/w4-w5-data-foundation`). `team_id` is the PKG-0003 id; Merchandising is `TM-11`. Press **Show the saved rows** after adding someone to see the exact payload.
+## Matches the data model
 
-The form asks for details the schema has no column for yet: job title, work email, location, start date, employment type, working pattern per person, day start time and reports-to. They travel as a `resource_profile` row. [`proposed_schema_additions.sql`](proposed_schema_additions.sql) proposes the table. It is a proposal for Aneesh; nothing in `ripple-data-foundation-*` was changed.
+Every write is the ERD v2 row (`src/roles/api.ts`):
 
-Deliverable moves on the board are written to the app state (`commitments.state`) plus a `boardLog` entry. For the backend, that is a `status_history` row (field `state_code`) and, for approve or send-back, an `approvals` row on the commitment.
+- **PERSON**: `name`, `title`, `level` (junior · mid · senior · lead), `has_login` false, `weekly_hours` (40 = 100 %).
+- **AVAILABILITY**: `from_date`, `to_date`, `fraction` (0 · 0.5), `reason` (PTO · partial · other work).
+- **DELIVERABLE**: `lifecycle`, and new deliverables with `phase_id`, `owner_team_id`, `milestone_id`, `planned_start/end` and `effort_hours`.
+- **DEPENDENCY**: when a new deliverable waits on another.
+- **CHANGE_LOG**: every lifecycle move.
+- **APPROVAL**: acceptance, delivery review and budget.
+- **NOTIFICATION**: availability changes, proposals, deliveries and send-backs.
+
+The form fields are exactly the ERD's; nothing outside the model is collected. Team ids map to PKG-0003 (`PKG3_TEAM`; Merchandising is `TM-11`).
+
+## Connecting the backend
+
+Set `VITE_RIPPLE_API=http://host:port`. `persist()` in `src/roles/api.ts` then POSTs each row as it is written:
+
+- `/api/people`, `/api/availability`, `/api/deliverables`, `/api/change-log` and `/api/approvals` take a POST;
+- `/api/deliverables/{id}` takes a PATCH for a lifecycle change.
+
+The screen updates first and a failed save is reported. Replacing the shared state with API reads is the remaining step.
+
+## Sponsor guidance applied
+
+- 40 h a week is full, and more is flagged, never refused (25 Sep).
+- A person is assigned, unassigned or away (18 Sep).
+- Six company holidays are shown on the calendar (25 Sep).
+- Managers type as little as possible; everything else is defaulted (25 Sep).
+- Budget is hours × rate by level, with outcomes under, on or over (18 and 25 Sep).
+- The hard stop and budget are only for the program manager and leadership (18 Sep).
 
 ## Checks
 
-`npx tsc --noEmit`, `npm test` (71 checks) and `npm run build` pass. Each view was clicked through in the browser at 1440 px and 390 px, with no page-level horizontal scroll at 390 px.
+`npx tsc --noEmit`, `npm test` (71 checks) and `npm run build` pass. Both cascades were clicked through in two windows at 1440 px.

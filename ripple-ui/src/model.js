@@ -212,10 +212,14 @@ export function initial() {
         // P18/P19: the project on the builder canvas, so the plan flow
         // survives the persona switch it depends on.
         draft: s.draft || null,
-        // Role views (29 Sep 2026): the delivery board's review trail —
-        // approvals, send-backs, stage moves and notes per deliverable
-        // (roles/DeliveryBoard.tsx).
-        boardLog: s.boardLog || [],
+        // Role views (29 Sep 2026), ERD v2 records entered in Ripple:
+        // PERSON rows a team manager adds, AVAILABILITY rows (time off)
+        // and CHANGE_LOG rows (a deliverable's lifecycle moves). They sit
+        // in the one state every view reads, so an entry in one role's view
+        // reaches the others (applyEntered below; roles/store.ts).
+        people: s.people || [],
+        availability: s.availability || [],
+        changeLog: s.changeLog || [],
       };
   } catch {}
   return {
@@ -232,8 +236,73 @@ export function initial() {
     plans: {},
     planNote: "",
     draft: null,
-    boardLog: [],
+    people: [],
+    availability: [],
+    changeLog: [],
   };
+}
+/*
+ * Records entered in Ripple, laid over the bundle (role views, 29 Sep 2026).
+ *
+ * The bundle's resources are the seeded roster; ERD v2 PERSON and
+ * AVAILABILITY rows a team manager enters live in state.people and
+ * state.availability. Every reader in the app (capacity cards, the Workload
+ * grid, the person sheet, the org chart, the team manager's page) reads a
+ * team's people from teams[].members and a person's time off from
+ * member.availability, so this lays the entered rows over those two lists:
+ * a person added on the team page is on the program manager's Workload
+ * grid, and time off logged by a team manager is on the program manager's
+ * person sheet, with no second code path. Idempotent (the rows are applied
+ * over a copy of the seeded lists taken once); called at the top of each
+ * view's render with the state it is about to draw. Frontend-only: the
+ * backend replaces this with a query over the same two tables.
+ */
+const SEEDED_MEMBERS = new Map(teams.map((t) => [t.id, t.members.slice()]));
+const SEEDED_AVAILABILITY = new Map(
+  teams.flatMap((t) => t.members.map((m) => [m.id, (m.availability || []).slice()])),
+);
+const LEVEL_CODE = { junior: "JUNIOR", mid: "MID", senior: "SENIOR", lead: "LEAD" };
+let enteredKey = null;
+export function applyEntered(state) {
+  const people = state?.people || [],
+    avail = state?.availability || [],
+    key = JSON.stringify([people, avail]);
+  if (key === enteredKey) return;
+  enteredKey = key;
+  for (const t of teams) {
+    const added = people
+      .filter((p) => p.team_id === t.id)
+      .map((p) => ({
+        id: p.person_id,
+        name: p.name,
+        title: p.title,
+        seniority: LEVEL_CODE[p.level] || "MID",
+        team_id: t.sourceId,
+        capacity: Math.min(1, (Number(p.weekly_hours) || 40) / 40),
+        weekly_hours: Number(p.weekly_hours) || 40,
+        is_unit: false,
+        skills: [],
+        availability: [],
+        on_leave: false,
+        entered: true,
+      }));
+    t.members = [...SEEDED_MEMBERS.get(t.id), ...added];
+  }
+  for (const t of teams)
+    for (const m of t.members)
+      m.availability = [
+        ...(SEEDED_AVAILABILITY.get(m.id) || []),
+        ...avail
+          .filter((a) => a.person_id === m.id)
+          .map((a) => ({
+            from: a.from_date,
+            to: a.to_date,
+            fraction: a.fraction,
+            reason: a.reason,
+            id: a.availability_id,
+            entered: true,
+          })),
+      ];
 }
 export const status = (c, data) =>
   window.RippleLogic.commitmentStatus(c, { data });
@@ -853,6 +922,9 @@ export const AVAILABILITY_WORDS = {
   ONBOARDING: "Onboarding",
   PARTIAL_ALLOCATION: "Part-time",
   OTHER: "Away",
+  // ERD v2 AVAILABILITY.reason for time off entered in Ripple.
+  PARTIAL: "Partial",
+  OTHER_WORK: "Other work",
 };
 const ROLE_WORDS = {
   PROGRAM_MANAGER: "Program manager",

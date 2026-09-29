@@ -1,136 +1,146 @@
 /*
- * TeamView.tsx — the team manager's view: one department, its people, their
- * hours and time off.
+ * TeamView.tsx — the team manager's dashboard: one department, its people,
+ * their hours and time off, and what the team owes the launch.
  *
  * WHY (product owner, 29 Sep 2026): a team manager signs in and sees only
- * their own department — "Merchandising can see only Merchandising" — with
- * the people under them as cards, their own profile at the top right, and
- * one click from a card to that person's calendar, hours and reporting
- * line. Cards, not rows (dashboard-9's worklog grid turned into card-9
- * cards). Free is green, blocked is red; limited or on at-risk work is amber.
+ * their own department, and the page answers, in order: what needs me now,
+ * who is free this week, and which deliverables the program manager is
+ * counting on us for, by when. The sponsors' words shape it: the only
+ * driver for the hours is "for the manager to know who's available" (18
+ * Sep, 37:09); a person is assigned, unassigned or away (34:39); managers
+ * should not be made to enter much (25 Sep, 05:18).
  *
- * The page answers the team manager's questions from the persona file
- * (02_… §4.4): who is free this week, who is away and when, what my team
- * owes and to whom. Numbers follow teamMath.ts (the same rules as the
- * program manager's Workload grid); the week arrows move every figure.
+ * LAYOUT: a dashboard row of four tiles (two graphs: hours by week and free
+ * hours; two lists: due next and needs you), the people as cards, and the
+ * team's deliverables on a small schedule against today and the target.
+ *
+ * DATA: everything is read from the state the program manager's workspace
+ * writes (store.ts), so a deliverable the program manager proposes is here
+ * at once under "Needs you", and time off saved here reaches the program
+ * manager's Inbox and person sheet. Hours follow teamMath.ts.
  */
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
+  ArrowUpRight,
+  CalendarDays,
+  Check,
   ChevronLeft,
   ChevronRight,
-  Network,
+  PackageCheck,
+  Play,
+  Plane,
   Search as SearchIcon,
   UserPlus,
-  CalendarDays,
-  ArrowUpRight,
-  Plane,
+  X,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Toaster } from "@/components/ui/sonner";
-import { Icon, Status } from "../App";
+import { Icon } from "../App";
 import * as M from "../model";
-import { Member, subscribe, teamMembers } from "./api";
+import { LEVEL_WORD, currentProject, phaseShort } from "./api";
 import { Session, managerOf } from "./session";
-import {
-  KIND_TONE,
-  Kind,
-  SNAPSHOT_WEEK,
-  lifetime,
-  reportingLine,
-  standardWeek,
-  weekFacts,
-} from "./teamMath";
+import { LIFECYCLE_WORD, setLifecycle, useSharedState } from "./store";
+import { KIND_TONE, KIND_WORD, Kind, SNAPSHOT_WEEK, lifetime, reportingLine, teamMembers, weekFacts } from "./teamMath";
 import MemberProfile, { ProfileTab, ReportingLine } from "./MemberProfile";
 import AddMember from "./AddMember";
 import { CountUp, Delta, Monogram, Pill, ProfileCard, RoleTopBar, Sparkline, StatStrip } from "./kit";
+import { STATUS_WORD, progressWord } from "./DeliveryBoard";
+import TimelineBoard from "../TimelineBoard";
 
 const FILTERS: [Kind | "all", string][] = [
   ["all", "Everyone"],
   ["free", "Available"],
-  ["limited", "Limited"],
+  ["partly", "Partly booked"],
   ["full", "Fully booked"],
-  ["blocked", "Blocked work"],
+  ["over", "Over capacity"],
   ["away", "Away"],
 ];
+const dueWord = (d: string) => {
+  const n = M.days(M.SNAPSHOT, d);
+  return n === 0 ? "today" : n > 0 ? `in ${n} d` : `${-n} d late`;
+};
 
 export default function TeamView({ session, onSignOut }: { session: Session; onSignOut: () => void }) {
+  const [state, update] = useSharedState(session.name);
   const team: any = M.team(session.teamId!) || M.teams[0],
-    me = managerOf(team.id),
-    [state, setState] = useState<any>(M.initial),
-    [version, setVersion] = useState(0),
+    me = M.personaFor(session.userId),
+    actor = { id: session.userId, name: session.name },
     [week, setWeek] = useState(SNAPSHOT_WEEK),
     [filter, setFilter] = useState<Kind | "all">("all"),
     [q, setQ] = useState(""),
     [open, setOpen] = useState<{ id: string; tab: ProfileTab } | null>(null),
     [adding, setAdding] = useState(false),
-    [reporting, setReporting] = useState(false);
+    [reporting, setReporting] = useState(false),
+    [deliverable, setDeliverable] = useState<string | null>(null);
 
-  // New members and time off (api.ts) and the program manager's changes
-  // (ripple.react.v4) both re-render this page, in this tab or another.
-  useEffect(() => subscribe(() => setVersion((v) => v + 1)), []);
-  useEffect(() => {
-    const fn = (e: StorageEvent) => e.key === "ripple.react.v4" && setState(M.initial());
-    window.addEventListener("storage", fn);
-    return () => window.removeEventListener("storage", fn);
-  }, []);
-
-  const members = useMemo(() => teamMembers(team.id), [team.id, version]),
-    facts = useMemo(
-      () => Object.fromEntries(members.map((m) => [m.id, weekFacts(m, week, state)])),
-      [members, week, state],
-    ),
+  const p = currentProject(state),
+    members = teamMembers(team.id),
+    facts = useMemo(() => Object.fromEntries(members.map((m) => [m.id, weekFacts(m, week, state)])), [members, week, state]),
     life = useMemo(() => Object.fromEntries(members.map((m) => [m.id, lifetime(m, state)])), [members, state]),
-    base = state.projects.find((p: any) => p.isBaseline) || state.projects[0],
-    owed = base.data.commitments.filter((c: any) => c.owner_team_id === team.id && c.state !== "CANCELLED");
+    owed = p.data.commitments.filter((c: any) => c.owner_team_id === team.id && c.state !== "CANCELLED"),
+    open_ = owed.filter((c: any) => !M.done(c));
 
-  // Team totals for this week, and the load of the nine weeks around it for
-  // the sparklines.
-  const sum = (w: string) => {
-    const f = members.map((m) => (w === week ? facts[m.id] : weekFacts(m, w, state)));
-    const capacity = f.reduce((s, x) => s + x.capacity, 0),
-      assigned = f.reduce((s, x) => s + x.assigned, 0);
-    return {
-      capacity,
-      assigned,
-      free: Math.max(0, capacity - assigned),
-      away: f.filter((x) => x.kind === "away").length,
-      freePeople: f.filter((x) => x.kind === "free").length,
-      load: capacity ? assigned / capacity : 0,
-    };
-  };
-  const now = useMemo(() => sum(week), [facts]),
-    prev = useMemo(() => sum(M.addDays(week, -7)), [members, week, state]),
-    series = useMemo(
-      () => Array.from({ length: 9 }, (_, i) => sum(M.addDays(week, (i - 4) * 7))),
-      [members, week, state],
-    );
+  // Nine weeks around the one in view, for the two graphs.
+  const series = useMemo(
+    () =>
+      Array.from({ length: 9 }, (_, i) => {
+        const w = M.addDays(week, (i - 4) * 7),
+          f = members.map((m) => (w === week ? facts[m.id] : weekFacts(m, w, state))),
+          capacity = f.reduce((s, x) => s + x.capacity, 0),
+          assigned = f.reduce((s, x) => s + x.assigned, 0);
+        return { week: w, capacity, assigned, free: Math.max(0, capacity - assigned) };
+      }),
+    [members, week, state, facts],
+  );
+  const now = series[4],
+    prev = series[3];
+
+  // What needs this manager: proposals to accept, notifications addressed
+  // to the team and not yet answered, and people over capacity this week.
+  const acks = state.acks || {},
+    feed = useMemo(() => M.notificationFeed(p.data, state, p.id), [p, state]),
+    proposals = owed.filter((c: any) => c.state === "PROPOSED"),
+    // Addressed to this team, not yet answered, not raised by this manager,
+    // and not already listed as a proposal to accept.
+    notes = feed.filter(
+      (n: any) =>
+        n.source === "app" &&
+        n.teamIds.includes(team.id) &&
+        !acks[n.id] &&
+        n.byName !== session.name &&
+        !proposals.some((c: any) => c.id === n.commitId),
+    ),
+    over = members.filter((m) => facts[m.id].kind === "over"),
+    needs = [
+      ...proposals.map((c: any) => ({ key: "p" + c.id, kind: "accept", c })),
+      ...over.map((m) => ({ key: "o" + m.id, kind: "over", m })),
+      ...notes.map((n: any) => ({ key: n.id, kind: "note", n })),
+    ],
+    dueNext = open_
+      .filter((c: any) => c.state !== "PROPOSED")
+      .sort((a: any, b: any) => (a.latest_update?.forecast || a.planned_end).localeCompare(b.latest_update?.forecast || b.planned_end))
+      .slice(0, 4);
 
   const visible = members.filter(
-      (m) =>
-        (filter === "all" || facts[m.id].kind === filter) &&
-        (m.name + " " + m.title + " " + m.skills.map((s) => s.skill).join(" ")).toLowerCase().includes(q.toLowerCase()),
+      (m) => (filter === "all" || facts[m.id].kind === filter) && (m.name + " " + m.title).toLowerCase().includes(q.toLowerCase()),
     ),
-    counts = members.reduce<Record<string, number>>((acc, m) => {
-      acc[facts[m.id].kind] = (acc[facts[m.id].kind] || 0) + 1;
-      return acc;
-    }, {}),
+    counts = members.reduce<Record<string, number>>((acc, m) => ((acc[facts[m.id].kind] = (acc[facts[m.id].kind] || 0) + 1), acc), {}),
     rl = reportingLine(team.id),
     openMember = members.find((m) => m.id === open?.id) || null,
+    isNow = week === SNAPSHOT_WEEK,
     weekLabel = `${M.fmt(week)} – ${M.fmt(M.addDays(week, 6))}`,
-    isNow = week === SNAPSHOT_WEEK;
+    acknowledge = (n: any) =>
+      update((s) => {
+        s.acks = s.acks || {};
+        s.acks[n.id] = { state: "ACKNOWLEDGED", by: session.name, at: new Date().toISOString() };
+      }, `Acknowledged: ${n.title}`);
 
   const profile = (
     <ProfileCard
       name={session.name}
       title={session.title}
-      place={`${team.name}${rl.sharedWith.length ? ` · also ${rl.sharedWith.join(", ")}` : ""}`}
-      about={team.purpose}
-      tags={[
-        "Team manager",
-        ...(me?.roles || [])
-          .filter((r: any) => r.role === "GATE_APPROVER")
-          .map((r: any) => `Signs ${base.data.milestones.find((g: any) => g.id === r.milestone_id)?.label || r.milestone_id}`),
-      ]}
+      place={`${team.name}${rl.sharedWith.length ? ` · ${rl.sharedWith.join(", ")}` : ""}`}
+      tags={["Team manager"]}
       stats={[
         { label: "People", value: members.length },
         { label: "Hours / week", value: Math.round(now.capacity) },
@@ -143,109 +153,173 @@ export default function TeamView({ session, onSignOut }: { session: Session; onS
 
   return (
     <div className="rv-page">
-      <RoleTopBar crumbs={["Team workspace", team.name]} me={session} profile={profile} />
+      <RoleTopBar crumbs={["Team", team.name]} me={session} profile={profile} />
       <main className="rv-main">
-        <section className="rv-hero">
-          <div className="rv-hero-copy">
+        <header className="rv-pagehead">
+          <div>
             <div className="rv-eyebrow">
               <Icon name={team.icon} size={13} />
-              YOUR DEPARTMENT
+              {p.name}
             </div>
             <h1>{team.name}</h1>
-            <p>{team.purpose}</p>
-            <div className="rv-hero-meta">
-              <span>
-                <Monogram name={session.name} size={22} />
-                Managed by {session.name}
-              </span>
-              <span>{members.length} people</span>
-              {rl.sharedWith.length > 0 && <span>Shares a manager with {rl.sharedWith.join(", ")}</span>}
-            </div>
+            <p>
+              {members.length} people · {open_.length} open deliverables · managed by {session.name}
+            </p>
           </div>
-          <div className="rv-hero-actions">
+          <div className="rv-pagehead-actions">
             <div className="rv-weeknav" aria-label="Week">
               <button className="rv-icon-btn" aria-label="Previous week" onClick={() => setWeek(M.addDays(week, -7))}>
                 <ChevronLeft size={16} />
               </button>
               <span>
-                <small>{isNow ? "This week" : week < SNAPSHOT_WEEK ? "Past week" : "Upcoming week"}</small>
+                <small>{isNow ? "This week" : week < SNAPSHOT_WEEK ? "Past week" : "Coming week"}</small>
                 <strong>{weekLabel}</strong>
               </span>
               <button className="rv-icon-btn" aria-label="Next week" onClick={() => setWeek(M.addDays(week, 7))}>
                 <ChevronRight size={16} />
               </button>
-              {!isNow && (
-                <button className="rv-btn ghost sm" onClick={() => setWeek(SNAPSHOT_WEEK)}>
-                  Today
-                </button>
-              )}
             </div>
+            {!isNow && (
+              <button className="rv-btn ghost sm" onClick={() => setWeek(SNAPSHOT_WEEK)}>
+                Today
+              </button>
+            )}
             <button className="rv-btn primary" onClick={() => setAdding(true)}>
               <UserPlus size={16} />
-              Add member
+              Add person
             </button>
           </div>
-        </section>
+        </header>
 
-        <section className="rv-kpis" aria-label="This week at a glance">
-          <Kpi
-            label="Hours available"
-            value={now.capacity}
-            unit="h"
-            delta={Math.round(now.capacity - prev.capacity)}
-            deltaGood={now.capacity >= prev.capacity}
-            points={series.map((s) => s.capacity)}
-            tone="#ededed"
-            foot={`${members.length} people, after time off`}
-          />
-          <Kpi
-            label="Hours assigned"
-            value={now.assigned}
-            unit="h"
-            delta={Math.round(now.load * 100) + "% load"}
-            deltaGood={now.load <= 0.9 ? null : false}
-            points={series.map((s) => s.load * 100)}
-            tone="#b9b9b9"
-            foot="Deliverables and project plans"
-          />
-          <Kpi
-            label="Free to staff"
-            value={now.free}
-            unit="h"
-            delta={`${now.freePeople} available`}
-            deltaGood={now.freePeople > 0}
-            points={series.map((s) => s.free)}
-            tone="#4fcb96"
-            foot="Capacity minus assigned"
-          />
-          <Kpi
-            label="Away this week"
-            value={now.away}
-            unit={now.away === 1 ? " person" : " people"}
-            delta={now.away ? "PTO / leave" : "Everyone in"}
-            deltaGood={now.away ? false : true}
-            points={series.map((s) => s.away)}
-            tone="#fa4758"
-            foot="Away for most of the working week"
-          />
+        <section className="td-grid" aria-label="This week">
+          <article className="rv-tile">
+            <header>
+              <span>Hours assigned</span>
+              <Delta good={now.assigned <= now.capacity ? null : false}>{now.capacity ? Math.round((now.assigned / now.capacity) * 100) : 0}% load</Delta>
+            </header>
+            <strong className="rv-tile-value">
+              <CountUp value={now.assigned} />
+              <small> of {Math.round(now.capacity)} h</small>
+            </strong>
+            <WeekBars series={series} onPick={setWeek} />
+          </article>
+          <article className="rv-tile">
+            <header>
+              <span>Free to staff</span>
+              <Delta good={now.free >= prev.free ? true : null}>
+                {now.free - prev.free >= 0 ? "+" : ""}
+                {Math.round(now.free - prev.free)} h vs last week
+              </Delta>
+            </header>
+            <strong className="rv-tile-value">
+              <CountUp value={now.free} />
+              <small> h</small>
+            </strong>
+            <Sparkline points={series.map((s) => s.free)} tone="#4fcb96" marker={4} height={56} />
+            <small className="rv-tile-foot">
+              {members.filter((m) => facts[m.id].kind === "free").map((m) => m.name.split(" ")[0]).join(", ") || "No one"} fully free
+            </small>
+          </article>
+          <article className="rv-tile list">
+            <header>
+              <span>Due next</span>
+              <small>{open_.length} open</small>
+            </header>
+            {dueNext.length ? (
+              <ul className="rv-mini">
+                {dueNext.map((c: any) => {
+                  const st = M.status(c, p.data),
+                    fc = c.latest_update?.forecast || c.planned_end;
+                  return (
+                    <li key={c.id}>
+                      <button onClick={() => setDeliverable(c.id)}>
+                        <i className={"kb-dot " + st.level} />
+                        <span>
+                          <strong>{c.name}</strong>
+                          <small>
+                            {c.label} · {phaseShort(p.data.phases.find((x: any) => x.id === c.phase_id))}
+                          </small>
+                        </span>
+                        <em className={fc < M.SNAPSHOT || fc > c.planned_end ? "late" : ""}>{dueWord(fc)}</em>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="rv-empty">Nothing due. Every deliverable is done.</p>
+            )}
+          </article>
+          <article className={"rv-tile list" + (needs.length ? " attn" : "")}>
+            <header>
+              <span>Needs you</span>
+              {needs.length > 0 && <span className="rv-count">{needs.length}</span>}
+            </header>
+            {needs.length ? (
+              <ul className="rv-mini">
+                {needs.slice(0, 4).map((x: any) =>
+                  x.kind === "accept" ? (
+                    <li key={x.key}>
+                      <div className="rv-mini-row">
+                        <span>
+                          <strong>Accept {x.c.label}</strong>
+                          <small>{x.c.name}</small>
+                        </span>
+                        <button className="rv-btn primary sm" onClick={() => setLifecycle(update, p.id, x.c, "ACCEPTED", actor, "accepted")}>
+                          Accept
+                        </button>
+                      </div>
+                    </li>
+                  ) : x.kind === "over" ? (
+                    <li key={x.key}>
+                      <div className="rv-mini-row">
+                        <span>
+                          <strong>{x.m.name} is over capacity</strong>
+                          <small>
+                            {Math.round(facts[x.m.id].assigned)} of {Math.round(facts[x.m.id].capacity)} h this week
+                          </small>
+                        </span>
+                        <button className="rv-btn sm" onClick={() => setOpen({ id: x.m.id, tab: "calendar" })}>
+                          Open
+                        </button>
+                      </div>
+                    </li>
+                  ) : (
+                    <li key={x.key}>
+                      <div className="rv-mini-row">
+                        <span>
+                          <strong>{x.n.title}</strong>
+                          <small>{x.n.detail || x.n.byName}</small>
+                        </span>
+                        <button className="rv-btn sm" onClick={() => acknowledge(x.n)} aria-label={`Acknowledge ${x.n.title}`}>
+                          <Check size={14} />
+                        </button>
+                      </div>
+                    </li>
+                  ),
+                )}
+              </ul>
+            ) : (
+              <p className="rv-empty">You're all caught up.</p>
+            )}
+          </article>
         </section>
 
         <section className="rv-section">
           <div className="rv-section-head">
             <div>
-              <div className="rv-eyebrow">PEOPLE · {weekLabel.toUpperCase()}</div>
-              <h2>Your team</h2>
-              <p>Open a card for their calendar, hours and reporting line.</p>
+              <h2>People</h2>
+              <p>{weekLabel}</p>
             </div>
             <div className="rv-section-actions">
               <span className="rv-search">
                 <SearchIcon size={14} />
-                <input placeholder="Search people or skills" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search people or skills" />
+                <input placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search people" />
               </span>
             </div>
           </div>
           <div className="rv-filters" role="group" aria-label="Filter by availability">
-            {FILTERS.map(([k, label]) => (
+            {FILTERS.filter(([k]) => k === "all" || counts[k]).map(([k, label]) => (
               <button
                 key={k}
                 className={"rv-filter " + (k === "all" ? "" : "is-" + KIND_TONE[k as Kind]) + (filter === k ? " on" : "")}
@@ -260,78 +334,45 @@ export default function TeamView({ session, onSignOut }: { session: Session; onS
           </div>
           <div className="rv-member-grid">
             {visible.map((m, i) => (
-              <MemberCard
-                key={m.id}
-                m={m}
-                f={facts[m.id]}
-                life={life[m.id]}
-                index={i}
-                onOpen={(tab) => setOpen({ id: m.id, tab })}
-              />
+              <MemberCard key={m.id} m={m} f={facts[m.id]} life={life[m.id]} index={i} onOpen={(tab) => setOpen({ id: m.id, tab })} />
             ))}
             <button className="rv-member-add" onClick={() => setAdding(true)}>
-              <span>
-                <UserPlus size={20} />
-              </span>
-              <strong>Add a team member</strong>
-              <small>Name, hours, skills and planned time off. Saved to the team straight away.</small>
+              <UserPlus size={20} />
+              <strong>Add person</strong>
             </button>
           </div>
-          {!visible.length && <div className="rv-none">No one matches this filter this week.</div>}
         </section>
 
+        {/*
+          The program manager's own timeline (TimelineBoard.tsx), read-only:
+          a team manager works to the dates the program manager sets, so
+          phase windows cannot be moved here. It opens on the phase of the
+          team's next deliverable, whose lanes show each team's part.
+        */}
         <section className="rv-section">
           <div className="rv-section-head">
             <div>
-              <div className="rv-eyebrow">WHAT {team.name.toUpperCase()} OWES</div>
-              <h2>Team deliverables</h2>
-              <p>Commitments this team owns in the launch, with who is on them this week.</p>
+              <h2>Timeline</h2>
+              <p>The launch plan. Click a phase to see each team's deliverables in it.</p>
             </div>
           </div>
-          <div className="rv-owed">
-            {owed.length ? (
-              owed.map((c: any) => {
-                const st = M.status(c, base.data),
-                  on = members.filter((m) => facts[m.id].work.some((w) => w.commitmentId === c.id));
-                return (
-                  <article key={c.id} className={"rv-owed-card " + st.level}>
-                    <div className="rv-owed-top">
-                      <small>{c.label}</small>
-                      <Status value={st.level} />
-                    </div>
-                    <strong>{c.name}</strong>
-                    <div className="rv-loadbar">
-                      <i className="neutral" style={{ width: `${M.pct(c)}%` }} />
-                    </div>
-                    <div className="rv-owed-meta">
-                      <span>
-                        {M.pct(c)}% · due {M.fmt(c.latest_update?.forecast || c.planned_end)}
-                      </span>
-                      <span className="rv-avatars">
-                        {on.map((m) => (
-                          <span key={m.id} title={m.name}>
-                            <Monogram name={m.name} size={22} />
-                          </span>
-                        ))}
-                        {!on.length && <em>No one this week</em>}
-                      </span>
-                    </div>
-                    {c.consumers?.length > 0 && (
-                      <small className="rv-muted">For {c.consumers.map((x: any) => x.team_name.split(" ")[0]).join(", ")}</small>
-                    )}
-                  </article>
-                );
-              })
-            ) : (
-              <div className="rv-none">This team owns no deliverables in the launch.</div>
-            )}
+          <div className="ld-card ld-timeline">
+            <TimelineBoard
+              key={p.id}
+              p={p}
+              state={state}
+              update={() => {}}
+              open={setDeliverable}
+              readOnly
+              compact
+              initialZoom={0.75}
+              initialPhase={(dueNext[0] || open_[0])?.phase_id}
+            />
           </div>
         </section>
         <footer className="rv-foot">
-          <span>
-            <Icon name="Waves" size={14} /> Ripple · team workspace
-          </span>
-          <span>Synthetic demo data · snapshot {M.fmt(M.SNAPSHOT)}, 2027 · changes saved in this browser</span>
+          <span>Ripple · synthetic demo data · snapshot {M.fmt(M.SNAPSHOT)}, 2027</span>
+          <span>Saved in this browser</span>
         </footer>
       </main>
 
@@ -344,7 +385,8 @@ export default function TeamView({ session, onSignOut }: { session: Session; onS
         tab={open?.tab || "overview"}
         setTab={(tab) => open && setOpen({ ...open, tab })}
         onClose={() => setOpen(null)}
-        byUserId={session.userId}
+        update={update}
+        actor={actor}
         onOpenMember={(id) => setOpen({ id, tab: "overview" })}
       />
       <AddMember
@@ -352,15 +394,24 @@ export default function TeamView({ session, onSignOut }: { session: Session; onS
         onClose={() => setAdding(false)}
         team={team}
         manager={{ name: session.name, title: session.title }}
-        byUserId={session.userId}
+        update={update}
+        actor={actor}
         onOpenMember={(id) => setOpen({ id, tab: "overview" })}
+      />
+      <DeliverableDialog
+        c={p.data.commitments.find((c: any) => c.id === deliverable) || null}
+        p={p}
+        me={me}
+        actor={actor}
+        update={update}
+        members={members}
+        facts={facts}
+        onClose={() => setDeliverable(null)}
       />
       <Dialog open={reporting} onOpenChange={setReporting}>
         <DialogContent className="rv-dialog rv-org-dialog">
           <DialogTitle className="rv-dialog-title">Reporting structure</DialogTitle>
-          <DialogDescription className="rv-dialog-sub">
-            {session.name} and the people around {team.name}.
-          </DialogDescription>
+          <DialogDescription className="rv-dialog-sub">{team.name}</DialogDescription>
           <ReportingLine
             teamId={team.id}
             focus={me ? { id: me.id, name: me.name, title: me.title } : null}
@@ -372,130 +423,112 @@ export default function TeamView({ session, onSignOut }: { session: Session; onS
           />
         </DialogContent>
       </Dialog>
-      <Toaster theme="dark" position="bottom-right" richColors closeButton />
+      <Toaster theme="dark" position="bottom-right" closeButton />
     </div>
   );
 }
 
-function Kpi({
-  label,
-  value,
-  unit,
-  delta,
-  deltaGood,
-  points,
-  tone,
-  foot,
-}: {
-  label: string;
-  value: number;
-  unit: string;
-  delta: React.ReactNode;
-  deltaGood: boolean | null;
-  points: number[];
-  tone: string;
-  foot: string;
-}) {
+/* Hours by week: capacity as the track, assigned as the fill. */
+function WeekBars({ series, onPick }: { series: { week: string; capacity: number; assigned: number }[]; onPick: (w: string) => void }) {
+  const max = Math.max(1, ...series.map((s) => Math.max(s.capacity, s.assigned)));
   return (
-    <article className="rv-kpi">
-      <div className="rv-kpi-top">
-        <span>{label}</span>
-        <Delta good={deltaGood}>{typeof delta === "number" ? (delta > 0 ? `+${delta}h` : `${delta}h`) : delta}</Delta>
-      </div>
-      <Sparkline points={points} tone={tone} marker={4} />
-      <strong className="rv-kpi-value">
-        <CountUp value={value} />
-        <small>{unit}</small>
-      </strong>
-      <small className="rv-kpi-foot">{foot}</small>
-    </article>
+    <div className="rv-weekbars" role="list" aria-label="Hours by week">
+      {series.map((s, i) => (
+        <button
+          key={s.week}
+          role="listitem"
+          className={"rv-weekbar" + (i === 4 ? " on" : "") + (s.assigned > s.capacity + 0.01 ? " over" : "")}
+          onClick={() => onPick(s.week)}
+          title={`Week of ${M.fmt(s.week)}: ${Math.round(s.assigned)} of ${Math.round(s.capacity)} h`}
+        >
+          <span className="track" style={{ height: `${(s.capacity / max) * 100}%` }}>
+            <i style={{ height: `${s.capacity ? Math.min(100, (s.assigned / s.capacity) * 100) : 0}%` }} />
+          </span>
+          <small>{new Date(s.week + "T12:00:00Z").toLocaleDateString("en-US", { month: "numeric", day: "numeric", timeZone: "UTC" })}</small>
+        </button>
+      ))}
+    </div>
   );
 }
 
 /*
- * A person's card (card-9): identity and the week's word at the top, the
- * week as five small day bars, skills, a framed stat strip, the two facts a
- * manager asks first (assigned now? on risky work?), and two actions.
+ * A person as a card (card-9): who they are, this week's state, the week
+ * day by day, three numbers, what they are on, and two actions.
  */
-function MemberCard({ m, f, life, index, onOpen }: { m: Member; f: ReturnType<typeof weekFacts>; life: any; index: number; onOpen: (t: ProfileTab) => void }) {
-  const tone = KIND_TONE[f.kind],
-    std = standardWeek(m),
-    risky = f.work.find((w) => w.level === "blocked") || f.work.find((w) => w.level === "at_risk");
+function MemberCard({ m, f, life, index, onOpen }: { m: any; f: ReturnType<typeof weekFacts>; life: any; index: number; onOpen: (t: ProfileTab) => void }) {
+  const tone = KIND_TONE[f.kind];
   return (
-    <article
-      className={"rv-member is-" + tone + " kind-" + f.kind}
-      style={{ animationDelay: `${Math.min(index, 10) * 40}ms` }}
-    >
+    <article className={"rv-member is-" + tone} style={{ animationDelay: `${Math.min(index, 10) * 40}ms` }}>
       <header>
         <button className="rv-member-id" onClick={() => onOpen("overview")}>
-          <Monogram name={m.name} size={46} />
+          <Monogram name={m.name} size={42} />
           <span>
             <strong>{m.name}</strong>
-            <span>{m.title}</span>
             <small>
-              {m.seniority ? m.seniority[0] + m.seniority.slice(1).toLowerCase() : ""} · {std.weekly}h / week
-              {m.isNew ? " · new" : ""}
+              {m.title} · {LEVEL_WORD[m.level] || m.level}
             </small>
           </span>
         </button>
-        <Pill tone={tone} glow={f.kind !== "limited"}>
+        <Pill tone={tone} glow={f.kind === "free" || f.kind === "away" || f.kind === "over"}>
           {f.word}
         </Pill>
       </header>
-      <p className="rv-member-why">{f.why}</p>
+      <div className="rv-hours">
+        <span>
+          <strong>{Math.round(f.assigned)}</strong> of {Math.round(f.capacity)} h
+        </span>
+        <div className="rv-loadbar">
+          <i className={"is-" + tone} style={{ width: `${Math.min(100, f.capacity ? (f.assigned / f.capacity) * 100 : 0)}%` }} />
+        </div>
+      </div>
       <div className="rv-daystrip" aria-label="This week, day by day">
         {f.days
-          .filter((d) => d.work)
+          .filter((d) => d.work || d.holiday)
           .map((d) => {
             const away = d.away && d.away.fraction === 0,
               pct = d.capacity ? Math.min(1, d.assigned / d.capacity) : 0,
-              cls = away ? "pto" : d.rows.some((r) => r.level === "blocked") ? "blocked" : pct >= 0.999 ? "is-full" : pct > 0 ? "part" : "free";
+              cls = d.holiday ? "hol" : away ? "pto" : d.assigned > d.capacity + 0.01 ? "over" : pct >= 0.999 ? "is-full" : pct > 0 ? "part" : "free";
             return (
-              <span key={d.date} className={cls} title={`${M.fmt(d.date)}: ${away ? M.AVAILABILITY_WORDS[d.away!.reason] : `${Math.round(d.assigned)}h of ${Math.round(d.capacity)}h`}`}>
+              <span
+                key={d.date}
+                className={cls}
+                title={`${M.fmt(d.date)}: ${d.holiday || (away ? M.AVAILABILITY_WORDS[d.away!.reason] : `${Math.round(d.assigned)} of ${Math.round(d.capacity)} h`)}`}
+              >
                 <b>
-                  <i style={{ height: away ? "100%" : `${Math.max(14, pct * 100)}%` }} />
+                  <i style={{ height: away || d.holiday ? "100%" : `${Math.max(14, pct * 100)}%` }} />
                 </b>
                 <small>{new Date(d.date + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "narrow", timeZone: "UTC" })}</small>
               </span>
             );
           })}
       </div>
-      <div className="rv-tags">
-        {m.skills.slice(0, 3).map((s) => (
-          <span key={s.skill}>{s.skill}</span>
-        ))}
-        {m.skills.length > 3 && <span>+{m.skills.length - 3}</span>}
-      </div>
       <StatStrip
         items={[
-          { label: "Free this week", value: `${Math.round(f.free)}h`, hint: `${Math.round(f.capacity)}h available, ${Math.round(f.assigned)}h assigned` },
-          { label: "Deliverables", value: life.deliverables, hint: "Worked on across the launch" },
+          { label: "Free", value: `${Math.round(f.free)} h` },
+          { label: "Deliverables", value: life.deliverables, hint: "Worked on in the launch" },
           { label: "Projects", value: life.projects },
         ]}
       />
       <ul className="rv-facts">
         <li className={f.work.length ? "yes" : "no"}>
-          <span>Assigned now</span>
-          <strong>
-            {f.work.length
-              ? f.work
-                  .slice(0, 2)
-                  .map((w) => w.label)
-                  .join(", ") + (f.work.length > 2 ? ` +${f.work.length - 2}` : "")
-              : "No"}
-          </strong>
+          <span>On</span>
+          <strong>{f.work.length ? f.work.slice(0, 3).map((w) => w.label).join(", ") + (f.work.length > 3 ? ` +${f.work.length - 3}` : "") : "Nothing this week"}</strong>
         </li>
-        <li className={risky ? (risky.level === "blocked" ? "is-red" : "is-amber") : "no"}>
-          <span>Risky work</span>
-          <strong>{risky ? `${risky.label} · ${risky.level === "blocked" ? "blocked" : "at risk"}` : "None"}</strong>
-        </li>
-        {f.awayDays > 0 && (
+        {f.risky && (
+          <li className={f.risky.level === "blocked" ? "is-red" : "is-amber"}>
+            <span>Risk</span>
+            <strong>
+              {f.risky.label} {f.risky.level === "blocked" ? "blocked" : "at risk"}
+            </strong>
+          </li>
+        )}
+        {f.awayDays > 0 && f.kind !== "away" && (
           <li className="is-red">
             <span>
               <Plane size={12} /> Away
             </span>
             <strong>
-              {f.awayDays} day{f.awayDays === 1 ? "" : "s"} · {M.AVAILABILITY_WORDS[f.awayReason] || "time off"}
+              {f.awayDays} day{f.awayDays === 1 ? "" : "s"}
             </strong>
           </li>
         )}
@@ -505,11 +538,118 @@ function MemberCard({ m, f, life, index, onOpen }: { m: Member; f: ReturnType<ty
           <CalendarDays size={15} />
           Calendar
         </button>
-        <button className="rv-btn primary" onClick={() => onOpen("overview")}>
+        <button className="rv-btn" onClick={() => onOpen("overview")}>
           Profile
           <ArrowUpRight size={15} />
         </button>
       </footer>
     </article>
+  );
+}
+
+/* One deliverable, for the owning team: the facts, who is on it, and the next step. */
+function DeliverableDialog({ c, p, me, actor, update, members, facts, onClose }: any) {
+  if (!c) return null;
+  const st = M.status(c, p.data),
+    fc = c.latest_update?.forecast || c.planned_end,
+    phase = p.data.phases.find((x: any) => x.id === c.phase_id),
+    gate = p.data.milestones.find((m: any) => m.id === c.feeds_milestones?.[0]),
+    byId = (id: string) => p.data.commitments.find((x: any) => x.id === id),
+    waits = p.data.dependencies.filter((d: any) => d.successor === c.id).map((d: any) => byId(d.predecessor)).filter(Boolean),
+    feedsTo = p.data.dependencies.filter((d: any) => d.predecessor === c.id).map((d: any) => byId(d.successor)).filter(Boolean),
+    on = members.filter((m: any) => facts[m.id]?.work.some((w: any) => w.commitmentId === c.id)),
+    own = M.editable(c, me),
+    next =
+      c.state === "PROPOSED"
+        ? { label: "Accept", to: "ACCEPTED", kind: "accepted", icon: Check }
+        : c.state === "ACCEPTED"
+          ? { label: "Start", to: "IN_PROGRESS", kind: "started", icon: Play }
+          : c.state === "IN_PROGRESS"
+            ? { label: "Mark delivered", to: "DELIVERED", kind: "delivered", icon: PackageCheck }
+            : null;
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="rv-dialog rv-form-dialog">
+        <div className="kb-panel-head">
+          <span className="kb-id">{c.label}</span>
+          <span className="kb-state">{LIFECYCLE_WORD[c.state]}</span>
+        </div>
+        <DialogTitle className="rv-dialog-title">{c.name}</DialogTitle>
+        <DialogDescription className="rv-dialog-sub">
+          {phase?.label} · {phaseShort(phase)}
+          {gate ? ` · feeds ${gate.label} ${gate.name}` : ""}
+        </DialogDescription>
+        <div className="kb-why">
+          <i className={"kb-dot " + st.level} />
+          <span>
+            <strong>{STATUS_WORD[st.level]}</strong>
+            {(st.level === "at_risk" || st.level === "blocked") && <small>{st.reason}</small>}
+          </span>
+        </div>
+        <dl className="kb-props">
+          <div>
+            <dt>Window</dt>
+            <dd>
+              {M.fmt(c.planned_start)} – {M.fmt(c.planned_end)}
+            </dd>
+          </div>
+          <div>
+            <dt>Forecast</dt>
+            <dd className={fc > c.planned_end && !M.done(c) ? "late" : ""}>{M.fmt(fc)}</dd>
+          </div>
+          <div>
+            <dt>Progress</dt>
+            <dd>{progressWord(c)}</dd>
+          </div>
+          <div>
+            <dt>On it this week</dt>
+            <dd>{on.length ? on.map((m: any) => m.name.split(" ")[0]).join(", ") : "No one"}</dd>
+          </div>
+        </dl>
+        {(waits.length > 0 || feedsTo.length > 0) && (
+          <div className="rv-deps">
+            {waits.length > 0 && (
+              <p>
+                <span>Waits on</span>
+                {waits.map((w: any) => (
+                  <em key={w.id} className={M.done(w) ? "ok" : ""}>
+                    {w.label} {M.team(w.owner_team_id)?.name}
+                  </em>
+                ))}
+              </p>
+            )}
+            {feedsTo.length > 0 && (
+              <p>
+                <span>Unblocks</span>
+                {feedsTo.map((w: any) => (
+                  <em key={w.id}>
+                    {w.label} {M.team(w.owner_team_id)?.name}
+                  </em>
+                ))}
+              </p>
+            )}
+          </div>
+        )}
+        <div className="rv-form-foot">
+          <span className="rv-muted">{c.state === "DELIVERED" ? "Waiting for the program manager's review" : c.state === "CLOSED" ? "Closed" : ""}</span>
+          <button className="rv-btn ghost" onClick={onClose}>
+            <X size={15} />
+            Close
+          </button>
+          {next && own && (
+            <button
+              className="rv-btn primary"
+              onClick={() => {
+                setLifecycle(update, p.id, c, next.to, actor, next.kind as any);
+                onClose();
+              }}
+            >
+              <next.icon size={15} />
+              {next.label}
+            </button>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -193,11 +193,14 @@ export default function TimelineBoard({
   readOnly = false,
   compact = false,
   initialZoom = 1,
+  // The phase whose team lanes open first (the team manager's page opens on
+  // the phase of the team's next deliverable); the current phase otherwise.
+  initialPhase = null,
 }: any) {
   const LANE = compact ? 78 : LANE_H;
   const [zoom, setZoomRaw] = useState(initialZoom),
     [drag, setDrag] = useState<any>(null),
-    [sel, setSel] = useState<string | null>(null),
+    [sel, setSel] = useState<string | null>(initialPhase),
     [scrollX, setScrollX] = useState(0),
     scroll = useRef<HTMLDivElement>(null),
     anchorDay = useRef<number | null>(null),

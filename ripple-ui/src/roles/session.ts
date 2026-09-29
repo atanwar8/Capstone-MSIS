@@ -41,19 +41,19 @@ export const ROLE_META: Record<
 > = {
   program: {
     label: "Program manager",
-    blurb: "Run the launch: plan, deliverables, dependencies and decisions.",
+    blurb: "Plan, deliverables and decisions",
     password: "P",
     icon: "Workflow",
   },
   team: {
     label: "Team manager",
-    blurb: "Your department only: people, hours, time off and who is free.",
+    blurb: "Your people, hours and time off",
     password: "",
     icon: "UsersRound",
   },
   leadership: {
     label: "Leadership",
-    blurb: "Budgets, launch dates and the timeline, read-only.",
+    blurb: "Budget, dates and timeline",
     password: "L",
     icon: "ChartNoAxesCombined",
   },

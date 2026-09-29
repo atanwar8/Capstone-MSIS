@@ -1,35 +1,30 @@
 /*
  * DeliveryBoard.tsx — the program manager's Deliverables tab as a board
- * (kanban-4 construction: columns of cards, and a master-detail panel with
- * properties, stage controls, dependencies and an activity thread).
+ * (kanban-4 construction: columns of cards and a side panel with the
+ * properties, the stage controls, the dependencies and the history).
  *
- * WHY: the product owner, 29 Sep 2026: the Deliverables table and the
- * dependency register were "non-intuitive"; the ask was a board where a
- * card opens, and approving or sending work back is one plain button.
+ * WHY (product owner, 29 Sep 2026): the Deliverables table and the
+ * dependency register were hard to read; the ask was a board where a card
+ * opens and approving or sending work back is one plain button, framed as
+ * what a product launch needs, team by team.
  *
  * HOW:
- *  - Four columns follow the commitment lifecycle the data already stores
- *    (commitments.state_code): Planned (DRAFT, PROPOSED, ACCEPTED), In
- *    progress, Delivered (waiting for review) and Approved (CLOSED).
- *    Cancelled work sits in a tray under the board.
- *  - The coloured dot and edge on a card are the computed delivery status
- *    (RippleLogic.commitmentStatus, invariant I-13), not the column.
- *  - Moving a card changes the commitment's state in the app state, the
- *    same record the rest of the workspace reads, and writes a line to
- *    state.boardLog (who, when, from, to, note). For the backend this is a
- *    status_history row (field state_code) plus, for an approval or a
- *    send-back, an approvals row on the commitment.
- *  - Dragging is pointer-based (mouse and pen) rather than HTML5 drag and
- *    drop, so it behaves the same in every browser and in automated checks;
- *    on a touch screen the "Move to" buttons in the panel do the same job.
- *  - Rights (rights.js): the program manager moves anything and is the one
- *    who approves or sends back delivered work; a team manager moves their
- *    own team's cards between Planned, In progress and Delivered;
- *    leadership reads. Dragging and the "Move to" buttons follow the same
- *    rule, so the keyboard path and the mouse path agree.
- *  - Dependencies, per card, in two plain lists: "Waiting on" (what must
- *    finish first) and "Unblocks" (who waits for this). Each row opens that
- *    card. The Dependencies tab is unchanged.
+ *  - Columns are the ERD v2 DELIVERABLE lifecycle as the data stores it:
+ *    Proposed, Accepted, In progress, Delivered, Closed.
+ *  - The launch path above the board is the launch's ten phases (Scope to
+ *    Stabilise), each with its progress and computed health; a click
+ *    filters the board to that phase. It is how a product launch is run:
+ *    phase by phase, each closed by a gate.
+ *  - A card is neutral. The computed status (RippleLogic.commitmentStatus,
+ *    invariant I-13) is a small dot and, when it matters, a word; there are
+ *    no coloured edges or tinted cards.
+ *  - Who can move what follows the data's roles (rights.js): the owning
+ *    team accepts, starts and delivers its own work; the program manager
+ *    proposes new deliverables and approves or sends back delivered work;
+ *    leadership reads. Drag and the panel's buttons use the same rule.
+ *  - Every change goes through roles/store.ts: the lifecycle, a CHANGE_LOG
+ *    row, an APPROVAL row for a decision, and a notification to the other
+ *    side, so the team manager's page shows it at once.
  */
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -38,31 +33,53 @@ import {
   CornerUpLeft,
   GitBranch,
   GripVertical,
-  MessageSquare,
   PanelRightOpen,
+  Plus,
+  Play,
   X,
+  PackageCheck,
 } from "lucide-react";
-import { toast } from "sonner";
-import { Icon, Status } from "../App";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Icon } from "../App";
 import * as M from "../model";
+import { phaseShort } from "./api";
+import { LIFECYCLE_WORD, NewDeliverable, proposeDeliverable, setLifecycle } from "./store";
 import { Monogram } from "./kit";
 
-type Stage = "PLANNED" | "IN_PROGRESS" | "DELIVERED" | "CLOSED";
-const STAGES: { key: Stage; label: string; hint: string; state: string }[] = [
-  { key: "PLANNED", label: "Planned", hint: "Accepted by the team, not started", state: "ACCEPTED" },
-  { key: "IN_PROGRESS", label: "In progress", hint: "Being worked on", state: "IN_PROGRESS" },
-  { key: "DELIVERED", label: "Delivered", hint: "Waiting for program-manager review", state: "DELIVERED" },
-  { key: "CLOSED", label: "Approved", hint: "Reviewed and closed", state: "CLOSED" },
+type Stage = "PROPOSED" | "ACCEPTED" | "IN_PROGRESS" | "DELIVERED" | "CLOSED";
+const STAGES: { key: Stage; label: string; hint: string }[] = [
+  { key: "PROPOSED", label: "Proposed", hint: "Waiting for the team" },
+  { key: "ACCEPTED", label: "Accepted", hint: "Committed, not started" },
+  { key: "IN_PROGRESS", label: "In progress", hint: "Being built" },
+  { key: "DELIVERED", label: "Delivered", hint: "Waiting for review" },
+  { key: "CLOSED", label: "Closed", hint: "Reviewed and done" },
 ];
-const stageOf = (state: string): Stage | "CANCELLED" =>
-  state === "IN_PROGRESS" || state === "DELIVERED" || state === "CLOSED"
-    ? (state as Stage)
-    : state === "CANCELLED"
-      ? "CANCELLED"
-      : "PLANNED";
-const STAGE_LABEL = Object.fromEntries(STAGES.map((s) => [s.key, s.label]));
+const stageOf = (state: string): Stage | "CANCELLED" => (state === "DRAFT" ? "PROPOSED" : (state as any));
+const UNIT: Record<string, string> = {
+  CHECKLIST_ITEM: "checklist items",
+  ITEM: "items",
+  ATTRIBUTE_GROUP: "attribute groups",
+  RULE: "rules",
+  SERVICE: "services",
+  PERCENT: "%",
+};
+export const progressWord = (c: any) => {
+  const u = c.latest_update;
+  if (!u?.total) return c.state === "PROPOSED" || c.state === "ACCEPTED" ? "Not started" : `${M.pct(c)}%`;
+  return u.unit === "PERCENT" ? `${u.done}%` : `${u.done} of ${u.total} ${UNIT[u.unit] || "items"}`;
+};
+export const STATUS_WORD: Record<string, string> = {
+  on_plan: "On track",
+  at_risk: "At risk",
+  blocked: "Blocked",
+  done: "Complete",
+  cancelled: "Cancelled",
+  none: "No work",
+};
 
-const isProgram = (me: any) => (me?.roles || []).some((r: any) => r.role === "PROGRAM_MANAGER");
+const has = (me: any, role: string) => (me?.roles || []).some((r: any) => r.role === role);
+const byStart = (a: any, b: any) =>
+  a.planned_start.localeCompare(b.planned_start) || String(a.label).localeCompare(String(b.label), undefined, { numeric: true });
 
 export default function DeliveryBoard({
   p,
@@ -75,17 +92,17 @@ export default function DeliveryBoard({
   p: any;
   items: any[];
   me: any;
-  update: (fn: (s: any) => void, msg: string | null) => void;
+  update: (fn: (s: any) => void, msg?: string | null) => void;
   state: any;
   openFull: (id: string) => void;
 }) {
   const [sel, setSel] = useState<string | null>(null),
+    [phase, setPhase] = useState<string>("all"),
     [dragging, setDragging] = useState<string | null>(null),
     [over, setOver] = useState<Stage | null>(null),
     [flash, setFlash] = useState<string | null>(null),
-    // The card whose send-back form is open (a drop out of Delivered opens it).
     [sendBack, setSendBack] = useState<string | null>(null),
-    // The card following the pointer while dragging (a lightweight ghost).
+    [adding, setAdding] = useState(false),
     [ghost, setGhost] = useState<{ id: string; x: number; y: number; w: number } | null>(null),
     drag = useRef<any>(null),
     justDragged = useRef(false),
@@ -93,9 +110,10 @@ export default function DeliveryBoard({
     board = useRef<HTMLDivElement>(null);
   const data = p.data,
     all = data.commitments,
-    selected = all.find((c: any) => c.id === sel) || null;
+    byId = (id: string) => all.find((c: any) => c.id === id),
+    selected = sel ? byId(sel) || null : null,
+    isPM = has(me, "PROGRAM_MANAGER");
 
-  // Close the panel with Escape, the way a sheet closes.
   useEffect(() => {
     const fn = (e: KeyboardEvent) => e.key === "Escape" && setSel(null);
     window.addEventListener("keydown", fn);
@@ -111,107 +129,58 @@ export default function DeliveryBoard({
     }
     return { waits, unblocks };
   }, [data]);
-  const byId = (id: string) => all.find((c: any) => c.id === id);
-  const openWaits = (c: any) =>
-    (deps.waits[c.id] || []).filter((d: any) => !M.done(byId(d.predecessor) || {})).length;
+  const openWaits = (c: any) => (deps.waits[c.id] || []).filter((d: any) => !M.done(byId(d.predecessor) || {})).length;
 
-  const canMove = (c: any) =>
-    c.state !== "CANCELLED" && (isProgram(me) || (me.view === "P2" && M.editable(c, me)));
-  const canReview = isProgram(me);
-
-  function move(c: any, to: Stage, kind: string, note = "") {
-    const target = STAGES.find((s) => s.key === to)!.state,
-      from = c.state,
-      team = M.team(c.owner_team_id)?.name;
-    if (from === target) return;
-    update(
-      (s) => {
-        const pr = s.projects.find((x: any) => x.id === p.id),
-          cm = pr.data.commitments.find((x: any) => x.id === c.id);
-        cm.state = target;
-        // Delivered and approved work carries a complete checklist, so the
-        // card and the progress bars never show "closed at 43 %".
-        if ((target === "DELIVERED" || target === "CLOSED") && cm.latest_update?.total)
-          cm.latest_update.done = cm.latest_update.total;
-        s.boardLog = s.boardLog || [];
-        s.boardLog.unshift({
-          id: `BL-${Date.now()}`,
-          projectId: p.id,
-          commitmentId: c.id,
-          kind,
-          from,
-          to: target,
-          note: note.trim() || null,
-          by: me.name,
-          byId: me.id,
-          at: new Date().toISOString(),
-        });
-      },
-      kind === "approved"
-        ? `${c.label} approved and closed`
-        : kind === "sent_back"
-          ? `${c.label} sent back to ${team}`
-          : `${c.label} moved to ${STAGE_LABEL[to]}`,
-    );
-  }
-  function note(c: any, text: string) {
-    if (!text.trim()) return;
-    update((s) => {
-      s.boardLog = s.boardLog || [];
-      s.boardLog.unshift({
-        id: `BL-${Date.now()}`,
-        projectId: p.id,
-        commitmentId: c.id,
-        kind: "note",
-        note: text.trim(),
-        by: me.name,
-        byId: me.id,
-        at: new Date().toISOString(),
-      });
-    }, null);
-    toast.success("Note added");
-  }
   /*
-   * The one rule for a stage change, used by drag and drop and by the
-   * "Move to" buttons: approving (into Approved) and sending back (out of
-   * Delivered) are review decisions for the program manager; a send-back
-   * needs a reason, so a drop out of Delivered opens the card at the
-   * send-back form instead of moving it silently.
+   * The one rule for a stage change (drag, and the panel's buttons). The
+   * owning team moves its own card forward to Delivered; only the program
+   * manager closes (approves) a delivery or sends one back, and a send-back
+   * needs a reason; nobody but the team accepts a proposal.
    */
-  function request(c: any, to: Stage): "done" | "needs_reason" | "refused" {
+  const own = (c: any) => M.editable(c, me);
+  function allowed(c: any, to: Stage): { ok: boolean; why?: string; kind?: any } {
     const from = stageOf(c.state);
-    if (from === to || !canMove(c)) return "refused";
-    if (to === "CLOSED") {
-      if (!canReview) {
-        toast.error("Only the program manager approves delivered work.");
-        return "refused";
-      }
-      move(c, to, from === "DELIVERED" ? "approved" : "moved");
-      return "done";
-    }
-    if (from === "DELIVERED" || from === "CLOSED") {
-      if (!canReview) {
-        toast.error("Only the program manager can send work back.");
-        return "refused";
-      }
-      return "needs_reason";
-    }
-    move(c, to, "moved");
-    return "done";
+    if (from === to || from === "CANCELLED" || me.view === "P3") return { ok: false };
+    const order = STAGES.map((s) => s.key),
+      fwd = order.indexOf(to) > order.indexOf(from as Stage);
+    if (from === "PROPOSED")
+      return own(c) && to === "ACCEPTED"
+        ? { ok: true, kind: "accepted" }
+        : { ok: false, why: `Only ${M.team(c.owner_team_id)?.name} can accept this.` };
+    if (to === "PROPOSED") return { ok: false, why: "Accepted work cannot go back to proposed." };
+    if (to === "CLOSED")
+      return from === "DELIVERED" && isPM
+        ? { ok: true, kind: "approved" }
+        : { ok: false, why: isPM ? "Only delivered work can be closed." : "The program manager closes delivered work." };
+    if (!fwd)
+      return isPM && (from === "DELIVERED" || from === "CLOSED")
+        ? { ok: true, kind: "sent_back" }
+        : isPM || own(c)
+          ? { ok: true, kind: "moved" }
+          : { ok: false };
+    return own(c) || isPM ? { ok: true, kind: to === "DELIVERED" ? "delivered" : "started" } : { ok: false };
   }
 
-  // Latest drop handler for the window listeners below.
+  // Pointer dragging (mouse and pen); touch uses the panel's buttons.
   dropRef.current = (id, col) => {
     const c = byId(id);
     if (!c) return;
-    if (request(c, col) === "needs_reason") {
+    const a = allowed(c, col);
+    if (!a.ok) {
+      if (a.why) setSel(c.id);
+      return;
+    }
+    if (a.kind === "sent_back") {
       setSel(c.id);
       setSendBack(c.id);
+      return;
     }
+    setLifecycle(update, p.id, c, col, me, a.kind);
   };
   const colAt = (x: number, y: number) =>
-    ((document.elementFromPoint(x, y) as HTMLElement | null)?.closest("[data-col]") as HTMLElement | null)
-      ?.dataset.col as Stage | undefined;
+    ((document.elementFromPoint(x, y) as HTMLElement | null)?.closest("[data-col]") as HTMLElement | null)?.dataset.col as
+      | Stage
+      | undefined;
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
       const d = drag.current;
@@ -224,31 +193,27 @@ export default function DeliveryBoard({
       setGhost({ id: d.id, x: e.clientX - d.dx, y: e.clientY - d.dy, w: d.w });
       setOver(colAt(e.clientX, e.clientY) || null);
     };
-    const onUp = (e: PointerEvent) => {
+    const end = (e: PointerEvent | null) => {
       const d = drag.current;
       drag.current = null;
       if (!d || !d.started) return;
       justDragged.current = true;
       window.setTimeout(() => (justDragged.current = false), 0);
-      const col = colAt(e.clientX, e.clientY);
+      const col = e ? colAt(e.clientX, e.clientY) : undefined;
       setDragging(null);
       setGhost(null);
       setOver(null);
       if (col) dropRef.current(d.id, col);
     };
-    const onCancel = () => {
-      drag.current = null;
-      setDragging(null);
-      setGhost(null);
-      setOver(null);
-    };
+    const up = (e: PointerEvent) => end(e),
+      cancel = () => end(null);
     window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-    window.addEventListener("pointercancel", onCancel);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", cancel);
     return () => {
       window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", onCancel);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", cancel);
     };
   }, []);
 
@@ -257,145 +222,148 @@ export default function DeliveryBoard({
     setFlash(id);
     window.setTimeout(() => setFlash(null), 1400);
     requestAnimationFrame(() =>
-      board.current
-        ?.querySelector(`[data-card="${id}"]`)
-        ?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" }),
+      board.current?.querySelector(`[data-card="${id}"]`)?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" }),
     );
   };
 
-  const columns = STAGES.map((st) => ({
-      ...st,
-      cards: items.filter((c) => stageOf(c.state) === st.key),
-    })),
-    cancelled = items.filter((c) => c.state === "CANCELLED");
+  // The launch path: one step per phase, in order.
+  const phases = useMemo(
+    () =>
+      [...data.phases].sort(byStart).map((ph: any) => {
+        const its = all.filter((c: any) => c.phase_id === ph.id && c.state !== "CANCELLED"),
+          levels = its.map((c: any) => M.status(c, data).level),
+          done = its.filter(M.done).length;
+        return {
+          ph,
+          total: its.length,
+          done,
+          level: !its.length
+            ? "none"
+            : done === its.length
+              ? "done"
+              : levels.includes("blocked")
+                ? "blocked"
+                : levels.includes("at_risk")
+                  ? "at_risk"
+                  : "on_plan",
+          now: ph.planned_start <= M.SNAPSHOT && M.SNAPSHOT <= ph.planned_end,
+        };
+      }),
+    [data, all],
+  );
+  const shown = items.filter((c) => phase === "all" || c.phase_id === phase),
+    columns = STAGES.map((st) => ({ ...st, cards: shown.filter((c) => stageOf(c.state) === st.key) })),
+    cancelled = shown.filter((c) => c.state === "CANCELLED");
 
   return (
-    <div className={"kb" + (selected ? " has-panel" : "")} ref={board}>
-      <div className="kb-legend" aria-label="How to read the board">
-        <span>
-          <GripVertical size={13} /> Columns are the stage; the dot and edge are the computed delivery status.
-        </span>
-        <span className="kb-legend-keys">
-          <Status value="on_plan" />
-          <Status value="at_risk" />
-          <Status value="blocked" />
-          <Status value="done" />
-        </span>
+    <div className="kb" ref={board}>
+      <div className="kb-top">
+        <nav className="kb-path" aria-label="Launch phases">
+          <button className={"kb-step all" + (phase === "all" ? " on" : "")} onClick={() => setPhase("all")} aria-pressed={phase === "all"}>
+            <small>Launch</small>
+            <strong>All</strong>
+            <small>{items.length}</small>
+          </button>
+          {phases.map(({ ph, total, done, level, now }) => (
+            <button
+              key={ph.id}
+              className={"kb-step" + (phase === ph.id ? " on" : "") + (now ? " now" : "")}
+              onClick={() => setPhase(phase === ph.id ? "all" : ph.id)}
+              aria-pressed={phase === ph.id}
+              title={`${ph.label} · ${ph.name} · ${M.fmt(ph.planned_start)} – ${M.fmt(ph.planned_end)} · ${STATUS_WORD[level]}`}
+            >
+              <small>
+                <i className={"kb-dot " + level} />
+                {ph.label}
+                {now ? " · now" : ""}
+              </small>
+              <strong>{phaseShort(ph)}</strong>
+              <small>
+                {done} of {total}
+              </small>
+            </button>
+          ))}
+        </nav>
       </div>
-      <div className="kb-cols">
-        {columns.map((col) => (
-          <section
-            key={col.key}
-            data-col={col.key}
-            className={"kb-col" + (over === col.key ? " over" : "")}
-            aria-label={`${col.label}, ${col.cards.length} deliverables`}
-          >
-            <header className="kb-col-head">
-              <strong>{col.label}</strong>
-              <span className="kb-count">{col.cards.length}</span>
-              {col.key === "DELIVERED" && col.cards.length > 0 && canReview && (
-                <span className="kb-review-chip">Needs your review</span>
-              )}
-              <small>{col.hint}</small>
-            </header>
-            <div className="kb-col-body">
-              {col.cards.map((c) => {
-                const st = M.status(c, data),
-                  team = M.team(c.owner_team_id),
-                  fc = c.latest_update?.forecast || c.planned_end,
-                  late = fc > c.planned_end && !M.done(c),
-                  waits = openWaits(c),
-                  notes = (state.boardLog || []).filter((b: any) => b.commitmentId === c.id).length,
-                  movable = canMove(c);
-                return (
-                  <article
-                    key={c.id}
-                    data-card={c.id}
-                    className={[
-                      "kb-card",
-                      st.level,
-                      sel === c.id ? "selected" : "",
-                      dragging === c.id ? "dragging" : "",
-                      flash === c.id ? "flash" : "",
-                    ].join(" ")}
-                    data-movable={movable || undefined}
-                    onPointerDown={(e) => {
-                      if (!movable || e.button !== 0 || e.pointerType === "touch") return;
-                      const r = e.currentTarget.getBoundingClientRect();
-                      drag.current = {
-                        id: c.id,
-                        x0: e.clientX,
-                        y0: e.clientY,
-                        dx: e.clientX - r.left,
-                        dy: e.clientY - r.top,
-                        w: r.width,
-                        started: false,
-                      };
-                    }}
-                    onClick={() => !justDragged.current && setSel(c.id)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        setSel(c.id);
-                      }
-                    }}
-                    tabIndex={0}
-                    role="button"
-                    aria-pressed={sel === c.id}
-                    aria-label={`${c.label} ${c.name}, ${team?.name}, ${M.stateWord(c.state)}`}
-                  >
-                    <div className="kb-card-top">
-                      <span className={"kb-dot " + st.level} />
-                      <small>{c.label}</small>
-                      {movable && <GripVertical size={14} className="kb-grip" aria-hidden="true" />}
-                    </div>
-                    <strong className="kb-card-title">{c.name}</strong>
-                    <div className="kb-card-team">
-                      <Icon name={team?.icon} size={13} />
-                      {team?.name}
-                    </div>
-                    <div className="kb-card-meta">
-                      <span className="kb-chip" title="Checklist progress">
-                        {c.latest_update?.total
-                          ? `${c.latest_update.done}/${c.latest_update.total}`
-                          : `${M.pct(c)}%`}
-                      </span>
-                      <span className={"kb-chip" + (late ? " late" : "")} title={late ? "Forecast past planned end" : "Forecast"}>
-                        {M.fmt(fc)}
-                      </span>
-                      {waits > 0 && (
-                        <span className="kb-chip warn" title={`Waiting on ${waits} unfinished deliverable${waits === 1 ? "" : "s"}`}>
-                          <GitBranch size={11} />
-                          {waits}
-                        </span>
-                      )}
-                      {notes > 0 && (
-                        <span className="kb-chip" title={`${notes} review note${notes === 1 ? "" : "s"}`}>
-                          <MessageSquare size={11} />
-                          {notes}
-                        </span>
-                      )}
-                      <span className="kb-card-owner" title={team?.manager}>
-                        <Monogram name={team?.manager || "?"} size={22} />
-                      </span>
-                    </div>
-                  </article>
-                );
-              })}
-              {!col.cards.length && (
-                <div className="kb-empty">{dragging ? "Drop here" : "Nothing here"}</div>
-              )}
-            </div>
-          </section>
-        ))}
-      </div>
-      {ghost && (
-        <div className="kb-ghost" style={{ left: ghost.x, top: ghost.y, width: ghost.w }} aria-hidden="true">
-          <small>{byId(ghost.id)?.label}</small>
-          <strong>{byId(ghost.id)?.name}</strong>
-          <span>{over ? `Drop into ${STAGE_LABEL[over]}` : "Drag to a column"}</span>
+
+      <div className={"kb-body" + (selected ? " has-panel" : "")}>
+        <div className="kb-cols">
+          {columns.map((col) => {
+            const flag =
+              col.key === "DELIVERED" && isPM && col.cards.length
+                ? "Review"
+                : col.key === "PROPOSED" && col.cards.some(own)
+                  ? "Accept"
+                  : null;
+            return (
+              <section key={col.key} data-col={col.key} className={"kb-col" + (over === col.key ? " over" : "")} aria-label={`${col.label}, ${col.cards.length}`}>
+                <header className="kb-col-head">
+                  <strong>{col.label}</strong>
+                  <span className="kb-count">{col.cards.length}</span>
+                  {flag && <span className="kb-flag">{flag}</span>}
+                  {/* A new deliverable starts in Proposed, so it is added here. */}
+                  {col.key === "PROPOSED" && isPM && (
+                    <button className="kb-add" onClick={() => setAdding(true)} aria-label="New deliverable" title="New deliverable">
+                      <Plus size={15} />
+                    </button>
+                  )}
+                </header>
+                <div className="kb-col-body">
+                  {col.cards.map((c) => (
+                    <Card
+                      key={c.id}
+                      c={c}
+                      data={data}
+                      selected={sel === c.id}
+                      dragging={dragging === c.id}
+                      flash={flash === c.id}
+                      waits={openWaits(c)}
+                      movable={me.view !== "P3" && (isPM || own(c))}
+                      onPointerDown={(e: React.PointerEvent<HTMLElement>) => {
+                        if (me.view === "P3" || !(isPM || own(c)) || e.button !== 0 || e.pointerType === "touch") return;
+                        const r = e.currentTarget.getBoundingClientRect();
+                        drag.current = { id: c.id, x0: e.clientX, y0: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, w: r.width, started: false };
+                      }}
+                      onOpen={() => !justDragged.current && setSel(c.id)}
+                    />
+                  ))}
+                  {!col.cards.length &&
+                    (col.key === "PROPOSED" && isPM && !dragging ? (
+                      <button className="kb-empty add" onClick={() => setAdding(true)}>
+                        <Plus size={14} />
+                        New deliverable
+                      </button>
+                    ) : (
+                      <div className="kb-empty">{dragging ? "Drop here" : col.hint}</div>
+                    ))}
+                </div>
+              </section>
+            );
+          })}
         </div>
-      )}
+        {selected && (
+          <Detail
+            key={selected.id}
+            c={selected}
+            p={p}
+            state={state}
+            deps={deps}
+            isPM={isPM}
+            own={own(selected)}
+            sendBackOpen={sendBack === selected.id}
+            setSendBackOpen={(v: boolean) => setSendBack(v ? selected.id : null)}
+            refusal={null}
+            onClose={() => setSel(null)}
+            onMove={(to: Stage, kind: any) => setLifecycle(update, p.id, selected, to, me, kind)}
+            onSendBack={(reason: string) => {
+              setLifecycle(update, p.id, selected, "IN_PROGRESS", me, "sent_back", reason);
+              setSendBack(null);
+            }}
+            onGo={goTo}
+            openFull={openFull}
+          />
+        )}
+      </div>
       {cancelled.length > 0 && (
         <div className="kb-tray">
           <span>Cancelled</span>
@@ -406,157 +374,200 @@ export default function DeliveryBoard({
           ))}
         </div>
       )}
-      {selected && (
-        <Detail
-          key={selected.id}
-          c={selected}
+      {ghost && (
+        <div className="kb-ghost" style={{ left: ghost.x, top: ghost.y, width: ghost.w }} aria-hidden="true">
+          <small>{byId(ghost.id)?.label}</small>
+          <strong>{byId(ghost.id)?.name}</strong>
+          <span>{over ? (allowed(byId(ghost.id), over).ok ? `Move to ${LIFECYCLE_WORD[over]}` : "Not allowed here") : "Drop on a column"}</span>
+        </div>
+      )}
+      {isPM && (
+        <NewDeliverableDialog
+          open={adding}
+          onClose={() => setAdding(false)}
           p={p}
-          me={me}
-          state={state}
-          deps={deps}
-          canMove={canMove(selected)}
-          canReview={canReview}
-          sendBackOpen={sendBack === selected.id}
-          setSendBackOpen={(v) => setSendBack(v ? selected.id : null)}
-          onClose={() => setSel(null)}
-          onRequest={(to) => {
-            const r = request(selected, to);
-            if (r === "needs_reason") setSendBack(selected.id);
+          onSubmit={(d) => {
+            proposeDeliverable(update, p, d, me);
+            setAdding(false);
+            setPhase("all");
           }}
-          onApprove={() => move(selected, "CLOSED", "approved")}
-          onSendBack={(reason) => {
-            move(selected, "IN_PROGRESS", "sent_back", reason);
-            setSendBack(null);
-          }}
-          onNote={(t) => note(selected, t)}
-          onGo={goTo}
-          openFull={openFull}
         />
       )}
     </div>
   );
 }
 
-function Detail({
-  c,
-  p,
-  me,
-  state,
-  deps,
-  canMove,
-  canReview,
-  sendBackOpen,
-  setSendBackOpen,
-  onClose,
-  onRequest,
-  onApprove,
-  onSendBack,
-  onNote,
-  onGo,
-  openFull,
-}: any) {
+function Card({ c, data, selected, dragging, flash, waits, movable, onPointerDown, onOpen }: any) {
+  const st = M.status(c, data),
+    team = M.team(c.owner_team_id),
+    fc = c.latest_update?.forecast || c.planned_end,
+    late = fc > c.planned_end && !M.done(c),
+    ph = data.phases.find((x: any) => x.id === c.phase_id),
+    gate = data.milestones.find((m: any) => m.id === c.feeds_milestones?.[0]),
+    flagged = st.level === "at_risk" || st.level === "blocked";
+  return (
+    <article
+      data-card={c.id}
+      data-movable={movable || undefined}
+      className={["kb-card", selected ? "selected" : "", dragging ? "dragging" : "", flash ? "flash" : ""].join(" ")}
+      tabIndex={0}
+      role="button"
+      aria-pressed={selected}
+      aria-label={`${c.label} ${c.name}, ${team?.name}, ${LIFECYCLE_WORD[c.state] || c.state}, ${STATUS_WORD[st.level]}`}
+      onPointerDown={onPointerDown}
+      onClick={onOpen}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onOpen();
+        }
+      }}
+    >
+      <div className="kb-card-top">
+        <span className="kb-id">{c.label}</span>
+        <span className="kb-phase">{phaseShort(ph)}</span>
+        {gate && (
+          <span className="kb-tag" title={`Feeds ${gate.label} ${gate.name}`}>
+            {gate.label}
+          </span>
+        )}
+        {movable && <GripVertical size={14} className="kb-grip" aria-hidden="true" />}
+      </div>
+      <strong className="kb-card-title">{c.name}</strong>
+      <div className="kb-card-team">
+        <Icon name={team?.icon} size={13} />
+        {team?.name}
+      </div>
+      {c.latest_update?.total > 0 && !M.done(c) && (
+        <div className="kb-meter" title={progressWord(c)}>
+          <i style={{ width: `${M.pct(c)}%` }} />
+        </div>
+      )}
+      <div className="kb-card-foot">
+        <span className={"kb-due" + (late ? " late" : "")} title={late ? `Forecast ${M.fmt(fc)}, planned ${M.fmt(c.planned_end)}` : "Due"}>
+          {M.fmt(fc)}
+        </span>
+        {waits > 0 && (
+          <span className="kb-waits" title={`Waiting on ${waits} unfinished deliverable${waits === 1 ? "" : "s"}`}>
+            <GitBranch size={11} />
+            {waits}
+          </span>
+        )}
+        {flagged && (
+          <span className="kb-status">
+            <i className={"kb-dot " + st.level} />
+            {STATUS_WORD[st.level]}
+          </span>
+        )}
+        <span className="kb-owner" title={team?.manager}>
+          <Monogram name={team?.manager || "?"} size={22} />
+        </span>
+      </div>
+    </article>
+  );
+}
+
+function Detail({ c, p, state, deps, isPM, own, sendBackOpen, setSendBackOpen, onClose, onMove, onSendBack, onGo, openFull }: any) {
   const [reason, setReason] = useState(""),
-    [text, setText] = useState(""),
     [showAll, setShowAll] = useState(false);
   const data = p.data,
     st = M.status(c, data),
-    team = M.team(c.owner_team_id),
-    stage = stageOf(c.state),
+    team: any = M.team(c.owner_team_id),
+    stage = stageOf(c.state) as Stage,
     fc = c.latest_update?.forecast || c.planned_end,
     lateBy = M.days(c.planned_end, fc),
     phase = data.phases.find((x: any) => x.id === c.phase_id),
+    gate = data.milestones.find((m: any) => m.id === c.feeds_milestones?.[0]),
     byId = (id: string) => data.commitments.find((x: any) => x.id === id),
     waits = (deps.waits[c.id] || []).map((d: any) => ({ d, other: byId(d.predecessor) })),
     unblocks = (deps.unblocks[c.id] || []).map((d: any) => ({ d, other: byId(d.successor) }));
 
-  // One activity thread: review notes and moves made here, then the
-  // package's own state changes and check-ins for this deliverable.
+  // History: this browser's lifecycle moves (CHANGE_LOG) first, then the
+  // package's own state changes and check-ins, newest first in each group.
   const thread = useMemo(() => {
-    const local = (state.boardLog || [])
-        .filter((b: any) => b.commitmentId === c.id && b.projectId === p.id)
-        .map((b: any) => ({
-          id: b.id,
-          who: b.by,
-          at: b.at,
-          text:
-            b.kind === "approved"
-              ? "Approved the delivery and closed it."
-              : b.kind === "sent_back"
-                ? `Sent back to ${team?.name}.`
-                : b.kind === "note"
-                  ? null
-                  : `Moved from ${M.stateWord(b.from)} to ${M.stateWord(b.to)}.`,
-          quote: b.note,
-          tone: b.kind === "approved" ? "good" : b.kind === "sent_back" ? "bad" : "",
-          local: true,
-        })),
-      history = M.HISTORY.status_history
-        .filter((h: any) => h.entity === "COMMITMENT" && h.record_id === c.id)
-        .map((h: any) => ({
-          id: h.id,
-          who: M.userName(h.by),
-          at: h.at,
-          text: `${M.stateWord(h.from)} → ${M.stateWord(h.to)}`,
-          quote: null,
-          tone: "",
-        })),
-      updates = M.HISTORY.progress_updates
-        .filter((u: any) => u.commitment_id === c.id)
-        .map((u: any) => ({
-          id: u.id,
-          who: M.userName(M.roleAssignment(u.by_role)?.user_id),
-          at: u.as_of,
-          text: `Check-in: ${u.done}/${u.total} · forecast ${M.fmt(u.forecast)} · ${M.REASON_WORDS[u.reason] || u.reason}`,
-          quote: u.narrative,
-          tone: "",
-        }));
-    // The package's trail is dated in the demo's 2027 calendar and ends at
-    // the snapshot; anything done here happens "now", after the snapshot,
-    // whatever the computer's clock says. So this browser's entries lead,
-    // newest first, and the package's follow, newest first.
+    const aprs = state.approvals || [];
+    const local = (state.changeLog || [])
+        .filter((l: any) => l.record_id === c.id && l.project_id === p.id)
+        .map((l: any) => {
+          const apr = aprs.find((a: any) => a.target_id === c.id && Math.abs(Date.parse(a.as_of) - Date.parse(l.changed_at)) < 2000);
+          return {
+            id: l.log_id,
+            who: M.person(l.changed_by)?.name || l.changed_by,
+            at: l.changed_at,
+            text: `${LIFECYCLE_WORD[l.old_value] || l.old_value} → ${LIFECYCLE_WORD[l.new_value] || l.new_value}`,
+            quote: apr?.rationale || null,
+            local: true,
+          };
+        }),
+      hist = [
+        ...M.HISTORY.status_history
+          .filter((h: any) => h.entity === "COMMITMENT" && h.record_id === c.id)
+          .map((h: any) => ({ id: h.id, who: M.userName(h.by), at: h.at, text: `${M.stateWord(h.from)} → ${M.stateWord(h.to)}`, quote: null })),
+        ...M.HISTORY.progress_updates
+          .filter((u: any) => u.commitment_id === c.id)
+          .map((u: any) => ({
+            id: u.id,
+            who: M.userName(M.roleAssignment(u.by_role)?.user_id),
+            at: u.as_of,
+            text: `Check-in · ${u.done} of ${u.total} · forecast ${M.fmt(u.forecast)}`,
+            quote: u.narrative,
+          })),
+      ];
     const desc = (a: any, b: any) => b.at.localeCompare(a.at);
-    return [...local.sort(desc), ...[...history, ...updates].sort(desc)];
-  }, [state.boardLog, c.id, p.id]);
+    return [...local.sort(desc), ...hist.sort(desc)];
+  }, [state.changeLog, state.approvals, c.id, p.id]);
 
-  const whenWord = (t: any) => {
+  const when = (t: any) => {
     if (!t.local) return M.fmt(t.at.slice(0, 10));
-    const mins = Math.round((Date.now() - new Date(t.at).getTime()) / 60000);
-    return mins < 1 ? "just now" : mins < 60 ? `${mins} min ago` : mins < 1440 ? `${Math.round(mins / 60)} h ago` : "earlier";
+    const mins = Math.round((Date.now() - Date.parse(t.at)) / 60000);
+    return mins < 1 ? "just now" : mins < 60 ? `${mins} min ago` : `${Math.round(mins / 60)} h ago`;
   };
+
+  // The one next step for this person at this stage, as a plain button.
+  const next: { label: string; to: Stage; kind: any; icon: any } | null =
+    stage === "PROPOSED" && own
+      ? { label: "Accept", to: "ACCEPTED", kind: "accepted", icon: Check }
+      : stage === "ACCEPTED" && (own || isPM)
+        ? { label: "Start", to: "IN_PROGRESS", kind: "started", icon: Play }
+        : stage === "IN_PROGRESS" && (own || isPM)
+          ? { label: "Mark delivered", to: "DELIVERED", kind: "delivered", icon: PackageCheck }
+          : null;
 
   return (
     <aside className="kb-panel" aria-label={`${c.label} details`}>
       <div className="kb-panel-head">
         <span className="kb-id">{c.label}</span>
-        <span className={"kb-state " + stage.toLowerCase()}>{M.stateWord(c.state)}</span>
-        <button className="kb-x" aria-label="Close details" onClick={onClose}>
+        <span className="kb-state">{LIFECYCLE_WORD[c.state] || c.state}</span>
+        <button className="kb-x" aria-label="Close" onClick={onClose}>
           <X size={16} />
         </button>
       </div>
       <h3 className="kb-panel-title">{c.name}</h3>
-      <div className={"kb-why " + st.level}>
-        <Status value={st.level} />
-        <span>{st.reason}</span>
+      <div className="kb-why">
+        <i className={"kb-dot " + st.level} />
+        <span>
+          <strong>{STATUS_WORD[st.level]}</strong>
+          {(st.level === "at_risk" || st.level === "blocked") && <small>{st.reason}</small>}
+        </span>
       </div>
 
       <dl className="kb-props">
         <div>
-          <dt>Owner team</dt>
+          <dt>Team</dt>
           <dd>
             <Icon name={team?.icon} size={14} />
             {team?.name}
           </dd>
         </div>
         <div>
-          <dt>Team manager</dt>
-          <dd>{team?.manager}</dd>
-        </div>
-        <div>
           <dt>Phase</dt>
-          <dd>{phase ? `${phase.label} · ${phase.name}` : "—"}</dd>
+          <dd>
+            {phase?.label} · {phaseShort(phase)}
+            {gate ? ` → ${gate.label}` : ""}
+          </dd>
         </div>
         <div>
-          <dt>Planned</dt>
+          <dt>Window</dt>
           <dd>
             {M.fmt(c.planned_start)} – {M.fmt(c.planned_end)}
           </dd>
@@ -565,58 +576,28 @@ function Detail({
           <dt>Forecast</dt>
           <dd className={lateBy > 0 && !M.done(c) ? "late" : ""}>
             {M.fmt(fc)}
-            {lateBy > 0 && !M.done(c) ? ` · ${lateBy} day${lateBy === 1 ? "" : "s"} late` : ""}
+            {lateBy > 0 && !M.done(c) ? ` · ${lateBy} d late` : ""}
           </dd>
         </div>
         <div>
           <dt>Progress</dt>
-          <dd className="kb-progress">
-            <span className="kb-bar">
-              <i style={{ width: `${M.pct(c)}%` }} />
-            </span>
-            {c.latest_update?.total ? `${c.latest_update.done} of ${c.latest_update.total}` : `${M.pct(c)}%`}
-          </dd>
+          <dd>{progressWord(c)}</dd>
         </div>
       </dl>
 
-      {canMove && (
-        <div className="kb-move">
-          <span className="kb-label">Move to</span>
-          <div className="kb-move-btns" role="group" aria-label="Move to stage">
-            {STAGES.map((s) => (
-              <button
-                key={s.key}
-                className={stage === s.key ? "on" : ""}
-                aria-pressed={stage === s.key}
-                disabled={stage === s.key || (s.key === "CLOSED" && !canReview)}
-                onClick={() => onRequest(s.key)}
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
+      {stage === "DELIVERED" && isPM && !sendBackOpen && (
+        <div className="kb-actions">
+          <button className="rv-btn primary" onClick={() => onMove("CLOSED", "approved")}>
+            <Check size={15} />
+            Approve
+          </button>
+          <button className="rv-btn" onClick={() => setSendBackOpen(true)}>
+            <CornerUpLeft size={15} />
+            Send back
+          </button>
         </div>
       )}
-
-      {stage === "DELIVERED" && canReview && !sendBackOpen && (
-        <div className="kb-review">
-          <div>
-            <strong>Ready for your review</strong>
-            <span>{team?.name} marked this delivered. Approve it, or send it back with a reason.</span>
-          </div>
-          <div className="kb-review-btns">
-            <button className="rv-btn approve" onClick={onApprove}>
-              <Check size={15} />
-              Approve
-            </button>
-            <button className="rv-btn reject" onClick={() => setSendBackOpen(true)}>
-              <CornerUpLeft size={15} />
-              Send back
-            </button>
-          </div>
-        </div>
-      )}
-      {sendBackOpen && canReview && (
+      {sendBackOpen && isPM && (
         <form
           className="kb-sendback"
           onSubmit={(e) => {
@@ -624,154 +605,256 @@ function Detail({
             if (reason.trim()) onSendBack(reason);
           }}
         >
-          <label>
-            <span className="kb-label">What needs to change?</span>
-            <textarea
-              autoFocus
-              rows={3}
-              value={reason}
-              placeholder={`Tell ${team?.manager} what is missing…`}
-              onChange={(e) => setReason(e.target.value)}
-            />
-          </label>
-          <div className="kb-review-btns">
+          <textarea autoFocus rows={2} value={reason} placeholder={`What does ${team?.manager} need to fix?`} onChange={(e) => setReason(e.target.value)} aria-label="Reason" />
+          <div className="kb-actions">
             <button type="button" className="rv-btn ghost" onClick={() => setSendBackOpen(false)}>
               Cancel
             </button>
-            <button type="submit" className="rv-btn reject" disabled={!reason.trim()}>
-              <CornerUpLeft size={15} />
-              Send back to {team?.name}
+            <button type="submit" className="rv-btn primary" disabled={!reason.trim()}>
+              Send back
             </button>
           </div>
         </form>
       )}
+      {next && (
+        <div className="kb-actions">
+          <button className="rv-btn primary" onClick={() => onMove(next.to, next.kind)}>
+            <next.icon size={15} />
+            {next.label}
+          </button>
+        </div>
+      )}
+      {stage === "PROPOSED" && !own && <p className="kb-note">Waiting for {team?.manager} to accept.</p>}
 
-      {c.outcome && <p className="kb-outcome">{c.outcome}</p>}
-
+      <section className="kb-block">
+        <h4>
+          Waiting on <em>{waits.length}</em>
+        </h4>
+        {waits.length ? (
+          waits.map(({ d, other }: any) => <DepRow key={d.id} other={other} data={data} onGo={onGo} dir="in" selfDone={M.done(c)} />)
+        ) : (
+          <p className="kb-none">Nothing. Ready when the team is.</p>
+        )}
+      </section>
+      <section className="kb-block">
+        <h4>
+          Unblocks <em>{unblocks.length}</em>
+        </h4>
+        {unblocks.length ? (
+          unblocks.map(({ d, other }: any) => <DepRow key={d.id} other={other} data={data} onGo={onGo} dir="out" selfDone={M.done(c)} />)
+        ) : (
+          <p className="kb-none">No deliverable waits on this one.</p>
+        )}
+      </section>
       {!!c.acceptance_criteria?.length && (
-        <div className="kb-block">
-          <span className="kb-label">Done when</span>
-          {c.acceptance_criteria.map((ac: any) => (
-            <div key={ac.id} className={"kb-ac" + (ac.state === "MET" ? " met" : "")}>
+        <section className="kb-block">
+          <h4>Done when</h4>
+          {c.acceptance_criteria.map((ac: any, i: number) => (
+            <div key={ac.id || i} className={"kb-ac" + (ac.state === "MET" ? " met" : "")}>
               <Icon name={ac.state === "MET" ? "CircleCheck" : "Circle"} size={14} />
               {ac.text}
             </div>
           ))}
-        </div>
+        </section>
       )}
-
-      <div className="kb-block">
-        <span className="kb-label">
-          Waiting on <em>{waits.length}</em>
-        </span>
-        {waits.length ? (
-          waits.map(({ d, other }: any) => (
-            <DepRow key={d.id} d={d} other={other} data={data} onGo={onGo} direction="in" selfDone={M.done(c)} />
-          ))
-        ) : (
-          <div className="kb-none">Nothing. This can start as soon as its team is ready.</div>
-        )}
-      </div>
-      <div className="kb-block">
-        <span className="kb-label">
-          Unblocks <em>{unblocks.length}</em>
-        </span>
-        {unblocks.length ? (
-          unblocks.map(({ d, other }: any) => (
-            <DepRow key={d.id} d={d} other={other} data={data} onGo={onGo} direction="out" selfDone={M.done(c)} />
-          ))
-        ) : (
-          <div className="kb-none">No other deliverable waits for this one.</div>
-        )}
-      </div>
-
-      <div className="kb-block">
-        <span className="kb-label">Activity</span>
-        {me.view !== "P3" && (
-          <form
-            className="kb-note"
-            onSubmit={(e) => {
-              e.preventDefault();
-              onNote(text);
-              setText("");
-            }}
-          >
-            <Monogram name={me.name} size={26} />
-            <input
-              value={text}
-              placeholder="Add a note for the team…"
-              aria-label="Add a note"
-              onChange={(e) => setText(e.target.value)}
-            />
-            <button type="submit" className="rv-btn ghost sm" disabled={!text.trim()}>
-              Post
-            </button>
-          </form>
-        )}
-        {(showAll ? thread : thread.slice(0, 5)).map((t: any) => (
-          <div key={t.id} className={"kb-event " + t.tone}>
-            <Monogram name={t.who || "?"} size={26} />
+      <section className="kb-block">
+        <h4>History</h4>
+        {(showAll ? thread : thread.slice(0, 4)).map((t: any) => (
+          <div key={t.id} className="kb-event">
+            <Monogram name={t.who || "?"} size={24} />
             <div>
-              <div className="kb-event-head">
+              <span className="kb-event-head">
                 <strong>{t.who}</strong>
-                <small>{whenWord(t)}</small>
-              </div>
-              {t.text && <span>{t.text}</span>}
+                <small>{when(t)}</small>
+              </span>
+              <span>{t.text}</span>
               {t.quote && <p>“{t.quote}”</p>}
             </div>
           </div>
         ))}
-        {thread.length > 5 && (
+        {!thread.length && <p className="kb-none">No changes yet.</p>}
+        {thread.length > 4 && (
           <button className="kb-more" onClick={() => setShowAll((v) => !v)}>
             {showAll ? "Show less" : `Show all ${thread.length}`}
           </button>
         )}
-      </div>
-
-      <button className="rv-btn ghost wide kb-full" onClick={() => openFull(c.id)}>
-        <PanelRightOpen size={15} />
-        Open full details, check-in and what-if
+      </section>
+      <button className="rv-link kb-full" onClick={() => openFull(c.id)}>
+        <PanelRightOpen size={14} />
+        Full details and check-ins
       </button>
     </aside>
   );
 }
 
-/*
- * One dependency in plain words. "Waiting on": is the other deliverable
- * finished (Ready) or not yet (Not ready, with its due date)? "Unblocks":
- * has this deliverable handed off (Handed off) or is the other team still
- * waiting on it (Waiting)? The stored dependency state stays in the tooltip.
- */
-function DepRow({ d, other, data, onGo, direction, selfDone }: any) {
+function DepRow({ other, data, onGo, dir, selfDone }: any) {
   if (!other) return null;
   const st = M.status(other, data),
     t = M.team(other.owner_team_id),
     finished = M.done(other),
-    ok = direction === "in" ? finished : selfDone,
-    word = direction === "in" ? (finished ? "Ready" : "Not ready") : selfDone ? "Handed off" : "Waiting";
+    ok = dir === "in" ? finished : selfDone,
+    word = dir === "in" ? (finished ? "Ready" : `Due ${M.fmt(other.latest_update?.forecast || other.planned_end)}`) : selfDone ? "Handed off" : "Waiting";
   return (
-    <button
-      className="kb-dep"
-      onClick={() => onGo(other.id)}
-      title={`Open ${other.label} · dependency ${M.stateWord(d.state).toLowerCase()}`}
-    >
-      <span className={"kb-dot " + st.level} />
+    <button className="kb-dep" onClick={() => onGo(other.id)}>
+      <i className={"kb-dot " + st.level} />
       <span className="kb-dep-text">
         <strong>
           {other.label} · {other.name}
         </strong>
-        <small>
-          {t?.name}
-          {direction === "in"
-            ? finished
-              ? " · finished"
-              : ` · due ${M.fmt(other.latest_update?.forecast || other.planned_end)}`
-            : ` · starts ${M.fmt(other.planned_start)}`}
-          {d.lag_days ? ` · +${d.lag_days}d lag` : ""}
-        </small>
+        <small>{t?.name}</small>
       </span>
       <span className={"kb-dep-state" + (ok ? " ok" : "")}>{word}</span>
       <ArrowRight size={14} />
     </button>
+  );
+}
+
+/*
+ * A new deliverable, proposed to a team. Few fields, all with defaults:
+ * the team, what it is (suggestions from the product-launch templates and
+ * the team's own deliverables), the phase (its gate follows), the due date
+ * and the effort. "Waits on" is optional.
+ */
+function NewDeliverableDialog({ open, onClose, p, onSubmit }: { open: boolean; onClose: () => void; p: any; onSubmit: (d: NewDeliverable) => void }) {
+  const data = p.data,
+    phases = useMemo(() => [...data.phases].sort(byStart), [data]),
+    current =
+      phases.find((x: any) => x.planned_start <= M.SNAPSHOT && M.SNAPSHOT < x.planned_end) ||
+      phases.find((x: any) => x.planned_start > M.SNAPSHOT) ||
+      phases[phases.length - 1],
+    gateOf = (phaseId: string) => data.milestones.find((m: any) => m.phase_id === phaseId && m.kind === "GATE")?.id || null,
+    // A team's default phase is where its open work is; else the phase in
+    // progress at the snapshot. Its due date is the phase end (never in the
+    // past) and its gate is the gate that closes the phase.
+    defaultsFor = (teamId: string) => {
+      const open = data.commitments
+          .filter((c: any) => c.owner_team_id === teamId && !M.done(c) && c.state !== "CANCELLED")
+          .sort((a: any, b: any) => b.planned_end.localeCompare(a.planned_end))[0],
+        ph = (open && phases.find((x: any) => x.id === open.phase_id)) || current;
+      return { phaseId: ph.id, due: ph.planned_end < M.SNAPSHOT ? M.addDays(M.SNAPSHOT, 7) : ph.planned_end, gateId: gateOf(ph.id) };
+    },
+    blank = (): NewDeliverable => ({ teamId: "merch", name: "", effortHours: 40, waitsOn: null, ...defaultsFor("merch") }),
+    [d, setD] = useState<NewDeliverable>(blank);
+  useEffect(() => {
+    if (open) setD(blank());
+  }, [open]);
+  const set = (patch: Partial<NewDeliverable>) => setD((x) => ({ ...x, ...patch }));
+  const team: any = M.team(d.teamId),
+    ideas = [...(M.templates[d.teamId] || []), ...data.commitments.filter((c: any) => c.owner_team_id === d.teamId).map((c: any) => c.name)]
+      .filter((v, i, a) => a.indexOf(v) === i)
+      .slice(0, 5),
+    gates = data.milestones.filter((m: any) => m.kind === "GATE"),
+    valid = d.name.trim().length > 2 && !!d.due;
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="rv-dialog rv-form-dialog">
+        <DialogTitle className="rv-dialog-title">New deliverable</DialogTitle>
+        <DialogDescription className="rv-dialog-sub">Proposed to a team. It starts once their manager accepts.</DialogDescription>
+        <form
+          className="rv-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (valid) onSubmit(d);
+          }}
+        >
+          <label className="rv-f">
+            <span>Team</span>
+            <span className="rv-select">
+              <select value={d.teamId} onChange={(e) => set({ teamId: e.target.value, name: "", ...defaultsFor(e.target.value) })}>
+                {M.teams.map((t: any) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+            </span>
+          </label>
+          <label className="rv-f">
+            <span>Deliverable</span>
+            <input autoFocus value={d.name} placeholder="What the team will deliver" onChange={(e) => set({ name: e.target.value })} />
+          </label>
+          <div className="rv-suggest" aria-label="Suggestions">
+            {ideas.map((t) => (
+              <button type="button" key={t} className={d.name === t ? "on" : ""} onClick={() => set({ name: t })}>
+                {t}
+              </button>
+            ))}
+          </div>
+          <div className="rv-grid2">
+            <label className="rv-f">
+              <span>Phase</span>
+              <span className="rv-select">
+                <select
+                  value={d.phaseId}
+                  onChange={(e) => {
+                    const ph = phases.find((x: any) => x.id === e.target.value);
+                    set({ phaseId: ph.id, due: ph.planned_end < M.SNAPSHOT ? M.addDays(M.SNAPSHOT, 7) : ph.planned_end, gateId: gateOf(ph.id) });
+                  }}
+                >
+                  {phases.map((ph: any) => (
+                    <option key={ph.id} value={ph.id}>
+                      {ph.label} · {phaseShort(ph)}
+                    </option>
+                  ))}
+                </select>
+              </span>
+            </label>
+            <label className="rv-f">
+              <span>Due</span>
+              <input type="date" value={d.due} min={M.SNAPSHOT} onChange={(e) => set({ due: e.target.value })} />
+            </label>
+          </div>
+          <div className="rv-f">
+            <span>Effort</span>
+            <div className="rv-seg" role="radiogroup" aria-label="Effort">
+              {[16, 40, 80, 160].map((h) => (
+                <button type="button" role="radio" aria-checked={d.effortHours === h} key={h} className={d.effortHours === h ? "on" : ""} onClick={() => set({ effortHours: h })}>
+                  {h} h
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="rv-grid2">
+            <label className="rv-f">
+              <span>Feeds gate</span>
+              <span className="rv-select">
+                <select value={d.gateId || ""} onChange={(e) => set({ gateId: e.target.value || null })}>
+                  <option value="">None</option>
+                  {gates.map((m: any) => (
+                    <option key={m.id} value={m.id}>
+                      {m.label} · {m.name}
+                    </option>
+                  ))}
+                </select>
+              </span>
+            </label>
+            <label className="rv-f">
+              <span>Waits on</span>
+              <span className="rv-select">
+                <select value={d.waitsOn || ""} onChange={(e) => set({ waitsOn: e.target.value || null })}>
+                  <option value="">Nothing</option>
+                  {data.commitments
+                    .filter((c: any) => !M.done(c) && c.state !== "CANCELLED")
+                    .map((c: any) => (
+                      <option key={c.id} value={c.id}>
+                        {c.label} · {c.name}
+                      </option>
+                    ))}
+                </select>
+              </span>
+            </label>
+          </div>
+          <div className="rv-form-foot">
+            <span className="rv-muted">Goes to {team?.manager}</span>
+            <button type="button" className="rv-btn ghost" onClick={onClose}>
+              Cancel
+            </button>
+            <button type="submit" className="rv-btn primary" disabled={!valid}>
+              Propose
+            </button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }

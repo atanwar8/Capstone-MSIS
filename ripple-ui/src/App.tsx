@@ -312,6 +312,13 @@ export default function App({
     // Workload row opens the week on screen and an org node opens the
     // snapshot week.
     [personSheet, setPersonSheet] = useState<any>(null);
+  /*
+   * Role views (29 Sep 2026): people and time off a team manager entered
+   * (state.people, state.availability) are laid over the roster before any
+   * figure below is computed, so the Workload grid, the person sheet and
+   * the capacity cards include them (model.js applyEntered).
+   */
+  M.applyEntered(state);
   const p =
       state.projects.find((p) => p.id === state.current) || state.projects[0],
     // ERD v2 personas: the person previewing, from the data's users and
@@ -333,9 +340,31 @@ export default function App({
   const effectiveTeamFilter =
     teamFilter ?? (me.view === "P2" && me.teams[0] ? me.teams[0] : "all");
   useEffect(() => setTeamFilter(null), [me.id]);
+  /*
+   * Role views: another window (a team manager logging time off, leadership
+   * approving a budget) saves the same state; reload it when it does, so
+   * the change reaches this workspace without a refresh. The storage event
+   * only fires in the other windows. A state loaded that way is not written
+   * back (fromStorage), so two open workspaces never re-save each other's
+   * copy in a loop.
+   */
+  const fromStorage = React.useRef(false);
   useEffect(() => {
+    if (fromStorage.current) {
+      fromStorage.current = false;
+      return;
+    }
     localStorage.setItem("ripple.react.v4", JSON.stringify(state));
   }, [state]);
+  useEffect(() => {
+    const fn = (e: StorageEvent) => {
+      if (e.key !== "ripple.react.v4" || !e.newValue) return;
+      fromStorage.current = true;
+      setState((s) => ({ ...M.initial(), personaId: s.personaId }));
+    };
+    window.addEventListener("storage", fn);
+    return () => window.removeEventListener("storage", fn);
+  }, []);
   useEffect(() => {
     const fn = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key === "k") {
@@ -1645,7 +1674,7 @@ export default function App({
                 <Card className="deliverables deliverables-board">
                   <Head
                     title="Deliverables"
-                    subtitle="Drag a card to change its stage, or open it to approve, send back or see what it waits on"
+                    subtitle="Every deliverable in the launch, by stage"
                   >
                     <div className="table-tools">
                       {/* P11: the same check-in summary, from the table P1 runs the check-in on. */}

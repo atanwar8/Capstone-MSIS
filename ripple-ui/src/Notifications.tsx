@@ -32,6 +32,7 @@ import {
   Megaphone,
   ListFilter,
   CircleCheck,
+  CalendarOff,
 } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -63,6 +64,8 @@ const ICON = {
   decision: Megaphone,
   // ERD v2 follow-up: a plan that puts a person over capacity.
   capacity: TriangleAlert,
+  // Role views: time off a team manager logged (AVAILABILITY change).
+  availability: CalendarOff,
 };
 
 export function NotificationList({ p, state, me, update, openCommit }: any) {

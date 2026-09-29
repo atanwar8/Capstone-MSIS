@@ -245,7 +245,7 @@ export default function Login({
             <ArrowRight size={16} />
           </button>
           <p className="rv-auth-foot">
-            Frontend demonstration. Passwords are a demo rule, not security; all data is synthetic.
+            Demo sign-in. All data is synthetic.
           </p>
         </form>
       </section>
@@ -253,10 +253,7 @@ export default function Login({
         <div className="rv-auth-side-copy">
           <span className="rv-chip">Family F → Channel W · snapshot {M.fmt(M.SNAPSHOT)}, 2027</span>
           <h2>One launch. Three ways in.</h2>
-          <p>
-            The program manager runs the plan, each team manager owns their people and hours, and
-            leadership sees budget and dates. Same data, one source.
-          </p>
+          <p>The same launch data, seen by the people who plan it, staff it and fund it.</p>
         </div>
         <div className="rv-marquee">
           {[0, 1].map((col) => (

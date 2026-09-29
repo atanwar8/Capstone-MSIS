@@ -32,7 +32,7 @@ import { Icon, Person, Status, Head } from "./App";
 import * as M from "./model";
 import { act } from "./api/live";
 import { AddPersonForm } from "./Intake";
-import { del, post } from "./api/client";
+import { del, get, post } from "./api/client";
 export function TeamPanel({
   id,
   onClose,
@@ -531,15 +531,32 @@ function LiveAllocationForm({ t, p, me }: any) {
     [hours, setHours] = useState(20),
     [from, setFrom] = useState(p.start > M.SNAPSHOT ? p.start : M.addDays(M.weekStart(M.SNAPSHOT), 7)),
     [to, setTo] = useState(p.target),
-    [check, setCheck] = useState<any>(null);
+    [check, setCheck] = useState<any>(null),
+    [options, setOptions] = useState<any[] | null>(null);
   useEffect(() => {
     if (!own || !person || !(Number(hours) > 0) || !from || !to || to < from) {
       setCheck(null);
+      setOptions(null);
       return;
     }
     const timer = setTimeout(() => {
       post("/allocations/check", { person_id: person, hours_per_week: Number(hours), from_date: from, to_date: to })
-        .then(setCheck)
+        .then((c) => {
+          setCheck(c);
+          /*
+           * h34 (A/B round 6): when the check flags an overrun, ask the server
+           * for the options over the same dates, counting the hours being
+           * typed (services/suggestions.py for_overload, add_hours_per_week).
+           * The engineering-manager sponsor's own example (25 Sep, 12:11):
+           * "this dude is at 140 util … you've got someone who's at 40 util,
+           * would this work for you?", and 18 Sep, 33:58: "it can propose and
+           * then I can choose". Nothing is applied; the manager picks or keeps.
+           */
+          if (!c?.after?.over_capacity) return setOptions(null);
+          get(`/suggestions/overload?person_id=${person}&from=${from}&to=${to}&add_hours_per_week=${Number(hours)}`)
+            .then((s) => setOptions(s.options || []))
+            .catch(() => setOptions(null));
+        })
         .catch(() => setCheck(null));
     }, 250);
     return () => clearTimeout(timer);
@@ -643,9 +660,25 @@ function LiveAllocationForm({ t, p, me }: any) {
                 <small>
                   {check.after.demand_hours}h asked across projects against {check.after.capacity_hours}h available
                   {check.conflict_days?.length ? ` · ${check.conflict_days.length} working days over` : ""}. You can still
-                  save it. Your call: reduce the hours, cut a person to half in their sheet, move the work in What-if,
-                  or ask the program manager.
+                  save it.
+                  {options
+                    ? " Options over the same dates:"
+                    : " Your call: reduce the hours, cut a person to half in their sheet, move the work in What-if, or ask the program manager."}
                 </small>
+                {options && (
+                  <ul className="overload-options">
+                    {options.map((o, i) => (
+                      <li key={i}>
+                        <span>{o.text}</span>
+                        {o.kind === "move_to_person" && (
+                          <Button type="button" size="sm" variant="outline" onClick={() => setPerson(o.person_id)}>
+                            Use {o.inputs?.name?.split(" ")[0] || "them"} instead
+                          </Button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </span>
             </div>
           )}

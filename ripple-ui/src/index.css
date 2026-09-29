@@ -4470,3 +4470,30 @@ fieldset:disabled textarea {
   text-decoration: underline;
   cursor: pointer;
 }
+
+/*
+ * h34 (A/B round 6): the server's options under an over-capacity warning in
+ * the team sheet's hours form, one per line, with "Use … instead" on a named
+ * alternative. Existing tokens; the warning box itself is unchanged.
+ */
+.overload-options {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+}
+.overload-options li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted-foreground);
+  text-align: left;
+}
+.overload-options li::before {
+  content: "·";
+}
+.overload-options li > button {
+  margin-left: auto;
+}

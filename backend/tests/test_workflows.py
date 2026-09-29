@@ -392,3 +392,18 @@ def test_apply_moves_only_what_the_scenario_moves(client):
     out = client.post(f"/api/scenarios/{s['scenario_id']}/apply", json={}, headers=as_(PM)).json()
     assert set(out["moved"]) == expected
     assert "CMT-0029" not in out["moved"]
+
+
+def test_overload_options_count_the_hours_being_typed(client):
+    """h34 (R6): before saving, the options use the same overrun as the form's check,
+    and name people of the team with room over the same dates (W5 12:11)."""
+    q = {"person_id": "RS-0003", "hours_per_week": 20, "from_date": "2027-04-19", "to_date": "2027-05-14"}
+    chk = client.post("/api/allocations/check", json=q, headers=as_(CATEGORY_MGR)).json()
+    s = client.get("/api/suggestions/overload?person_id=RS-0003&from=2027-04-19&to=2027-05-14&add_hours_per_week=20",
+                   headers=as_(CATEGORY_MGR)).json()
+    assert chk["after"]["over_capacity"] and s["over_by_hours"] == chk["after"]["over_by_hours"]
+    movers = [o for o in s["options"] if o["kind"] == "move_to_person"]
+    assert movers and all(o["inputs"]["free_hours"] >= s["over_by_hours"] for o in movers)
+    assert client.get("/api/suggestions/overload?person_id=RS-0003&from=2027-04-19&to=2027-05-14",
+                      headers=as_(CATEGORY_MGR)).json()["over_by_hours"] < s["over_by_hours"]
+

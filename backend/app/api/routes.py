@@ -88,11 +88,12 @@ def get_events(project_id: str, since: dt.datetime | None = None, until: dt.date
 
 @router.get("/suggestions/overload", tags=["read"])
 def overload(person_id: str, start: dt.date = Query(alias="from"), end: dt.date = Query(alias="to"),
+             add_hours_per_week: float = 0.0,
              actor: Actor = Depends(get_actor), session: Session = Depends(get_session)):
     d = Data(session)
     if person_id not in d.persons:
         raise HTTPException(status_code=404, detail=f"No person {person_id}")
-    return suggestions.for_overload(d, person_id, start, end)
+    return suggestions.for_overload(d, person_id, start, end, add_hours_per_week)
 
 
 # -- check-ins and deliverable work ------------------------------------------------

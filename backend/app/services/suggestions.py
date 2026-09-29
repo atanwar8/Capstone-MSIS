@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import datetime as dt
 
-from .capacity import person_window
+from .capacity import check_request, person_window
 from .data import Data
 from .events import fmt_date
 
@@ -40,12 +40,16 @@ def sibling_teams(data: Data, team_id: str) -> list[str]:
     return [t for t in data.teams if t != team_id and managers & set(data.team_managers(t))]
 
 
-def for_overload(data: Data, person_id: str, start: dt.date, end: dt.date) -> dict:
+def for_overload(data: Data, person_id: str, start: dt.date, end: dt.date, add_hours_per_week: float = 0.0) -> dict:
     """Options when a person is over capacity in a window (W4 33:58: override,
-    cut to half, move the work, or put someone else on it)."""
+    cut to half, move the work, or put someone else on it). h34 (R6): with
+    `add_hours_per_week`, the hours a manager is still typing count as if booked,
+    through the same check the form shows (capacity.check_request), so the
+    options match the warning before anything is saved."""
     p = data.persons[person_id]
     w = person_window(data, person_id, start, end)
-    over = w["over_by_hours"]
+    over = check_request(data, person_id, add_hours_per_week, start, end)["after"]["over_by_hours"] \
+        if add_hours_per_week else w["over_by_hours"]
     options = [{"kind": "keep", "text": f"Keep it: {p.name} is {over:g} h over from {fmt_date(start)} to {fmt_date(end)}; "
                                         "the save is not blocked and the manager decides"}]
     if over > 0:

@@ -177,3 +177,20 @@ Connecting the screens to the service needed the changes below. Each one is buil
 | U8 | "Agree v2" for the receiving team's manager on a changed contract; "Notify" sends a stored reminder | Contract detail | D08 | The agreement is per version and must be recorded (D08) |
 | U9 | The synthetic marker stays visible on narrow screens as "Synthetic data" | Top bar | CLAUDE.md, review finding R-01 | R-01 is a known defect with an agreed fix |
 | U10 | The footer reads "Connected to the Ripple service · synthetic data"; the Reset dialog explains that it clears only the layout and names the reset command | Footer, Reset dialog | D11 | The data no longer lives in the browser |
+
+## W4–W5 follow-up (decided by Aneesh, 29 Sep 2026)
+
+A second reading of the W4 and W5 transcripts and minutes found no requirement missing and seven only partly met; in each the server computed something no screen used. The follow-ups below were put one at a time with a recommended option; Aneesh took the recommended option each time and saw screenshots before any screen change merged.
+
+| # | Decision | Rule | State |
+|---|---|---|---|
+| A | The launch gets a synthetic approved budget of $480,000 (approval APR-A01, change log LOG-A001), so its budget card shows an outcome | D03 | Built, `ce7ef38` |
+| B | The What-if explains why each date moves, from the server's own preview, before any language model (h38; refined by h41) | D07, D12 | Built, `9d8160b`, `6a59a6c` |
+| C | The assumptions Ripple calculates with are listed on the Activity tab; the program manager edits the two ramp-up ones (h39; wording h46; editor h50) | D04, D12 | Built, `a63cb94`, `48ec8e5`, `7b5838b` |
+| D | Non-labour cost lines are listed in the budget card and entered there by the program manager (h40), who can also remove one (h45) | D03, D06 | Built, `10da1f7`, `84f5b78` |
+| E | PKG-0003 AM-32: the cutover sequence as three dependencies (C-27 → C-26, C-26 → C-31, C-26 → C-28), so a late cutover plan reaches the launch; ASM-0039 supersedes ASM-0022 | D08, D10 | Built, `a565a18` |
+| F | The charter and RAID wording in `charter-raid-change-note.md` is applied by Aneesh through the team's change control | D03, D04 | With Aneesh |
+| G | Importing people and teams from a file is deferred; structured forms only | D11 | Deferred |
+| — | The sponsor's document names leave the backend notes, seeds and two code comments; neutral labels, with the source manifest's sha256 identifying each original. The prohibited-terms check reads only data and seed values, so file names had slipped through | CLAUDE.md | Built, `c86be77` |
+
+Open, not decided: an optional C-25 → C-26 dependency, so a late search test exit would also reach the cutover (a data change, for the data workstream).

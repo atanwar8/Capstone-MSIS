@@ -150,3 +150,30 @@ Round 0 (hand-drawn variants) was set aside on 17 Sep 2026 at Aneesh's request (
 - **⌘K palette:** each deliverable row shows its code, in the Deliverables list's grey, and is found by it.
 - **What-if dropdown:** the code before each name, and the list in code order (the Timeline's natural sort).
 
+
+## 29 Sep 2026 — round 6: W4–W5 gaps, the design pass and the intuitiveness pass
+
+**TEAM DECISION (Aneesh, 29 Sep 2026).** Every change below was judged from before-and-after screenshots of the connected app (same person, same steps, synthetic data) and merged onto `codex/w4-w5-data-foundation` only after his pick; each was put with a recommended option, and he took it every time. Standing instructions from the same day: "follow the design language for everything", and "think it from the perspective of users … how intuitive the user interactions should be".
+
+| Item | Change | Pick | Commit |
+|---|---|---|---|
+| h34 | Over-capacity options in the hours form, counting the hours being typed | accept | `4fd7c7c` |
+| h35 | Each person's weekly free hours beside their name while staffing | accept | `3a686c5` |
+| h36 | Budget card: forecast against the approved budget, and the outcome | accept | `2346403` |
+| h37 | What-if shows the working-day date when a weekend or holiday is typed | accept | `be25aff` |
+| Design pass | This week's additions restyled with Ripple's own patterns (text actions, notes, quoted notes) | accept | `87b48dd` |
+| h38 (B) | "Why these dates move" from the server's preview | accept | `9d8160b` |
+| h39 (C) | The assumptions list on the Activity tab | accept | `a63cb94` |
+| h40 (D) | Cost lines in the budget card, entered by the program manager | accept | `10da1f7` |
+| h41 | What-if: each moved date's reason in its own row, once; checkpoints listed | accept | `6a59a6c` |
+| h42 | Resource change: the sentence explains, labelled fields ask; a refused ramp-up names the week. Reverses the design pass's in-sentence controls here; c6-05's single inline number stays the pattern for one value | accept | `93c70a3` |
+| h43 | Over-capacity options that do what they say ("Switch to Aisha", a server-confirmed "Book 10h / week") | accept | `4f35502` |
+| h44 | A flagged person in a resource plan reads as one state | accept | `e736184` |
+| h45 | The program manager removes a cost line after "Remove this line?"; clearer form labels | accept | `84f5b78` |
+| h46 | The assumptions card in the reader's words, with what a change affects | accept | `48ec8e5` |
+| h47 | Leadership reads a decision's if-approved total against the approved budget | accept | `1b5aa6b` |
+| h48 | The Inbox note says where it goes for either answer | accept | `9f3f5a8` |
+| h49 | No client name in the product ("Synthetic workspace"); each page names its own project and kind | accept | `b8ec967` |
+| h50 | The assumptions editor asks for the ramp-up the way the resource change does | accept | `7b5838b` |
+
+Found and left open: the global 39 px minimum height on inputs and selects (from the first build) makes compact controls render at 39 px; stacked recipient initials in Inbox rows read like one word. Neither is changed yet.

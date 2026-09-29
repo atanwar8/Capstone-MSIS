@@ -1036,11 +1036,36 @@ export default function App() {
                                     ? ` · ${d.hours}h / week over ${d.weeks} week${d.weeks === 1 ? "" : "s"}`
                                     : ""
                                 }`
-                              : `${d.person} · ${M.money(d.cost)} estimated additional cost${
-                                  d.state === "Pending" && d.projectId === p.id
-                                    ? ` · if approved ${M.money(M.budget(p, state) + d.cost)}`
-                                    : ""
-                                }`}
+                              : (() => {
+                                  /*
+                                    h47 (intuitiveness pass, 29 Sep 2026): leadership
+                                    decides here, away from the budget card, so the
+                                    if-approved total is read against the approved
+                                    budget (decision A; the server's cost block,
+                                    p.data.cost.approved_budget), not on its own.
+                                    Over the budget reads in the text amber.
+                                  */
+                                  const total = M.budget(p, state) + d.cost,
+                                    approved = M.LIVE ? p.data.cost?.approved_budget : null;
+                                  return (
+                                    <>
+                                      {d.person} · {M.money(d.cost)} estimated additional cost
+                                      {d.state === "Pending" && d.projectId === p.id && (
+                                        <>
+                                          {" "}· if approved {M.money(total)}
+                                          {approved != null &&
+                                            (total > approved ? (
+                                              <span className="amber">
+                                                , {M.money(total - approved)} over the {M.money(approved)} budget
+                                              </span>
+                                            ) : (
+                                              `, within the ${M.money(approved)} budget`
+                                            ))}
+                                        </>
+                                      )}
+                                    </>
+                                  );
+                                })()}
                         </p>
                         {d.kind === "plan" && d.note && (
                           <p className="decision-note">“{d.note}”</p>

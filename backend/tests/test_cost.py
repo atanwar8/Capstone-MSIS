@@ -44,7 +44,8 @@ def test_budget_outcome_is_exact(session):
     assert project_cost(d, "PRJ-0002", approved_budget_cents=total)["budget_outcome"] == "MET"
     assert project_cost(d, "PRJ-0002", approved_budget_cents=total - 100)["budget_outcome"] == "OVER"
     assert project_cost(d, "PRJ-0002", approved_budget_cents=total + 100)["budget_outcome"] == "UNDER"
-    assert project_cost(d, "LI-0001")["budget_outcome"] == "NO_APPROVED_BUDGET"
+    # A project with no approved budget reads so (the launch has one since decision A, so pass none).
+    assert project_cost(d, "LI-0001", approved_budget_cents=None)["budget_outcome"] == "NO_APPROVED_BUDGET"
 
 
 def test_rounding_only_at_the_displayed_total():

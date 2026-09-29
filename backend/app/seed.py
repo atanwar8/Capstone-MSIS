@@ -421,6 +421,28 @@ class Seeder:
         self.s.flush()
 
     # 10 ----------------------------------------------------------------------
+    def launch_budget(self):
+        """The launch's approved budget (decision A, 29 Sep 2026). The package carries
+        none, so the budget outcome (D03: under, met or over) could not be shown for
+        the launch. The overlay records a synthetic figure with the leadership approval
+        behind it, shaped like Search refresh's (APR-B01 and its change-log row)."""
+        o = self.src.overlay["projects"].get("LI-0001", {}).get("approved_budget")
+        if not o:
+            return
+        at = T(o["decided_at"])
+        self.s.get(m.Project, "LI-0001").approved_budget_cents = o["amount_cents"]
+        self.s.add(m.Approval(approval_id=o["approval_id"], target_type="PROJECT", target_id="LI-0001",
+                              kind="BUDGET_APPROVAL", approver_role_assignment_id=o["approver_role_assignment_id"],
+                              approver_person_id=self.person_of_role.get(o["approver_role_assignment_id"]),
+                              outcome="APPROVED", rationale=o["rationale"], amount_cents=o["amount_cents"],
+                              decided_at=at, corrects_approval_id=None))
+        self.s.flush()
+        user = next(r["user_id"] for r in self.rec["role_assignments"] if r["role_assignment_id"] == o["approver_role_assignment_id"])
+        self.s.add(m.ChangeLog(log_id=o["log_id"], table_name="projects", record_id="LI-0001", field="approved_budget_cents",
+                               old_value=None, new_value=str(o["amount_cents"]), changed_by=user,
+                               acting_role_assignment_id=o["approver_role_assignment_id"], changed_at=at, source="ENTERED",
+                               note=f"Budget approved by leadership ({o['approval_id']})", request_id="seeds/display_overlay.json"))
+
     def derived_allocations(self) -> list[dict]:
         """Resource plans and allocations for the launch, from the assignments (see TRANSFORMATIONS)."""
         by_person = defaultdict(list)
@@ -652,6 +674,8 @@ def seed(session: Session, src: Sources | None = None) -> dict:
     sd.work()
     session.flush()
     sd.history()
+    session.flush()
+    sd.launch_budget()
     session.flush()
     rows = sd.derived_allocations()
     session.flush()

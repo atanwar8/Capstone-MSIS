@@ -25,7 +25,7 @@ def test_every_package_row_is_imported(session):
     assert rows["progress_updates"] == pk["progress_updates"]
     assert rows["assignments"] == pk["assignments"]
     assert rows["availability"] == pk["availability_periods"]
-    assert rows["approvals"] - 1 == pk["approvals"]
+    assert rows["approvals"] - 2 == pk["approvals"]          # APR-B01 (Search refresh) and APR-A01 (launch budget)
     assert rows["role_assignments"] - 6 == pk["role_assignments"]
     assert run.report["warnings"] == []
 
@@ -94,3 +94,16 @@ def test_team_managers_are_team_scoped_and_shared_managers_run_two_teams(session
 def test_buffer_policy_stays_privileged_and_pool_is_labelled(session):
     assert session.get(m.Constraint, "CN-0003").visibility == "PRIVILEGED"
     assert session.get(m.Person, "RS-CU01").kind == "CAPACITY_POOL"
+
+
+def test_launch_has_an_approved_budget_and_an_outcome(session):
+    """Decision A (29 Sep 2026): the launch carries a synthetic approved budget with the
+    leadership approval behind it, so its budget outcome can be shown (D03)."""
+    from app.services.cost import project_cost
+    from app.services.data import Data
+    d = Data(session)
+    apr = session.get(m.Approval, "APR-A01")
+    assert apr.outcome == "APPROVED" and apr.amount_cents == 48000000 and apr.approver_role_assignment_id == "RA-0002"
+    c = project_cost(d, "LI-0001")
+    assert c["approved_budget"] == 480000 and c["budget_outcome"] == "UNDER"
+

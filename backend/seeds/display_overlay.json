@@ -3,7 +3,16 @@
   "projects": {
     "LI-0001": {
       "short_name": "Product launch",
-      "subtitle": "Ferrogrip line → web storefront"
+      "subtitle": "Ferrogrip line → web storefront",
+      "approved_budget": {
+        "_why": "Decision A (the data-foundation owner, 29 Sep 2026): the launch shows its budget outcome (sponsor sync W5 24:46-25:19: under, met or over). Synthetic figure, about 5 % above the forecast at the snapshot; not sponsor-approved.",
+        "approval_id": "APR-A01",
+        "amount_cents": 48000000,
+        "approver_role_assignment_id": "RA-0002",
+        "decided_at": "2027-01-29T16:00:00",
+        "log_id": "LOG-A001",
+        "rationale": "Approved with the committed plan at gate G1 (synthetic figure for the demo)"
+      }
     }
   },
   "teams": {

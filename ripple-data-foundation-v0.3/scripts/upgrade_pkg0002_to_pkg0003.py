@@ -68,6 +68,16 @@ AM-31  Reliability windows end on a Reliability working day (correction,
        dependency has these commitments as predecessor. A guard rail now checks
        that every window of a Sunday-to-Thursday team starts and ends on one of
        its working days.
+AM-32  The cutover sequence as dependencies (decision E, 29 Sep 2026). ASM-0022
+       expressed C-27 -> C-26 -> C-31/C-28 through milestone feeding, so no slip
+       upstream of the cutover could reach the launch forecast; the what-if
+       always read "launch unchanged". Three schedule-bearing FINISH_TO_START
+       dependencies now carry the sequence: C-27 -> C-26 (DEP-0042), C-26 ->
+       C-31 (DEP-0043), C-26 -> C-28 (DEP-0044), each declared by the
+       successor's team manager, acknowledged by the predecessor's and confirmed
+       by the program manager in the planning window (the V-DEP-07 pattern of
+       the existing edges). No planned date moves: every successor already
+       starts after its predecessor ends. ASM-0039 supersedes ASM-0022.
 
 Nothing else changes. Deterministic: no randomness; new IDs continue each
 series in a fixed order. The script refuses to write if a guard rail fails.
@@ -386,6 +396,38 @@ for a in R['assignments']:
 assert len(am31_commitments) == 3 and len(am31_assignments) == 6, (am31_commitments, am31_assignments)
 
 # ==========================================================================
+# AM-32 — the cutover sequence as dependencies (decision E).
+# ==========================================================================
+C32 = {c['commitment_id']: c for c in R['commitments']}
+TM_RA = {r['team_id']: r for r in R['role_assignments'] if r['role_code'] == 'TEAM_MANAGER' and r['effective_to'] is None}
+PM_RA = next(r for r in R['role_assignments'] if r['role_code'] == 'PROGRAM_MANAGER')
+dep_ids = next_id('dependencies', 'dependency_id', 'DEP', 4)
+AM32_EDGES = [('CMT-0027', 'CMT-0026'), ('CMT-0026', 'CMT-0031'), ('CMT-0026', 'CMT-0028')]
+AM32_TIMES = ('2027-01-20T10:00:00Z', '2027-01-21T10:00:00Z', '2027-01-27T15:00:00Z')   # the planning window, as DEP-0039
+am32_deps = []
+for pred, succ in AM32_EDGES:
+    pc, sc = C32[pred], C32[succ]
+    assert pc['planned_end'] < sc['planned_start'], (pred, succ)          # no planned date moves
+    did = next(dep_ids)
+    row = hdrG('dependency_id', did, f"{pc['display_name']} → {sc['display_name']}",
+               f"Planning label: {pc['planning_label']} → {sc['planning_label']} · the cutover sequence as a dependency (AM-32)")
+    row.update(updated_by_user_id=PM_RA['user_id'], updated_at=AM32_TIMES[2], revision_no=4,
+               predecessor_commitment_id=pred, successor_commitment_id=succ, type_code='FINISH_TO_START',
+               required_predecessor_state_code='DELIVERED', lag_days=0, schedule_bearing_flag=True, state_code='CONFIRMED',
+               rationale=None)                                    # as DEP-0039; the why is in the description and SRC-0032
+    R['dependencies'].append(row)
+    for (old_v, new_v, ra, note), at in zip([(None, 'DECLARED', TM_RA[sc['owner_team_id']], "declared by successor's team manager (AM-32)"),
+                                             ('DECLARED', 'ACKNOWLEDGED', TM_RA[pc['owner_team_id']], "acknowledged by predecessor's team manager (AM-32)"),
+                                             ('ACKNOWLEDGED', 'CONFIRMED', PM_RA, 'confirmed into the dependency register by P1 (ASM-0027; AM-32)')], AM32_TIMES):
+        h = hdrA('status_history_id', next(sh_ids), created_at=at)
+        h.update(target_entity_type='DEPENDENCY', target_record_id=did, field_name='state_code', old_value=old_v, new_value=new_v,
+                 changed_by_user_id=ra['user_id'], acting_role_assignment_id=ra['role_assignment_id'], changed_at=at,
+                 source_type_code='ENTERED', reason_note=note)
+        R['status_history'].append(h)
+    am32_deps.append({'dependency_id': did, 'predecessor': pc['planning_label'], 'successor': sc['planning_label']})
+assert len(am32_deps) == 3
+
+# ==========================================================================
 # Provenance for everything above: sources, assumptions and their links.
 # ==========================================================================
 def src(sid, typ, title, loc, date, note, auth):
@@ -401,6 +443,9 @@ src('SRC-0030', 'SPONSOR_TRANSCRIPT', 'FA26CAP_TeamGrainger_Meeting Transcribed-
     'Project, team and personnel entities with manager relationships; the program manager staffs teams, the team manager staffs people', 'raw transcript; not sponsor-confirmed minutes')
 src('SRC-0031', 'TEAM_DECISION', 'docs/backend-w4-w5/decisions.md', 'Finding F1, decided 28 Sep 2026', '2026-09-28',
     'Reliability works Sunday to Thursday; its windows end on its last working day, not on a Friday (AM-31)', 'team decision; not sponsor-approved')
+src('SRC-0032', 'TEAM_DECISION', 'docs/backend-w4-w5/decisions.md', 'Decision E, 29 Sep 2026', '2026-09-29',
+    'The cutover sequence C-27 → C-26 → C-31/C-28 is three schedule-bearing dependencies, so an upstream slip reaches the launch forecast (AM-32)',
+    'team decision; not sponsor-approved')
 
 ASM = {a['assumption_id']: a for a in R['assumptions']}
 def asm(aid, cat, stmt, rat, impact, supersedes=None):
@@ -417,6 +462,9 @@ asm('ASM-0036', 'CAPACITY', 'Assignment fractions come from {0.25, 0.5, 0.75, 1.
 asm('ASM-0037', 'GOVERNANCE', 'The schedule buffer policy is held PRIVILEGED: readable by the program manager, a portfolio manager and leadership only',
     'Engineer sponsor, 18 Sep: teams must not see buffer periods because teams will then consume them; the application already restricted it (D06, D10)',
     'Visibility returns to ALL; team managers see the buffer')
+asm('ASM-0039', 'DEPENDENCY', 'All dependencies are FINISH_TO_START with lag 0; five are informational (non-schedule-bearing); the cutover sequence (C-27→C-26→C-31/C-28) is three schedule-bearing dependencies (AM-32); the same-gate pairs (C-01/C-02, C-25/C-27) stay expressed through milestone feeding',
+    'Decision E, 29 Sep 2026: a slip upstream of the cutover must be able to reach the launch forecast in the what-if (differential analysis, W4 21:48)',
+    'Remove the three edges; slips again reach the gates but never the launch forecast', 'ASM-0022')
 asm('ASM-0038', 'DEPENDENCY', 'Where a v0.2 consuming team was split, the consuming half is the one owning the dependent successor work; outputs every team consumes reach every other team; the remaining consumer links follow the output’s use (AM-26 table)',
     'Keeps each consumer link naming the team that actually needs the output, instead of copying every link to both halves',
     'Consumer links and their acknowledgements are re-pointed')
@@ -431,7 +479,7 @@ def ras(tt, tid, aid, field=None):
     R['record_assumptions'].append(r)
 for s_ in ('SRC-0027', 'SRC-0028', 'SRC-0029', 'SRC-0030'):
     pass  # source references need no record-source of their own (V-PROV-01 covers governed/link records)
-for aid, srcs in [('ASM-0035', ['SRC-0027', 'SRC-0030']), ('ASM-0036', ['SRC-0027']), ('ASM-0037', ['SRC-0028', 'SRC-0027']), ('ASM-0038', ['SRC-0027'])]:
+for aid, srcs in [('ASM-0035', ['SRC-0027', 'SRC-0030']), ('ASM-0036', ['SRC-0027']), ('ASM-0037', ['SRC-0028', 'SRC-0027']), ('ASM-0038', ['SRC-0027']), ('ASM-0039', ['SRC-0032'])]:
     for s_ in srcs: rsr('ASSUMPTION', aid, s_)
 for old, (_, _, new_id, *_r) in SPLIT.items():
     rsr('TEAM', new_id, 'SRC-0027', note='Team created by the fourteen-team split (AM-26)')
@@ -462,6 +510,10 @@ for x in am31_commitments:
     ras('COMMITMENT', x['commitment_id'], 'ASM-0012', 'planned_end')
 for x in am31_assignments:
     rsr('ASSIGNMENT', x['assignment_id'], 'SRC-0031', 'effective_to', f"Ends with {x['commitment_id']} on {x['to']} (AM-31); was {x['from']}")
+for x in am32_deps:
+    rsr('DEPENDENCY', x['dependency_id'], 'SRC-0032', note=f"The cutover sequence {x['predecessor']} → {x['successor']} as a dependency (AM-32)")
+    ras('DEPENDENCY', x['dependency_id'], 'ASM-0039', 'lag_days')
+    ras('DEPENDENCY', x['dependency_id'], 'ASM-0027', 'state_code')
 
 # ==========================================================================
 # AM-30 — package header and lineage.
@@ -569,6 +621,7 @@ report = {
     'assumptions': {'added': ['ASM-0035', 'ASM-0036', 'ASM-0037', 'ASM-0038'], 'superseded': {'ASM-0011': 'ASM-0035', 'ASM-0017': 'ASM-0036'}},
     'constraints_changed': [{'constraint_id': 'CN-0003', 'field': 'visibility_code', 'from': 'ALL', 'to': 'PRIVILEGED'}],
     'windows_corrected': {'amendment': 'AM-31', 'commitments': am31_commitments, 'assignments': am31_assignments},
+    'dependencies_added': {'amendment': 'AM-32', 'dependencies': am32_deps, 'assumptions': {'added': ['ASM-0039'], 'superseded': {'ASM-0022': 'ASM-0039'}}},
     'row_counts': {'before': before, 'after': after},
 }
 (MAP_DIR / 'pkg0003_upgrade_report.json').write_text(json.dumps(report, indent=1, ensure_ascii=False) + '\n')

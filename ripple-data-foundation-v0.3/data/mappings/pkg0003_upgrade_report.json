@@ -442,6 +442,34 @@
    }
   ]
  },
+ "dependencies_added": {
+  "amendment": "AM-32",
+  "dependencies": [
+   {
+    "dependency_id": "DEP-0042",
+    "predecessor": "C-27",
+    "successor": "C-26"
+   },
+   {
+    "dependency_id": "DEP-0043",
+    "predecessor": "C-26",
+    "successor": "C-31"
+   },
+   {
+    "dependency_id": "DEP-0044",
+    "predecessor": "C-26",
+    "successor": "C-28"
+   }
+  ],
+  "assumptions": {
+   "added": [
+    "ASM-0039"
+   ],
+   "superseded": {
+    "ASM-0022": "ASM-0039"
+   }
+  }
+ },
  "row_counts": {
   "before": {
    "source_references": 26,
@@ -475,8 +503,8 @@
    "status_history": 458
   },
   "after": {
-   "source_references": 31,
-   "assumptions": 38,
+   "source_references": 32,
+   "assumptions": 39,
    "programs": 1,
    "launch_initiatives": 1,
    "launch_scopes": 1,
@@ -494,16 +522,16 @@
    "commitment_consumers": 102,
    "commitment_milestones": 40,
    "acceptance_criteria": 67,
-   "dependencies": 41,
+   "dependencies": 44,
    "handoffs": 17,
    "constraints": 4,
    "assignments": 68,
    "progress_updates": 36,
    "impediments": 7,
    "approvals": 50,
-   "record_sources": 775,
-   "record_assumptions": 812,
-   "status_history": 489
+   "record_sources": 779,
+   "record_assumptions": 818,
+   "status_history": 498
   }
  }
 }

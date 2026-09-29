@@ -2,7 +2,7 @@
  {
   "level": "PASS",
   "rule": "V-KEY-01 id pattern+prefix",
-  "detail": "2899 ids checked"
+  "detail": "2923 ids checked"
  },
  {
   "level": "PASS",
@@ -27,7 +27,7 @@
  {
   "level": "PASS",
   "rule": "V-PROV-04 synthetic_flag on every record",
-  "detail": "2899 records all true"
+  "detail": "2923 records all true"
  },
  {
   "level": "PASS",
@@ -37,7 +37,7 @@
  {
   "level": "PASS",
   "rule": "V-PROV-01 every governed/link record cites a source",
-  "detail": "706 records covered by 775 links"
+  "detail": "710 records covered by 779 links"
  },
  {
   "level": "PASS",
@@ -157,17 +157,17 @@
  {
   "level": "PASS",
   "rule": "V-DEP-01/03/04/05 edge basics",
-  "detail": "41 edges: FS, valid states, lag>=0, no self-loop"
+  "detail": "44 edges: FS, valid states, lag>=0, no self-loop"
  },
  {
   "level": "INFO",
   "rule": "edge split",
-  "detail": "36 schedule-bearing, 5 informational (documented: 36 / 5)"
+  "detail": "39 schedule-bearing, 5 informational (documented in ASM-0039: 39 / 5)"
  },
  {
   "level": "PASS",
   "rule": "V-DEP-06 schedule-bearing graph is acyclic",
-  "detail": "32 nodes, 36 edges, topological order complete"
+  "detail": "36 nodes, 39 edges, topological order complete"
  },
  {
   "level": "PASS",
@@ -247,7 +247,7 @@
  {
   "level": "PASS",
   "rule": "V-SH-03 history timestamps non-decreasing per record",
-  "detail": "489 rows ordered"
+  "detail": "498 rows ordered"
  },
  {
   "level": "PASS",

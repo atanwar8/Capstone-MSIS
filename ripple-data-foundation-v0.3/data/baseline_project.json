@@ -2731,6 +2731,18 @@
     "source_date": "2026-09-28",
     "authority_note": "team decision; not sponsor-approved",
     "note": "Reliability works Sunday to Thursday; its windows end on its last working day, not on a Friday (AM-31)"
+   },
+   {
+    "source_ref_id": "SRC-0032",
+    "synthetic_flag": true,
+    "created_by_user_id": "USR-000",
+    "created_at": "2027-01-11T08:00:00Z",
+    "source_type_code": "TEAM_DECISION",
+    "title": "docs/backend-w4-w5/decisions.md",
+    "locator": "Decision E, 29 Sep 2026",
+    "source_date": "2026-09-29",
+    "authority_note": "team decision; not sponsor-approved",
+    "note": "The cutover sequence C-27 \u2192 C-26 \u2192 C-31/C-28 is three schedule-bearing dependencies, so an upstream slip reaches the launch forecast (AM-32)"
    }
   ],
   "assumptions": [
@@ -3126,7 +3138,7 @@
     "statement": "All dependencies FINISH_TO_START, lag 0; five informational; cutover sequencing and same-gate pairs expressed by milestone feeding",
     "rationale": "Register limited to cross-team handoffs a P1 tracks",
     "category_code": "DEPENDENCY",
-    "state_code": "STATED",
+    "state_code": "SUPERSEDED",
     "supersedes_assumption_id": null,
     "impact_if_wrong": "Add dependencies/lags"
    },
@@ -3399,6 +3411,24 @@
     "state_code": "STATED",
     "supersedes_assumption_id": null,
     "impact_if_wrong": "Visibility returns to ALL; team managers see the buffer"
+   },
+   {
+    "assumption_id": "ASM-0039",
+    "display_name": "All dependencies are FINISH_TO_START with lag 0; five are informational (non-schedule-bearing); the cutover se",
+    "description": null,
+    "synthetic_flag": true,
+    "created_by_user_id": "USR-000",
+    "created_at": "2027-01-11T08:00:00Z",
+    "updated_by_user_id": "USR-000",
+    "updated_at": "2027-01-11T08:00:00Z",
+    "revision_no": 1,
+    "archived_at": null,
+    "statement": "All dependencies are FINISH_TO_START with lag 0; five are informational (non-schedule-bearing); the cutover sequence (C-27\u2192C-26\u2192C-31/C-28) is three schedule-bearing dependencies (AM-32); the same-gate pairs (C-01/C-02, C-25/C-27) stay expressed through milestone feeding",
+    "rationale": "Decision E, 29 Sep 2026: a slip upstream of the cutover must be able to reach the launch forecast in the what-if (differential analysis, W4 21:48)",
+    "category_code": "DEPENDENCY",
+    "state_code": "STATED",
+    "supersedes_assumption_id": "ASM-0022",
+    "impact_if_wrong": "Remove the three edges; slips again reach the gates but never the launch forecast"
    },
    {
     "assumption_id": "ASM-0038",
@@ -12573,6 +12603,66 @@
     "lag_days": 0,
     "schedule_bearing_flag": false,
     "state_code": "ACKNOWLEDGED",
+    "rationale": null
+   },
+   {
+    "dependency_id": "DEP-0042",
+    "display_name": "Release plan and cutover sequence approved \u2192 Cutover executed",
+    "description": "Planning label: C-27 \u2192 C-26 \u00b7 the cutover sequence as a dependency (AM-32)",
+    "synthetic_flag": true,
+    "created_by_user_id": "USR-000",
+    "created_at": "2027-01-11T08:00:00Z",
+    "updated_by_user_id": "USR-001",
+    "updated_at": "2027-01-27T15:00:00Z",
+    "revision_no": 4,
+    "archived_at": null,
+    "predecessor_commitment_id": "CMT-0027",
+    "successor_commitment_id": "CMT-0026",
+    "type_code": "FINISH_TO_START",
+    "required_predecessor_state_code": "DELIVERED",
+    "lag_days": 0,
+    "schedule_bearing_flag": true,
+    "state_code": "CONFIRMED",
+    "rationale": null
+   },
+   {
+    "dependency_id": "DEP-0043",
+    "display_name": "Cutover executed \u2192 Post-launch stability window met",
+    "description": "Planning label: C-26 \u2192 C-31 \u00b7 the cutover sequence as a dependency (AM-32)",
+    "synthetic_flag": true,
+    "created_by_user_id": "USR-000",
+    "created_at": "2027-01-11T08:00:00Z",
+    "updated_by_user_id": "USR-001",
+    "updated_at": "2027-01-27T15:00:00Z",
+    "revision_no": 4,
+    "archived_at": null,
+    "predecessor_commitment_id": "CMT-0026",
+    "successor_commitment_id": "CMT-0031",
+    "type_code": "FINISH_TO_START",
+    "required_predecessor_state_code": "DELIVERED",
+    "lag_days": 0,
+    "schedule_bearing_flag": true,
+    "state_code": "CONFIRMED",
+    "rationale": null
+   },
+   {
+    "dependency_id": "DEP-0044",
+    "display_name": "Cutover executed \u2192 Post-launch review input",
+    "description": "Planning label: C-26 \u2192 C-28 \u00b7 the cutover sequence as a dependency (AM-32)",
+    "synthetic_flag": true,
+    "created_by_user_id": "USR-000",
+    "created_at": "2027-01-11T08:00:00Z",
+    "updated_by_user_id": "USR-001",
+    "updated_at": "2027-01-27T15:00:00Z",
+    "revision_no": 4,
+    "archived_at": null,
+    "predecessor_commitment_id": "CMT-0026",
+    "successor_commitment_id": "CMT-0028",
+    "type_code": "FINISH_TO_START",
+    "required_predecessor_state_code": "DELIVERED",
+    "lag_days": 0,
+    "schedule_bearing_flag": true,
+    "state_code": "CONFIRMED",
     "rationale": null
    }
   ],
@@ -25930,6 +26020,21 @@
     "updated_at": "2027-01-11T08:00:00Z",
     "revision_no": 1,
     "archived_at": null,
+    "target_entity_type": "ASSUMPTION",
+    "target_record_id": "ASM-0039",
+    "field_name": null,
+    "source_ref_id": "SRC-0032",
+    "note": null
+   },
+   {
+    "record_source_id": "RSR-0707",
+    "synthetic_flag": true,
+    "created_by_user_id": "USR-000",
+    "created_at": "2027-01-11T08:00:00Z",
+    "updated_by_user_id": "USR-000",
+    "updated_at": "2027-01-11T08:00:00Z",
+    "revision_no": 1,
+    "archived_at": null,
     "target_entity_type": "TEAM",
     "target_record_id": "TM-11",
     "field_name": null,
@@ -25937,7 +26042,7 @@
     "note": "Team created by the fourteen-team split (AM-26)"
    },
    {
-    "record_source_id": "RSR-0707",
+    "record_source_id": "RSR-0708",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -25952,7 +26057,7 @@
     "note": "Renamed to its half of the split (AM-26)"
    },
    {
-    "record_source_id": "RSR-0708",
+    "record_source_id": "RSR-0709",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -25967,7 +26072,7 @@
     "note": "Team created by the fourteen-team split (AM-26)"
    },
    {
-    "record_source_id": "RSR-0709",
+    "record_source_id": "RSR-0710",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -25982,7 +26087,7 @@
     "note": "Renamed to its half of the split (AM-26)"
    },
    {
-    "record_source_id": "RSR-0710",
+    "record_source_id": "RSR-0711",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -25997,7 +26102,7 @@
     "note": "Team created by the fourteen-team split (AM-26)"
    },
    {
-    "record_source_id": "RSR-0711",
+    "record_source_id": "RSR-0712",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26012,7 +26117,7 @@
     "note": "Renamed to its half of the split (AM-26)"
    },
    {
-    "record_source_id": "RSR-0712",
+    "record_source_id": "RSR-0713",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26027,7 +26132,7 @@
     "note": "Team created by the fourteen-team split (AM-26)"
    },
    {
-    "record_source_id": "RSR-0713",
+    "record_source_id": "RSR-0714",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26042,7 +26147,7 @@
     "note": "Renamed to its half of the split (AM-26)"
    },
    {
-    "record_source_id": "RSR-0714",
+    "record_source_id": "RSR-0715",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26057,7 +26162,7 @@
     "note": "Member of the new sibling team (AM-26)"
    },
    {
-    "record_source_id": "RSR-0715",
+    "record_source_id": "RSR-0716",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26072,7 +26177,7 @@
     "note": "Member of the new sibling team (AM-26)"
    },
    {
-    "record_source_id": "RSR-0716",
+    "record_source_id": "RSR-0717",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26087,7 +26192,7 @@
     "note": "Member of the new sibling team (AM-26)"
    },
    {
-    "record_source_id": "RSR-0717",
+    "record_source_id": "RSR-0718",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26102,7 +26207,7 @@
     "note": "Member of the new sibling team (AM-26)"
    },
    {
-    "record_source_id": "RSR-0718",
+    "record_source_id": "RSR-0719",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26117,7 +26222,7 @@
     "note": "Member of the new sibling team (AM-26)"
    },
    {
-    "record_source_id": "RSR-0719",
+    "record_source_id": "RSR-0720",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26132,7 +26237,7 @@
     "note": "Member of the new sibling team (AM-26)"
    },
    {
-    "record_source_id": "RSR-0720",
+    "record_source_id": "RSR-0721",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26147,7 +26252,7 @@
     "note": "Member of the new sibling team (AM-26)"
    },
    {
-    "record_source_id": "RSR-0721",
+    "record_source_id": "RSR-0722",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26162,7 +26267,7 @@
     "note": "Member of the new sibling team (AM-26)"
    },
    {
-    "record_source_id": "RSR-0722",
+    "record_source_id": "RSR-0723",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26177,7 +26282,7 @@
     "note": "Member of the new sibling team (AM-26)"
    },
    {
-    "record_source_id": "RSR-0723",
+    "record_source_id": "RSR-0724",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26192,7 +26297,7 @@
     "note": "Owned by the new sibling team (AM-26)"
    },
    {
-    "record_source_id": "RSR-0724",
+    "record_source_id": "RSR-0725",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26207,7 +26312,7 @@
     "note": "Owned by the new sibling team (AM-26)"
    },
    {
-    "record_source_id": "RSR-0725",
+    "record_source_id": "RSR-0726",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26222,7 +26327,7 @@
     "note": "Owned by the new sibling team (AM-26)"
    },
    {
-    "record_source_id": "RSR-0726",
+    "record_source_id": "RSR-0727",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26237,7 +26342,7 @@
     "note": "Owned by the new sibling team (AM-26)"
    },
    {
-    "record_source_id": "RSR-0727",
+    "record_source_id": "RSR-0728",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26252,7 +26357,7 @@
     "note": "Owned by the new sibling team (AM-26)"
    },
    {
-    "record_source_id": "RSR-0728",
+    "record_source_id": "RSR-0729",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26267,7 +26372,7 @@
     "note": "Owned by the new sibling team (AM-26)"
    },
    {
-    "record_source_id": "RSR-0729",
+    "record_source_id": "RSR-0730",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26282,7 +26387,7 @@
     "note": "Owned by the new sibling team (AM-26)"
    },
    {
-    "record_source_id": "RSR-0730",
+    "record_source_id": "RSR-0731",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26297,7 +26402,7 @@
     "note": "Owned by the new sibling team (AM-26)"
    },
    {
-    "record_source_id": "RSR-0731",
+    "record_source_id": "RSR-0732",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26312,7 +26417,7 @@
     "note": "Owned by the new sibling team (AM-26)"
    },
    {
-    "record_source_id": "RSR-0732",
+    "record_source_id": "RSR-0733",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26327,7 +26432,7 @@
     "note": "Platform readiness moves to Platform Engineering (AM-26)"
    },
    {
-    "record_source_id": "RSR-0733",
+    "record_source_id": "RSR-0734",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26342,7 +26447,7 @@
     "note": "The compliance hold now names the Compliance team (AM-26)"
    },
    {
-    "record_source_id": "RSR-0734",
+    "record_source_id": "RSR-0735",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26357,7 +26462,7 @@
     "note": "Manager of both sibling teams (AM-26)"
    },
    {
-    "record_source_id": "RSR-0735",
+    "record_source_id": "RSR-0736",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26372,7 +26477,7 @@
     "note": "Manager of both sibling teams (AM-26)"
    },
    {
-    "record_source_id": "RSR-0736",
+    "record_source_id": "RSR-0737",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26387,7 +26492,7 @@
     "note": "Manager of both sibling teams (AM-26)"
    },
    {
-    "record_source_id": "RSR-0737",
+    "record_source_id": "RSR-0738",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26402,7 +26507,7 @@
     "note": "Manager of both sibling teams (AM-26)"
    },
    {
-    "record_source_id": "RSR-0738",
+    "record_source_id": "RSR-0739",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26417,7 +26522,7 @@
     "note": "Scope widened to the split half (AM-29)"
    },
    {
-    "record_source_id": "RSR-0739",
+    "record_source_id": "RSR-0740",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26432,7 +26537,7 @@
     "note": "Scope widened to the split half (AM-29)"
    },
    {
-    "record_source_id": "RSR-0740",
+    "record_source_id": "RSR-0741",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26447,7 +26552,7 @@
     "note": "Scope widened to the split half (AM-29)"
    },
    {
-    "record_source_id": "RSR-0741",
+    "record_source_id": "RSR-0742",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26462,7 +26567,7 @@
     "note": "Carried from the application (AM-29)"
    },
    {
-    "record_source_id": "RSR-0742",
+    "record_source_id": "RSR-0743",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26477,7 +26582,7 @@
     "note": "Carried from the application (AM-29)"
    },
    {
-    "record_source_id": "RSR-0743",
+    "record_source_id": "RSR-0744",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26492,7 +26597,7 @@
     "note": "Carried from the application (AM-29)"
    },
    {
-    "record_source_id": "RSR-0744",
+    "record_source_id": "RSR-0745",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26507,7 +26612,7 @@
     "note": "Carried from the application (AM-29)"
    },
    {
-    "record_source_id": "RSR-0745",
+    "record_source_id": "RSR-0746",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26522,7 +26627,7 @@
     "note": "Carried from the application (AM-29)"
    },
    {
-    "record_source_id": "RSR-0746",
+    "record_source_id": "RSR-0747",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26537,7 +26642,7 @@
     "note": "Carried from the application (AM-29)"
    },
    {
-    "record_source_id": "RSR-0747",
+    "record_source_id": "RSR-0748",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26552,7 +26657,7 @@
     "note": "Carried from the application (AM-29)"
    },
    {
-    "record_source_id": "RSR-0748",
+    "record_source_id": "RSR-0749",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26567,7 +26672,7 @@
     "note": "Carried from the application (AM-29)"
    },
    {
-    "record_source_id": "RSR-0749",
+    "record_source_id": "RSR-0750",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26582,7 +26687,7 @@
     "note": "Carried from the application (AM-29)"
    },
    {
-    "record_source_id": "RSR-0750",
+    "record_source_id": "RSR-0751",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26597,7 +26702,7 @@
     "note": "Carried from the application (AM-29)"
    },
    {
-    "record_source_id": "RSR-0751",
+    "record_source_id": "RSR-0752",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26612,7 +26717,7 @@
     "note": "Carried from the application (AM-29)"
    },
    {
-    "record_source_id": "RSR-0752",
+    "record_source_id": "RSR-0753",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26627,7 +26732,7 @@
     "note": "Carried from the application (AM-29)"
    },
    {
-    "record_source_id": "RSR-0753",
+    "record_source_id": "RSR-0754",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26642,7 +26747,7 @@
     "note": "Carried from the application (AM-29)"
    },
    {
-    "record_source_id": "RSR-0754",
+    "record_source_id": "RSR-0755",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26657,7 +26762,7 @@
     "note": "Carried from the application (AM-29)"
    },
    {
-    "record_source_id": "RSR-0755",
+    "record_source_id": "RSR-0756",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26672,7 +26777,7 @@
     "note": "Added by the split (AM-26); history copied from CC-0005"
    },
    {
-    "record_source_id": "RSR-0756",
+    "record_source_id": "RSR-0757",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26687,7 +26792,7 @@
     "note": "Added by the split (AM-26); history copied from CC-0006"
    },
    {
-    "record_source_id": "RSR-0757",
+    "record_source_id": "RSR-0758",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26702,7 +26807,7 @@
     "note": "Added by the split (AM-26); history copied from CC-0007"
    },
    {
-    "record_source_id": "RSR-0758",
+    "record_source_id": "RSR-0759",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26717,7 +26822,7 @@
     "note": "Added by the split (AM-26); history copied from CC-0009"
    },
    {
-    "record_source_id": "RSR-0759",
+    "record_source_id": "RSR-0760",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26732,7 +26837,7 @@
     "note": "Added by the split (AM-26); history copied from CC-0014"
    },
    {
-    "record_source_id": "RSR-0760",
+    "record_source_id": "RSR-0761",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26747,7 +26852,7 @@
     "note": "Added by the split (AM-26); history copied from CC-0015"
    },
    {
-    "record_source_id": "RSR-0761",
+    "record_source_id": "RSR-0762",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26762,7 +26867,7 @@
     "note": "Added by the split (AM-26); history copied from CC-0016"
    },
    {
-    "record_source_id": "RSR-0762",
+    "record_source_id": "RSR-0763",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26777,7 +26882,7 @@
     "note": "Added by the split (AM-26); history copied from CC-0018"
    },
    {
-    "record_source_id": "RSR-0763",
+    "record_source_id": "RSR-0764",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26792,7 +26897,7 @@
     "note": "Added by the split (AM-26); history copied from CC-0026"
    },
    {
-    "record_source_id": "RSR-0764",
+    "record_source_id": "RSR-0765",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26807,7 +26912,7 @@
     "note": "Added by the split (AM-26); history copied from CC-0058"
    },
    {
-    "record_source_id": "RSR-0765",
+    "record_source_id": "RSR-0766",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26822,7 +26927,7 @@
     "note": "Added by the split (AM-26); history copied from CC-0059"
    },
    {
-    "record_source_id": "RSR-0766",
+    "record_source_id": "RSR-0767",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26837,7 +26942,7 @@
     "note": "Added by the split (AM-26); history copied from CC-0053"
    },
    {
-    "record_source_id": "RSR-0767",
+    "record_source_id": "RSR-0768",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26852,7 +26957,7 @@
     "note": "Added by the split (AM-26); history copied from CC-0061"
    },
    {
-    "record_source_id": "RSR-0768",
+    "record_source_id": "RSR-0769",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26867,7 +26972,7 @@
     "note": "Added by the split (AM-26); history copied from CC-0064"
    },
    {
-    "record_source_id": "RSR-0769",
+    "record_source_id": "RSR-0770",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26882,7 +26987,7 @@
     "note": "Added by the split (AM-26); history copied from CC-0069"
    },
    {
-    "record_source_id": "RSR-0770",
+    "record_source_id": "RSR-0771",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26897,7 +27002,7 @@
     "note": "Added by the split (AM-26); history copied from CC-0070"
    },
    {
-    "record_source_id": "RSR-0771",
+    "record_source_id": "RSR-0772",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26912,7 +27017,7 @@
     "note": "Added by the split (AM-26); history copied from CC-0072"
    },
    {
-    "record_source_id": "RSR-0772",
+    "record_source_id": "RSR-0773",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26927,7 +27032,7 @@
     "note": "Buffer visibility restricted (AM-28)"
    },
    {
-    "record_source_id": "RSR-0773",
+    "record_source_id": "RSR-0774",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26942,7 +27047,7 @@
     "note": "Ends on Thursday 2027-04-15, Reliability's last working day (AM-31); was 2027-04-16"
    },
    {
-    "record_source_id": "RSR-0774",
+    "record_source_id": "RSR-0775",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26957,7 +27062,7 @@
     "note": "Ends on Thursday 2027-04-15, Reliability's last working day (AM-31); was 2027-04-16"
    },
    {
-    "record_source_id": "RSR-0775",
+    "record_source_id": "RSR-0776",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26972,7 +27077,7 @@
     "note": "Ends on Thursday 2027-05-06, Reliability's last working day (AM-31); was 2027-05-07"
    },
    {
-    "record_source_id": "RSR-0776",
+    "record_source_id": "RSR-0777",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -26987,7 +27092,7 @@
     "note": "Ends with CMT-0029 on 2027-04-15 (AM-31); was 2027-04-16"
    },
    {
-    "record_source_id": "RSR-0777",
+    "record_source_id": "RSR-0778",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -27002,7 +27107,7 @@
     "note": "Ends with CMT-0029 on 2027-04-15 (AM-31); was 2027-04-16"
    },
    {
-    "record_source_id": "RSR-0778",
+    "record_source_id": "RSR-0779",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -27017,7 +27122,7 @@
     "note": "Ends with CMT-0030 on 2027-04-15 (AM-31); was 2027-04-16"
    },
    {
-    "record_source_id": "RSR-0779",
+    "record_source_id": "RSR-0780",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -27032,7 +27137,7 @@
     "note": "Ends with CMT-0030 on 2027-04-15 (AM-31); was 2027-04-16"
    },
    {
-    "record_source_id": "RSR-0780",
+    "record_source_id": "RSR-0781",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -27047,7 +27152,7 @@
     "note": "Ends with CMT-0031 on 2027-05-06 (AM-31); was 2027-05-07"
    },
    {
-    "record_source_id": "RSR-0781",
+    "record_source_id": "RSR-0782",
     "synthetic_flag": true,
     "created_by_user_id": "USR-000",
     "created_at": "2027-01-11T08:00:00Z",
@@ -27060,6 +27165,51 @@
     "field_name": "effective_to",
     "source_ref_id": "SRC-0031",
     "note": "Ends with CMT-0031 on 2027-05-06 (AM-31); was 2027-05-07"
+   },
+   {
+    "record_source_id": "RSR-0783",
+    "synthetic_flag": true,
+    "created_by_user_id": "USR-000",
+    "created_at": "2027-01-11T08:00:00Z",
+    "updated_by_user_id": "USR-000",
+    "updated_at": "2027-01-11T08:00:00Z",
+    "revision_no": 1,
+    "archived_at": null,
+    "target_entity_type": "DEPENDENCY",
+    "target_record_id": "DEP-0042",
+    "field_name": null,
+    "source_ref_id": "SRC-0032",
+    "note": "The cutover sequence C-27 \u2192 C-26 as a dependency (AM-32)"
+   },
+   {
+    "record_source_id": "RSR-0784",
+    "synthetic_flag": true,
+    "created_by_user_id": "USR-000",
+    "created_at": "2027-01-11T08:00:00Z",
+    "updated_by_user_id": "USR-000",
+    "updated_at": "2027-01-11T08:00:00Z",
+    "revision_no": 1,
+    "archived_at": null,
+    "target_entity_type": "DEPENDENCY",
+    "target_record_id": "DEP-0043",
+    "field_name": null,
+    "source_ref_id": "SRC-0032",
+    "note": "The cutover sequence C-26 \u2192 C-31 as a dependency (AM-32)"
+   },
+   {
+    "record_source_id": "RSR-0785",
+    "synthetic_flag": true,
+    "created_by_user_id": "USR-000",
+    "created_at": "2027-01-11T08:00:00Z",
+    "updated_by_user_id": "USR-000",
+    "updated_at": "2027-01-11T08:00:00Z",
+    "revision_no": 1,
+    "archived_at": null,
+    "target_entity_type": "DEPENDENCY",
+    "target_record_id": "DEP-0044",
+    "field_name": null,
+    "source_ref_id": "SRC-0032",
+    "note": "The cutover sequence C-26 \u2192 C-28 as a dependency (AM-32)"
    }
   ],
   "record_assumptions": [
@@ -38430,6 +38580,90 @@
     "target_record_id": "CMT-0031",
     "field_name": "planned_end",
     "assumption_id": "ASM-0012"
+   },
+   {
+    "record_assumption_id": "RAS-0813",
+    "synthetic_flag": true,
+    "created_by_user_id": "USR-000",
+    "created_at": "2027-01-11T08:00:00Z",
+    "updated_by_user_id": "USR-000",
+    "updated_at": "2027-01-11T08:00:00Z",
+    "revision_no": 1,
+    "archived_at": null,
+    "target_entity_type": "DEPENDENCY",
+    "target_record_id": "DEP-0042",
+    "field_name": "lag_days",
+    "assumption_id": "ASM-0039"
+   },
+   {
+    "record_assumption_id": "RAS-0814",
+    "synthetic_flag": true,
+    "created_by_user_id": "USR-000",
+    "created_at": "2027-01-11T08:00:00Z",
+    "updated_by_user_id": "USR-000",
+    "updated_at": "2027-01-11T08:00:00Z",
+    "revision_no": 1,
+    "archived_at": null,
+    "target_entity_type": "DEPENDENCY",
+    "target_record_id": "DEP-0042",
+    "field_name": "state_code",
+    "assumption_id": "ASM-0027"
+   },
+   {
+    "record_assumption_id": "RAS-0815",
+    "synthetic_flag": true,
+    "created_by_user_id": "USR-000",
+    "created_at": "2027-01-11T08:00:00Z",
+    "updated_by_user_id": "USR-000",
+    "updated_at": "2027-01-11T08:00:00Z",
+    "revision_no": 1,
+    "archived_at": null,
+    "target_entity_type": "DEPENDENCY",
+    "target_record_id": "DEP-0043",
+    "field_name": "lag_days",
+    "assumption_id": "ASM-0039"
+   },
+   {
+    "record_assumption_id": "RAS-0816",
+    "synthetic_flag": true,
+    "created_by_user_id": "USR-000",
+    "created_at": "2027-01-11T08:00:00Z",
+    "updated_by_user_id": "USR-000",
+    "updated_at": "2027-01-11T08:00:00Z",
+    "revision_no": 1,
+    "archived_at": null,
+    "target_entity_type": "DEPENDENCY",
+    "target_record_id": "DEP-0043",
+    "field_name": "state_code",
+    "assumption_id": "ASM-0027"
+   },
+   {
+    "record_assumption_id": "RAS-0817",
+    "synthetic_flag": true,
+    "created_by_user_id": "USR-000",
+    "created_at": "2027-01-11T08:00:00Z",
+    "updated_by_user_id": "USR-000",
+    "updated_at": "2027-01-11T08:00:00Z",
+    "revision_no": 1,
+    "archived_at": null,
+    "target_entity_type": "DEPENDENCY",
+    "target_record_id": "DEP-0044",
+    "field_name": "lag_days",
+    "assumption_id": "ASM-0039"
+   },
+   {
+    "record_assumption_id": "RAS-0818",
+    "synthetic_flag": true,
+    "created_by_user_id": "USR-000",
+    "created_at": "2027-01-11T08:00:00Z",
+    "updated_by_user_id": "USR-000",
+    "updated_at": "2027-01-11T08:00:00Z",
+    "revision_no": 1,
+    "archived_at": null,
+    "target_entity_type": "DEPENDENCY",
+    "target_record_id": "DEP-0044",
+    "field_name": "state_code",
+    "assumption_id": "ASM-0027"
    }
   ],
   "status_history": [
@@ -46256,6 +46490,150 @@
     "changed_at": "2027-01-27T11:00:00Z",
     "source_type_code": "ENTERED",
     "reason_note": null
+   },
+   {
+    "status_history_id": "SH-000496",
+    "synthetic_flag": true,
+    "created_by_user_id": "USR-000",
+    "created_at": "2027-01-20T10:00:00Z",
+    "target_entity_type": "DEPENDENCY",
+    "target_record_id": "DEP-0042",
+    "field_name": "state_code",
+    "old_value": null,
+    "new_value": "DECLARED",
+    "changed_by_user_id": "USR-017",
+    "acting_role_assignment_id": "RA-0043",
+    "changed_at": "2027-01-20T10:00:00Z",
+    "source_type_code": "ENTERED",
+    "reason_note": "declared by successor's team manager (AM-32)"
+   },
+   {
+    "status_history_id": "SH-000497",
+    "synthetic_flag": true,
+    "created_by_user_id": "USR-000",
+    "created_at": "2027-01-21T10:00:00Z",
+    "target_entity_type": "DEPENDENCY",
+    "target_record_id": "DEP-0042",
+    "field_name": "state_code",
+    "old_value": "DECLARED",
+    "new_value": "ACKNOWLEDGED",
+    "changed_by_user_id": "USR-018",
+    "acting_role_assignment_id": "RA-0044",
+    "changed_at": "2027-01-21T10:00:00Z",
+    "source_type_code": "ENTERED",
+    "reason_note": "acknowledged by predecessor's team manager (AM-32)"
+   },
+   {
+    "status_history_id": "SH-000498",
+    "synthetic_flag": true,
+    "created_by_user_id": "USR-000",
+    "created_at": "2027-01-27T15:00:00Z",
+    "target_entity_type": "DEPENDENCY",
+    "target_record_id": "DEP-0042",
+    "field_name": "state_code",
+    "old_value": "ACKNOWLEDGED",
+    "new_value": "CONFIRMED",
+    "changed_by_user_id": "USR-001",
+    "acting_role_assignment_id": "RA-0001",
+    "changed_at": "2027-01-27T15:00:00Z",
+    "source_type_code": "ENTERED",
+    "reason_note": "confirmed into the dependency register by P1 (ASM-0027; AM-32)"
+   },
+   {
+    "status_history_id": "SH-000499",
+    "synthetic_flag": true,
+    "created_by_user_id": "USR-000",
+    "created_at": "2027-01-20T10:00:00Z",
+    "target_entity_type": "DEPENDENCY",
+    "target_record_id": "DEP-0043",
+    "field_name": "state_code",
+    "old_value": null,
+    "new_value": "DECLARED",
+    "changed_by_user_id": "USR-019",
+    "acting_role_assignment_id": "RA-0013",
+    "changed_at": "2027-01-20T10:00:00Z",
+    "source_type_code": "ENTERED",
+    "reason_note": "declared by successor's team manager (AM-32)"
+   },
+   {
+    "status_history_id": "SH-000500",
+    "synthetic_flag": true,
+    "created_by_user_id": "USR-000",
+    "created_at": "2027-01-21T10:00:00Z",
+    "target_entity_type": "DEPENDENCY",
+    "target_record_id": "DEP-0043",
+    "field_name": "state_code",
+    "old_value": "DECLARED",
+    "new_value": "ACKNOWLEDGED",
+    "changed_by_user_id": "USR-017",
+    "acting_role_assignment_id": "RA-0043",
+    "changed_at": "2027-01-21T10:00:00Z",
+    "source_type_code": "ENTERED",
+    "reason_note": "acknowledged by predecessor's team manager (AM-32)"
+   },
+   {
+    "status_history_id": "SH-000501",
+    "synthetic_flag": true,
+    "created_by_user_id": "USR-000",
+    "created_at": "2027-01-27T15:00:00Z",
+    "target_entity_type": "DEPENDENCY",
+    "target_record_id": "DEP-0043",
+    "field_name": "state_code",
+    "old_value": "ACKNOWLEDGED",
+    "new_value": "CONFIRMED",
+    "changed_by_user_id": "USR-001",
+    "acting_role_assignment_id": "RA-0001",
+    "changed_at": "2027-01-27T15:00:00Z",
+    "source_type_code": "ENTERED",
+    "reason_note": "confirmed into the dependency register by P1 (ASM-0027; AM-32)"
+   },
+   {
+    "status_history_id": "SH-000502",
+    "synthetic_flag": true,
+    "created_by_user_id": "USR-000",
+    "created_at": "2027-01-20T10:00:00Z",
+    "target_entity_type": "DEPENDENCY",
+    "target_record_id": "DEP-0044",
+    "field_name": "state_code",
+    "old_value": null,
+    "new_value": "DECLARED",
+    "changed_by_user_id": "USR-011",
+    "acting_role_assignment_id": "RA-0004",
+    "changed_at": "2027-01-20T10:00:00Z",
+    "source_type_code": "ENTERED",
+    "reason_note": "declared by successor's team manager (AM-32)"
+   },
+   {
+    "status_history_id": "SH-000503",
+    "synthetic_flag": true,
+    "created_by_user_id": "USR-000",
+    "created_at": "2027-01-21T10:00:00Z",
+    "target_entity_type": "DEPENDENCY",
+    "target_record_id": "DEP-0044",
+    "field_name": "state_code",
+    "old_value": "DECLARED",
+    "new_value": "ACKNOWLEDGED",
+    "changed_by_user_id": "USR-017",
+    "acting_role_assignment_id": "RA-0043",
+    "changed_at": "2027-01-21T10:00:00Z",
+    "source_type_code": "ENTERED",
+    "reason_note": "acknowledged by predecessor's team manager (AM-32)"
+   },
+   {
+    "status_history_id": "SH-000504",
+    "synthetic_flag": true,
+    "created_by_user_id": "USR-000",
+    "created_at": "2027-01-27T15:00:00Z",
+    "target_entity_type": "DEPENDENCY",
+    "target_record_id": "DEP-0044",
+    "field_name": "state_code",
+    "old_value": "ACKNOWLEDGED",
+    "new_value": "CONFIRMED",
+    "changed_by_user_id": "USR-001",
+    "acting_role_assignment_id": "RA-0001",
+    "changed_at": "2027-01-27T15:00:00Z",
+    "source_type_code": "ENTERED",
+    "reason_note": "confirmed into the dependency register by P1 (ASM-0027; AM-32)"
    }
   ]
  }

@@ -182,6 +182,7 @@ import { act, loadWorkspace, registerAct, savePrefs } from "./api/live";
 import { post } from "./api/client";
 import Builder, { ProjectPlans } from "./Builder";
 import { NewTeamDialog } from "./Intake";
+import { AssumptionsCard } from "./Assumptions";
 import { TeamPanel, CommitmentPanel, ScenarioPanel } from "./Panels";
 import TimelineBoard from "./TimelineBoard";
 import DesignLab from "./DesignLab";
@@ -2190,6 +2191,8 @@ export default function App() {
                   )}
                 </Card>
               )}
+              {/* h39 (R6): the assumptions Ripple calculates with, under the activity record. */}
+              {view === "activity" && M.LIVE && <AssumptionsCard me={me} />}
             </>
           )}
           <footer className="workspace-footer">

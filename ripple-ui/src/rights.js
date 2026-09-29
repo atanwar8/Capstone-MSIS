@@ -118,6 +118,9 @@ export function can(me, right, target) {
     case "apply_forecast":
     case "change_dates":
     case "send_to_leadership":
+    // h39 (R6): the program manager maintains the assumptions (D12; the
+    // server's PM_ONLY right of the same name, services/rights.py).
+    case "edit_assumptions":
       return hasRole(me, "PROGRAM_MANAGER");
     // Budget and support decisions: leadership signs off (11 Sep, 24:44).
     case "approve_budget":

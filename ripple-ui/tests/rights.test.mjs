@@ -95,4 +95,12 @@ const P = (roles, view) => ({ id: "x", roles, view: view || viewOf(roles), teams
   ok(active.every((a) => managerRoles.has(a.role)), "every login role is a manager-or-above role; engineers are resources, not users (18 Sep, 31:09)");
 }
 
+// 8. h39 (R6): only the program manager edits the assumptions (D12, server PM_ONLY).
+{
+  const pm = P([{ role: "PROGRAM_MANAGER" }]);
+  const tm = P([{ role: "TEAM_MANAGER", teams: ["search"] }]);
+  const lead = P([{ role: "LEADERSHIP" }]);
+  ok(can(pm, "edit_assumptions") && !can(tm, "edit_assumptions") && !can(lead, "edit_assumptions"), "only the program manager edits assumptions");
+}
+
 console.log(JSON.stringify({ passed, users: history.users.length, roleAssignments: history.role_assignments.length }, null, 2));

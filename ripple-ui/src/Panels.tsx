@@ -866,20 +866,26 @@ function ResourceChange({ c, form, setForm, disabled }: any) {
           />
         </label>
       </div>
-      {M.LIVE && live && !live.error && live.suggested ? (
+      {M.LIVE && live && (live.suggested || (live.error && curve)) ? (
         <div className="cover-suggestion">
           <div className="cover-head">
             <Icon name="Info" size={15} />
             <strong>
-              Re-forecast by rule {M.fmt(live.current_forecast)} → {M.fmt(live.suggested)}
-              {live.extra_working_days
-                ? ` · +${live.extra_working_days} working day${live.extra_working_days === 1 ? "" : "s"}`
-                : " · no change"}
+              {live.suggested ? (
+                <>
+                  Re-forecast by rule {M.fmt(live.current_forecast)} → {M.fmt(live.suggested)}
+                  {live.extra_working_days
+                    ? ` · +${live.extra_working_days} working day${live.extra_working_days === 1 ? "" : "s"}`
+                    : " · no change"}
+                </>
+              ) : (
+                "Re-forecast by rule: not computed"
+              )}
             </strong>
             <span className="assumption-tag">Assumption · editable</span>
           </div>
           <p>
-            {live.explanation}{" "}
+            {live.suggested ? live.explanation : <span className="amber">{live.error}.</span>}{" "}
             {form.coverId ? (
               <>
                 The cover is{" "}
@@ -899,10 +905,43 @@ function ResourceChange({ c, form, setForm, disabled }: any) {
                 .{" "}
               </>
             ) : null}
+            {/*
+              Q11 in the c6-05 construction (Aneesh's slice-6 pick "at the point
+              of use"): the weekly shares are small inputs inside the rule
+              sentence, and an edited curve names the default in brackets, as
+              the cover factor named the rule's share.
+            */}
+            {form.coverId && familiarity === "NEW_TO_PROJECT" && shownCurve.length > 0 ? (
+              <>
+                Ramp-up for this change:
+                {shownCurve.map((v, i) => (
+                  <React.Fragment key={i}>
+                    <Input
+                      type="number"
+                      min="5"
+                      max="100"
+                      step="5"
+                      className="cover-factor"
+                      aria-label={`Week ${i + 1}: share of the cover's hours that turns into progress (%)`}
+                      value={v}
+                      disabled={disabled}
+                      onChange={(e) => {
+                        const next = [...shownCurve];
+                        next[i] = e.target.value;
+                        setForm({ ...form, rampCurve: next });
+                      }}
+                    />
+                    →
+                  </React.Fragment>
+                ))}{" "}
+                100 % by working week
+                {curve ? ` (the program manager's default is ${defaultCurve.map((x) => Math.round(x * 100)).join(", ")} %)` : ""}.{" "}
+              </>
+            ) : null}
             {record && !form.awayFrom ? `Dates from ${away.name}'s availability record. ` : ""}
             The forecast is yours: apply this, or set your own date above.
           </p>
-          {!disabled && live.extra_working_days > 0 && (
+          {!disabled && live.suggested && live.extra_working_days > 0 && (
             <Button type="button" size="sm" variant="outline" onClick={() => setForm({ ...form, forecast: live.suggested })}>
               Apply this date
             </Button>
@@ -959,42 +998,6 @@ function ResourceChange({ c, form, setForm, disabled }: any) {
         <p className="permission-note">
           Choose who is away and the dates to see the re-forecast the rule gives.
         </p>
-      )}
-      {M.LIVE && form.coverId && familiarity === "NEW_TO_PROJECT" && shownCurve.length > 0 && (
-        <div className="ramp-curve">
-          <span>Ramp-up for this change</span>
-          {shownCurve.map((v, i) => (
-            <React.Fragment key={i}>
-              <Input
-                type="number"
-                min="5"
-                max="100"
-                step="5"
-                className="ramp-week"
-                aria-label={`Week ${i + 1}: share of the cover's hours that turns into progress (%)`}
-                value={v}
-                disabled={disabled}
-                onChange={(e) => {
-                  const next = [...shownCurve];
-                  next[i] = e.target.value;
-                  setForm({ ...form, rampCurve: next });
-                }}
-              />
-              <span>→</span>
-            </React.Fragment>
-          ))}
-          <span>100 % by working week</span>
-          <small className="ramp-curve-note">
-            {curve
-              ? `Set for this change only; the program manager's default is ${defaultCurve.map((x) => Math.round(x * 100)).join(", ")} %.`
-              : "The program manager's default. Changing it here applies to this change only."}
-            {curve && !disabled && (
-              <button type="button" className="ramp-reset" onClick={() => setForm({ ...form, rampCurve: null })}>
-                Use the default
-              </button>
-            )}
-          </small>
-        </div>
       )}
     </div>
   );
@@ -1865,10 +1868,13 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
             />
             {/* h37 (R6): the typed date is not a working day for the owning team. */}
             {M.LIVE && result?.typedForecast && result.newForecast !== result.typedForecast && (
-              <small className="date-rolled">
-                {M.fmt(result.typedForecast)} is not a working day for {M.team(ownerTeam)?.name || "this team"}; the
-                forecast is {M.fmt(result.newForecast)}, the next working day.
-              </small>
+              <span className="permission-note tight">
+                <Icon name="Info" size={15} />
+                <span>
+                  {M.fmt(result.typedForecast)} is not a working day for {M.team(ownerTeam)?.name || "this team"}; the
+                  forecast is {M.fmt(result.newForecast)}, the next working day.
+                </span>
+              </span>
             )}
           </label>
           <Button onClick={preview} disabled={!id || !date} className="wide">

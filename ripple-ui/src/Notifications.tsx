@@ -32,6 +32,7 @@ import {
   Megaphone,
   ListFilter,
   CircleCheck,
+  Plus,
 } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -82,7 +83,8 @@ export function AnswerNote({ value, onChange, label, placeholder }: any) {
   const [open, setOpen] = useState(!!value);
   if (!open)
     return (
-      <button type="button" className="answer-note-toggle" onClick={() => setOpen(true)}>
+      <button type="button" className="text-action small" onClick={() => setOpen(true)}>
+        <Plus size={13} />
         {label}
       </button>
     );
@@ -190,7 +192,7 @@ export function NotificationList({ p, state, me, update, openCommit }: any) {
                       placeholder="Optional; a dispute sends it to the program manager"
                     />
                   )}
-                  {ack?.note && <p className="answer-note-kept">Note: {ack.note}</p>}
+                  {ack?.note && <p className="decision-note">“{ack.note}”</p>}
                 </ItemContent>
                 <ItemActions className="notif-actions">
                   <HoverCard openDelay={100}>

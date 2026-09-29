@@ -4349,10 +4349,13 @@ fieldset:disabled textarea {
   font-size: 11px;
 }
 .cover-familiarity {
+  /* The c6-05 inline control's size (.cover-suggestion input.cover-factor). */
   display: inline-flex;
   width: auto;
-  height: 26px;
+  height: 24px;
+  padding: 0 6px;
   margin: 0 4px;
+  font-size: 11px;
   vertical-align: middle;
 }
 .confirm-reason {
@@ -4378,80 +4381,53 @@ fieldset:disabled textarea {
 }
 
 /*
- * Q10 (28 Sep 2026): the optional note with an answer (Notifications.tsx
- * AnswerNote), in the row's text column so the fixed button columns do not
- * move. Existing tokens only.
+ * Design pass (29 Sep 2026, Aneesh: "follow the design language for
+ * everything"). The additions of 28-29 Sep reuse Ripple's own patterns:
+ *   - inline text actions are the card-foot construction ("View all … in
+ *     Inbox", "What changed since …"): light grey #b3b3b3 text with a 14 px
+ *     icon, no underline (.text-action);
+ *   - notes are .permission-note (icon, 11 px, #8c8c8c); .tight only closes
+ *     the gap when the note sits under a field;
+ *   - kept notes on answered rows are the Inbox's quoted .decision-note;
+ *   - controls inside a rule sentence use the c6-05 inline input's size
+ *     (.cover-suggestion input.cover-factor), see .cover-familiarity;
+ *   - option rows inside a capacity warning use the warning's own small text
+ *     (.capacity-warning small: 11 px, #b3b3b3) and an outline button, as
+ *     "Apply this date" does in the re-forecast block.
  */
-.answer-note-toggle {
-  justify-self: start;
-  width: fit-content;
-  margin-top: 4px;
+.text-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   padding: 0;
   border: 0;
   background: none;
-  color: var(--muted-foreground);
-  font-size: 11px;
+  color: #b3b3b3;
+  font: inherit;
   cursor: pointer;
 }
-.answer-note-toggle:hover,
-.answer-note-toggle:focus-visible {
-  color: var(--foreground);
-  text-decoration: underline;
+.text-action.small {
+  gap: 5px;
+  margin-top: 4px;
+  font-size: 11px;
 }
+.permission-note.tight {
+  margin-top: 8px;
+}
+
+/* Q10 (28 Sep 2026): the optional note field with an answer, at the height of
+   the plan rows' compact inputs (.plan-person input: 30 px). */
 .answer-note {
   max-width: 420px;
   height: 30px;
   margin-top: 6px;
   font-size: 12px;
 }
-.answer-note-kept {
-  margin: 4px 0 0;
-  color: var(--muted-foreground);
-  font-size: 11px;
-}
-
-/*
- * Q11 (28 Sep 2026): the ramp-up curve for one resource change, a line of small
- * week inputs under the re-forecast (Panels.tsx ResourceChange). Existing tokens.
- */
-.ramp-curve {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin-top: 10px;
-  color: var(--muted-foreground);
-  font-size: 12px;
-}
-.ramp-week {
-  width: 64px;
-  height: 28px;
-  font-size: 12px;
-}
-.ramp-curve-note {
-  flex-basis: 100%;
-  font-size: 11px;
-}
-.ramp-reset {
-  margin-left: 6px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--muted-foreground);
-  font-size: 11px;
-  text-decoration: underline;
-  cursor: pointer;
-}
-.ramp-reset:hover,
-.ramp-reset:focus-visible {
-  color: var(--foreground);
-}
 
 /*
  * 29 Sep 2026: a deliverable's code beside its name in the ⌘K palette and the
- * What-if dropdown, in the Deliverables list's own treatment (.deliverable-name
- * small: the existing #777 grey, a size below the name). The fixed width lines
- * the names up whatever the code ("C-05", "C-25.1", "C-33a").
+ * What-if dropdown, in the Deliverables list's own grey (.deliverable-name
+ * small: #777). The fixed width lines the names up whatever the code.
  */
 .item-code {
   display: inline-block;
@@ -4460,71 +4436,46 @@ fieldset:disabled textarea {
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
-/* The one-click way out of an empty search (App.tsx, Deliverables). */
-.empty-action {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--foreground);
-  font: inherit;
-  text-decoration: underline;
-  cursor: pointer;
-}
 
-/*
- * h34 (A/B round 6): the server's options under an over-capacity warning in
- * the team sheet's hours form, one per line, with "Use … instead" on a named
- * alternative. Existing tokens; the warning box itself is unchanged.
- */
+/* h34 (A/B round 6): the server's options under an over-capacity warning. */
 .overload-options {
   display: grid;
   gap: 6px;
   margin: 8px 0 0;
   padding: 0;
   list-style: none;
-  font-size: 12px;
+  font-size: 11px;
+  line-height: 1.55;
+  color: #b3b3b3;
 }
 .overload-options li {
   display: flex;
   align-items: center;
-  gap: 8px;
-  color: var(--muted-foreground);
-  text-align: left;
-}
-.overload-options li::before {
-  content: "·";
+  gap: 12px;
 }
 .overload-options li > button {
   margin-left: auto;
 }
 
-/* h35 (A/B round 6): a person's free hours beside their name while staffing. */
+/* h35 (A/B round 6): a person's free hours beside their name while staffing,
+   in the plan rows' note grey (.plan-hours-note: #8c8c8c) or the text amber. */
 .free-hours {
   color: #8c8c8c;
 }
 .free-hours.amber {
-  color: #e8ad42; /* the existing .amber text colour */
+  color: #e8ad42;
 }
 
-/* h36 (A/B round 6): the note under the budget lines (estimated unnamed hours). */
-/* The outcome's quiet state (no approved budget) and its amber state (over). */
+/* h36 (A/B round 6): the budget card's outcome states and its note. */
 .budget-line strong.muted {
-  color: var(--muted-foreground);
+  color: #919191; /* .muted */
 }
 .budget-line strong.amber {
-  color: #e8ad42;
+  color: #e8ad42; /* .amber */
 }
 .budget-note {
   margin: 6px 0 0;
   color: #8c8c8c;
   font-size: 11px;
-}
-
-/* h37 (A/B round 6): why the What-if uses a later date than the one typed. */
-.date-rolled {
-  display: block;
-  margin-top: 6px;
-  color: #e8ad42; /* the existing .amber text colour */
-  font-size: 11px;
-  line-height: 1.45;
+  line-height: 1.6;
 }

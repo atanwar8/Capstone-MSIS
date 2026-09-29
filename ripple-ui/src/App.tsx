@@ -1060,8 +1060,8 @@ export default function App() {
                           />
                         )}
                         {d.decisionNote && (
-                          <p className="answer-note-kept">
-                            {d.state} · {d.decisionNote}
+                          <p className="decision-note">
+                            {d.state}: “{d.decisionNote}”
                           </p>
                         )}
                       </div>
@@ -1934,13 +1934,14 @@ export default function App() {
                               : `${hiddenByFilters.length} matching deliverables are hidden by the filters above.`}{" "}
                           <button
                             type="button"
-                            className="empty-action"
+                            className="text-action"
                             onClick={() => {
                               setTeamFilter("all");
                               setFilter("all");
                             }}
                           >
                             {!query.trim() ? "Show all" : hiddenByFilters.length === 1 ? "Show it" : "Show them"}
+                            <Icon name="ArrowRight" size={14} />
                           </button>
                         </>
                       ) : isCodeQuery(query) ? (

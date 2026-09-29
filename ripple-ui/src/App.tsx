@@ -187,6 +187,7 @@ import TimelineBoard from "./TimelineBoard";
 import DesignLab from "./DesignLab";
 import { AttentionTable, ContractDetail } from "./Attention";
 import { AnswerNote, NotificationList } from "./Notifications";
+import { codeKey, isCodeQuery, matchesDeliverable } from "./search";
 import { CheckinSheet } from "./Checkin";
 import { TeamMap } from "./TeamMap";
 import { PersonSheet } from "./PersonSheet";
@@ -506,9 +507,7 @@ export default function App() {
       (c) =>
         (effectiveTeamFilter === "all" ||
           c.owner_team_id === effectiveTeamFilter) &&
-        (c.name + " " + M.team(c.owner_team_id)?.name)
-          .toLowerCase()
-          .includes(query.toLowerCase()),
+        matchesDeliverable(c, query, M.team(c.owner_team_id)?.name),
     ),
     statusCounts = statusPool.reduce((acc, c) => {
       const level = M.status(c, p.data).level;
@@ -549,16 +548,35 @@ export default function App() {
   })();
   // h03: the Deliverables rows after the team, status and search filters, in
   // one place so the table body and its empty state cannot disagree. Team
-  // first; the status filter and the free-text search are unchanged.
+  // first; the status filter is unchanged.
+  // 29 Sep 2026 (Aneesh's request): the search also finds a deliverable by its
+  // code, typed loosely ("C-5", "c16"), through the rule in src/search.js that
+  // the ⌘K palette shares; a code query never slips into another number.
   const visibleDeliverables = cs.filter(
     (c) =>
       (effectiveTeamFilter === "all" ||
         c.owner_team_id === effectiveTeamFilter) &&
       (filter === "all" || M.status(c, p.data).level === filter) &&
-      (c.name + " " + M.team(c.owner_team_id)?.name)
-        .toLowerCase()
-        .includes(query.toLowerCase()),
+      matchesDeliverable(c, query, M.team(c.owner_team_id)?.name),
   );
+  /*
+   * When the search finds nothing, say why and offer the next step (Nielsen
+   * #9, help users recover). A team manager's list opens on their own team
+   * (h03), so a code of another team's deliverable ("C-05" for the Search
+   * manager) would otherwise read as "no match": the message names the
+   * deliverables the filters hide and one click shows them. A code that does
+   * not exist gets the range of codes this project uses.
+   */
+  const hiddenByFilters = visibleDeliverables.length
+      ? []
+      : cs.filter((c) => matchesDeliverable(c, query, M.team(c.owner_team_id)?.name)),
+    codeRange = (() => {
+      const labels = cs
+        .map((c) => String(c.label || ""))
+        .filter(Boolean)
+        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+      return labels.length ? `${labels[0]} to ${labels[labels.length - 1]}` : "";
+    })();
   // h10 (A/B round 2): computed health per team for the sidebar dot. Only teams
   // that own work in the current project get a dot; a team with nothing to
   // deliver here has no health to show. M.teamHealth rolls up
@@ -1755,8 +1773,8 @@ export default function App() {
                       <div className="input-search">
                         <Icon name="Search" size={16} />
                         <Input
-                          aria-label="Search deliverables"
-                          placeholder="Search deliverables…"
+                          aria-label="Search deliverables by name, code or team"
+                          placeholder="Name, code or team…"
                           value={query}
                           onChange={(e) => setQuery(e.target.value)}
                         />
@@ -1853,7 +1871,29 @@ export default function App() {
                   </Table>
                   {!visibleDeliverables.length && (
                     <div className="empty-inline">
-                      No deliverables match your search.
+                      {hiddenByFilters.length ? (
+                        <>
+                          {!query.trim()
+                            ? "Nothing matches the filters above."
+                            : hiddenByFilters.length === 1
+                              ? `${hiddenByFilters[0].label} ${hiddenByFilters[0].name} is hidden by the filters above.`
+                              : `${hiddenByFilters.length} matching deliverables are hidden by the filters above.`}{" "}
+                          <button
+                            type="button"
+                            className="empty-action"
+                            onClick={() => {
+                              setTeamFilter("all");
+                              setFilter("all");
+                            }}
+                          >
+                            {!query.trim() ? "Show all" : hiddenByFilters.length === 1 ? "Show it" : "Show them"}
+                          </button>
+                        </>
+                      ) : isCodeQuery(query) ? (
+                        `No deliverable ${query.trim().toUpperCase()} in this project${codeRange ? `; codes run ${codeRange}` : ""}.`
+                      ) : (
+                        "No deliverables match your search."
+                      )}
                     </div>
                   )}
                 </Card>
@@ -2172,7 +2212,7 @@ export default function App() {
         </SheetContent>
       </Sheet>
       <CommandDialog open={search} onOpenChange={setSearch}>
-        <CommandInput placeholder="Find a project, team, or deliverable…" />
+        <CommandInput placeholder="Find a project, team, or deliverable by name or code…" />
         <CommandList>
           <CommandEmpty>No results found.</CommandEmpty>
           <CommandGroup heading="Projects">
@@ -2207,12 +2247,17 @@ export default function App() {
             {cs.map((c) => (
               <CommandItem
                 key={c.id}
+                // 29 Sep 2026: the code is on the row and a keyword in its
+                // normalised form (src/search.js codeKey), so "C-16", "c16"
+                // and "C-5" find the deliverable here as in the Deliverables list.
+                keywords={[codeKey(c.label)]}
                 onSelect={() => {
                   setCommitId(c.id);
                   setSearch(false);
                 }}
               >
                 <Icon name="CircleCheck" />
+                <span className="item-code">{c.label}</span>
                 {c.name}
                 {/*
                   h21 (A/B round 5): the owning team and the computed status

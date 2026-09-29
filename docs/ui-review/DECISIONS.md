@@ -141,3 +141,12 @@ Round 0 (hand-drawn variants) was set aside on 17 Sep 2026 at Aneesh's request (
 **DP-1 to DP-4 closed as superseded (Aneesh, 28 Sep 2026).** DP-1 said to migrate the frontend when the next package landed. PKG-0003 has landed, and the connected app reads it through the backend's lossless import (golden rule D10), which keeps every handoff and the package's own names. The offline design build keeps the record-id join unchanged, as tooling only.
 
 **Slices 2–5 screenshot check recorded (Aneesh, 28 Sep 2026).** Slices 2–5 are accepted. Slice 6, judged live on 21 Sep, changed parts of them after the 18 Sep sponsor sync, and Stage 3 connected them to the backend.
+
+## 29 Sep 2026 — finding a deliverable by its code
+
+**TEAM DECISION (Aneesh, 29 Sep 2026)**, asked while testing the connected app ("make the search box also match codes … minute changes that will make the UI more intuitive"). Touchable changes only, in the existing design language; no view added.
+- **Deliverables search** finds a deliverable by its code, typed loosely: "C-5", "c05" and "c 5" all find C-05; "C-25" finds C-25.1 to C-25.5; "C-1" does not find C-10. The placeholder reads "Name, code or team…". The rule lives once in `ripple-ui/src/search.js`, with 14 checks in `tests/search.test.mjs`.
+- **An empty search explains itself.** A team manager's list opens on their own team (h03), so a code of another team's work would read as "no match". The message now names what the filters hide ("C-05 … is hidden by the filters above") with one-click "Show it"; an unknown code gives the project's code range; filters with no search give "Nothing matches the filters above. Show all".
+- **⌘K palette:** each deliverable row shows its code, in the Deliverables list's grey, and is found by it.
+- **What-if dropdown:** the code before each name, and the list in code order (the Timeline's natural sort).
+

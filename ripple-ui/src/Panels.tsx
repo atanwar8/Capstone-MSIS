@@ -1790,10 +1790,19 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                 <SelectValue placeholder="Choose deliverable" />
               </SelectTrigger>
               <SelectContent>
+                {/*
+                  29 Sep 2026: the open deliverables in code order (C-05, C-08,
+                  C-14 …), the natural sort the Timeline already uses
+                  (TimelineBoard.tsx), so a code is found by scanning; the code
+                  sits before each name, as in the Deliverables list.
+                */}
                 {p.data.commitments
                   .filter((c) => !M.done(c) && c.state !== "CANCELLED")
+                  .slice()
+                  .sort((a, b) => String(a.label).localeCompare(String(b.label), undefined, { numeric: true }))
                   .map((c) => (
                     <SelectItem key={c.id} value={c.id}>
+                      <span className="item-code">{c.label}</span>
                       {c.name}
                     </SelectItem>
                   ))}

@@ -4446,3 +4446,27 @@ fieldset:disabled textarea {
 .ramp-reset:focus-visible {
   color: var(--foreground);
 }
+
+/*
+ * 29 Sep 2026: a deliverable's code beside its name in the ⌘K palette and the
+ * What-if dropdown, in the Deliverables list's own treatment (.deliverable-name
+ * small: the existing #777 grey, a size below the name). The fixed width lines
+ * the names up whatever the code ("C-05", "C-25.1", "C-33a").
+ */
+.item-code {
+  display: inline-block;
+  min-width: 44px;
+  color: #777;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+/* The one-click way out of an empty search (App.tsx, Deliverables). */
+.empty-action {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--foreground);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

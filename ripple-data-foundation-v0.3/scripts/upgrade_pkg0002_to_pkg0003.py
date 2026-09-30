@@ -78,6 +78,21 @@ AM-32  The cutover sequence as dependencies (decision E, 29 Sep 2026). ASM-0022
        by the program manager in the planning window (the V-DEP-07 pattern of
        the existing edges). No planned date moves: every successor already
        starts after its predecessor ends. ASM-0039 supersedes ASM-0022.
+AM-33  Neutral titles for the sponsor's documents (30 Sep 2026; the same
+       decision as the backend's neutral labels, c86be77). Source citations were
+       titled with the original file names, which carry the client's name (a
+       prohibited term, verification/prohibited_terms.sha256); they now read as
+       neutral labels ("W4 sync transcript (raw)"), and the package description
+       states the synthetic disclaimer without naming the client. Locators,
+       dates and notes are unchanged, so every citation still points at the same
+       passage. The archived PKG-0001/PKG-0002 inputs keep their original text.
+AM-34  The five test exits gate the cutover (30 Sep 2026, decided by the data
+       owner). C-25 is a parent the schedule does not roll up, so the test exits
+       reached the cutover only through gate G4 and a late test exit never moved
+       the launch. Five schedule-bearing FINISH_TO_START dependencies now carry
+       it: C-25.1..C-25.5 -> C-26 (DEP-0045..DEP-0049), declared, acknowledged
+       and confirmed as AM-32's. No planned date moves (every test exit ends
+       9 Apr, the cutover starts 19 Apr). ASM-0040 supersedes ASM-0039.
 
 Nothing else changes. Deterministic: no randomness; new IDs continue each
 series in a fixed order. The script refuses to write if a guard rail fails.
@@ -428,6 +443,35 @@ for pred, succ in AM32_EDGES:
 assert len(am32_deps) == 3
 
 # ==========================================================================
+# AM-34 — the five test exits gate the cutover.
+# ==========================================================================
+AM34_EDGES = [(t, 'CMT-0026') for t in ('CMT-0035', 'CMT-0036', 'CMT-0037', 'CMT-0038', 'CMT-0039')]
+am34_deps = []
+for pred, succ in AM34_EDGES:
+    pc, sc = C32[pred], C32[succ]
+    assert pc['parent_commitment_id'] == 'CMT-0025', pred                 # a test exit under C-25
+    assert pc['planned_end'] < sc['planned_start'], (pred, succ)          # no planned date moves
+    did = next(dep_ids)
+    row = hdrG('dependency_id', did, f"{pc['display_name']} → {sc['display_name']}",
+               f"Planning label: {pc['planning_label']} → {sc['planning_label']} · a test exit gates the cutover (AM-34)")
+    row.update(updated_by_user_id=PM_RA['user_id'], updated_at=AM32_TIMES[2], revision_no=4,
+               predecessor_commitment_id=pred, successor_commitment_id=succ, type_code='FINISH_TO_START',
+               required_predecessor_state_code='DELIVERED', lag_days=0, schedule_bearing_flag=True, state_code='CONFIRMED',
+               rationale=None)
+    R['dependencies'].append(row)
+    # The manager in role on the day each step happened (Content changed manager on 22 Feb).
+    for (old_v, new_v, ra, note), at in zip([(None, 'DECLARED', tm_ra_of(sc['owner_team_id'], AM32_TIMES[0][:10]), "declared by successor's team manager (AM-34)"),
+                                             ('DECLARED', 'ACKNOWLEDGED', tm_ra_of(pc['owner_team_id'], AM32_TIMES[1][:10]), "acknowledged by predecessor's team manager (AM-34)"),
+                                             ('ACKNOWLEDGED', 'CONFIRMED', PM_RA, 'confirmed into the dependency register by P1 (ASM-0027; AM-34)')], AM32_TIMES):
+        h = hdrA('status_history_id', next(sh_ids), created_at=at)
+        h.update(target_entity_type='DEPENDENCY', target_record_id=did, field_name='state_code', old_value=old_v, new_value=new_v,
+                 changed_by_user_id=ra['user_id'], acting_role_assignment_id=ra['role_assignment_id'], changed_at=at,
+                 source_type_code='ENTERED', reason_note=note)
+        R['status_history'].append(h)
+    am34_deps.append({'dependency_id': did, 'predecessor': pc['planning_label'], 'successor': sc['planning_label']})
+assert len(am34_deps) == 5
+
+# ==========================================================================
 # Provenance for everything above: sources, assumptions and their links.
 # ==========================================================================
 def src(sid, typ, title, loc, date, note, auth):
@@ -435,23 +479,41 @@ def src(sid, typ, title, loc, date, note, auth):
     R['source_references'].append(r)
 src('SRC-0027', 'TEAM_DECISION', 'docs/backend-w4-w5/decisions.md', 'D05 as amended (approved 28 Sep 2026)', '2026-09-28',
     'Fourteen functional teams: the data source is re-authored with fourteen teams; one person may manage two sibling teams', 'team decision; not sponsor-approved')
-src('SRC-0028', 'SPONSOR_TRANSCRIPT', 'FA26CAP_TeamGrainger_Meeting Transcribed-W4.docx', '28:44–30:30, SPONSOR-B', '2026-09-18',
+src('SRC-0028', 'SPONSOR_TRANSCRIPT', 'W4 sync transcript (raw)', '28:44–30:30, SPONSOR-B', '2026-09-18',
     'Budget, hard-stop dates and buffers are for the program or portfolio manager and leadership; teams must not see buffer periods', 'raw transcript; not sponsor-confirmed minutes')
 src('SRC-0029', 'TEAM_DESIGN_CHOICE', 'docs/erd-v2/NOTES.md', 'ERD v2 follow-ups (25 Sep 2026)', '2026-09-25',
     'Portfolio manager, second leadership user and a team project manager; QA and Security managers as gate approvers on G3A, G3B and G5', 'team draft')
-src('SRC-0030', 'SPONSOR_TRANSCRIPT', 'FA26CAP_TeamGrainger_Meeting Transcribed-W4.docx', '23:16, SPONSOR-A', '2026-09-18',
+src('SRC-0030', 'SPONSOR_TRANSCRIPT', 'W4 sync transcript (raw)', '23:16, SPONSOR-A', '2026-09-18',
     'Project, team and personnel entities with manager relationships; the program manager staffs teams, the team manager staffs people', 'raw transcript; not sponsor-confirmed minutes')
 src('SRC-0031', 'TEAM_DECISION', 'docs/backend-w4-w5/decisions.md', 'Finding F1, decided 28 Sep 2026', '2026-09-28',
     'Reliability works Sunday to Thursday; its windows end on its last working day, not on a Friday (AM-31)', 'team decision; not sponsor-approved')
 src('SRC-0032', 'TEAM_DECISION', 'docs/backend-w4-w5/decisions.md', 'Decision E, 29 Sep 2026', '2026-09-29',
     'The cutover sequence C-27 → C-26 → C-31/C-28 is three schedule-bearing dependencies, so an upstream slip reaches the launch forecast (AM-32)',
     'team decision; not sponsor-approved')
+src('SRC-0033', 'TEAM_DECISION', 'docs/backend-w4-w5/decisions.md', 'Open item C-25 → C-26, decided 30 Sep 2026', '2026-09-30',
+    'Each test exit C-25.1–C-25.5 is a schedule-bearing dependency of the cutover C-26, so a late test exit reaches the launch forecast (AM-34)',
+    'team decision; not sponsor-approved')
+
+# AM-33 — neutral titles for the sponsor's documents, by citation ID (the file
+# names themselves are not repeated here). The guard rail below fails the build
+# if any title or the package text still carries a prohibited term.
+AM33_TITLES = {f'SRC-{i:04d}': 'Kickoff sync transcript (raw), part 2' for i in range(1, 11)}   # 28 Aug 2026
+AM33_TITLES.update({'SRC-0011': '4 Sep 2026 sync transcript (raw)',
+                    'SRC-0012': '4 Sep 2026 sync meeting minutes',
+                    'SRC-0013': 'Kickoff meeting minutes'})
+am33_titles = []
+for sr in R['source_references']:
+    if sr['source_ref_id'] in AM33_TITLES:
+        assert sr['title'].endswith('.docx'), sr['source_ref_id']     # the original file names, from PKG-0002
+        am33_titles.append({'source_ref_id': sr['source_ref_id'], 'to': AM33_TITLES[sr['source_ref_id']]})
+        sr['title'] = AM33_TITLES[sr['source_ref_id']]
+assert len(am33_titles) == 13, len(am33_titles)      # SRC-0028 and SRC-0030 are written neutral above
 
 ASM = {a['assumption_id']: a for a in R['assumptions']}
 def asm(aid, cat, stmt, rat, impact, supersedes=None):
     r = hdrG('assumption_id', aid, stmt[:110]); r.update(statement=stmt, rationale=rat, category_code=cat, state_code='STATED',
                                                          supersedes_assumption_id=supersedes, impact_if_wrong=impact)
-    R['assumptions'].append(r)
+    R['assumptions'].append(r); ASM[aid] = r          # a later assumption may supersede this one (AM-34)
     if supersedes: ASM[supersedes]['state_code'] = 'SUPERSEDED'
 asm('ASM-0035', 'CAPACITY', 'Fourteen functional teams (T1–T14): the four broadest v0.2 teams are each split into two sibling teams that share one manager; teams of 1–5 people; the content team holds the contract capacity unit',
     'D05 as amended on 28 Sep 2026 makes the fourteen teams the application shows the data’s own teams; membership and ownership follow the application’s split so visible membership is unchanged',
@@ -465,6 +527,9 @@ asm('ASM-0037', 'GOVERNANCE', 'The schedule buffer policy is held PRIVILEGED: re
 asm('ASM-0039', 'DEPENDENCY', 'All dependencies are FINISH_TO_START with lag 0; five are informational (non-schedule-bearing); the cutover sequence (C-27→C-26→C-31/C-28) is three schedule-bearing dependencies (AM-32); the same-gate pairs (C-01/C-02, C-25/C-27) stay expressed through milestone feeding',
     'Decision E, 29 Sep 2026: a slip upstream of the cutover must be able to reach the launch forecast in the what-if (differential analysis, W4 21:48)',
     'Remove the three edges; slips again reach the gates but never the launch forecast', 'ASM-0022')
+asm('ASM-0040', 'DEPENDENCY', 'All dependencies are FINISH_TO_START with lag 0; five are informational (non-schedule-bearing); the cutover sequence (C-27→C-26→C-31/C-28, AM-32) and the five test exits into the cutover (C-25.1–C-25.5→C-26, AM-34) are schedule-bearing dependencies; the same-gate pairs (C-01/C-02, C-25/C-27) stay expressed through milestone feeding',
+    'Decision of 30 Sep 2026: the cutover waits for every test exit, so a late test exit reaches the launch forecast in the what-if, as a late cutover plan does (decision E)',
+    'Remove the five test-exit edges; a late test exit again moves gate G4 but never the launch forecast', 'ASM-0039')
 asm('ASM-0038', 'DEPENDENCY', 'Where a v0.2 consuming team was split, the consuming half is the one owning the dependent successor work; outputs every team consumes reach every other team; the remaining consumer links follow the output’s use (AM-26 table)',
     'Keeps each consumer link naming the team that actually needs the output, instead of copying every link to both halves',
     'Consumer links and their acknowledgements are re-pointed')
@@ -514,6 +579,14 @@ for x in am32_deps:
     rsr('DEPENDENCY', x['dependency_id'], 'SRC-0032', note=f"The cutover sequence {x['predecessor']} → {x['successor']} as a dependency (AM-32)")
     ras('DEPENDENCY', x['dependency_id'], 'ASM-0039', 'lag_days')
     ras('DEPENDENCY', x['dependency_id'], 'ASM-0027', 'state_code')
+for x in am34_deps:
+    rsr('DEPENDENCY', x['dependency_id'], 'SRC-0033', note=f"The test exit {x['predecessor']} gates the cutover {x['successor']} (AM-34)")
+    ras('DEPENDENCY', x['dependency_id'], 'ASM-0040', 'lag_days')
+    ras('DEPENDENCY', x['dependency_id'], 'ASM-0027', 'state_code')
+# ASM-0040's own sources, appended last so no existing record ID shifts. As in
+# AM-32, the older dependencies keep their links to the superseded statements
+# (lossless history, D10); only the new edges cite ASM-0040.
+for s_ in ('SRC-0032', 'SRC-0033'): rsr('ASSUMPTION', 'ASM-0040', s_)
 
 # ==========================================================================
 # AM-30 — package header and lineage.
@@ -523,7 +596,7 @@ d['package']['parent_package_id'] = 'PKG-0002'
 d['package']['schema_version'] = 'ripple-logical-0.3'
 d['package']['description'] = ('Golden baseline v3 (fourteen-team upgrade of PKG-0002): one synthetic private-label fastener line '
                                '("Ferrogrip", a fictional brand) launched on a synthetic web storefront by fourteen synthetic teams, '
-                               'snapshot as of 2027-03-05. Contains no W.W. Grainger data, team, person, system, process or metric.')
+                               'snapshot as of 2027-03-05. Contains no data, team, person, system, process or metric of the sponsor (AM-33).')
 li = R['launch_initiatives'][0]
 li['description'] = li['description'].replace('ten synthetic teams', 'fourteen synthetic teams')
 for coll in ('record_sources', 'record_assumptions'):
@@ -567,6 +640,14 @@ for a in R['assignments']:
         assert _workday(a['effective_from']) and _workday(a['effective_to']), f"{a['assignment_id']} window is off its team's week"
 blob = json.dumps(d)
 assert 'ten synthetic teams' not in blob, 'stale ten-team text remains'
+# AM-33: no prohibited term (verification/prohibited_terms.sha256) in any string
+# of the package, with words split at case changes, digits and punctuation, so a
+# name inside a file name ("TeamXxxx_Meeting") is caught too.
+import hashlib
+_HASHES = {l.strip() for l in (ROOT / 'verification' / 'prohibited_terms.sha256').read_text().splitlines() if l.strip() and not l.startswith('#')}
+_words = set(re.findall(r'[A-Z]?[a-z]+|[A-Z]+(?![a-z])', blob))
+_hits = sorted(w[0] + '*' * (len(w) - 1) for w in _words if hashlib.sha256(w.lower().encode()).hexdigest() in _HASHES)
+assert not _hits, f'prohibited terms in the package: {_hits}'
 
 after = {k: len(v) for k, v in R.items()}
 print('collection changes:')
@@ -622,6 +703,8 @@ report = {
     'constraints_changed': [{'constraint_id': 'CN-0003', 'field': 'visibility_code', 'from': 'ALL', 'to': 'PRIVILEGED'}],
     'windows_corrected': {'amendment': 'AM-31', 'commitments': am31_commitments, 'assignments': am31_assignments},
     'dependencies_added': {'amendment': 'AM-32', 'dependencies': am32_deps, 'assumptions': {'added': ['ASM-0039'], 'superseded': {'ASM-0022': 'ASM-0039'}}},
+    'test_exits_gate_cutover': {'amendment': 'AM-34', 'dependencies': am34_deps, 'assumptions': {'added': ['ASM-0040'], 'superseded': {'ASM-0039': 'ASM-0040'}}},
+    'source_titles_neutral': {'amendment': 'AM-33', 'titles': am33_titles, 'written_neutral': ['SRC-0028', 'SRC-0030']},
     'row_counts': {'before': before, 'after': after},
 }
 (MAP_DIR / 'pkg0003_upgrade_report.json').write_text(json.dumps(report, indent=1, ensure_ascii=False) + '\n')

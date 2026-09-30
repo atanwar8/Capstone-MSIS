@@ -470,6 +470,105 @@
    }
   }
  },
+ "test_exits_gate_cutover": {
+  "amendment": "AM-34",
+  "dependencies": [
+   {
+    "dependency_id": "DEP-0045",
+    "predecessor": "C-25.1",
+    "successor": "C-26"
+   },
+   {
+    "dependency_id": "DEP-0046",
+    "predecessor": "C-25.2",
+    "successor": "C-26"
+   },
+   {
+    "dependency_id": "DEP-0047",
+    "predecessor": "C-25.3",
+    "successor": "C-26"
+   },
+   {
+    "dependency_id": "DEP-0048",
+    "predecessor": "C-25.4",
+    "successor": "C-26"
+   },
+   {
+    "dependency_id": "DEP-0049",
+    "predecessor": "C-25.5",
+    "successor": "C-26"
+   }
+  ],
+  "assumptions": {
+   "added": [
+    "ASM-0040"
+   ],
+   "superseded": {
+    "ASM-0039": "ASM-0040"
+   }
+  }
+ },
+ "source_titles_neutral": {
+  "amendment": "AM-33",
+  "titles": [
+   {
+    "source_ref_id": "SRC-0001",
+    "to": "Kickoff sync transcript (raw), part 2"
+   },
+   {
+    "source_ref_id": "SRC-0002",
+    "to": "Kickoff sync transcript (raw), part 2"
+   },
+   {
+    "source_ref_id": "SRC-0003",
+    "to": "Kickoff sync transcript (raw), part 2"
+   },
+   {
+    "source_ref_id": "SRC-0004",
+    "to": "Kickoff sync transcript (raw), part 2"
+   },
+   {
+    "source_ref_id": "SRC-0005",
+    "to": "Kickoff sync transcript (raw), part 2"
+   },
+   {
+    "source_ref_id": "SRC-0006",
+    "to": "Kickoff sync transcript (raw), part 2"
+   },
+   {
+    "source_ref_id": "SRC-0007",
+    "to": "Kickoff sync transcript (raw), part 2"
+   },
+   {
+    "source_ref_id": "SRC-0008",
+    "to": "Kickoff sync transcript (raw), part 2"
+   },
+   {
+    "source_ref_id": "SRC-0009",
+    "to": "Kickoff sync transcript (raw), part 2"
+   },
+   {
+    "source_ref_id": "SRC-0010",
+    "to": "Kickoff sync transcript (raw), part 2"
+   },
+   {
+    "source_ref_id": "SRC-0011",
+    "to": "4 Sep 2026 sync transcript (raw)"
+   },
+   {
+    "source_ref_id": "SRC-0012",
+    "to": "4 Sep 2026 sync meeting minutes"
+   },
+   {
+    "source_ref_id": "SRC-0013",
+    "to": "Kickoff meeting minutes"
+   }
+  ],
+  "written_neutral": [
+   "SRC-0028",
+   "SRC-0030"
+  ]
+ },
  "row_counts": {
   "before": {
    "source_references": 26,
@@ -503,8 +602,8 @@
    "status_history": 458
   },
   "after": {
-   "source_references": 32,
-   "assumptions": 39,
+   "source_references": 33,
+   "assumptions": 40,
    "programs": 1,
    "launch_initiatives": 1,
    "launch_scopes": 1,
@@ -522,16 +621,16 @@
    "commitment_consumers": 102,
    "commitment_milestones": 40,
    "acceptance_criteria": 67,
-   "dependencies": 44,
+   "dependencies": 49,
    "handoffs": 17,
    "constraints": 4,
    "assignments": 68,
    "progress_updates": 36,
    "impediments": 7,
    "approvals": 50,
-   "record_sources": 779,
-   "record_assumptions": 818,
-   "status_history": 498
+   "record_sources": 786,
+   "record_assumptions": 828,
+   "status_history": 513
   }
  }
 }

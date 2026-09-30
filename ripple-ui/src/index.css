@@ -3607,6 +3607,21 @@ fieldset:disabled textarea {
 .notif-open {
   width: 56px;
 }
+/* h52: a recipient's initials in the same circle as the "+N" chip below. */
+.notif-avatar {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--card);
+  background: #292929;
+  font-size: 9px;
+  font-weight: 500;
+}
+.notif-avatar [data-slot="avatar-fallback"] {
+  background: #292929; /* .avatar, the app's avatar fill */
+  color: #d2d2d2;
+  font-size: 9px; /* the fallback's own text-sm (12.25 px) overflowed the 24 px circle */
+}
 .notif-more {
   display: grid;
   place-items: center;

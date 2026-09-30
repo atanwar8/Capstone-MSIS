@@ -4654,3 +4654,46 @@ fieldset:disabled textarea {
 .budget-line.cost-line-confirm > span {
   color: #ddd;
 }
+
+/* h53 (30 Sep 2026): importing people or teams from a file. The trigger sits
+   beside its form (the Add person button, or New team); the dialog uses the
+   sheet form's label style, Ripple's notes and a scrolling table of the rows
+   with each row's check in the note grey or the text amber. */
+.intake-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.import-dialog {
+  max-width: 720px; /* unlayered, so it wins over the dialog's sm:max-w-lg utility */
+}
+.import-body {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.import-body > .text-action {
+  justify-self: start;
+}
+.import-file {
+  display: grid;
+  gap: 8px;
+  color: #acacac;
+  font-size: 11px;
+}
+.import-summary {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.import-rows {
+  max-height: 300px;
+  overflow: auto;
+  border: 1px solid #2b2b2b;
+  border-radius: 8px;
+}
+.import-rows td,
+.import-rows th {
+  font-size: 12px;
+}
+

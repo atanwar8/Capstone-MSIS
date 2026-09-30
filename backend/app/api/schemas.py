@@ -143,6 +143,12 @@ class PersonIn(BaseModel):
     skills: list[dict] = []
 
 
+class ImportIn(BaseModel):
+    """h53: the rows of a file, one dict per row keyed by column; `apply` false checks only."""
+    rows: list[dict]
+    apply: bool = False
+
+
 class AvailabilityIn(BaseModel):
     from_date: dt.date
     to_date: dt.date

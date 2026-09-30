@@ -261,3 +261,122 @@ def create_project(session: Session, data: Data, actor: Actor, payload: dict) ->
         for t in team_ids:
             plans.append(request_plan(session, Data(session), actor, pid, t, note=payload.get("plan_note")).plan_id)
     return {"project_id": pid, "keys": keys, "plans": plans}
+
+
+# -- import from a file (h53, 30 Sep 2026) -----------------------------------------------
+# W5 14:51-17:01: the sponsor asked how data ingest starts, "a file load" or
+# "something on the UI side", and called adding people with their attributes
+# MVP work. Each import is the file version of an existing form, with the same
+# right and the same checks: people through add_person (the team's own manager,
+# D11), teams through create_team (the program manager). Every row is checked
+# first and nothing is added unless every row passes; the route runs the whole
+# import in one transaction, so a failure part-way adds nothing (D10, D12).
+MAX_IMPORT_ROWS = 200
+_LEVEL_WORDS = {"junior": "JUNIOR", "mid": "MID", "senior": "SENIOR", "lead": "LEAD"}
+_TYPE_WORDS = {"delivery": "DELIVERY", "delivery team": "DELIVERY", "sign-off": "SIGN_OFF", "sign off": "SIGN_OFF",
+               "signoff": "SIGN_OFF", "sign-off team": "SIGN_OFF", "sign_off": "SIGN_OFF"}
+_WEEK_WORDS = {"monday to friday": "MON_FRI", "mon-fri": "MON_FRI", "mon_fri": "MON_FRI", "mon to fri": "MON_FRI",
+               "sunday to thursday": "SUN_THU", "sun-thu": "SUN_THU", "sun_thu": "SUN_THU", "sun to thu": "SUN_THU"}
+
+
+def _cell(row: dict, key: str) -> str:
+    return str(row.get(key) if row.get(key) is not None else "").strip()
+
+
+def _check_size(rows: list[dict]) -> None:
+    if not rows:
+        raise ValueError("The file has no rows under its header")
+    if len(rows) > MAX_IMPORT_ROWS:
+        raise ValueError(f"A file holds at most {MAX_IMPORT_ROWS} rows; split it")
+
+
+def import_people(session: Session, data: Data, actor: Actor, *, team_id: str, rows: list[dict],
+                  apply: bool = False) -> dict:
+    """Check, and with `apply` add, the people in a file for one team. Columns:
+    name (required), title, level (Junior, Mid, Senior or Lead; required),
+    weekly_hours (defaults to the team's full week)."""
+    if team_id not in data.teams:
+        raise LookupError(f"No team {team_id}")
+    require(actor, "add_person", team_id)
+    _check_size(rows)
+    team = data.teams[team_id]
+    week = team.standard_day_hours * len(data.calendars[team.calendar_id].weekdays)
+    existing = {p.name.strip().lower() for p in data.persons.values() if p.team_id == team_id and p.active}
+    seen, out = set(), []
+    for line, r in enumerate(rows, start=2):                    # line 1 of the file is its header
+        name, title, level_word, hours_word = _cell(r, "name"), _cell(r, "title"), _cell(r, "level"), _cell(r, "weekly_hours")
+        level = _LEVEL_WORDS.get(level_word.lower())
+        problems = []
+        if not name:
+            problems.append("the name is missing")
+        elif name.lower() in existing:
+            problems.append(f"{name} is already in {team.name}")
+        elif name.lower() in seen:
+            problems.append(f"{name} appears twice in the file")
+        seen.add(name.lower())
+        if level is None:
+            problems.append("the level is Junior, Mid, Senior or Lead")
+        hours = None
+        try:
+            hours = float(hours_word) if hours_word else week
+        except ValueError:
+            problems.append("weekly hours is a number")
+        if hours is not None and not (0 < hours <= week):
+            problems.append(f"weekly hours are more than 0 and at most {week:g}")
+        out.append({"line": line, "name": name, "title": title or None, "level": level, "weekly_hours": hours,
+                    "problems": problems})
+    ready = all(not x["problems"] for x in out)
+    if apply:
+        if not ready:
+            raise ValueError(f"{sum(1 for x in out if x['problems'])} rows need fixing; nothing was added")
+        for x in out:
+            add_person(session, data, actor, team_id=team_id, name=x["name"], title=x["title"], level=x["level"],
+                       weekly_hours=x["weekly_hours"])
+    return {"team_id": team_id, "rows": out, "ready": ready, "added": len(out) if apply else 0}
+
+
+def import_teams(session: Session, data: Data, actor: Actor, *, rows: list[dict], apply: bool = False) -> dict:
+    """Check, and with `apply` create, the teams in a file. Columns: name
+    (required), type (Delivery or Sign-off; default Delivery), working_week
+    (Monday to Friday or Sunday to Thursday; default Monday to Friday), manager
+    (the name of an existing person who can log in; required)."""
+    require(actor, "create_team")
+    _check_size(rows)
+    existing = {t.name.strip().lower() for t in data.teams.values()}
+    managers = {}
+    for p in data.persons.values():
+        if p.has_login and p.active:
+            managers.setdefault(p.name.strip().lower(), p)
+    seen, out = set(), []
+    for line, r in enumerate(rows, start=2):
+        name, type_word, week_word, mgr_word = _cell(r, "name"), _cell(r, "type"), _cell(r, "working_week"), _cell(r, "manager")
+        team_type = _TYPE_WORDS.get(type_word.lower(), None) if type_word else "DELIVERY"
+        calendar = _WEEK_WORDS.get(week_word.lower(), None) if week_word else "MON_FRI"
+        mgr = managers.get(mgr_word.lower()) if mgr_word else None
+        problems = []
+        if not name:
+            problems.append("the name is missing")
+        elif name.lower() in existing:
+            problems.append(f"a team called {name} already exists")
+        elif name.lower() in seen:
+            problems.append(f"{name} appears twice in the file")
+        seen.add(name.lower())
+        if team_type is None:
+            problems.append("the type is Delivery or Sign-off")
+        if calendar is None or calendar not in data.calendars:
+            problems.append("the working week is Monday to Friday or Sunday to Thursday")
+        if not mgr_word:
+            problems.append("the manager is missing")
+        elif mgr is None:
+            problems.append(f"no one called {mgr_word} can log in to manage a team")
+        out.append({"line": line, "name": name, "type": team_type, "calendar_id": calendar,
+                    "manager": mgr.name if mgr else (mgr_word or None), "manager_person_id": mgr.person_id if mgr else None,
+                    "problems": problems})
+    ready = all(not x["problems"] for x in out)
+    if apply:
+        if not ready:
+            raise ValueError(f"{sum(1 for x in out if x['problems'])} rows need fixing; nothing was added")
+        for x in out:
+            create_team(session, Data(session), actor, name=x["name"], team_type=x["type"], calendar_id=x["calendar_id"],
+                        manager_person_id=x["manager_person_id"])
+    return {"rows": out, "ready": ready, "added": len(out) if apply else 0}

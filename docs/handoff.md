@@ -40,7 +40,7 @@ fit.
 |---|---|
 | `main` | PR #10 (data package PKG-0003, backend, connected UI, round 6) and PR #11 merged 30 Sep |
 | PR #12 (`codex/open-items-30sep`) | Open, mergeable: data amendments AM-33/AM-34, file import (h53), two UI fixes (h51, h52), 174 duplicates untracked |
-| This documentation (`codex/handoff-docs`) | Stacked on PR #12; its pull request targets `main` after #12 merges |
+| PR #13 (`codex/handoff-docs`) | Open: this documentation, stacked on PR #12; merge it after #12 |
 | Backend | 47 endpoints, 106 tests passing |
 | Frontend | 97 checks passing, type check clean, build clean; connected mode is the default |
 | Data package | PKG-0003 through AM-34; verifiers 66 PASS / 0 FAIL and 67 PASS / 0 FAIL / 2 WARN |
@@ -59,13 +59,13 @@ fit.
 | 25 Sep | Sponsor sync W5; ERD v2; PR #7 | `docs/erd-v2/`, `requirements.md` |
 | 28 Sep | W4/W5 requirements review; golden rules D01–D12 approved; data package PKG-0003 (fourteen teams); Stage 2 backend; Stage 3 connected UI; PRs #8–#9 | `docs/backend-w4-w5/` |
 | 29 Sep | Search by code; W4–W5 follow-ups A–G; round 6 (h34–h50: follow-ups, design pass, intuitiveness pass); sponsor names out of backend docs | `DECISIONS.md` (round 6), `decisions.md` (W4–W5 follow-up) |
-| 30 Sep | PRs #10 and #11 merged; open items closed (AM-33, AM-34, round 7 h51–h53, charter v3.2 and RAID log 3 written outside Git); PR #12 opened; this handoff documentation | `decisions.md` (open items closed), `DECISIONS.md` (round 7), [`ui-review/rounds/r6`](ui-review/rounds/r6/README.md), [`r7`](ui-review/rounds/r7/README.md) |
+| 30 Sep | PRs #10 and #11 merged; open items closed (AM-33, AM-34, round 7 h51–h53, charter v3.2 and RAID log 3 written outside Git); PR #12 opened; this handoff documentation (PR #13) | `decisions.md` (open items closed), `DECISIONS.md` (round 7), [`ui-review/rounds/r6`](ui-review/rounds/r6/README.md), [`r7`](ui-review/rounds/r7/README.md) |
 
 ## 5. Open items and known limits
 
 **Open**
 
-- Merge PR #12, then this documentation's pull request.
+- Merge PR #12, then PR #13 (this documentation).
 - The charter v3.2 and RAID log 3 (in Aneesh's Downloads, outside Git) still
   have: the charter footer "Version 3.0", no v3.1 row in its revision history,
   and the RAID log's "Last Reviewed" 9/25/2026. Left for Aneesh.
@@ -94,7 +94,7 @@ fit.
 |---|---|---|
 | `main` | GitHub | The pull-request target; everything merged |
 | `codex/open-items-30sep` | GitHub | PR #12, open |
-| `codex/handoff-docs` | this machine until pushed | This documentation, stacked on PR #12 |
+| `codex/handoff-docs` | GitHub | PR #13, open: this documentation, stacked on PR #12 |
 | `codex/w4-w5-data-foundation`, `Aneesh-branch`, `ui-improvements`, `Annesh-proposed-changes-development`, `docs/ab-round-records`, `ab/r2-h06` | GitHub | Merged; kept as history |
 | `ab/r1-*` … `ab/r7-*`, `ab/r6-design`, `docs/round-r1` … `docs/round-r5` | Aneesh's machine only | A/B variants and round records; the accepted content is in `main` (or PR #12) and every pick is in `DECISIONS.md` |
 | `codex/three-view-previews`, `erd-v2/allocations`, `preview/all-rounds` | GitHub only | Not reviewed in this handoff |

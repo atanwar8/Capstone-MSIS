@@ -41,7 +41,7 @@ cd ripple-ui
 npm ci                      # install exactly what package-lock.json pins
 npm run dev                 # http://127.0.0.1:5174 (Vite required; file:// does not work)
 npm run build               # dist/ — the committed dist/ hashes must match a clean build
-npm test                    # 85 checks: 17 scheduling/visibility, 23 allocation, 31 rights, 14 search (tests/)
+npm test                    # 97 checks: 17 scheduling/visibility, 23 allocation, 33 rights, 14 search, 10 CSV (tests/)
 npx tsc --noEmit            # type check (strict is off; do not turn it on inside an A/B branch)
 npm run preview             # serve dist/ on 5174 for screenshot capture
 ```

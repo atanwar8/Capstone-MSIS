@@ -177,3 +177,14 @@ Round 0 (hand-drawn variants) was set aside on 17 Sep 2026 at Aneesh's request (
 | h50 | The assumptions editor asks for the ramp-up the way the resource change does | accept | `7b5838b` |
 
 Found and left open: the global 39 px minimum height on inputs and selects (from the first build) makes compact controls render at 39 px; stacked recipient initials in Inbox rows read like one word. Neither is changed yet.
+
+## 30 Sep 2026 — round 7: the open items' screen changes
+
+**TEAM DECISION (Aneesh, 30 Sep 2026).** Asked to close every open item from 29 Sep. The three screen changes were built as branches, judged from before-and-after screenshots of the connected app (same person, same steps, synthetic data) and merged onto `codex/open-items-30sep` after his pick; he took the recommended option each time. The data and document items of the same day are recorded in `docs/backend-w4-w5/decisions.md` ("Open items closed").
+
+| Item | Change | Pick | Commit |
+|---|---|---|---|
+| h51 | Compact controls (plan-row hours, Inbox note, inline cover factor) keep their declared height under the global 39 px field floor; measured 39 → 30 px beside 30–31 px buttons | accept | `f847eee` |
+| h52 | Inbox recipients read as separate circles with their initials inside, like the "+N" chip, instead of running together | accept | `d5fcbe9` |
+| h53 | Import people (a team's own manager, beside "Add a person") or teams (the program manager, beside "New team") from a CSV file; every row checked with the form's rules, nothing added until all are ready. Two entry points chosen when the first design turned out to conflict with D06/D11 | accept | `25500cc` |
+

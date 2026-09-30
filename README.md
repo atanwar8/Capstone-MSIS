@@ -1,109 +1,80 @@
-# Ripple — Cross-functional launch planning workspace
+# Ripple — cross-team launch decision support
 
-Ripple is the frontend prototype for the **W.W. Grainger × IU Kelley MSIS Capstone (Fall 2026)**. It gives program managers, team managers, and leadership one place to see how a product launch moves across teams: who owns what, how work hands off between teams, where the schedule is at risk, and what a date change would ripple into downstream.
+Ripple is a proof of concept for the **IU Kelley MSIS Capstone (S546, Fall 2026) with W.W. Grainger**. It gives a program manager, team managers and leadership one place to see how a product launch moves across teams: who owns each deliverable, how a slip ripples through dependencies to the launch, who has capacity, what a change would cost, and what needs a decision. It works at the level of **team commitments**, above tasks and tickets.
 
-> **All data in this repository is synthetic.** No Grainger people, systems, processes, dates, or metrics appear anywhere. There is no backend, no login, and no live integration.
+> **All data is synthetic.** No real people, teams, systems, processes, dates or metrics appear anywhere, and nothing here is sponsor-approved. The persona switcher is a demonstration device, not a login.
 
----
+## Quick start
+
+Requirements: Python 3.12, Node.js 20.19+ or 22.12+.
+
+```sh
+# 1. The backend (FastAPI + SQLite) on http://127.0.0.1:8000
+cd backend
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python -m app.cli reset                 # builds the local database from the data package
+uvicorn app.main:app --port 8000
+
+# 2. The app (React + Vite) on http://127.0.0.1:5174, in a second terminal
+cd ripple-ui
+npm ci
+npm run dev
+```
+
+Checks: `python -m pytest -q` in `backend/` (106 tests); `npm test` (97 checks), `npx tsc --noEmit` and `npm run build` in `ripple-ui/`. More in [`docs/development.md`](docs/development.md).
 
 ## Repository layout
 
 ```
 Capstone-MSIS/
-├── ripple-ui/                     React + Vite frontend (the app)
-│   ├── src/                       Application source
-│   │   ├── App.tsx                Shell, navigation, project views
-│   │   ├── Builder.tsx            "Build new project" canvas
-│   │   ├── TimelineBoard.tsx      Movable phase timeline
-│   │   ├── Panels.tsx             Team, deliverable, and scenario drawers (incl. org chart)
-│   │   ├── ProjectFlow.tsx        Owner and analytics cards used on the canvas
-│   │   ├── model.js               Data access, derived metrics, project creation
-│   │   ├── components/ui/         shadcn/ui components (Radix primitives)
-│   │   └── data/                  Synthetic launch data used by the app
-│   ├── public/                    Scheduling and status logic loaded at runtime
-│   ├── tests/                     Scheduling and visibility regression checks
-│   ├── archive/                   Earlier versions and pre-change backups
-│   └── README.md                  Frontend implementation notes
-├── ripple-data-foundation-v0.2/   Data foundation package (model, dictionary, golden dataset)
-│   ├── docs/                      Brief, staged design documents, handoff guide
-│   ├── data/golden/               36 CSVs + baseline_project.json
-│   ├── schemas/                   JSON schema for the baseline
-│   └── tests/                     Authoring script and validator
-└── prototypes/
-    └── ripple-mockup.html         Early single-file UI mockup
+├── AGENTS.md                      rules, commands and conventions for contributors and AI agents
+├── CLAUDE.md                      imports AGENTS.md, plus Claude Code specifics
+├── backend/                       FastAPI + SQLAlchemy + SQLite + Alembic: every rule, right and write
+│   ├── app/                       api/ (routes, schemas, deps) · services/ (one module per golden rule) · seed · cli
+│   ├── migrations/ · seeds/       the schema; overlays imported with the data package
+│   └── tests/                     106 tests
+├── ripple-ui/                     React 19 + Vite 8 + Tailwind v4 + shadcn/ui: the screens
+│   ├── src/                       App, sheets, Builder, Inbox …; api/ (connection); model.js; rights.js
+│   ├── public/                    the offline build's scheduling logic
+│   ├── tests/                     97 checks
+│   └── archive/                   earlier builds, not loaded
+├── ripple-data-foundation-v0.3/   the synthetic data package PKG-0003 (fourteen teams), model docs, verifiers
+├── ripple-data-foundation-v0.2/   the ten-team package of 11 Sep (history, never edited)
+├── docs/                          handoff, architecture, development guide, glossary, API reference,
+│                                  golden rules and decisions (backend-w4-w5/), UI review and rounds (ui-review/)
+└── prototypes/ripple-mockup.html  an early single-file mockup (history)
 ```
 
-Project documents (charters, plans, RAID logs, meeting minutes, and slide decks) are intentionally kept out of this repository.
-
----
-
-## Running the frontend
-
-**Requirements:** Node.js 20.19+ or 22.12+ and npm.
-
-```sh
-cd ripple-ui
-npm install
-npm run dev          # http://127.0.0.1:5174
-```
-
-Other commands:
-
-| Command | What it does |
-| --- | --- |
-| `npm run build` | Production build into `ripple-ui/dist/` |
-| `npm run preview` | Serve the production build locally |
-| `npm test` | Run the scheduling and visibility regression checks |
-| `npx tsc --noEmit` | Type-check the project |
-
-The app must be served by Vite (or any static server for `dist/`); opening `index.html` directly from disk will not work.
-
----
+Project documents (charters, plans, RAID logs, minutes, decks) stay out of the repository.
 
 ## What the app does
 
-**Project workspace**
-- **Overview** — project scope, launch target, delivery progress, owner, team readiness, action queue, delivery pace chart, and a labor estimate.
-- **Workload** — weekly planned hours and utilization by person and team.
-- **Deliverables** — searchable, filterable list; each deliverable opens a detail drawer with progress, forecast, acceptance criteria, and connected work.
-- **Timeline** — phases shown as cards on a board with a "today" marker. Drag the board to pan, drag a card to move it, drag its edges to change its dates, and zoom or fit to screen. Board adjustments are saved in the browser and do not change reported forecasts; **Reset layout** restores the plan.
-- **Dependencies** and **Activity** — the handoff register and a project activity feed.
+**One project at a time** (the launch, `LI-0001`, or the Search refresh, `PRJ-0002`), in six views:
+- **Overview** — launch target, delivery progress, budget against the approved budget (privileged roles only), team readiness, delivery pace, resource plans for a project still being planned.
+- **Workload** — each person's planned hours by day and week across projects, over capacity flagged, never refused.
+- **Deliverables** — search by name, team or code (`C-05`, `c5`); each opens a sheet with progress, forecast, acceptance criteria, dependencies, the weekly check-in and the resource-change re-forecast.
+- **Timeline** — phases and gates on a board you can pan, zoom and rearrange.
+- **Dependencies** — the handoff register and interface contracts.
+- **Activity** — the project's history and the assumptions Ripple calculates with.
 
-**Teams and people**
-- **People & capacity** — every team's allocation at a glance.
-- **Team drawer** — an org chart (manager and direct reports, people search, zoom and fit controls), current projects, capacity, and the team's deliverables.
+**Across projects**
+- **People & capacity** — every team, its org chart, people and hours; the program manager creates teams or imports them from a CSV file; a team's manager adds people or imports them.
+- **Build new project** — lay teams out on a canvas, link them, create the project on the server and ask each team for its resource plan.
+- **What-if** — move a deliverable's date and see what else moves and why, the effect on the launch, the buffer and the cost; request a decision or apply it.
+- **Inbox** — decisions for leadership (with notes), notifications to acknowledge or dispute, and the items that need attention.
+- **⌘K / Ctrl+K** search, persona switching from the profile menu, and a synthetic-data marker on every screen.
 
-**Build new project**
-- Drag teams from the sidebar onto the canvas, move them freely, and **drag from the dot on any team's edge to another team** to create a handoff. Circular dependencies are blocked.
-- Click a line to remove it (with undo).
-- **Use launch template** loads a small example; **How the current project works** lays the current project out on the canvas — the project owner at the top, teams arranged by their handoffs, and an analytics card at the bottom showing who owns each metric.
-- Creating a project automatically adds Q&A, Security, and Release gates.
+Who may see and do what is decided on the server (golden rule D06): a team manager's data never contains budget, cost, rates, the buffer or the hard stop.
 
-**Planning and decisions**
-- **What-if scenario** — change a deliverable's date and preview downstream impact, schedule slack, and indicative added cost. Program managers can apply the forecast; others can request a leadership decision.
-- **Inbox** — risks and pending decisions.
+## Documentation
 
-**Across the app**
-- Switch personas from the profile menu to see program manager, team manager, and leadership views (demonstration only, not real access control).
-- ⌘K / Ctrl+K workspace search, JSON export, and browser persistence. **Reset demo changes** is in the profile menu.
-
----
-
-## Data
-
-- **Frontend data** lives in `ripple-ui/src/data/`: one synthetic launch with 40 commitments (39 not cancelled), 41 dependencies, 11 milestones, and 10 phases. The source's ten team groups are presented as fourteen functional teams.
-- The demo is anchored to a **March 5, 2027** snapshot. Workload is planned allocation, not logged time, and costs use illustrative rates.
-- **Data foundation** (`ripple-data-foundation-v0.2/`) documents how the model was designed — personas, launch lifecycle, conceptual and logical models, data dictionary, business rules, and the synthetic golden baseline. Start with its [README](ripple-data-foundation-v0.2/README.md) and `docs/handoff/HANDOFF_GUIDE.md`.
-- App changes are stored in the browser's `localStorage` under `ripple.react.v4`; nothing is sent anywhere.
-
----
+Start with [`docs/handoff.md`](docs/handoff.md). Then [`docs/architecture.md`](docs/architecture.md), [`docs/development.md`](docs/development.md), [`docs/glossary.md`](docs/glossary.md) and the generated [`docs/api-reference.md`](docs/api-reference.md). [`docs/README.md`](docs/README.md) indexes every document and says which are authoritative. The golden rules are in [`docs/backend-w4-w5/decisions.md`](docs/backend-w4-w5/decisions.md); every UI decision is in [`docs/ui-review/DECISIONS.md`](docs/ui-review/DECISIONS.md).
 
 ## Tech stack
 
-React · TypeScript · Vite · Tailwind CSS · shadcn/ui (Radix) · Lucide icons · Recharts · Sonner · Inter (bundled locally)
-
----
+Backend: Python 3.12, FastAPI, SQLAlchemy 2, SQLite, Alembic, pytest. Frontend: React 19, TypeScript, Vite 8, Tailwind CSS v4, shadcn/ui (Radix), Lucide icons, Recharts, Sonner, Inter (bundled locally), Playwright for screenshots.
 
 ## Status
 
-Capstone prototype, team draft. Nothing here is sponsor-approved, and the scheduling logic is a calendar-day, finish-to-start approximation rather than a resource-optimization engine. See `ripple-ui/README.md` for calculation details and known limits.
+Capstone proof of concept, team draft, 30 Sep 2026. Not for deployment: there is no authentication, and the database is a local SQLite file. See [`docs/handoff.md`](docs/handoff.md) for what is open.

@@ -1,0 +1,116 @@
+# Handoff: where Ripple stands and how to pick it up
+
+For a teammate (and their AI agent) taking over development. Written 30 Sep
+2026 at the head of `codex/handoff-docs`. Facts here are checked against the
+code, `git log` and the pull requests; when you change something this file
+describes, update it in the same pull request.
+
+## 1. What Ripple is, in one paragraph
+
+A proof of concept for cross-team launch decision support: a program manager,
+team managers and leadership see one synthetic product launch (fourteen teams,
+40 deliverables of which one is cancelled, 11 gates) and a second project that shares its people, and
+use it to plan staffing, track weekly check-ins, see how a slip ripples through
+dependencies to the launch, try what-if scenarios and decide budgets. Three
+parts: a verified synthetic data package, a FastAPI backend that holds every
+rule (golden rules D01–D12) and a React app. All data is synthetic; nothing is
+sponsor-approved. [`architecture.md`](architecture.md) explains how the parts
+fit.
+
+## 2. Your first day
+
+1. Set up and run it: [`development.md`](development.md) sections 1–2 (about
+   15 minutes). Open http://127.0.0.1:5174.
+2. Click through as each persona (profile menu): Maya (program manager) on the
+   Overview, the What-if (move C-27 to 23 Apr and read why the launch moves)
+   and the budget card; Rahul (team manager) on Deliverables, a team sheet and
+   the Inbox; Daniel (leadership) on the Inbox decisions. Switch the project
+   between the launch and the Search refresh.
+3. Run every check: [`development.md`](development.md) section 3. Everything
+   should pass as stated there.
+4. Read, in order: [`../AGENTS.md`](../AGENTS.md) (rules and conventions),
+   [`architecture.md`](architecture.md), `backend-w4-w5/decisions.md` (the
+   golden rules and every decision since), `ui-review/DECISIONS.md` (every UI
+   pick), then [`README.md`](README.md) for the rest.
+5. Point your agent at `AGENTS.md` (Claude Code reads it through `CLAUDE.md`).
+
+## 3. State on 30 Sep 2026
+
+| Area | State |
+|---|---|
+| `main` | PR #10 (data package PKG-0003, backend, connected UI, round 6) and PR #11 merged 30 Sep |
+| PR #12 (`codex/open-items-30sep`) | Open, mergeable: data amendments AM-33/AM-34, file import (h53), two UI fixes (h51, h52), 174 duplicates untracked |
+| This documentation (`codex/handoff-docs`) | Stacked on PR #12; its pull request targets `main` after #12 merges |
+| Backend | 47 endpoints, 106 tests passing |
+| Frontend | 97 checks passing, type check clean, build clean; connected mode is the default |
+| Data package | PKG-0003 through AM-34; verifiers 66 PASS / 0 FAIL and 67 PASS / 0 FAIL / 2 WARN |
+| Automated checks on GitHub | None configured; every check runs locally |
+
+## 4. History
+
+| Date (2026) | What happened | Where it is recorded |
+|---|---|---|
+| 14 Sep | First commit: the React frontend (offline, bundled data) and data foundation v0.2 (Aryan) | `ripple-ui/README.md`, `ripple-data-foundation-v0.2/` |
+| 15 Sep | Design-language review of the build (defects R-01…R-29); direction decisions D1–D4 and round scope S1–S4 | `docs/ui-review/21_…`, `DECISIONS.md` |
+| 16–17 Sep | A/B rounds 1–5 (h01–h33); PRs #1–#5 | `docs/ui-review/rounds/r1`–`r5`, `DECISIONS.md` |
+| 17 Sep | Evaluation of the 20 wireframe proposals; wireframe build slices s1–s5 and the design lab | `docs/ui-review/22_…`, `build/`, `lab/` |
+| 18 Sep | Sponsor sync W4 | `docs/backend-w4-w5/requirements.md` |
+| 19–21 Sep | Slice 6: correction pass after W4 (c6-01…c6-12); PR #6 | `docs/ui-review/build/s6/` |
+| 25 Sep | Sponsor sync W5; ERD v2; PR #7 | `docs/erd-v2/`, `requirements.md` |
+| 28 Sep | W4/W5 requirements review; golden rules D01–D12 approved; data package PKG-0003 (fourteen teams); Stage 2 backend; Stage 3 connected UI; PRs #8–#9 | `docs/backend-w4-w5/` |
+| 29 Sep | Search by code; W4–W5 follow-ups A–G; round 6 (h34–h50: follow-ups, design pass, intuitiveness pass); sponsor names out of backend docs | `DECISIONS.md` (round 6), `decisions.md` (W4–W5 follow-up) |
+| 30 Sep | PRs #10 and #11 merged; open items closed (AM-33, AM-34, round 7 h51–h53, charter v3.2 and RAID log 3 written outside Git); PR #12 opened; this handoff documentation | `decisions.md` (open items closed), `DECISIONS.md` (round 7), [`ui-review/rounds/r6`](ui-review/rounds/r6/README.md), [`r7`](ui-review/rounds/r7/README.md) |
+
+## 5. Open items and known limits
+
+**Open**
+
+- Merge PR #12, then this documentation's pull request.
+- The charter v3.2 and RAID log 3 (in Aneesh's Downloads, outside Git) still
+  have: the charter footer "Version 3.0", no v3.1 row in its revision history,
+  and the RAID log's "Last Reviewed" 9/25/2026. Left for Aneesh.
+- `docs/archive/planning-notes-sep-2026/`: one of those notes asked for the
+  folder to stay out of the repository; decide whether to untrack it.
+- The data package's foundation documents (carried from v0.2) still name the
+  client in their disclaimers; the data and backend no longer do.
+
+**Known limits (by design for the proof of concept)**
+
+- No authentication: the `X-Ripple-Actor` header is a persona switcher (D11).
+  Do not deploy it where anyone else can reach it.
+- SQLite, one file per environment, and one whole-database snapshot per
+  request: right for hundreds of rows, not for production.
+- The offline design build computes schedules with calendar-day
+  approximations (`public/ripple.logic.js`); the connected app uses the
+  backend's working-day rules. Numbers can differ between the two.
+- File import reads CSV only (people for a team manager, teams for the program
+  manager); no spreadsheet formats.
+- The design review's defect list R-01…R-29 was not re-audited in this pass;
+  its status lives in the review and `DECISIONS.md`.
+
+## 6. Branches
+
+| Branch | Where | State |
+|---|---|---|
+| `main` | GitHub | The pull-request target; everything merged |
+| `codex/open-items-30sep` | GitHub | PR #12, open |
+| `codex/handoff-docs` | this machine until pushed | This documentation, stacked on PR #12 |
+| `codex/w4-w5-data-foundation`, `Aneesh-branch`, `ui-improvements`, `Annesh-proposed-changes-development`, `docs/ab-round-records`, `ab/r2-h06` | GitHub | Merged; kept as history |
+| `ab/r1-*` … `ab/r7-*`, `ab/r6-design`, `docs/round-r1` … `docs/round-r5` | Aneesh's machine only | A/B variants and round records; the accepted content is in `main` (or PR #12) and every pick is in `DECISIONS.md` |
+| `codex/three-view-previews`, `erd-v2/allocations`, `preview/all-rounds` | GitHub only | Not reviewed in this handoff |
+
+The convention for new work is in `AGENTS.md` (Conventions) and
+[`development.md`](development.md) section 4.
+
+## 7. Where to find things
+
+| Question | Look in |
+|---|---|
+| What must never change, and what may | `AGENTS.md` |
+| Why a rule is the way it is | `docs/backend-w4-w5/decisions.md` (D01–D12 and answered details), `requirements.md` (transcript timestamps) |
+| Why a screen looks the way it does | `docs/ui-review/DECISIONS.md`, the round READMEs in `docs/ui-review/rounds/` |
+| What an endpoint does | [`api-reference.md`](api-reference.md), `backend/README.md` |
+| What a table or column means | `docs/backend-w4-w5/data-dictionary.md` |
+| What the synthetic launch contains | `ripple-data-foundation-v0.3/README.md`, `CLAUDE_CONTEXT.md`, `docs/handoff/baseline_launch_overview.md` |
+| An unfamiliar ID or word | [`glossary.md`](glossary.md) |
+| Every document | [`README.md`](README.md) |

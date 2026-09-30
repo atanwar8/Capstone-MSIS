@@ -24,6 +24,18 @@ def test_two_predecessors_use_the_controlling_one_not_the_sum(session):
     assert sim["after_ends"]["DLV-0010"] == "2027-06-17"           # Monday 7 Jun + 9 working days - 1
 
 
+def test_a_late_cutover_plan_or_test_exit_reaches_the_launch(session):
+    """PKG-0003 AM-32 (decision E, 29 Sep 2026) and AM-34 (30 Sep 2026): the cutover
+    C-26 waits for its plan C-27 and for every test exit C-25.1..C-25.5, so either
+    slip reaches the launch forecast, while the baseline launch stays 23 Apr."""
+    d = Data(session)
+    assert simulate(d, "LI-0001", {})["launch_after"] == "2027-04-23"
+    assert simulate(d, "LI-0001", {"CMT-0027": D(2027, 4, 23)})["launch_after"] == "2027-04-30"
+    sim = simulate(d, "LI-0001", {"CMT-0005": D(2027, 3, 19)})      # C-05 -> C-16 -> C-25.4 -> C-26
+    assert sim["launch_after"] == "2027-04-30"
+    assert {"C-25.4", "C-26"} <= {a["label"] for a in sim["affected"]}
+
+
 def test_informational_link_does_not_move_dates(session):
     sim = simulate(Data(session), "PRJ-0002", {"DLV-0004": D(2027, 5, 21)})
     moved = {a["id"] for a in sim["affected"]}

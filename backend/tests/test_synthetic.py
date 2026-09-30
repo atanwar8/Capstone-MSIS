@@ -19,8 +19,10 @@ HASHES = {l.strip() for l in (config.REPO_DIR / "ripple-data-foundation-v0.3" / 
 
 
 def prohibited_words(text: str) -> list[str]:
-    return [w[0] + "*" * (len(w) - 1) for w in re.findall(r"[A-Za-z]+", text)
-            if hashlib.sha256(w.lower().encode()).hexdigest() in HASHES]
+    # Words are also split at case changes, so a name inside a file name
+    # ("TeamXxxx_Meeting.docx") is found too (PKG-0003 AM-33, 30 Sep 2026).
+    words = set(re.findall(r"[A-Za-z]+", text)) | set(re.findall(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])", text))
+    return sorted(w[0] + "*" * (len(w) - 1) for w in words if hashlib.sha256(w.lower().encode()).hexdigest() in HASHES)
 
 
 def test_seed_files_contain_no_prohibited_names():

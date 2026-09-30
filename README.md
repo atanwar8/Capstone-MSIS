@@ -1,6 +1,6 @@
 # Ripple — cross-team launch decision support
 
-Ripple is a proof of concept for the **IU Kelley MSIS Capstone (S546, Fall 2026) with W.W. Grainger**. It gives a program manager, team managers and leadership one place to see how a product launch moves across teams: who owns each deliverable, how a slip ripples through dependencies to the launch, who has capacity, what a change would cost, and what needs a decision. It works at the level of **team commitments**, above tasks and tickets.
+Ripple is a proof of concept for the **IU Kelley MSIS Capstone (S546, Fall 2026)** with an industry sponsor. It gives a program manager, team managers and leadership one place to see how a product launch moves across teams: who owns each deliverable, how a slip ripples through dependencies to the launch, who has capacity, what a change would cost, and what needs a decision. It works at the level of **team commitments**, above tasks and tickets.
 
 > **All data is synthetic.** No real people, teams, systems, processes, dates or metrics appear anywhere, and nothing here is sponsor-approved. The persona switcher is a demonstration device, not a login.
 

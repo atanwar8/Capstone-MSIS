@@ -5,9 +5,9 @@ repository: Claude Code (which loads it through `CLAUDE.md`), Codex and other
 agents (which read `AGENTS.md` directly), and people. Keep it true: when a
 convention, command or count changes, change it here in the same pull request.
 
-Ripple is a React proof of concept with a local FastAPI backend for the IU Kelley MSIS Capstone (S546, Fall 2026) with W.W. Grainger: cross-team launch decision support at the level of **team commitments**, above tasks and tickets. The app lives in `ripple-ui/` (React 19, Vite 8, Tailwind v4, shadcn/ui new-york, Radix, Lucide, Recharts). The data package lives in `ripple-data-foundation-v0.3/` (golden synthetic baseline with fourteen teams, the model, foundation docs); `ripple-data-foundation-v0.2/` is the earlier ten-team version, kept unchanged as history. The backend lives in `backend/` (FastAPI, SQLAlchemy, SQLite, Alembic) and is built to the golden rules below.
+Ripple is a React proof of concept with a local FastAPI backend for the IU Kelley MSIS Capstone (S546, Fall 2026) with its industry sponsor: cross-team launch decision support at the level of **team commitments**, above tasks and tickets. The app lives in `ripple-ui/` (React 19, Vite 8, Tailwind v4, shadcn/ui new-york, Radix, Lucide, Recharts). The data package lives in `ripple-data-foundation-v0.3/` (golden synthetic baseline with fourteen teams, the model, foundation docs); `ripple-data-foundation-v0.2/` is the earlier ten-team version, kept unchanged as history. The backend lives in `backend/` (FastAPI, SQLAlchemy, SQLite, Alembic) and is built to the golden rules below.
 
-**All data is synthetic.** Nothing in this repo describes real Grainger teams, people, systems, dates or metrics, and nothing you write may imply otherwise. Names of sponsors do not go into code, data or docs.
+**All data is synthetic.** Nothing in this repo describes the sponsor's real teams, people, systems, dates or metrics, and nothing you write may imply otherwise. Names of sponsors do not go into code, data or docs.
 
 ## Start here
 

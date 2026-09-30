@@ -13,19 +13,14 @@ The user requested three stages: understand and review the requirements; build a
 3. [Data migration and implementation plan](implementation-plan.md): ERD coverage, current-data discrepancies, and the proposed build order.
 4. [Reproducible fixture inventory](inventory.json) and [audit script](audit_inventory.py): counts, source hashes, targeted reference checks, and migration exceptions.
 5. [Backend](../../backend/README.md) and its [data dictionary](data-dictionary.md), generated from the model.
+6. [Charter and RAID change note](charter-raid-change-note.md): the wording for finding F2, applied on 30 Sep 2026 outside Git.
+7. [Verification](verification.md): the check results of 28 Sep, Stages 1–3.
 
 The [source manifest](source-manifest.json) identifies the exact four documents and ERD image reviewed, without copying their contents into Git.
 
-## Working copy
+## Where this work went
 
-- Repository: `atanwar8/Capstone-MSIS`.
-- Branch: `codex/w4-w5-data-foundation`.
-- Base: fetched `origin/main`, commit `ffea96e` (merge of PR #8).
-- Worktree directory: `Capstone-MSIS-w4-w5`, opened in GitHub Desktop.
-- The original main checkout and its files were not changed. Nothing has been pushed or merged.
-- The earlier Downloads `ripple-ui` folder is not the Git repository and was not used as the application source.
-
-The review preserves the current dark theme, Inter typography, Lucide icons, shadcn components, navigation, organization chart, and existing interaction patterns. Later integration should replace data access behind those surfaces, with functional additions only where approved requirements need them.
+This folder was written on `codex/w4-w5-data-foundation`, branched from `main` at `ffea96e` (the merge of PR #8), in a separate worktree. That branch reached `main` through PR #10 on 30 Sep 2026 (with PR #11), and the open items closed on 30 Sep followed in PR #12. The decisions since 28 Sep are appended to [decisions.md](decisions.md); the current state of the whole repository is in [`../handoff.md`](../handoff.md).
 
 ## Verification
 

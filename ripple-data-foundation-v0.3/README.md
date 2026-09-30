@@ -8,6 +8,8 @@
 
 The data now has **fourteen teams**, the fourteen the application has shown since 17 September. Four of the ten v0.2 teams are each split into two sibling teams that keep one shared manager: Search and Merchandising, Commerce Experience and Platform Engineering, Quality Assurance and Release Management, Security and Compliance. This is the backend golden rule D05 as amended on 28 September 2026 (`docs/backend-w4-w5/decisions.md` in the repository): the data source itself moves to fourteen teams, modeled the way the ten were. The capability map for all fourteen is `docs/foundation/05_team_capability_map.md` §9; every amendment is in `CHANGELOG.md` and `docs/foundation/00_phase_scope_and_decisions.md` §13.
 
+Four amendments followed on 28–30 Sep 2026, each decided by the data owner and recorded in `CHANGELOG.md` (which wins over this file): **AM-31** the three Reliability windows end on Thursdays, Reliability's last working day (finding F1); **AM-32** the cutover sequence C-27 → C-26 → C-31/C-28 as three dependencies (decision E); **AM-33** neutral titles for the source citations that carried the sponsor's file names; **AM-34** the five test exits C-25.1–C-25.5 gate the cutover C-26. After AM-32 and AM-34 a late cutover plan or a late test exit reaches the launch forecast.
+
 The ten-team package is kept unchanged in `../ripple-data-foundation-v0.2/` (PKG-0001 as CSVs, with its authoring script). The intermediate PKG-0002 (11 Sep 2026, the Ferrogrip naming and the removal of eight same-team handoffs) is archived here, since it never entered the repository before.
 
 ## Layout

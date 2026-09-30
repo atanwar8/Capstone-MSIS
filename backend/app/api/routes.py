@@ -30,6 +30,7 @@ def fresh(session: Session) -> Data:
 # -- reading --------------------------------------------------------------------
 @router.get("/health", tags=["meta"])
 def health(session: Session = Depends(get_session)):
+    """Liveness: the demo date, the number of projects, and that the data is synthetic (no header needed)."""
     d = Data(session)
     return {"ok": True, "as_of": d.as_of.isoformat(), "projects": len(d.projects), "synthetic": True}
 

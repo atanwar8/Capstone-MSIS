@@ -175,6 +175,12 @@ button {
 .danger-progress [data-slot="progress-indicator"] {
   background: #ee4b58;
 }
+/*
+ * Every form field is at least 39 px, the sheets' standard field height. A
+ * control drawn deliberately compact (a 30 px hours box beside a 31 px button,
+ * a 24 px number inside a sentence) states its own min-height beside its
+ * height; without it this floor wins and the row misaligns (h51, 30 Sep 2026).
+ */
 [data-slot="input"],
 [data-slot="textarea"],
 [data-slot="select-trigger"] {
@@ -3722,6 +3728,7 @@ fieldset:disabled textarea {
 .plan-person input {
   width: 88px;
   height: 30px;
+  min-height: 30px; /* h51: level with the plan row's 31 px buttons, not the 39 px field floor */
   text-align: right;
   flex-shrink: 0;
 }
@@ -4247,6 +4254,7 @@ fieldset:disabled textarea {
   display: inline-block;
   width: 58px;
   height: 24px;
+  min-height: 24px; /* h51: a number inside a sentence keeps the line's height */
   padding: 0 6px;
   margin: 0 4px;
   font-size: 11px;
@@ -4482,6 +4490,7 @@ fieldset:disabled textarea {
 .answer-note {
   max-width: 520px; /* h48: wide enough for the placeholder that says where the note goes */
   height: 30px;
+  min-height: 30px; /* h51: level with the Inbox row's 30 px buttons */
   margin-top: 6px;
   font-size: 12px;
 }

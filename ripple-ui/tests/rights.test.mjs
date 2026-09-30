@@ -15,6 +15,12 @@ const ok = (cond, msg) => {
 };
 const P = (roles, view) => ({ id: "x", roles, view: view || viewOf(roles), teams: teamsOf(roles) });
 
+// h40 (R6): only the program manager enters non-labour cost lines (D03, server PM_ONLY).
+{
+  const pm = P([{ role: "PROGRAM_MANAGER" }]), lead = P([{ role: "LEADERSHIP" }]), pf = P([{ role: "PORTFOLIO_MANAGER", teams: ["search"] }]);
+  ok(can(pm, "edit_cost_items") && !can(lead, "edit_cost_items") && !can(pf, "edit_cost_items"), "only the program manager enters cost lines");
+}
+
 // 1. Views follow the base role; add-on roles do not change the view.
 {
   assert.equal(viewOf([{ role: "PROGRAM_MANAGER" }]), "P1");
@@ -93,6 +99,14 @@ const P = (roles, view) => ({ id: "x", roles, view: view || viewOf(roles), teams
   ok(active.filter((a) => a.role === "PROJECT_MANAGER").every((a) => a.team_id && a.launch_id), "a project manager is scoped to a team and a launch");
   const managerRoles = new Set(Object.keys(ROLE_LABEL));
   ok(active.every((a) => managerRoles.has(a.role)), "every login role is a manager-or-above role; engineers are resources, not users (18 Sep, 31:09)");
+}
+
+// 8. h39 (R6): only the program manager edits the assumptions (D12, server PM_ONLY).
+{
+  const pm = P([{ role: "PROGRAM_MANAGER" }]);
+  const tm = P([{ role: "TEAM_MANAGER", teams: ["search"] }]);
+  const lead = P([{ role: "LEADERSHIP" }]);
+  ok(can(pm, "edit_assumptions") && !can(tm, "edit_assumptions") && !can(lead, "edit_assumptions"), "only the program manager edits assumptions");
 }
 
 console.log(JSON.stringify({ passed, users: history.users.length, roleAssignments: history.role_assignments.length }, null, 2));

@@ -1,0 +1,2 @@
+launch_scope_id,display_name,description,synthetic_flag,created_by_user_id,created_at,updated_by_user_id,updated_at,revision_no,archived_at,launch_id,family_ref,family_display_name,channel_ref,state_code,launch_wave_ref,market_ref
+LS-0001,Ferrogrip fastener line on the web storefront,,true,USR-000,2027-01-11T08:00:00Z,USR-011,2027-01-15T15:00:00Z,2,,LI-0001,FAM-FERROGRIP,Ferrogrip fastener line (synthetic private-label brand),CHANNEL-WEB,APPROVED,,

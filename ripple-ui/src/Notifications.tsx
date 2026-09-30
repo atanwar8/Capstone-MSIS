@@ -32,10 +32,12 @@ import {
   Megaphone,
   ListFilter,
   CircleCheck,
+  Plus,
 } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   HoverCard,
   HoverCardTrigger,
@@ -52,6 +54,8 @@ import {
   ItemSeparator,
 } from "@/components/ui/item";
 import * as M from "./model";
+import { act as serverAct } from "./api/live";
+import { post } from "./api/client";
 
 const ICON = {
   handoff: Handshake,
@@ -65,6 +69,38 @@ const ICON = {
   capacity: TriangleAlert,
 };
 
+/*
+ * Q10 (Aneesh, 28 Sep 2026): an optional note with an answer. Disputing a
+ * notification or declining a budget request stays one click (the accepted
+ * Inbox design); "Add a note" opens a one-line field in the row's text
+ * column, so the fixed button columns of the c6-11 fix do not move. The note
+ * goes with whichever answer is clicked next: the server keeps it with the
+ * answer (notifications.respond, approvals.decide_budget), a dispute passes
+ * it to the program manager, and a decision passes it to whoever asked.
+ * Without a note the recipient reads "No reason given" / "No note given".
+ */
+export function AnswerNote({ value, onChange, label, placeholder }: any) {
+  const [open, setOpen] = useState(!!value);
+  if (!open)
+    return (
+      <button type="button" className="text-action small" onClick={() => setOpen(true)}>
+        <Plus size={13} />
+        {label}
+      </button>
+    );
+  return (
+    <Input
+      className="answer-note"
+      autoFocus
+      maxLength={500}
+      value={value || ""}
+      placeholder={placeholder}
+      aria-label={label}
+      onChange={(e) => onChange(e.target.value)}
+    />
+  );
+}
+
 export function NotificationList({ p, state, me, update, openCommit }: any) {
   const feed = useMemo(
       () => M.notificationFeed(p.data, state, p.id),
@@ -75,14 +111,31 @@ export function NotificationList({ p, state, me, update, openCommit }: any) {
     visible = feed.filter((n) => !mine || M.notifiedTo(n, me)),
     pm = M.personas.find((x) => x.roles.some((r) => r.role === "PROGRAM_MANAGER")),
     lead = M.personas.find((x) => x.roles.some((r) => r.role === "LEADERSHIP")),
-    act = (n, kind) =>
-      update((s) => {
-        s.acks = s.acks || {};
-        s.acks[n.id] = { state: kind, by: me.name, at: new Date().toISOString() };
-      }, `${kind === "ACKNOWLEDGED" ? "Acknowledged" : "Disputed"}: ${n.title}`);
+    [notes, setNotes] = useState<Record<string, string>>({}),
+    act = (n, kind) => {
+      // Q10: the optional note typed in the row, if any, travels with the answer.
+      const note = (notes[n.id] || "").trim() || null;
+      // Stage 3 (D12): acknowledging or disputing is recorded by the server with
+      // who and when; a dispute is shown to the program manager and undoes nothing.
+      return M.LIVE
+        ? serverAct(
+            () => post(`/notifications/${n.id}/respond`, { state: kind, note }),
+            `${kind === "ACKNOWLEDGED" ? "Acknowledged" : "Disputed"}: ${n.title}`,
+          )
+        : update((s) => {
+            s.acks = s.acks || {};
+            s.acks[n.id] = { state: kind, by: me.name, at: new Date().toISOString(), note };
+          }, `${kind === "ACKNOWLEDGED" ? "Acknowledged" : "Disputed"}: ${n.title}`);
+    };
   return (
     <>
       <div className="attention-tools">
+        {/*
+          Stage 3 (D12): against the backend the feed is this person's own
+          notifications (the server routes and stores one per recipient), so
+          the "Recipient" chip has nothing to filter and is not shown.
+        */}
+        {!M.LIVE && (
         <button
           type="button"
           className={"filter-chip-btn" + (mine ? " active" : "")}
@@ -94,8 +147,11 @@ export function NotificationList({ p, state, me, update, openCommit }: any) {
           <small>{mine ? "is" : "is any"}</small>
           {mine && <span>me</span>}
         </button>
+        )}
         <span className="attention-count">
-          {visible.length} of {feed.length} · two weeks before the {M.fmt(M.SNAPSHOT)} snapshot and this session
+          {M.LIVE
+            ? `${feed.length} routed to you · from two weeks before the ${M.fmt(M.SNAPSHOT)} snapshot`
+            : `${visible.length} of ${feed.length} · two weeks before the ${M.fmt(M.SNAPSHOT)} snapshot and this session`}
         </span>
       </div>
       <ItemGroup className="notif-list">
@@ -128,6 +184,19 @@ export function NotificationList({ p, state, me, update, openCommit }: any) {
                   <ItemDescription className="notif-desc">
                     {[n.detail, n.byName, M.fmt(n.at)].filter(Boolean).join(" · ")}
                   </ItemDescription>
+                  {canAct && (
+                    <AnswerNote
+                      value={notes[n.id]}
+                      onChange={(v) => setNotes({ ...notes, [n.id]: v })}
+                      label="Add a note"
+                      // h48 (intuitiveness pass, 29 Sep 2026): where the note goes for
+                      // either answer. services/notifications.py respond keeps it with
+                      // the answer (ack_note, shown on this row) and, on a dispute,
+                      // sends it to the program manager as the reason.
+                      placeholder="Optional; kept with your answer, and sent to the program manager if you dispute"
+                    />
+                  )}
+                  {ack?.note && <p className="decision-note">“{ack.note}”</p>}
                 </ItemContent>
                 <ItemActions className="notif-actions">
                   <HoverCard openDelay={100}>

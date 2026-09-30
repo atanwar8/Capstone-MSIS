@@ -1,0 +1,12 @@
+code,label,description,sort_order,active_flag,list_kind
+PRODUCT_DATA,Product data readiness,,1,true,OPEN
+CONTENT,Content and asset readiness,,2,true,OPEN
+PRICING,Pricing readiness,,3,true,OPEN
+AVAILABILITY,Availability and fulfilment readiness,,4,true,OPEN
+SEARCH,Discovery readiness,,5,true,OPEN
+EXPERIENCE,Experience readiness,,6,true,OPEN
+PLATFORM,Platform and integration readiness,,7,true,OPEN
+QA,Quality and release readiness,,8,true,OPEN
+RELIABILITY,Reliability and operational readiness,,9,true,OPEN
+SECURITY,Security and compliance readiness,,10,true,OPEN
+ANALYTICS,Launch measurement readiness,,11,true,OPEN

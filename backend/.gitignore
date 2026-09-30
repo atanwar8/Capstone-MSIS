@@ -1,0 +1,9 @@
+# Local, per-environment files (golden rule D10: mutable database files are never committed)
+.venv/
+var/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+__pycache__/
+.pytest_cache/

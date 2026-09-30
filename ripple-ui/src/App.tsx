@@ -47,6 +47,7 @@ import {
   SquarePlus,
   Table2,
   Tags,
+  UserPlus,
   UserRound,
   UsersRound,
   Wallet,
@@ -102,6 +103,7 @@ const Icons = {
   SquarePlus,
   Table2,
   Tags,
+  UserPlus,
   UserRound,
   UsersRound,
   Wallet,
@@ -176,12 +178,17 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import * as M from "./model";
-import Builder from "./Builder";
+import { act, loadWorkspace, registerAct, savePrefs } from "./api/live";
+import { post } from "./api/client";
+import Builder, { ProjectPlans } from "./Builder";
+import { CostLineForm, CostLineRow, NewTeamDialog } from "./Intake";
+import { AssumptionsCard } from "./Assumptions";
 import { TeamPanel, CommitmentPanel, ScenarioPanel } from "./Panels";
 import TimelineBoard from "./TimelineBoard";
 import DesignLab from "./DesignLab";
 import { AttentionTable, ContractDetail } from "./Attention";
-import { NotificationList } from "./Notifications";
+import { AnswerNote, NotificationList } from "./Notifications";
+import { codeKey, isCodeQuery, matchesDeliverable } from "./search";
 import { CheckinSheet } from "./Checkin";
 import { TeamMap } from "./TeamMap";
 import { PersonSheet } from "./PersonSheet";
@@ -274,6 +281,8 @@ export default function App() {
     [search, setSearch] = useState(false),
     [mobile, setMobile] = useState(false),
     [reset, setReset] = useState(false),
+    // Q10: optional notes leadership types on pending decisions, by request id.
+    [decisionNotes, setDecisionNotes] = useState<Record<string, string>>({}),
     [filter, setFilter] = useState("all"),
     [query, setQuery] = useState(""),
     // h03 (A/B round 1): team filter for the Deliverables table. null means
@@ -316,8 +325,56 @@ export default function App() {
     teamFilter ?? (me.view === "P2" && me.teams[0] ? me.teams[0] : "all");
   useEffect(() => setTeamFilter(null), [me.id]);
   useEffect(() => {
-    localStorage.setItem("ripple.react.v4", JSON.stringify(state));
+    // Stage 3: against the backend only the viewer's layout choices are kept in
+    // the browser (the facts live in the Ripple service); the offline build
+    // keeps its whole state as before.
+    if (M.LIVE)
+      savePrefs({
+        personaId: state.personaId,
+        current: state.current,
+        timeline: state.timeline,
+        draft: state.draft,
+        planNote: state.planNote,
+      });
+    else localStorage.setItem("ripple.react.v4", JSON.stringify(state));
   }, [state]);
+  /*
+   * Stage 3: every change to a server fact goes through act(): the API call,
+   * then the acting persona's workspace again (what a person may see depends on
+   * their roles, D06), then the confirmation, or the server's own reason when it
+   * refused. The layout the viewer arranged (current project, timeline, canvas)
+   * survives the reload.
+   */
+  const keepLayout = (s, next) => ({
+    ...next,
+    current: next.projects.some((x) => x.id === s.current) ? s.current : next.current,
+    timeline: s.timeline,
+    draft: s.draft,
+    planNote: s.planNote,
+    activity: s.activity,
+  });
+  useEffect(() => {
+    registerAct(async (call, message) => {
+      try {
+        const out = await call();
+        await loadWorkspace(M.LIVE_DATA?.actor?.id || state.personaId);
+        setState((s) => keepLayout(s, M.initial()));
+        if (message) toast.success(typeof message === "function" ? message(out) : message);
+        return out;
+      } catch (e: any) {
+        toast.error(e?.message || "The change was not saved");
+        return null;
+      }
+    });
+  }, []);
+  const switchPersona = async (id: string) => {
+    try {
+      await loadWorkspace(id);
+      setState((s) => keepLayout(s, M.initial()));
+    } catch (e: any) {
+      toast.error(e?.message || "That person's workspace could not be loaded");
+    }
+  };
   useEffect(() => {
     const fn = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key === "k") {
@@ -330,7 +387,7 @@ export default function App() {
   }, []);
   /*
    * h24 (A/B round 5): single-key shortcuts 1–6 switch the project views, the
-   * way Linear, Jira and Asana users expect (Jakob's law), and the check-in
+   * way Linear and Asana users expect (Jakob's law), and the check-in
    * walks all six views. Ignored while typing in a field, while any sheet or
    * dialog is open, with a modifier held, or outside the project pages, so
    * the digits never steal keystrokes from a form. The kbd chips on the tabs
@@ -451,9 +508,7 @@ export default function App() {
       (c) =>
         (effectiveTeamFilter === "all" ||
           c.owner_team_id === effectiveTeamFilter) &&
-        (c.name + " " + M.team(c.owner_team_id)?.name)
-          .toLowerCase()
-          .includes(query.toLowerCase()),
+        matchesDeliverable(c, query, M.team(c.owner_team_id)?.name),
     ),
     statusCounts = statusPool.reduce((acc, c) => {
       const level = M.status(c, p.data).level;
@@ -494,16 +549,35 @@ export default function App() {
   })();
   // h03: the Deliverables rows after the team, status and search filters, in
   // one place so the table body and its empty state cannot disagree. Team
-  // first; the status filter and the free-text search are unchanged.
+  // first; the status filter is unchanged.
+  // 29 Sep 2026 (Aneesh's request): the search also finds a deliverable by its
+  // code, typed loosely ("C-5", "c16"), through the rule in src/search.js that
+  // the ⌘K palette shares; a code query never slips into another number.
   const visibleDeliverables = cs.filter(
     (c) =>
       (effectiveTeamFilter === "all" ||
         c.owner_team_id === effectiveTeamFilter) &&
       (filter === "all" || M.status(c, p.data).level === filter) &&
-      (c.name + " " + M.team(c.owner_team_id)?.name)
-        .toLowerCase()
-        .includes(query.toLowerCase()),
+      matchesDeliverable(c, query, M.team(c.owner_team_id)?.name),
   );
+  /*
+   * When the search finds nothing, say why and offer the next step (Nielsen
+   * #9, help users recover). A team manager's list opens on their own team
+   * (h03), so a code of another team's deliverable ("C-05" for the Search
+   * manager) would otherwise read as "no match": the message names the
+   * deliverables the filters hide and one click shows them. A code that does
+   * not exist gets the range of codes this project uses.
+   */
+  const hiddenByFilters = visibleDeliverables.length
+      ? []
+      : cs.filter((c) => matchesDeliverable(c, query, M.team(c.owner_team_id)?.name)),
+    codeRange = (() => {
+      const labels = cs
+        .map((c) => String(c.label || ""))
+        .filter(Boolean)
+        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+      return labels.length ? `${labels[0]} to ${labels[labels.length - 1]}` : "";
+    })();
   // h10 (A/B round 2): computed health per team for the sidebar dot. Only teams
   // that own work in the current project get a dot; a team with nothing to
   // deliver here has no health to show. M.teamHealth rolls up
@@ -563,7 +637,14 @@ export default function App() {
           <Icon name="Waves" size={25} />
         </div>
         <span>
-          Ripple<small>Grainger workspace</small>
+          {/*
+            h49 (29 Sep 2026): no client name in the product. The repository's
+            prohibited-terms list (ripple-data-foundation-v0.3/verification)
+            includes it, CLAUDE.md keeps sponsor names out of code, data and
+            docs, and a client's name beside "workspace" reads as if this were
+            the client's own system. The workspace is synthetic, so it says so.
+          */}
+          Ripple<small>Synthetic workspace</small>
         </span>
         <Icon name="ChevronsUpDown" size={15} />
       </div>
@@ -697,7 +778,9 @@ export default function App() {
             {M.personas.map((person) => (
               <DropdownMenuItem
                 key={person.id}
-                onSelect={() => update((s) => (s.personaId = person.id), null)}
+                onSelect={() =>
+                  M.LIVE ? switchPersona(person.id) : update((s) => (s.personaId = person.id), null)
+                }
               >
                 <Person
                   name={person.name}
@@ -746,10 +829,14 @@ export default function App() {
                 ? "People & capacity"
                 : page === "inbox"
                   ? "Inbox"
-                  : "Launch workspace"}
+                  : // h49: the project the page shows, not "Launch workspace" on every project.
+                    p?.name || "Project"}
           </strong>
           <div className="topbar-right">
-            <span className="snapshot-label">Synthetic demo data</span>
+            <span className="snapshot-label">
+              <span className="long">Synthetic demo data</span>
+              <span className="short">Synthetic data</span>
+            </span>
             <Button
               variant="ghost"
               size="icon"
@@ -785,6 +872,18 @@ export default function App() {
               update={update}
               onTeam={showTeam}
               onCreate={(project) => {
+                if (M.LIVE) {
+                  // Stage 3 (D11): the server creates the project from the
+                  // canvas structure and asks each team for its plan; the plans
+                  // are then entered and accepted on the project's Overview.
+                  act(() => post("/projects", M.projectPayload(project, me)), "Project created").then((out) => {
+                    if (!out) return;
+                    setState((s) => ({ ...s, current: out.project_id, draft: null, plans: {}, planNote: "" }));
+                    setPage("projects");
+                    setView("overview");
+                  });
+                  return;
+                }
                 update((s) => {
                   // P18: the plans stated on the canvas become the new
                   // project's allocations, then the canvas is cleared.
@@ -841,10 +940,13 @@ export default function App() {
                     next.
                   </p>
                 </div>
-                <Badge variant="secondary">
-                  {M.teams.reduce((s, t) => s + t.members.length, 0)} people &
-                  resource units
-                </Badge>
+                <div className="heading-actions">
+                  <NewTeamDialog me={me} />
+                  <Badge variant="secondary">
+                    {M.teams.reduce((s, t) => s + t.members.length, 0)} people &
+                    resource units
+                  </Badge>
+                </div>
               </div>
               <div className="team-card-grid">
                 {M.teams.map((t) => {
@@ -932,7 +1034,9 @@ export default function App() {
                         <p>
                           {d.kind === "plan"
                             ? `${d.person}${
-                                M.can(me, "see_cost") ? ` · ${M.money(d.cost)} indicative labour` : ""
+                                M.can(me, "see_cost")
+                                  ? ` · ${M.money(d.cost)} ${M.LIVE ? "forecast total" : "indicative labour"}`
+                                  : ""
                               }${d.teams?.length ? ` · ${d.teams.join(" · ")}` : ""}`
                             : !M.can(me, "see_cost")
                               ? `${d.person}${
@@ -940,14 +1044,59 @@ export default function App() {
                                     ? ` · ${d.hours}h / week over ${d.weeks} week${d.weeks === 1 ? "" : "s"}`
                                     : ""
                                 }`
-                              : `${d.person} · ${M.money(d.cost)} estimated additional cost${
-                                  d.state === "Pending" && d.projectId === p.id
-                                    ? ` · if approved ${M.money(M.budget(p, state) + d.cost)}`
-                                    : ""
-                                }`}
+                              : (() => {
+                                  /*
+                                    h47 (intuitiveness pass, 29 Sep 2026): leadership
+                                    decides here, away from the budget card, so the
+                                    if-approved total is read against the approved
+                                    budget (decision A; the server's cost block,
+                                    p.data.cost.approved_budget), not on its own.
+                                    Over the budget reads in the text amber.
+                                  */
+                                  const total = M.budget(p, state) + d.cost,
+                                    approved = M.LIVE ? p.data.cost?.approved_budget : null;
+                                  return (
+                                    <>
+                                      {d.person} · {M.money(d.cost)} estimated additional cost
+                                      {d.state === "Pending" && d.projectId === p.id && (
+                                        <>
+                                          {" "}· if approved {M.money(total)}
+                                          {approved != null &&
+                                            (total > approved ? (
+                                              <span className="amber">
+                                                , {M.money(total - approved)} over the {M.money(approved)} budget
+                                              </span>
+                                            ) : (
+                                              `, within the ${M.money(approved)} budget`
+                                            ))}
+                                        </>
+                                      )}
+                                    </>
+                                  );
+                                })()}
                         </p>
                         {d.kind === "plan" && d.note && (
                           <p className="decision-note">“{d.note}”</p>
+                        )}
+                        {/*
+                          Q10 (Aneesh, 28 Sep 2026): leadership may add a note
+                          to Decline or Approve; the server keeps it with the
+                          decision and sends it to whoever asked. One click
+                          still decides without one. The note stays visible on
+                          the decided row.
+                        */}
+                        {M.LIVE && M.can(me, "approve_budget") && d.state === "Pending" && (
+                          <AnswerNote
+                            value={decisionNotes[d.id]}
+                            onChange={(v) => setDecisionNotes({ ...decisionNotes, [d.id]: v })}
+                            label="Add a note"
+                            placeholder={`Optional; sent to ${d.person || "the requester"} with your decision`}
+                          />
+                        )}
+                        {d.decisionNote && (
+                          <p className="decision-note">
+                            {d.state}: “{d.decisionNote}”
+                          </p>
                         )}
                       </div>
                       <Badge variant="secondary">{d.state}</Badge>
@@ -956,7 +1105,16 @@ export default function App() {
                           <Button
                             variant="outline"
                             onClick={() =>
-                              update(
+                              M.LIVE
+                                ? act(
+                                    () =>
+                                      post(`/decisions/${d.id}`, {
+                                        outcome: "REJECTED",
+                                        note: (decisionNotes[d.id] || "").trim() || null,
+                                      }),
+                                    "Decision declined",
+                                  )
+                                : update(
                                 (s) => {
                                   const x = s.decisions.find((y) => y.id === d.id);
                                   x.state = "Declined";
@@ -973,7 +1131,16 @@ export default function App() {
                           </Button>
                           <Button
                             onClick={() =>
-                              update(
+                              M.LIVE
+                                ? act(
+                                    () =>
+                                      post(`/decisions/${d.id}`, {
+                                        outcome: "APPROVED",
+                                        note: (decisionNotes[d.id] || "").trim() || null,
+                                      }),
+                                    "Decision approved",
+                                  )
+                                : update(
                                 (s) => {
                                   const x = s.decisions.find((y) => y.id === d.id);
                                   x.state = "Approved";
@@ -1046,7 +1213,13 @@ export default function App() {
                     <span className="project-symbol">
                       <Icon name="Layers" size={13} />
                     </span>
-                    GRAINGER / CROSS-FUNCTIONAL LAUNCH
+                    {/* h49: the workspace, then this project's own kind (the server's project.kind). */}
+                    SYNTHETIC WORKSPACE /{" "}
+                    {p.kind === "IMPROVEMENT"
+                      ? "IMPROVEMENT PROJECT"
+                      : p.kind === "PRODUCT_LAUNCH" || p.isBaseline
+                        ? "CROSS-FUNCTIONAL LAUNCH"
+                        : "PROJECT"}
                   </div>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -1518,16 +1691,75 @@ export default function App() {
                       })()
                     ) : (
                       <>
+                        {/*
+                          h36 (A/B round 6): against the backend the card reads as
+                          the sponsors framed project budget on 25 Sep (24:46-25:19):
+                          the forecast (planned hours × each person's rate, plus
+                          tools, licenses, consultants and overhead) against the
+                          approved budget, and the outcome, under, at or over
+                          (D03: exact equality is "at"). The server computes every
+                          figure (services/cost.py); the card only reads them. The
+                          offline build keeps its labour estimate.
+                        */}
                         <Head
-                          title="Resource plan"
-                          subtitle="Indicative labor estimate"
+                          title={M.LIVE ? "Budget" : "Resource plan"}
+                          subtitle={M.LIVE ? "Forecast against the approved budget" : "Indicative labor estimate"}
                         >
                           <Icon name="Wallet" />
                         </Head>
                         <div className="big-number">
                           {M.money(M.budget(p, state))}
                         </div>
-                        <p>Based on planned allocations and demo role rates.</p>
+                        {M.LIVE && p.data.cost ? (
+                          (() => {
+                            const c = p.data.cost,
+                              gap = c.approved_budget != null ? c.approved_budget - c.forecast_total : null,
+                              outcome =
+                                c.budget_outcome === "UNDER"
+                                  ? `Under by ${M.money(gap)}`
+                                  : c.budget_outcome === "OVER"
+                                    ? `Over by ${M.money(-gap)}`
+                                    : c.budget_outcome === "MET"
+                                      ? "At budget"
+                                      : "No approved budget yet";
+                            return (
+                              <>
+                                <p>
+                                  Forecast from planned hours × rates
+                                  {c.non_labour ? " and other cost lines" : ""}; not actual spend.
+                                </p>
+                                <div className="budget-line">
+                                  <span>Approved budget</span>
+                                  <strong>{c.approved_budget != null ? M.money(c.approved_budget) : "—"}</strong>
+                                </div>
+                                <div className="budget-line">
+                                  <span>Outcome</span>
+                                  <strong className={c.budget_outcome === "OVER" ? "amber" : c.budget_outcome === "NO_APPROVED_BUDGET" ? "muted" : ""}>
+                                    {outcome}
+                                  </strong>
+                                </div>
+                                <div className="budget-line">
+                                  <span>Labour · other costs</span>
+                                  <strong>
+                                    {M.money(c.labour)} · {M.money(c.non_labour || 0)}
+                                  </strong>
+                                </div>
+                                {c.labour_estimated_part ? (
+                                  <p className="budget-note">
+                                    Includes {M.money(c.labour_estimated_part)} estimated for hours not yet assigned to a person.
+                                  </p>
+                                ) : null}
+                                {/* h40 (R6): the other cost lines behind the total, and the program manager's entry. */}
+                                {(c.non_labour_items || []).map((ci) => (
+                                  <CostLineRow key={ci.cost_item_id} ci={ci} me={me} />
+                                ))}
+                                <CostLineForm p={p} me={me} />
+                              </>
+                            );
+                          })()
+                        ) : (
+                          <p>Based on planned allocations and demo role rates.</p>
+                        )}
                         {/*
                           P2 (wireframe build, 17 Sep 2026): the budget impact of
                           the decisions waiting in the Inbox, inside the card that
@@ -1587,6 +1819,13 @@ export default function App() {
                   </Card>
                 </div>
               )}
+              {/*
+                Stage 3: a project that is still being planned shows its teams'
+                resource plans on the Overview (Builder.tsx ProjectPlans): the
+                program manager requests and accepts, each team manager names
+                people and hours for their own team.
+              */}
+              {view === "overview" && M.LIVE && !p.isBaseline && <ProjectPlans p={p} me={me} />}
               {view === "workload" && (
                 <Workload
                   p={p}
@@ -1633,8 +1872,8 @@ export default function App() {
                       <div className="input-search">
                         <Icon name="Search" size={16} />
                         <Input
-                          aria-label="Search deliverables"
-                          placeholder="Search deliverables…"
+                          aria-label="Search deliverables by name, code or team"
+                          placeholder="Name, code or team…"
                           value={query}
                           onChange={(e) => setQuery(e.target.value)}
                         />
@@ -1731,7 +1970,30 @@ export default function App() {
                   </Table>
                   {!visibleDeliverables.length && (
                     <div className="empty-inline">
-                      No deliverables match your search.
+                      {hiddenByFilters.length ? (
+                        <>
+                          {!query.trim()
+                            ? "Nothing matches the filters above."
+                            : hiddenByFilters.length === 1
+                              ? `${hiddenByFilters[0].label} ${hiddenByFilters[0].name} is hidden by the filters above.`
+                              : `${hiddenByFilters.length} matching deliverables are hidden by the filters above.`}{" "}
+                          <button
+                            type="button"
+                            className="text-action"
+                            onClick={() => {
+                              setTeamFilter("all");
+                              setFilter("all");
+                            }}
+                          >
+                            {!query.trim() ? "Show all" : hiddenByFilters.length === 1 ? "Show it" : "Show them"}
+                            <Icon name="ArrowRight" size={14} />
+                          </button>
+                        </>
+                      ) : isCodeQuery(query) ? (
+                        `No deliverable ${query.trim().toUpperCase()} in this project${codeRange ? `; codes run ${codeRange}` : ""}.`
+                      ) : (
+                        "No deliverables match your search."
+                      )}
                     </div>
                   )}
                 </Card>
@@ -1973,14 +2235,20 @@ export default function App() {
                   )}
                 </Card>
               )}
+              {/* h39 (R6): the assumptions Ripple calculates with, under the activity record. */}
+              {view === "activity" && M.LIVE && <AssumptionsCard me={me} />}
             </>
           )}
           <footer className="workspace-footer">
             <span>
               <Icon name="Waves" size={15} />
-              Ripple · Grainger capstone
+              Ripple · capstone proof of concept
             </span>
-            <span>Frontend preview · Changes saved on this browser</span>
+            <span>
+              {M.LIVE
+                ? "Connected to the Ripple service · synthetic data"
+                : "Frontend preview · Changes saved on this browser"}
+            </span>
           </footer>
         </div>
       </main>
@@ -2046,7 +2314,7 @@ export default function App() {
         </SheetContent>
       </Sheet>
       <CommandDialog open={search} onOpenChange={setSearch}>
-        <CommandInput placeholder="Find a project, team, or deliverable…" />
+        <CommandInput placeholder="Find a project, team, or deliverable by name or code…" />
         <CommandList>
           <CommandEmpty>No results found.</CommandEmpty>
           <CommandGroup heading="Projects">
@@ -2081,12 +2349,17 @@ export default function App() {
             {cs.map((c) => (
               <CommandItem
                 key={c.id}
+                // 29 Sep 2026: the code is on the row and a keyword in its
+                // normalised form (src/search.js codeKey), so "C-16", "c16"
+                // and "C-5" find the deliverable here as in the Deliverables list.
+                keywords={[codeKey(c.label)]}
                 onSelect={() => {
                   setCommitId(c.id);
                   setSearch(false);
                 }}
               >
                 <Icon name="CircleCheck" />
+                <span className="item-code">{c.label}</span>
                 {c.name}
                 {/*
                   h21 (A/B round 5): the owning team and the computed status
@@ -2112,8 +2385,9 @@ export default function App() {
           <DialogHeader>
             <DialogTitle>Reset this demo?</DialogTitle>
             <DialogDescription>
-              This removes projects and changes saved in this browser and
-              restores the original launch data.
+              {M.LIVE
+                ? "The demo data lives in the Ripple service. This clears the layout saved in this browser; to restore the data itself, run python -m app.cli reset in backend/."
+                : "This removes projects and changes saved in this browser and restores the original launch data."}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -2122,6 +2396,16 @@ export default function App() {
             </Button>
             <Button
               onClick={() => {
+                if (M.LIVE) {
+                  try {
+                    localStorage.removeItem("ripple.api.v1");
+                  } catch {}
+                  setState((s) => ({ ...M.initial(), personaId: s.personaId, timeline: {}, draft: null, planNote: "" }));
+                  setReset(false);
+                  setPage("projects");
+                  toast.success("Layout cleared");
+                  return;
+                }
                 localStorage.removeItem("ripple.react.v4");
                 localStorage.removeItem("ripple.frontend.v3");
                 setState(M.initial());
@@ -2424,7 +2708,16 @@ function GateSignoffs({ ms, p, state, me, update }: any) {
                 variant="outline"
                 className="signoff-button"
                 onClick={() =>
-                  update((s) => {
+                  M.LIVE
+                    ? act(
+                        () =>
+                          post(`/milestones/${ms.id}/signoffs`, {
+                            outcome: "APPROVED",
+                            rationale: `Signed in Ripple by ${me.name}`,
+                          }),
+                        `${ms.name} signed by ${me.name}`,
+                      )
+                    : update((s) => {
                     s.approvals = s.approvals || [];
                     s.approvals.push({
                       id: `APR-APP-${Date.now()}`,
@@ -2478,12 +2771,7 @@ function Timeline({ p, open, state, update, me }: any) {
             />
             <small>{M.fmt(g.planned_date)}</small>
             <strong>{g.name}</strong>
-            <Status
-              value={
-                (window as any).RippleLogic.gateStatus(g, { data: p.data })
-                  .level
-              }
-            />
+            <Status value={M.gateStatus(g, p.data).level} />
             {/*
               P8 (wireframe build, 18 Sep 2026): who must sign this gate and
               who has. The required signers are the GATE_APPROVER role

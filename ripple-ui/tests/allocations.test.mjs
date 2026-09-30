@@ -191,7 +191,9 @@ const addDays = (d, n) => {
 //    week that capacity() sums (model.js createProject and SNAPSHOT).
 {
   const model = readFileSync(join(here, "../src/model.js"), "utf8");
-  const snapshot = model.match(/export const SNAPSHOT = "(\d{4}-\d{2}-\d{2})"/)?.[1];
+  // Stage 3: SNAPSHOT is `let` (the connected app sets it from the server's
+  // as-of date); the default the offline build uses is still this literal.
+  const snapshot = model.match(/export (?:const|let) SNAPSHOT = "(\d{4}-\d{2}-\d{2})"/)?.[1];
   const start = model.match(/export const NEW_PROJECT_START = "(\d{4}-\d{2}-\d{2})";/)?.[1];
   ok(snapshot && start && start > snapshot, `projects built in Ripple start (${start}) after the snapshot (${snapshot})`);
 }

@@ -1,0 +1,70 @@
+{
+  "_about": "Reference data the backend adds to the data package: where the golden rules come from, the assumptions the calculations use (versioned, D12), the working calendars and company holidays (D01), the synthetic rate card (D03), the code lists for facts the package does not carry (plans, allocations, scenarios, notifications, cost lines), and the gate policies (D08). Authored 28 Sep 2026. Synthetic: no real company figure, rate or date.",
+  "source_references": [
+    {"source_ref_id": "SRC-A01", "source_type": "TEAM_DECISION", "title": "docs/backend-w4-w5/decisions.md", "locator": "D01-D12, approved by the team's data-foundation owner on 28 Sep 2026", "source_date": "2026-09-28", "authority_note": "Team approval for the synthetic proof of concept; not sponsor sign-off", "note": "The golden rules for the database, the backend and the frontend integration"},
+    {"source_ref_id": "SRC-A02", "source_type": "SPONSOR_TRANSCRIPT", "title": "W5 sync transcript (raw)", "locator": "8:40-9:14", "source_date": "2026-09-25", "authority_note": "raw transcript; not sponsor-confirmed minutes", "note": "Six company holidays: New Year's Day, Memorial Day, July 4, Labor Day, Thanksgiving, Christmas"},
+    {"source_ref_id": "SRC-A03", "source_type": "SPONSOR_TRANSCRIPT", "title": "W5 sync transcript (raw)", "locator": "6:57-8:00", "source_date": "2026-09-25", "authority_note": "raw transcript; not sponsor-confirmed minutes", "note": "Delivery is Monday to Friday; a weekend date goes to the next business day"},
+    {"source_ref_id": "SRC-A04", "source_type": "SPONSOR_TRANSCRIPT", "title": "W4 sync transcript (raw)", "locator": "17:11-18:21", "source_date": "2026-09-18", "authority_note": "raw transcript; not sponsor-confirmed minutes", "note": "Budget impact is an hourly rate times hours, summed over the people"},
+    {"source_ref_id": "SRC-A05", "source_type": "SPONSOR_TRANSCRIPT", "title": "W5 sync transcript (raw)", "locator": "1:14-2:40", "source_date": "2026-09-25", "authority_note": "raw transcript; not sponsor-confirmed minutes", "note": "A learning curve on joining a project is real and contextual; make a documented assumption"},
+    {"source_ref_id": "SRC-A06", "source_type": "SPONSOR_TRANSCRIPT", "title": "W4 sync transcript (raw)", "locator": "36:16-36:37, SPONSOR-A", "source_date": "2026-09-18", "authority_note": "raw transcript; not sponsor-confirmed minutes", "note": "An allocation is an individual's hours against a project; 40 hours is 100 %"},
+    {"source_ref_id": "SRC-A07", "source_type": "SPONSOR_TRANSCRIPT", "title": "W4 sync transcript (raw)", "locator": "21:48, SPONSOR-A", "source_date": "2026-09-18", "authority_note": "raw transcript; not sponsor-confirmed minutes", "note": "When a team changes a date the system does the differential analysis and notifies the program manager"}
+  ],
+  "assumptions": [
+    {"assumption_id": "ASM-A01", "key": "calendar.observance", "category": "DURATION", "statement": "A company holiday that falls on a Saturday is observed on the Friday before; one that falls on a Sunday is observed on the Monday after", "rationale": "The sponsors named the six holidays but not the observance (W5, 8:40-9:14); D01 records this rule, editable per year", "value": "{\"SATURDAY\": -1, \"SUNDAY\": 1}", "unit": "DAYS", "impact_if_wrong": "A weekend holiday's working day moves by one day", "rule": "D01", "sources": ["SRC-A01", "SRC-A02"]},
+    {"assumption_id": "ASM-A02", "key": "capacity.base_week_hours", "category": "CAPACITY", "statement": "A full-time week is 40 hours (8 hours on each of five working days); exactly 40 is full, not over", "rationale": "40 hours is 100 % (W4, 36:16-36:37); beyond it is overtime (W5, 11:33)", "value": "40", "unit": "HOURS_PER_WEEK", "impact_if_wrong": "Every utilisation figure scales", "rule": "D02", "sources": ["SRC-A01", "SRC-A06"]},
+    {"assumption_id": "ASM-A03", "key": "rates.synthetic_levels", "category": "OTHER", "statement": "Synthetic hourly rates: lead $150, senior $120, mid $90, junior $60; the contract capacity pool $100", "rationale": "Rate times hours is the sponsors' formula (W4, 17:11-18:21); the figures are synthetic, not any company's", "value": "{\"LEAD\": 150, \"SENIOR\": 120, \"MID\": 90, \"JUNIOR\": 60, \"POOL\": 100}", "unit": "USD_PER_HOUR", "impact_if_wrong": "Every cost figure scales; no schedule changes", "rule": "D03", "sources": ["SRC-A01", "SRC-A04"]},
+    {"assumption_id": "ASM-A04", "key": "cost.unnamed_estimate", "category": "OTHER", "statement": "Hours requested without a named person are priced at the mean rate of the team's members, labelled as an estimate, until the person is named; a plan is not accepted while a request is unnamed", "rationale": "D03: no blended rate where named people exist; an unnamed request is provisional", "value": "\"TEAM_MEAN_RATE\"", "unit": null, "impact_if_wrong": "Estimated cost lines differ from the named figure", "rule": "D03", "sources": ["SRC-A01"]},
+    {"assumption_id": "ASM-A05", "key": "ramp.new_to_project", "category": "CAPACITY", "statement": "A person new to a project contributes 50 %, 75 %, 90 % and then 100 % of their allocated hours in their first, second, third and later working weeks; a familiar person contributes 100 % from the start", "rationale": "The learning curve is contextual (W5, 1:14-2:40); D04 proposes this editable curve; paid hours and cost do not change", "value": "[0.5, 0.75, 0.9, 1.0]", "unit": "FRACTION_BY_WEEK", "impact_if_wrong": "Suggested re-forecast dates after a resource change move", "rule": "D04", "sources": ["SRC-A01", "SRC-A05"]},
+    {"assumption_id": "ASM-A06", "key": "ramp.default_familiarity", "category": "CAPACITY", "statement": "When a manager leaves familiarity blank, the person is treated as already familiar with the project, and the default is shown", "rationale": "Optional inputs need a default (W5, 4:59-5:40)", "value": "\"FAMILIAR\"", "unit": null, "impact_if_wrong": "Ramp-up is under-estimated for new joiners left blank", "rule": "D04", "sources": ["SRC-A01"]},
+    {"assumption_id": "ASM-A07", "key": "health.precedence", "category": "GOVERNANCE", "statement": "Deliverable health follows the frontend's existing precedence: cancelled, closed, blocked by an open blocker, at risk (forecast past planned end, open risk, feeding an overdue gate not passed, or past its end undelivered), done, on plan", "rationale": "D09 keeps the existing labels for the first integration; they are proof-of-concept thresholds, not sponsor facts", "value": null, "unit": null, "impact_if_wrong": "A deliverable's colour changes; no fact changes", "rule": "D09", "sources": ["SRC-A01"]},
+    {"assumption_id": "ASM-A08", "key": "notifications.slip_threshold_working_days", "category": "GOVERNANCE", "statement": "The program manager is told of every forecast slip, however small", "rationale": "Slice-6 pick Q6 a (team decision) and D12; the sponsor asked for the differential and a notification (W4, 21:48)", "value": "0", "unit": "WORKING_DAYS", "impact_if_wrong": "More notifications than a manager wants", "rule": "D12", "sources": ["SRC-A01", "SRC-A07"]}
+  ],
+  "calendars": [
+    {"calendar_id": "MON_FRI", "name": "Monday to Friday (normal delivery calendar)", "working_weekdays": "1,2,3,4,5"},
+    {"calendar_id": "SUN_THU", "name": "Sunday to Thursday (Reliability & Operations, synthetic exception, ASM-0012)", "working_weekdays": "7,1,2,3,4"}
+  ],
+  "holiday_years": [2026, 2027, 2028],
+  "rate_cards": [
+    {"rate_card_id": "RC-0001", "level": "LEAD", "hourly_rate_cents": 15000, "currency": "USD", "effective_from": "2026-01-01", "effective_to": null, "assumption_id": "ASM-A03"},
+    {"rate_card_id": "RC-0002", "level": "SENIOR", "hourly_rate_cents": 12000, "currency": "USD", "effective_from": "2026-01-01", "effective_to": null, "assumption_id": "ASM-A03"},
+    {"rate_card_id": "RC-0003", "level": "MID", "hourly_rate_cents": 9000, "currency": "USD", "effective_from": "2026-01-01", "effective_to": null, "assumption_id": "ASM-A03"},
+    {"rate_card_id": "RC-0004", "level": "JUNIOR", "hourly_rate_cents": 6000, "currency": "USD", "effective_from": "2026-01-01", "effective_to": null, "assumption_id": "ASM-A03"},
+    {"rate_card_id": "RC-0005", "level": "POOL", "hourly_rate_cents": 10000, "currency": "USD", "effective_from": "2026-01-01", "effective_to": null, "assumption_id": "ASM-A03"}
+  ],
+  "gate_policies": [
+    {"milestone_id": "MS-G2C", "allow_qualified": true, "allow_waived": false, "rationale": "The program manager's recorded waiver (APR-0050) carried the go-live stock criterion to G4, so a qualified availability sign-off with its rationale counts at this gate. Every other gate uses the strict default (D08)."}
+  ],
+  "enumerations": [
+    {"enumeration": "PROJECT_KIND", "code": "PRODUCT_LAUNCH", "label": "Product launch"},
+    {"enumeration": "PROJECT_KIND", "code": "IMPROVEMENT", "label": "Improvement project"},
+    {"enumeration": "TEAM_TYPE", "code": "DELIVERY", "label": "Delivery team"},
+    {"enumeration": "TEAM_TYPE", "code": "SIGN_OFF", "label": "Sign-off team"},
+    {"enumeration": "PERSON_KIND", "code": "PERSON", "label": "Person"},
+    {"enumeration": "PERSON_KIND", "code": "CAPACITY_POOL", "label": "Contract capacity pool"},
+    {"enumeration": "PLAN_STATE", "code": "REQUESTED", "label": "Requested"},
+    {"enumeration": "PLAN_STATE", "code": "IN", "label": "In, awaiting acceptance"},
+    {"enumeration": "PLAN_STATE", "code": "ACCEPTED", "label": "Accepted"},
+    {"enumeration": "PLAN_STATE", "code": "SUPERSEDED", "label": "Superseded by a later revision"},
+    {"enumeration": "ALLOCATION_SOURCE", "code": "ENTERED", "label": "Entered by the team manager"},
+    {"enumeration": "ALLOCATION_SOURCE", "code": "DERIVED_FROM_ASSIGNMENTS", "label": "Derived from the package's deliverable assignments"},
+    {"enumeration": "ALLOCATION_SOURCE", "code": "PROVISIONAL", "label": "Unnamed request, priced as an estimate"},
+    {"enumeration": "FAMILIARITY", "code": "UNSPECIFIED", "label": "Not stated (treated as familiar)"},
+    {"enumeration": "FAMILIARITY", "code": "FAMILIAR", "label": "Already familiar with the project"},
+    {"enumeration": "FAMILIARITY", "code": "NEW_TO_PROJECT", "label": "New to this project"},
+    {"enumeration": "COST_KIND", "code": "TOOL", "label": "Tool"},
+    {"enumeration": "COST_KIND", "code": "LICENSE", "label": "Licence"},
+    {"enumeration": "COST_KIND", "code": "CONSULTANT", "label": "Consultant"},
+    {"enumeration": "COST_KIND", "code": "OVERHEAD", "label": "Overhead"},
+    {"enumeration": "SCENARIO_STATE", "code": "DRAFT", "label": "Draft"},
+    {"enumeration": "SCENARIO_STATE", "code": "PROPOSED", "label": "Proposed"},
+    {"enumeration": "SCENARIO_STATE", "code": "ACCEPTED", "label": "Accepted"},
+    {"enumeration": "SCENARIO_STATE", "code": "REJECTED", "label": "Rejected"},
+    {"enumeration": "SCENARIO_STATE", "code": "APPLIED", "label": "Applied"},
+    {"enumeration": "NOTIFICATION_STATE", "code": "UNREAD", "label": "Unread"},
+    {"enumeration": "NOTIFICATION_STATE", "code": "ACKNOWLEDGED", "label": "Acknowledged"},
+    {"enumeration": "NOTIFICATION_STATE", "code": "DISPUTED", "label": "Disputed"},
+    {"enumeration": "APPROVAL_KIND", "code": "BUDGET_APPROVAL", "label": "Budget approval"},
+    {"enumeration": "APPROVAL_OBJECT_TYPE", "code": "PROJECT", "label": "Project"},
+    {"enumeration": "APPROVAL_OBJECT_TYPE", "code": "SCENARIO", "label": "Scenario"}
+  ]
+}

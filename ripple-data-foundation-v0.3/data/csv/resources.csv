@@ -1,0 +1,44 @@
+resource_id,display_name,description,synthetic_flag,created_by_user_id,created_at,updated_by_user_id,updated_at,revision_no,archived_at,team_id,user_id,seniority_code,base_capacity_fraction,is_capacity_unit_flag
+RS-0001,Lead launch analytics analyst,Planning label: T1 lead 1,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,TM-01,,LEAD,1.0,false
+RS-0002,Senior launch analytics analyst,Planning label: T1 senior 2,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,TM-01,,SENIOR,1.0,false
+RS-0003,Launch analytics analyst (part-time),Planning label: T1 mid 3 (part-time),true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,TM-01,,MID,0.5,false
+RS-0004,"Senior product data steward (team manager, hands-on)","Planning label: T2 senior 1 (team manager, hands-on)",true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,TM-02,USR-012,SENIOR,1.0,false
+RS-0005,Senior product data steward 2,Planning label: T2 senior 2,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,TM-02,,SENIOR,1.0,false
+RS-0006,Product data steward,Planning label: T2 mid 3,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,TM-02,,MID,1.0,false
+RS-0007,Product data steward 2,Planning label: T2 mid 4,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,TM-02,,MID,1.0,false
+RS-0008,Junior product data steward,Planning label: T2 junior 5,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,TM-02,,JUNIOR,1.0,false
+RS-0009,Senior content specialist,Planning label: T3 senior 1,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,TM-03,,SENIOR,1.0,false
+RS-0010,Content specialist,Planning label: T3 mid 2,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,TM-03,,MID,1.0,false
+RS-0011,Content specialist 2,Planning label: T3 mid 3,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,TM-03,,MID,1.0,false
+RS-0012,Junior content specialist,Planning label: T3 junior 4,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,TM-03,,JUNIOR,1.0,false
+RS-0013,"Lead pricing analyst (team manager, hands-on)","Planning label: T4 lead 1 (team manager, hands-on)",true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,TM-04,USR-014,LEAD,1.0,false
+RS-0014,Pricing analyst,Planning label: T4 mid 2,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,TM-04,,MID,1.0,false
+RS-0015,Junior pricing analyst (part-time),Planning label: T4 junior 3 (part-time),true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,TM-04,,JUNIOR,0.5,false
+RS-0016,Lead inventory & availability planner,Planning label: T5 lead 1,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,TM-05,,LEAD,1.0,false
+RS-0017,Inventory & availability planner,Planning label: T5 mid 2,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,TM-05,,MID,1.0,false
+RS-0018,Inventory & availability planner 2,Planning label: T5 mid 3,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,TM-05,,MID,1.0,false
+RS-0019,"Senior search specialist (team manager, hands-on)","Planning label: T6 senior 1 (team manager, hands-on) · v0.2 display name: Senior search & merchandising specialist (team manager, hands-on)",true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,TM-06,USR-016,SENIOR,1.0,false
+RS-0020,Merchandising specialist,Planning label: T6 mid 2 · v0.2 display name: Search & merchandising specialist,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,TM-11,,MID,1.0,false
+RS-0021,Search specialist,Planning label: T6 mid 3 · v0.2 display name: Search & merchandising specialist 2,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,TM-06,,MID,1.0,false
+RS-0022,Junior merchandising specialist,Planning label: T6 junior 4 · v0.2 display name: Junior search & merchandising specialist,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,TM-11,,JUNIOR,1.0,false
+RS-0023,Lead storefront engineer,Planning label: T7 lead 1,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,TM-07,,LEAD,1.0,false
+RS-0024,Senior platform engineer,Planning label: T7 senior 2 · v0.2 display name: Senior storefront engineer,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,TM-12,,SENIOR,1.0,false
+RS-0025,Senior storefront engineer,Planning label: T7 senior 3 · v0.2 display name: Senior storefront engineer 2,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,TM-07,,SENIOR,1.0,false
+RS-0026,Senior platform engineer 2,Planning label: T7 senior 4 · v0.2 display name: Senior storefront engineer 3,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,TM-12,,SENIOR,1.0,false
+RS-0027,Storefront engineer,Planning label: T7 mid 5,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,TM-07,,MID,1.0,false
+RS-0028,Platform engineer,Planning label: T7 mid 6 · v0.2 display name: Storefront engineer 2,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,TM-12,,MID,1.0,false
+RS-0029,Junior storefront engineer,Planning label: T7 junior 7,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,TM-07,,JUNIOR,1.0,false
+RS-0030,Junior platform engineer,Planning label: T7 junior 8 · v0.2 display name: Junior storefront engineer 2,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,TM-12,,JUNIOR,1.0,false
+RS-0031,Lead QA engineer,Planning label: T8 lead 1,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,TM-08,,LEAD,1.0,false
+RS-0032,Senior release coordinator,Planning label: T8 senior 2 · v0.2 display name: Senior QA engineer,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,TM-13,,SENIOR,1.0,false
+RS-0033,QA engineer,Planning label: T8 mid 3,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,TM-08,,MID,1.0,false
+RS-0034,Release coordinator,Planning label: T8 mid 4 · v0.2 display name: QA engineer 2,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,TM-13,,MID,1.0,false
+RS-0035,Junior QA engineer (part-time),Planning label: T8 junior 5 (part-time),true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,TM-08,,JUNIOR,0.5,false
+RS-0036,Lead site reliability engineer,Planning label: T9 lead 1,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,TM-09,,LEAD,1.0,false
+RS-0037,Senior site reliability engineer,Planning label: T9 senior 2,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,TM-09,,SENIOR,1.0,false
+RS-0038,Site reliability engineer,Planning label: T9 mid 3,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,TM-09,,MID,1.0,false
+RS-0039,Junior site reliability engineer,Planning label: T9 junior 4,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,TM-09,,JUNIOR,1.0,false
+RS-0040,"Senior security analyst (team manager, hands-on)","Planning label: T10 senior 1 (team manager, hands-on)",true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,TM-10,USR-020,SENIOR,1.0,false
+RS-0041,Senior compliance analyst,Planning label: T10 senior 2 · v0.2 display name: Senior security analyst 2,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,TM-14,,SENIOR,1.0,false
+RS-0042,Security analyst (part-time),Planning label: T10 mid 3 (part-time),true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,TM-10,,MID,0.5,false
+RS-CU01,Contract copywriting pool (2-FTE capacity unit),Planning label: T3 contract copy pool (2-FTE capacity unit),true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,TM-03,,MID,1.0,true

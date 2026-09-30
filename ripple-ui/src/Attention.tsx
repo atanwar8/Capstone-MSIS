@@ -33,6 +33,8 @@ import {
   PopoverContent,
 } from "@/components/ui/popover";
 import * as M from "./model";
+import { act as serverAct } from "./api/live";
+import { post } from "./api/client";
 
 // Kind → the frozen status colour of its dot (amber "changed", red blocked).
 const KIND_COLOR = {
@@ -69,9 +71,23 @@ export function ContractDetail({ contract: c, p, me, update, openCommit }: any) 
     receiver = M.team(c.receiverTeamId),
     // ERD v2 personas: the program manager, or whoever may enter on the
     // changing team's deliverable (its manager or project manager).
-    canNotify = M.can(me, "change_dates") || (c.up && M.editable(c.up, me));
+    // Stage 3 (D08): against the backend, both actions exist only while the
+    // latest version still awaits the receiver's agreement (handoff state
+    // PROPOSED); once agreed, the server refuses a reminder or a second agreement.
+    awaiting = !M.LIVE || c.handoff?.state === "PROPOSED",
+    canNotify = awaiting && (M.can(me, "change_dates") || (c.up && M.editable(c.up, me)));
+  // Stage 3 (D08): the receiving team's manager agrees the new version; the
+  // agreement is per version and the old one stays in the history.
+  const canAgree = M.LIVE && awaiting && receiver && M.can(me, "edit_plan", receiver.id);
+  const agree = () =>
+    serverAct(() => post(`/handoffs/${c.handoff.id}/agree`), `Contract v${c.version} agreed by ${receiver?.name}`);
   const notify = () =>
-    update((s) => {
+    M.LIVE
+      ? serverAct(
+          () => post(`/handoffs/${c.handoff.id}/remind`),
+          `${receiver?.name} notified about contract v${c.version}`,
+        )
+      : update((s) => {
       s.notifications = s.notifications || [];
       s.notifications.unshift({
         id: Date.now(),
@@ -113,6 +129,11 @@ export function ContractDetail({ contract: c, p, me, update, openCommit }: any) 
         <span>{c.v2}</span>
       </div>
       <ButtonGroup>
+        {canAgree && (
+          <Button size="sm" onClick={agree}>
+            Agree v{c.version}
+          </Button>
+        )}
         {canNotify && (
           <Button size="sm" onClick={notify}>
             <Send className="size-3.5" />
@@ -130,7 +151,7 @@ export function ContractDetail({ contract: c, p, me, update, openCommit }: any) 
           </Button>
         )}
       </ButtonGroup>
-      {!canNotify && M.can(me, "act") && (
+      {awaiting && !canNotify && !canAgree && M.can(me, "act") && (
         <p className="permission-note">
           Only {changer?.manager} or the program manager can notify {receiver?.name}.
         </p>

@@ -1,0 +1,2 @@
+launch_id,display_name,description,synthetic_flag,created_by_user_id,created_at,updated_by_user_id,updated_at,revision_no,archived_at,program_id,state_code,planning_label
+LI-0001,Launch of the Ferrogrip fastener line on the web storefront (synthetic),"Introduce one new synthetic private-label fastener line (""Ferrogrip"", a fictional brand) to an established synthetic e-commerce web storefront, coordinated across fourteen synthetic teams.",true,USR-000,2027-01-11T08:00:00Z,USR-001,2027-01-29T16:30:00Z,2,,PRG-0001,ACTIVE,LAUNCH-F

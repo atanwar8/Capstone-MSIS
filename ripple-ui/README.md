@@ -7,7 +7,7 @@ A frontend-only cross-functional planning workspace for the Grainger MSIS capsto
 ## Run
 
 ```sh
-npm install
+npm ci
 npm run dev
 ```
 
@@ -20,7 +20,7 @@ npm test
 npx tsc --noEmit
 ```
 
-The production output is `dist/`. Serve that directory using a static web server. Fonts are bundled locally. No backend, external messaging, login, or live Grainger integration is involved.
+The production output is `dist/` (git-ignored). Fonts are bundled locally. The default build needs the Ripple API on port 8000 (`npm run preview` forwards `/api` to it); the offline design build (`VITE_RIPPLE_API=off npx vite --port 5175`) runs on the bundled data with no backend. No external messaging, login or live integration with any sponsor system is involved.
 
 ## Included workflows
 
@@ -43,6 +43,8 @@ The shadcn CLI installed the actual open-source primitives from https://ui.shadc
 
 ## Calculations and limits
 
+> **Offline design build only.** In the default, connected build every calculation below comes from the backend instead: working-day schedules (D01), dated hours × each named person's rate with estimates labelled (D03), ramp-up for people new to a project (D04), health and gates computed on the server (D09), and rights enforced on the server (D06). See `docs/architecture.md`.
+
 `public/ripple.logic.js` derives health from source facts; accepted work is not automatically complete. `public/impact.js` is a calendar-day finish-to-start approximation supporting lag, slack, cycle detection, informational-link exclusion, and protection of completed work. It is not a resource-optimization engine.
 
 Baseline labor cost uses assignment fractions, inclusive calendar weeks, and illustrative rates: lead $150/hour, senior $120, mid $90, junior $60, resource pool $100. New-project estimates use reserved weekly hours, the project duration, and $90/hour. Added scenario hours estimate cost but do not automatically shorten dates. Capacity is anchored to the March 5, 2027 snapshot. Workload is planned allocation, not logged time.
@@ -51,4 +53,4 @@ Personas are frontend demonstrations, not authorization boundaries. Team-manager
 
 ## Verification
 
-Production build, TypeScript check, and 11 scheduling/visibility regression checks pass. Browser checks covered the four-report Platform org chart, weekly navigation, scenario impact, decision submission and leadership approval, connected project creation, manager allocation, progress editing, reload persistence, deliverable search, and a 390px phone layout with no page-level horizontal overflow. Test-created records were reset afterward.
+Production build, TypeScript check, and the 97 checks of `npm test` (17 scheduling/visibility, 23 allocation, 33 rights, 14 search, 10 CSV) pass. Browser checks covered the four-report Platform org chart, weekly navigation, scenario impact, decision submission and leadership approval, connected project creation, manager allocation, progress editing, reload persistence, deliverable search, and a 390px phone layout with no page-level horizontal overflow. Test-created records were reset afterward.

@@ -6,6 +6,7 @@ Local commands (run from backend/ with the virtual environment active):
     python -m app.cli reset        # DELETE the local database file, migrate and seed again
     python -m app.cli report       # print the import report of the current database
     python -m app.cli dictionary   # print the data dictionary (tables, columns, keys) as Markdown
+    python -m app.cli api-docs     # print the API reference (every endpoint) as Markdown
 
 `reset` is the only destructive command and only touches the SQLite file named
 by RIPPLE_DATABASE_URL (default backend/var/ripple.db). Database files are never
@@ -81,9 +82,103 @@ def dictionary() -> str:
     return "\n".join(lines)
 
 
+def api_docs() -> str:
+    """The API reference, generated from the running app so it never drifts from it:
+    every endpoint from FastAPI's OpenAPI schema (method, path, parameters, request
+    body), and the service function each route calls with that function's docstring
+    (read from the route's source). docs/api-reference.md is this output."""
+    import inspect
+    import re as _re
+    from .api import routes as R
+    from .main import app
+    spec = app.openapi()
+    schemas = spec.get("components", {}).get("schemas", {})
+    endpoint = {(route.path, method.lower()): route.endpoint
+                for route in app.routes if hasattr(route, "methods") for method in route.methods}
+
+    def type_of(prop: dict) -> str:
+        if "$ref" in prop:
+            return prop["$ref"].split("/")[-1]
+        if "anyOf" in prop:
+            return " or ".join(type_of(x) for x in prop["anyOf"] if x.get("type") != "null") + " (optional)"
+        if prop.get("type") == "array":
+            return f"list of {type_of(prop.get('items', {}))}"
+        if "enum" in prop:
+            return " · ".join(str(v) for v in prop["enum"])
+        return prop.get("format") or prop.get("type") or "any"
+
+    def services_called(fn) -> list[str]:
+        src = inspect.getsource(fn)
+        names = []
+        for mod, attr in _re.findall(r"\b([a-z_]+)\.([a-z_]+)\b", src):   # called, or passed to write()
+            target = getattr(getattr(R, mod, None), attr, None)
+            if callable(target) and getattr(target, "__module__", "").startswith("app.services") and f"{mod}.{attr}" not in names:
+                names.append(f"{mod}.{attr}")
+        for name in ("project_cost", "can"):
+            if _re.search(rf"\b{name}\(", src) and name not in names:
+                names.append(name)
+        return names
+
+    def first_para(doc: str | None) -> str:
+        return " ".join((doc or "").strip().split("\n\n")[0].split())
+
+    lines = ["# Ripple API reference", "",
+             "Generated from the running app by `python -m app.cli api-docs` (FastAPI's OpenAPI schema and the route",
+             "sources). Do not edit by hand; regenerate after changing an endpoint. The interactive version is at",
+             "`http://127.0.0.1:8000/docs` while the API runs.", "",
+             "Every endpoint except `/api/health` and `/api/personas` needs the `X-Ripple-Actor` header: the acting user",
+             "in the synthetic demo (a persona switcher, not authentication; golden rules D06, D11). Errors: 401 no actor,",
+             "403 not allowed, 404 no such record, 409 conflicts with the current state, 422 invalid input, each with a",
+             "`detail` sentence. Rights are checked by the services named below (`services/rights.py`).", ""]
+    tag_order = []
+    for path, ops in spec["paths"].items():
+        for op in ops.values():
+            for t in op.get("tags", ["other"]):
+                if t not in tag_order:
+                    tag_order.append(t)
+    lines += ["| Group | Endpoints |", "|---|---|"]
+    for tag in tag_order:
+        n = sum(1 for ops in spec["paths"].values() for op in ops.values() if tag in op.get("tags", ["other"]))
+        lines.append(f"| [{tag}](#{tag}) | {n} |")
+    lines.append("")
+    for tag in tag_order:
+        lines += [f"## {tag}", ""]
+        for path, ops in spec["paths"].items():
+            for method, op in ops.items():
+                if tag not in op.get("tags", ["other"]):
+                    continue
+                lines += [f"### `{method.upper()} {path}`", ""]
+                doc = first_para(op.get("description"))
+                fn = endpoint.get((path, method))
+                called = services_called(fn) if fn else []
+                if doc:
+                    lines += [doc, ""]
+                for name in called:
+                    mod, _, attr = name.rpartition(".")
+                    target = getattr(getattr(R, mod, None), attr, None) if mod else None
+                    sdoc = first_para(getattr(target, "__doc__", None)) if target else ""
+                    lines.append(f"- Calls `services/{mod}.py` `{attr}`" + (f": {sdoc}" if sdoc else "") if mod
+                                 else f"- Calls `{name}`")
+                params = [x for x in op.get("parameters", []) if x.get("in") != "header"]
+                if params:
+                    lines.append("- Parameters: " + "; ".join(
+                        f"`{x['name']}` ({x['in']}, {type_of(x.get('schema', {}))}{', required' if x.get('required') else ''})"
+                        for x in params))
+                body = op.get("requestBody", {}).get("content", {}).get("application/json", {}).get("schema")
+                if body:
+                    name = type_of(body)
+                    sch = schemas.get(name, {})
+                    req = set(sch.get("required", []))
+                    fields = "; ".join(f"`{k}` ({type_of(v)}{', required' if k in req else ''})"
+                                       for k, v in sch.get("properties", {}).items())
+                    lines.append(f"- Body `{name}`: {fields}" if fields else f"- Body `{name}`")
+                lines.append("")
+    return "\n".join(lines).rstrip() + "\n"
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="python -m app.cli", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=["migrate", "seed", "reset", "report", "dictionary"])
+    ap.add_argument("command", choices=["migrate", "seed", "reset", "report", "dictionary", "api-docs"])
     args = ap.parse_args(argv)
     if args.command == "migrate":
         migrate()
@@ -101,6 +196,8 @@ def main(argv=None) -> int:
             print(json.dumps(run.report if run else {"seeded": False}, indent=2, default=str))
     elif args.command == "dictionary":
         print(dictionary())
+    elif args.command == "api-docs":
+        sys.stdout.write(api_docs())
     return 0
 
 

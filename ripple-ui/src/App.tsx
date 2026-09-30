@@ -20,6 +20,7 @@ import {
   Code2,
   Database,
   Download,
+  FileUp,
   Ellipsis,
   FileCheck2,
   Flag,
@@ -76,6 +77,7 @@ const Icons = {
   Code2,
   Database,
   Download,
+  FileUp,
   Ellipsis,
   FileCheck2,
   Flag,
@@ -181,7 +183,7 @@ import * as M from "./model";
 import { act, loadWorkspace, registerAct, savePrefs } from "./api/live";
 import { post } from "./api/client";
 import Builder, { ProjectPlans } from "./Builder";
-import { CostLineForm, CostLineRow, NewTeamDialog } from "./Intake";
+import { CostLineForm, CostLineRow, ImportDialog, NewTeamDialog } from "./Intake";
 import { AssumptionsCard } from "./Assumptions";
 import { TeamPanel, CommitmentPanel, ScenarioPanel } from "./Panels";
 import TimelineBoard from "./TimelineBoard";
@@ -942,6 +944,8 @@ export default function App() {
                 </div>
                 <div className="heading-actions">
                   <NewTeamDialog me={me} />
+                  {/* h53: the file version of New team, for the program manager. */}
+                  <ImportDialog kind="teams" me={me} />
                   <Badge variant="secondary">
                     {M.teams.reduce((s, t) => s + t.members.length, 0)} people &
                     resource units

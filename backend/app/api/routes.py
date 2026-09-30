@@ -281,6 +281,18 @@ def post_person(team_id: str, body: S.PersonIn, actor: Actor = Depends(get_actor
     return {"person_id": p.person_id}
 
 
+@router.post("/teams/{team_id}/people/import", tags=["intake"])
+def import_people(team_id: str, body: S.ImportIn, actor: Actor = Depends(get_actor), session: Session = Depends(get_session)):
+    """h53: check (apply false) or add (apply true) the people in a file, all or nothing (D11)."""
+    return write(session, intake.import_people, session, fresh(session), actor, team_id=team_id, rows=body.rows, apply=body.apply)
+
+
+@router.post("/teams/import", tags=["intake"])
+def import_teams(body: S.ImportIn, actor: Actor = Depends(get_actor), session: Session = Depends(get_session)):
+    """h53: check (apply false) or create (apply true) the teams in a file, all or nothing (D11)."""
+    return write(session, intake.import_teams, session, fresh(session), actor, rows=body.rows, apply=body.apply)
+
+
 @router.post("/people/{person_id}/availability", tags=["intake"])
 def post_availability(person_id: str, body: S.AvailabilityIn, actor: Actor = Depends(get_actor),
                       session: Session = Depends(get_session)):

@@ -202,9 +202,15 @@ export function NotificationList({ p, state, me, update, openCommit }: any) {
                   <HoverCard openDelay={100}>
                     <HoverCardTrigger asChild>
                       <button type="button" className="notif-recipients" aria-label="Recipients and routing rule">
+                        {/*
+                          h52 (30 Sep 2026): each recipient is a filled circle with
+                          a border in the row's colour, built like the "+N" chip
+                          beside it and the Timeline's avatar stack, so the
+                          initials read as separate people, not as one word.
+                        */}
                         <span className="flex -space-x-1">
                           {shown.map((x) => (
-                            <Avatar key={x.name} className="size-6 border-2 border-card text-[9px]" title={`${x.name} · ${x.teams.join(", ")}`}>
+                            <Avatar key={x.name} className="notif-avatar" title={`${x.name} · ${x.teams.join(", ")}`}>
                               <AvatarFallback>{M.initials(x.name)}</AvatarFallback>
                             </Avatar>
                           ))}
@@ -214,12 +220,12 @@ export function NotificationList({ p, state, me, update, openCommit }: any) {
                             </span>
                           )}
                           {n.pm && pm && (
-                            <Avatar className="size-6 border-2 border-card text-[9px]" title={`${pm.name} · Program manager`}>
+                            <Avatar className="notif-avatar" title={`${pm.name} · Program manager`}>
                               <AvatarFallback>{M.initials(pm.name)}</AvatarFallback>
                             </Avatar>
                           )}
                           {n.leadership && lead && (
-                            <Avatar className="size-6 border-2 border-card text-[9px]" title={`${lead.name} · Leadership`}>
+                            <Avatar className="notif-avatar" title={`${lead.name} · Leadership`}>
                               <AvatarFallback>{M.initials(lead.name)}</AvatarFallback>
                             </Avatar>
                           )}

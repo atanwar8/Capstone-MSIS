@@ -175,6 +175,12 @@ button {
 .danger-progress [data-slot="progress-indicator"] {
   background: #ee4b58;
 }
+/*
+ * Every form field is at least 39 px, the sheets' standard field height. A
+ * control drawn deliberately compact (a 30 px hours box beside a 31 px button,
+ * a 24 px number inside a sentence) states its own min-height beside its
+ * height; without it this floor wins and the row misaligns (h51, 30 Sep 2026).
+ */
 [data-slot="input"],
 [data-slot="textarea"],
 [data-slot="select-trigger"] {
@@ -3601,6 +3607,21 @@ fieldset:disabled textarea {
 .notif-open {
   width: 56px;
 }
+/* h52: a recipient's initials in the same circle as the "+N" chip below. */
+.notif-avatar {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--card);
+  background: #292929;
+  font-size: 9px;
+  font-weight: 500;
+}
+.notif-avatar [data-slot="avatar-fallback"] {
+  background: #292929; /* .avatar, the app's avatar fill */
+  color: #d2d2d2;
+  font-size: 9px; /* the fallback's own text-sm (12.25 px) overflowed the 24 px circle */
+}
 .notif-more {
   display: grid;
   place-items: center;
@@ -3722,6 +3743,7 @@ fieldset:disabled textarea {
 .plan-person input {
   width: 88px;
   height: 30px;
+  min-height: 30px; /* h51: level with the plan row's 31 px buttons, not the 39 px field floor */
   text-align: right;
   flex-shrink: 0;
 }
@@ -4247,6 +4269,7 @@ fieldset:disabled textarea {
   display: inline-block;
   width: 58px;
   height: 24px;
+  min-height: 24px; /* h51: a number inside a sentence keeps the line's height */
   padding: 0 6px;
   margin: 0 4px;
   font-size: 11px;
@@ -4482,6 +4505,7 @@ fieldset:disabled textarea {
 .answer-note {
   max-width: 520px; /* h48: wide enough for the placeholder that says where the note goes */
   height: 30px;
+  min-height: 30px; /* h51: level with the Inbox row's 30 px buttons */
   margin-top: 6px;
   font-size: 12px;
 }
@@ -4630,3 +4654,46 @@ fieldset:disabled textarea {
 .budget-line.cost-line-confirm > span {
   color: #ddd;
 }
+
+/* h53 (30 Sep 2026): importing people or teams from a file. The trigger sits
+   beside its form (the Add person button, or New team); the dialog uses the
+   sheet form's label style, Ripple's notes and a scrolling table of the rows
+   with each row's check in the note grey or the text amber. */
+.intake-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.import-dialog {
+  max-width: 720px; /* unlayered, so it wins over the dialog's sm:max-w-lg utility */
+}
+.import-body {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.import-body > .text-action {
+  justify-self: start;
+}
+.import-file {
+  display: grid;
+  gap: 8px;
+  color: #acacac;
+  font-size: 11px;
+}
+.import-summary {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.import-rows {
+  max-height: 300px;
+  overflow: auto;
+  border: 1px solid #2b2b2b;
+  border-radius: 8px;
+}
+.import-rows td,
+.import-rows th {
+  font-size: 12px;
+}
+

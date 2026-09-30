@@ -380,7 +380,7 @@ bad += [d0['dependency_id'] for d0 in DEPS if d0['required_predecessor_state_cod
 bad += [d0['dependency_id'] for d0 in DEPS if d0['lag_days'] < 0]
 (ok if not bad else fail)('V-DEP-01/03/04/05 edge basics', '; '.join(bad[:5]) or f'{len(DEPS)} edges: FS, valid states, lag>=0, no self-loop')
 sb = [d0 for d0 in DEPS if d0['schedule_bearing_flag'] and d0['state_code']!='REJECTED']
-info('edge split', f'{len(sb)} schedule-bearing, {len(DEPS)-len(sb)} informational (documented in ASM-0039: 39 / 5)')
+info('edge split', f'{len(sb)} schedule-bearing, {len(DEPS)-len(sb)} informational (documented in ASM-0040: 44 / 5)')
 # DAG check (Kahn)
 adj = defaultdict(list); indeg = defaultdict(int); nodes = set()
 for d0 in sb:

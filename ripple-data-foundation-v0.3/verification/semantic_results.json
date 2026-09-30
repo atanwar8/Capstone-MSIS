@@ -2,7 +2,7 @@
  {
   "level": "PASS",
   "rule": "A-01 every state transition is a legal edge of its state model (07_ \u00a72)",
-  "detail": "498 transitions across 246 chains, all legal"
+  "detail": "513 transitions across 251 chains, all legal"
  },
  {
   "level": "PASS",
@@ -147,7 +147,7 @@
  {
   "level": "PASS",
   "rule": "C-01 every coded value belongs to its enumeration",
-  "detail": "3591 coded values across 39 fields conform"
+  "detail": "3656 coded values across 39 fields conform"
  },
  {
   "level": "PASS",

@@ -9,7 +9,7 @@ RESULT: 67 PASS · 0 FAIL · 2 WARN · 1 INFO
         SRC-0010 locator '30:22, sponsors'
 
 --- passes ---
-[PASS] A-01 every state transition is a legal edge of its state model (07_ §2) — 498 transitions across 246 chains, all legal
+[PASS] A-01 every state transition is a legal edge of its state model (07_ §2) — 513 transitions across 251 chains, all legal
 [PASS] A-02 history fields with no state model encoded here — none — every history chain is on a modelled field
 [PASS] A-03 every transition made by the role the rules name, in the right team scope — all acting roles conform (owner TM / consumer TM / predecessor-successor TM / PM / gate approver / system)
 [PASS] A-05 every acting role assignment was active at the moment of the transition — all 458 acted-under assignments active at changed_at
@@ -37,7 +37,7 @@ RESULT: 67 PASS · 0 FAIL · 2 WARN · 1 INFO
 [PASS] B-21 V-PH-03: no phase ends after the hard stop — all phases end ≤ hard stop; 1 post-launch phase(s) end after target (allowed)
 [PASS] B-22 go-live event date equals the communicated TARGET_DATE — MS-LIVE 2027-04-23 vs CN-0001 2027-04-23
 [PASS] B-23 phase-closing gates are dated at their phase end — every closing gate coincides with its phase end
-[PASS] C-01 every coded value belongs to its enumeration — 3591 coded values across 39 fields conform
+[PASS] C-01 every coded value belongs to its enumeration — 3656 coded values across 39 fields conform
 [PASS] C-02 no coded column escapes the enumeration check — all *_code columns mapped (milestone state checked by kind in B-10; readiness domain is a reference-list FK)
 [PASS] C-04 no sparsely-null column that looks like an accidental omission — null patterns match the dictionary's optional fields
 [PASS] C-05 resources: capacity in (0,1]; capacity units have no login — 43 resources conform

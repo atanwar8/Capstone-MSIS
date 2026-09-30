@@ -194,3 +194,17 @@ A second reading of the W4 and W5 transcripts and minutes found no requirement m
 | — | The sponsor's document names leave the backend notes, seeds and two code comments; neutral labels, with the source manifest's sha256 identifying each original. The prohibited-terms check reads only data and seed values, so file names had slipped through | CLAUDE.md | Built, `c86be77` |
 
 Open, not decided: an optional C-25 → C-26 dependency, so a late search test exit would also reach the cutover (a data change, for the data workstream).
+
+## Open items closed (decided by Aneesh, 30 Sep 2026)
+
+Aneesh asked for every item left open on 29 Sep to be closed. Each was put as a question with a recommended option where a choice was his; he took the recommended option each time. Screen changes are built on their own branches and merge only after he has seen them.
+
+| Item | Decision | Rule | State |
+|---|---|---|---|
+| C-25 → C-26 (open above) | The five test exits gate the cutover: PKG-0003 AM-34, DEP-0045 to DEP-0049 (C-25.1–C-25.5 → C-26). C-25 is a parent the schedule does not roll up, so a single C-25 → C-26 edge would move nothing (measured). The baseline launch stays 23 Apr; a C-05 slip to 19 Mar now moves it to 30 Apr. ASM-0040 supersedes ASM-0039 | D08, D10 | Built, `7bbdba4`; test `2cdece2` |
+| Data-package citations | PKG-0003 AM-33: fifteen source citations titled with the sponsor's file names become neutral labels; locators, dates and notes unchanged; the upgrade script refuses to write if a prohibited term appears in the package, and the backend name scan now splits words at case changes | CLAUDE.md | Built, `7bbdba4`, `0f7dcf4`; test `2cdece2` |
+| F | Applied as the change note words it, to new versions beside the originals (outside Git): project charter v3.2 (the four passages and a v3.2 revision row dated 30 Sep 2026) and RAID log 3 (assumption 12 reworded, assumption 13 added, row 12 heightened to show its text). The originals are unchanged. Not changed, for Aneesh to decide: the charter's page footer still reads "Version 3.0" (as in v3.1), its revision history has no v3.1 row, and the RAID log's "Last Reviewed" still reads 9/25/2026 | D03, D04 | Done, 30 Sep 2026 |
+| G | Built, reversing the deferral. Asked while building: the design first described (the program manager imports people) conflicts with D06/D11, which let only a team's own manager add people. Decided: two entry points, rules unchanged. A team's manager imports people beside "Add a person"; the program manager imports teams beside "New team". Every row is checked with the form's own rules and nothing is added until every row passes | D06, D11 | Built, `25500cc` (picked 30 Sep) |
+| Duplicates | 174 sync-duplicate files committed by "backend Updates" (PR #11) are untracked, kept on disk | — | Done, `1306e0b` |
+| 39 px field floor | Compact controls keep their declared height (h51) | — | Built, `f847eee` (picked 30 Sep) |
+| Recipient initials | Each Inbox recipient is a separate circle (h52) | — | Built, `d5fcbe9` (picked 30 Sep) |

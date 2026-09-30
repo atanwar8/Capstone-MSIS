@@ -78,8 +78,9 @@ AM-32  The cutover sequence as dependencies (decision E, 29 Sep 2026). ASM-0022
        by the program manager in the planning window (the V-DEP-07 pattern of
        the existing edges). No planned date moves: every successor already
        starts after its predecessor ends. ASM-0039 supersedes ASM-0022.
-AM-33  Neutral titles for the sponsor's documents (30 Sep 2026; the same
-       decision as the backend's neutral labels, c86be77). Source citations were
+AM-33  Neutral titles for the sponsor's documents (30 Sep 2026, decided by the
+       data owner when closing the open items; the backend's notes and seeds
+       had the same fix on 29 Sep, c86be77). Source citations were
        titled with the original file names, which carry the client's name (a
        prohibited term, verification/prohibited_terms.sha256); they now read as
        neutral labels ("W4 sync transcript (raw)"), and the package description

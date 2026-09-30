@@ -1,3 +1,5 @@
+> **Archived 30 Sep 2026 — planning notes, not requirements.** Working prompts and a validation note from 19–21 Sep 2026, moved here from `Claude outputs/`. Superseded by the decision logs; see `docs/archive/README.md`.
+
 # Ripple - close out slice 6 and hand over to the data model (20 Sep 2026)
 
 ## What this session is

@@ -1,3 +1,5 @@
+> **Archived 30 Sep 2026 — planning notes, not requirements.** Working prompts and a validation note from 19–21 Sep 2026, moved here from `Claude outputs/`. Superseded by the decision logs; see `docs/archive/README.md`.
+
 # 25 - UI validation against the 18 Sep sync (full transcript)
 
 **Date:** 19 Sep 2026. **Author:** Claude (Cowork), for Aneesh.

@@ -1,0 +1,13 @@
+# Wireframe build · slice 3 — P18, P19, P11
+
+**Date:** 17 Sep 2026 · **Branch:** `Annesh-proposed-changes-development` · **Judge:** Aneesh (screenshot check after each slice; alternatives drawn in place on request).
+
+| Proposal | Commit | Where | Construction | Pictures |
+|---|---|---|---|---|
+| P18 resource plan state per team | `p18, p19:` | Builder canvas, inside each team node | A dot and word under the manager's name, where the handoff count already sits: "No plan yet" (grey), "Plan requested" (amber), "Plan in" (green). The deck drew floating chips; the 17 Sep evaluation moved them into the card so the canvas stays readable. The node card grew one line (128 px) and the connector routing follows it. | `p18-builder-nodes-plan-state.png` |
+| P19 budget roll-up, leadership signs off | `p18, p19:` | Builder, Resource plan panel under the canvas; Inbox decision row | One row per participating team: plan state, the weekly hours its manager stated, the cost at the demo mid rate over the project window. The program manager requests a plan from a team that has none, writes a note and sends the total to leadership, which raises a Pending decision in the Inbox carrying the note and the teams that are in. A team manager states hours for their own team only; leadership is read-only here and approves in the Inbox. On creation the stated hours become the project's allocations, so `budget()` and the capacity cards read the same numbers. | `p19-resource-plan-P1.png`, `p19-resource-plan-P2-pricing.png`, `p19-resource-plan-P1-note.png`, `p19-inbox-plan-decision.png` |
+| P11 check-in summary | `p11:` | Overview · Team readiness card foot; Deliverables toolbar | "What changed since <last check-in> (n)" and a Check-in summary chip open a sheet: a picker over the eight real check-in dates in the package, four counts (forecast moves, delivered, signals, gates), the change table Aneesh picked in design-lab round 3 (item, before, now, delta badge, reason), the signals raised in the window, the gates that moved, and "Copy as check-in summary" which puts the agenda on the clipboard as plain text. This is the proposal that replaces the check-in deck. | `p11-checkin-summary-P1.png`, `p11-overview-link.png` |
+
+All three: build, 11 tests and tsc green; nothing pushed to `main`.
+
+**One change the flow forced.** P18 and P19 run across personas: the program manager asks, the team manager answers. Every persona switch remounts the page, and the builder canvas lived only in component state, so the draft was lost each time and the flow could not be demonstrated. The draft is now kept in app state and written back after each change; dragging stays local so the canvas is still smooth. It is cleared when the project is created.

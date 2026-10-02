@@ -37,6 +37,7 @@ import { Icon, Status } from "../App";
 import TimelineBoard from "../TimelineBoard";
 import { CommitmentPanel } from "../Panels";
 import { CheckinSheet } from "../Checkin";
+import { AnswerNote } from "../Notifications";
 import * as M from "../model";
 import { Session } from "./session";
 import { decide as record, useSharedState } from "./store";
@@ -50,7 +51,9 @@ export default function LeadershipView({ session, onSignOut }: { session: Sessio
     [cut, setCut] = useState<"team" | "phase" | "seniority">("team"),
     [commitId, setCommitId] = useState<string | null>(null),
     // h68: the check-in summary sheet (Checkin.tsx, P11), as the Overview opens it.
-    [checkin, setCheckin] = useState(false);
+    [checkin, setCheckin] = useState(false),
+    // h69: the optional note typed under a pending decision (Q10), by decision id.
+    [notes, setNotes] = useState<Record<string, string>>({});
   const me = M.personaFor(session.userId),
     actor = { id: session.userId, name: session.name },
     p = state.projects.find((x: any) => x.id === (projectId || state.current)) || state.projects[0],
@@ -106,7 +109,7 @@ export default function LeadershipView({ session, onSignOut }: { session: Sessio
         ? Math.round((b.toDate / b.total) * 100)
         : 0;
 
-  const decide = (d: any, outcome: "Approved" | "Declined") => record(update, d, outcome, actor);
+  const decide = (d: any, outcome: "Approved" | "Declined") => record(update, d, outcome, actor, (notes[d.id] || "").trim() || null);
 
   const exportBudget = () => {
     const blob = new Blob(
@@ -441,12 +444,57 @@ export default function LeadershipView({ session, onSignOut }: { session: Sessio
                   <span className="ld-decision-icon">
                     <GitPullRequest size={15} />
                   </span>
+                  {/*
+                    h69 (round 12): the Inbox's decision row (App.tsx), so
+                    leadership reads a request the same way in both places: a
+                    resource plan as the program manager's forecast total, the
+                    teams in it and the note they wrote; a support request as
+                    its additional cost and the total if approved, against the
+                    approved budget (h47). The optional note (Q10) goes with
+                    Approve or Decline and stays on the decided row.
+                  */}
                   <div>
                     <strong>{d.name}</strong>
                     <p>
-                      {d.person} · {M.money(d.cost || 0)}
-                      {d.teams?.length ? ` · ${d.teams.join(", ")}` : ""}
+                      {d.kind === "plan" ? (
+                        `${d.person} · ${M.money(d.cost || 0)} ${M.LIVE ? "forecast total" : "indicative labour"}${d.teams?.length ? ` · ${d.teams.join(" · ")}` : ""}`
+                      ) : (
+                        <>
+                          {d.person} · {M.money(d.cost || 0)} estimated additional cost
+                          {d.state === "Pending" &&
+                            (() => {
+                              const total = M.budget(p, state) + (d.cost || 0);
+                              return (
+                                <>
+                                  {" "}· if approved {M.money(total)}
+                                  {approved != null &&
+                                    (total > approved ? (
+                                      <span className="amber">
+                                        , {M.money(total - approved)} over the {M.money(approved)} budget
+                                      </span>
+                                    ) : (
+                                      `, within the ${M.money(approved)} budget`
+                                    ))}
+                                </>
+                              );
+                            })()}
+                        </>
+                      )}
                     </p>
+                    {d.kind === "plan" && d.note && <p className="decision-note">“{d.note}”</p>}
+                    {M.LIVE && canApprove && d.state === "Pending" && (
+                      <AnswerNote
+                        value={notes[d.id]}
+                        onChange={(v: string) => setNotes({ ...notes, [d.id]: v })}
+                        label="Add a note"
+                        placeholder={`Optional; sent to ${d.person || "the requester"} with your decision`}
+                      />
+                    )}
+                    {d.decisionNote && (
+                      <p className="decision-note">
+                        {d.state}: “{d.decisionNote}”
+                      </p>
+                    )}
                   </div>
                   <span className={"ld-decision-state " + String(d.state).toLowerCase()}>{d.state}</span>
                   {canApprove && d.state === "Pending" && (

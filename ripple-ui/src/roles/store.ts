@@ -539,10 +539,12 @@ export function respond(update: Update, n: any, me: Me, answer: Answer, note: st
  * approved budget request sets the project's approved budget (D03, D06
  * leadership budget-approval exception). Offline, the decision's state.
  */
-export function decide(update: Update, d: any, outcome: "Approved" | "Declined", me: Me) {
+export function decide(update: Update, d: any, outcome: "Approved" | "Declined", me: Me, note: string | null = null) {
+  // h69 (round 12): leadership's optional note (Q10) goes with the decision, as
+  // from the Inbox; the service keeps it and sends it to whoever asked.
   if (M.LIVE)
     return act(
-      () => post(`/decisions/${d.id}`, { outcome: outcome === "Approved" ? "APPROVED" : "REJECTED", note: null }),
+      () => post(`/decisions/${d.id}`, { outcome: outcome === "Approved" ? "APPROVED" : "REJECTED", note }),
       outcome === "Approved" ? "Decision approved" : "Decision declined",
     );
   update((s) => {

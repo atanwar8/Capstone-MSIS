@@ -2871,6 +2871,14 @@ button.ld-row:hover {
   color: var(--mut);
   font-size: 12.5px;
 }
+/* h69 (round 12): a quoted note on a decision in the Inbox's .decision-note size. */
+.ld-decision p.decision-note {
+  color: #a8a8a8;
+  font-size: 11px;
+}
+.ld-decision .answer-note {
+  max-width: 520px;
+}
 .ld-decision-state {
   padding: 2px 9px;
   border: 1px solid var(--ln2);

@@ -47,7 +47,7 @@ import {
   PackageCheck,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { Icon } from "../App";
+import { Icon, Status } from "../App";
 import * as M from "../model";
 import { phaseShort } from "./api";
 import { LIFECYCLE_WORD, NOT_CONNECTED, NewDeliverable, proposeDeliverable, setLifecycle } from "./store";
@@ -458,12 +458,8 @@ function Card({ c, data, selected, dragging, flash, waits, movable, onPointerDow
             {waits}
           </span>
         )}
-        {flagged && (
-          <span className="kb-status">
-            <i className={"kb-dot " + st.level} />
-            {STATUS_WORD[st.level]}
-          </span>
-        )}
+        {/* h55: the status word is the workspace's Status (App.tsx 243), as in every table. */}
+        {flagged && <Status value={st.level} />}
         <span className="kb-owner" title={team?.manager}>
           <Monogram name={team?.manager || "?"} size={22} />
         </span>

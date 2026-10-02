@@ -62,17 +62,27 @@
   color: var(--mut);
   background: var(--background);
 }
+/* h55 (round 8): the role views' furniture takes the workspace's own values,
+   measured on the program manager's screens at 1440×900: the top bar is
+   index.css .topbar (489, 499), the brand .brand-mark (250) and .brand > span
+   (259), the synthetic-data marker .snapshot-label (512), buttons the global
+   [data-slot="button"] rules (133–154) over the shadcn Button, page titles
+   the global h1 (83), section titles the h3 every card head uses (93, App.tsx
+   Head), subtitles .page-heading p / .card-head p (555, 699), and the eyebrow
+   .eyebrow (532). */
 .rv-topbar {
   position: sticky;
   top: 0;
   z-index: 30;
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 14px;
   height: 60px;
-  padding: 0 32px;
-  border-bottom: 1px solid var(--ln);
+  padding: 0 30px;
+  border-bottom: 1px solid #252525;
   background: var(--background);
+  color: #858585;
+  font-size: 11px;
 }
 .rv-brand {
   display: flex;
@@ -83,17 +93,18 @@
 .rv-brand-mark {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 35px;
+  height: 35px;
   border-radius: 10px;
   background: #242424;
-  border: 1px solid #3a3a3a;
+  border: 1px solid #414141;
   color: var(--foreground);
 }
 .rv-brand-name {
-  font-size: 17px;
+  color: var(--foreground);
+  font-size: 19px;
   font-weight: 600;
-  letter-spacing: -0.4px;
+  letter-spacing: -0.5px;
   line-height: 1.15;
 }
 .rv-brand-name small {
@@ -109,8 +120,8 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
-  color: var(--mut);
-  font-size: 12px;
+  color: #858585;
+  font-size: 11px;
 }
 .rv-crumbs span {
   display: inline-flex;
@@ -119,8 +130,8 @@
   white-space: nowrap;
 }
 .rv-crumbs .current {
-  color: var(--fg);
-  font-weight: 500;
+  color: #d2d2d2;
+  font-weight: 400;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -133,11 +144,11 @@
 .rv-synthetic {
   display: inline-flex;
   align-items: center;
-  padding: 4px 8px;
+  padding: 4px 7px;
   border: 1px solid #303030;
-  border-radius: 6px;
-  color: var(--mut);
-  font-size: 11px;
+  border-radius: 5px;
+  color: #888;
+  font-size: 10px;
   white-space: nowrap;
 }
 .rv-synthetic i {
@@ -216,15 +227,15 @@
   margin-bottom: 20px;
 }
 .rv-pagehead h1 {
-  font-size: 28px;
+  font-size: 29px;
   font-weight: 600;
-  letter-spacing: -1px;
-  line-height: 1.2;
+  letter-spacing: -1.1px;
+  line-height: 1.35;
 }
 .rv-pagehead p {
-  margin-top: 4px;
+  margin-top: 6px;
   color: var(--mut);
-  font-size: 13px;
+  font-size: 12px;
 }
 .rv-pagehead-actions {
   display: flex;
@@ -236,9 +247,11 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  margin-bottom: 6px;
-  color: var(--mut);
-  font-size: 12px;
+  margin-bottom: 10px;
+  color: #8b8b8b;
+  font-size: 9px;
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
 }
 .rv-section {
   margin-top: 36px;
@@ -252,14 +265,14 @@
   margin-bottom: 14px;
 }
 .rv-section-head h2 {
-  font-size: 20px;
+  font-size: 15px;
   font-weight: 600;
-  letter-spacing: -0.5px;
+  letter-spacing: -0.2px;
 }
 .rv-section-head p {
-  margin-top: 2px;
+  margin-top: 5px;
   color: var(--mut);
-  font-size: 13px;
+  font-size: 12px;
 }
 .rv-section-actions {
   display: flex;
@@ -288,11 +301,11 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  height: 36px;
+  height: 37px;
   padding: 0 14px;
-  border: 1px solid var(--ln2);
+  border: 1px solid #2d2d2d;
   border-radius: 9px;
-  background: var(--s2);
+  background: #0d0d0d;
   color: var(--fg);
   font-size: 13px;
   font-weight: 500;
@@ -303,8 +316,8 @@
     border-color 0.15s;
 }
 .rv-btn:hover:not(:disabled) {
-  background: var(--s3);
-  border-color: #454545;
+  background: #252525;
+  border-color: #444;
 }
 .rv-btn:focus-visible,
 .rv-icon-btn:focus-visible,
@@ -313,26 +326,21 @@
   outline-offset: 2px;
 }
 .rv-btn:disabled {
-  opacity: 0.45;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 .rv-btn.primary {
-  background: #f4f4f4;
-  border-color: #f4f4f4;
-  color: #111;
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
 }
 .rv-btn.primary:hover:not(:disabled) {
-  background: #fff;
-  border-color: #fff;
-}
-.rv-btn.ghost {
-  background: transparent;
+  background: color-mix(in oklab, var(--primary) 90%, transparent);
+  border-color: transparent;
 }
 .rv-btn.sm {
-  height: 30px;
-  padding: 0 11px;
-  border-radius: 8px;
-  font-size: 12.5px;
+  height: 31px;
+  padding: 0 10.5px;
 }
 .rv-btn.wide {
   width: 100%;
@@ -715,10 +723,10 @@
 .rv-auth-brand {
   display: flex;
   align-items: center;
-  gap: 11px;
-  font-size: 17px;
+  gap: 10px;
+  font-size: 19px;
   font-weight: 600;
-  letter-spacing: -0.4px;
+  letter-spacing: -0.5px;
 }
 .rv-auth-brand span:last-child {
   display: flex;
@@ -727,7 +735,7 @@
 }
 .rv-auth-brand small {
   margin-top: 2px;
-  color: var(--mut);
+  color: #8b8b8b;
   font-size: 10px;
   font-weight: 400;
   letter-spacing: 0.1px;
@@ -3220,8 +3228,7 @@ button.ld-row:hover {
 .kb-due.late {
   color: #ffd892;
 }
-.kb-waits,
-.kb-status {
+.kb-waits {
   display: inline-flex;
   align-items: center;
   gap: 4px;

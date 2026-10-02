@@ -2275,6 +2275,13 @@
 }
 
 /* ---------------- leadership ---------------- */
+/* h68 (round 12): the check-in summary link under the two answers, in the
+   workspace's .text-action, at the card foot's 12 px. */
+.ld-changed {
+  display: flex;
+  margin: 2px 0 -2px;
+  font-size: 12px;
+}
 .ld-answers {
   display: grid;
   grid-template-columns: 1fr 1fr 1.1fr;

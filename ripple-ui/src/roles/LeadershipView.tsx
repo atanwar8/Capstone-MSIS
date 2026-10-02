@@ -30,12 +30,13 @@
  * only by approving the program manager's request there.
  */
 import React, { useMemo, useState } from "react";
-import { CalendarDays, Check, Download, Flag, GitPullRequest, ShieldAlert, TrendingUp, X, Wallet } from "lucide-react";
+import { ArrowRight, CalendarDays, Check, Download, Flag, GitPullRequest, ShieldAlert, TrendingUp, X, Wallet } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Toaster } from "@/components/ui/sonner";
 import { Icon, Status } from "../App";
 import TimelineBoard from "../TimelineBoard";
 import { CommitmentPanel } from "../Panels";
+import { CheckinSheet } from "../Checkin";
 import * as M from "../model";
 import { Session } from "./session";
 import { decide as record, useSharedState } from "./store";
@@ -47,7 +48,9 @@ export default function LeadershipView({ session, onSignOut }: { session: Sessio
   const [projectId, setProjectId] = useState<string | null>(null),
     [basis, setBasis] = useState<"plan" | "date">("plan"),
     [cut, setCut] = useState<"team" | "phase" | "seniority">("team"),
-    [commitId, setCommitId] = useState<string | null>(null);
+    [commitId, setCommitId] = useState<string | null>(null),
+    // h68: the check-in summary sheet (Checkin.tsx, P11), as the Overview opens it.
+    [checkin, setCheckin] = useState(false);
   const me = M.personaFor(session.userId),
     actor = { id: session.userId, name: session.name },
     p = state.projects.find((x: any) => x.id === (projectId || state.current)) || state.projects[0],
@@ -87,6 +90,10 @@ export default function LeadershipView({ session, onSignOut }: { session: Sessio
     canApprove = M.can(me, "approve_budget"),
     seeHard = M.can(me, "see_hard_stop"),
     passed = p.data.milestones.filter((g: any) => g.state === "PASSED").length,
+    // h68: the last check-in before the snapshot and the changes recorded since,
+    // computed as the Overview computes them (App.tsx; M.checkinSummary, I-13).
+    lastCheckin = M.CHECKINS.filter((d: string) => d < M.SNAPSHOT).at(-1) || M.CHECKINS[0],
+    checkinCount = M.checkinSummary(p.data, lastCheckin).total,
     last = hist[hist.length - 1],
     prev = hist[hist.length - 2] || last,
     // Offline: planned allocation through today as a share of the plan.
@@ -263,6 +270,18 @@ export default function LeadershipView({ session, onSignOut }: { session: Sessio
             />
           </div>
         </section>
+        {/*
+          h68 (round 12): P3's second question, "what changed since I last
+          looked?" (02 §5.4), answered by the sheet the Overview opens for it
+          (P11): the changes recorded since the last check-in, each opening
+          its deliverable. The same words and count as the Overview's link.
+        */}
+        <div className="ld-changed">
+          <button type="button" className="text-action" onClick={() => setCheckin(true)}>
+            What changed since {M.fmt(lastCheckin)} ({checkinCount})
+            <ArrowRight size={14} />
+          </button>
+        </div>
 
         <section className="ld-bento">
           <article className="ld-card ld-pace">
@@ -455,6 +474,15 @@ export default function LeadershipView({ session, onSignOut }: { session: Sessio
         </footer>
       </main>
       <CommitmentPanel id={commitId} onClose={() => setCommitId(null)} p={p} me={me} update={() => {}} />
+      <CheckinSheet
+        open={checkin}
+        onClose={() => setCheckin(false)}
+        p={p}
+        openCommit={(id: string) => {
+          setCheckin(false);
+          setCommitId(id);
+        }}
+      />
       <Toaster theme="dark" position="bottom-right" closeButton />
     </div>
   );

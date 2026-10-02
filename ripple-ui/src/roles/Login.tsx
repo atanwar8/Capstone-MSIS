@@ -14,7 +14,7 @@
  */
 import React, { useMemo, useState } from "react";
 import { Eye, EyeOff, ArrowRight, Search as SearchIcon, Check } from "lucide-react";
-import { Icon } from "../App";
+import { Icon, Person } from "../App";
 import * as M from "../model";
 import {
   ROLE_META,
@@ -25,7 +25,6 @@ import {
   departmentPassword,
   managerOf,
 } from "./session";
-import { Monogram } from "./kit";
 import { launchProject } from "./api";
 
 // The launch's live signals: the service's workspace when connected, else the
@@ -174,11 +173,9 @@ export default function Login({
               </div>
               {mgr && (
                 <div className="rv-signing-as">
-                  <Monogram name={mgr.name} size={26} />
-                  <span>
-                    Signing in as <strong>{mgr.name}</strong>
-                    <small>{mgr.title}</small>
-                  </span>
+                  <span>Signing in as</span>
+                  {/* h73: the same Person row as the accounts above. */}
+                  <Person name={mgr.name} title={M.roleLine(mgr.roles) ? `${mgr.title} · ${M.roleLine(mgr.roles)}` : mgr.title} small />
                 </div>
               )}
             </div>
@@ -198,11 +195,13 @@ export default function Login({
                       setError("");
                     }}
                   >
-                    <Monogram name={p.name} size={30} />
-                    <span>
-                      <strong>{p.name}</strong>
-                      <small>{p.title}</small>
-                    </span>
+                    {/*
+                      h73 (round 12): the person as the workspace's "Preview
+                      as" menu shows them (App.tsx Person, with M.roleLine):
+                      the title and the roles held beyond it, so "one person,
+                      many roles" reads the same at the door as inside.
+                    */}
+                    <Person name={p.name} title={M.roleLine(p.roles) ? `${p.title} · ${M.roleLine(p.roles)}` : p.title} small />
                     {account === p.id && <Check size={15} />}
                   </button>
                 ))}

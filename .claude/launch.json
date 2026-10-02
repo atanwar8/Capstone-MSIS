@@ -12,18 +12,27 @@
       "port": 5174
     },
     {
-      "name": "ripple-role-views",
-      "runtimeExecutable": "npx",
+      "name": "ripple-api",
+      "runtimeExecutable": ".venv/bin/uvicorn",
       "runtimeArgs": [
-        "vite",
+        "app.main:app",
         "--host",
         "127.0.0.1",
         "--port",
-        "5188",
-        "--strictPort"
+        "8000"
+      ],
+      "cwd": "backend",
+      "port": 8000
+    },
+    {
+      "name": "ripple-ui-offline",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "VITE_RIPPLE_API=off npx vite --host 127.0.0.1 --port 5175"
       ],
       "cwd": "ripple-ui",
-      "port": 5188
+      "port": 5175
     }
   ]
 }

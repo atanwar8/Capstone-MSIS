@@ -1,0 +1,352 @@
+[
+ {
+  "level": "PASS",
+  "rule": "A-01 every state transition is a legal edge of its state model (07_ \u00a72)",
+  "detail": "513 transitions across 251 chains, all legal"
+ },
+ {
+  "level": "PASS",
+  "rule": "A-02 history fields with no state model encoded here",
+  "detail": "none \u2014 every history chain is on a modelled field"
+ },
+ {
+  "level": "PASS",
+  "rule": "A-03 every transition made by the role the rules name, in the right team scope",
+  "detail": "all acting roles conform (owner TM / consumer TM / predecessor-successor TM / PM / gate approver / system)"
+ },
+ {
+  "level": "WARN",
+  "rule": "A-04 gate PLANNED->OPEN recorded consistently",
+  "detail": "all 4 rows are {'SYSTEM': 4}-sourced (condition-driven, per V-MS-04), but 3 also carry a GATE_APPROVER acting role and 1 carry none \u2014 harmless, but decide one convention (system rows: no acting role) for the authoring script"
+ },
+ {
+  "level": "PASS",
+  "rule": "A-05 every acting role assignment was active at the moment of the transition",
+  "detail": "all 458 acted-under assignments active at changed_at"
+ },
+ {
+  "level": "PASS",
+  "rule": "A-06 every chain begins at its model's initial state",
+  "detail": "chains start at DRAFT/PLANNED/PROPOSED/DEFINED/OPEN/PENDING as modelled"
+ },
+ {
+  "level": "PASS",
+  "rule": "B-01 V-CMT-10: every ACCEPTED+ commitment has criterion, consumer-or-gate, and a PM acceptance approval",
+  "detail": "39 accepted commitments all earned ACCEPTED"
+ },
+ {
+  "level": "PASS",
+  "rule": "B-02 V-CMT-13: IN_PROGRESS+ \u21d4 progress updates exist",
+  "detail": "update presence matches state for all 40"
+ },
+ {
+  "level": "PASS",
+  "rule": "B-03 V-CMT-13: the IN_PROGRESS history row names the first progress update",
+  "detail": "all 20 IN_PROGRESS rows cite their first update"
+ },
+ {
+  "level": "PASS",
+  "rule": "B-04 V-CMT-11: every DELIVERED/CLOSED commitment has all criteria MET/WAIVED and a 100% update",
+  "detail": "14 delivered commitments all earned DELIVERED"
+ },
+ {
+  "level": "PASS",
+  "rule": "B-05 no commitment criterion is MET while its commitment is still undelivered",
+  "detail": "MET criteria appear only on delivered work"
+ },
+ {
+  "level": "PASS",
+  "rule": "B-06 V-CMT-12: every CLOSED commitment is RECEIVED by every consumer (or PM-waived)",
+  "detail": "7 closed commitments fully received"
+ },
+ {
+  "level": "PASS",
+  "rule": "B-07 AM-06 / receipt logic: RECEIVED and DISPUTED only on delivered commitments",
+  "detail": "receipt states consistent with delivery"
+ },
+ {
+  "level": "PASS",
+  "rule": "B-08 AM-07: every MET criterion's evidence commitment is delivered",
+  "detail": "evidence delivered behind every MET criterion"
+ },
+ {
+  "level": "PASS",
+  "rule": "B-09 V-AC-04: every WAIVED criterion has a PM WAIVER approval on its parent",
+  "detail": "the one waived criterion (G2C) is covered by APR-0050"
+ },
+ {
+  "level": "PASS",
+  "rule": "B-10 V-MS-04/05/08: every PASSED gate is met, fully approved, un-vetoed and fully fed",
+  "detail": "3 passed gates (G0, G1, G2C) all earned PASSED; every gate has feeders, criteria and approvers"
+ },
+ {
+  "level": "PASS",
+  "rule": "B-11 V-MS-04: OPEN gates have a reason to be open",
+  "detail": "G2A open because its planned date has passed (26 Feb) \u2014 the overdue-gate story holds"
+ },
+ {
+  "level": "PASS",
+  "rule": "B-12 V-MS-04: no gate is left PLANNED after its opening condition was met",
+  "detail": "no gate is stale-PLANNED at the snapshot"
+ },
+ {
+  "level": "PASS",
+  "rule": "B-13 V-RQ-03: requirement states match their commitments and gates",
+  "detail": "RQ-0003 (pricing) is the only SATISFIED requirement, correctly; others COMMITTED"
+ },
+ {
+  "level": "PASS",
+  "rule": "B-14 V-DEP-08: SATISFIED \u21d4 predecessor has reached the required state",
+  "detail": "25 satisfied / 15 confirmed / 1 other, all consistent with predecessor states"
+ },
+ {
+  "level": "PASS",
+  "rule": "B-15 V-DEP-09: schedule-bearing successors are planned after their predecessors",
+  "detail": "planned windows respect every schedule-bearing edge"
+ },
+ {
+  "level": "PASS",
+  "rule": "B-16 AM-01: handoff retirement tracks successor delivery",
+  "detail": "retired \u21d4 successor delivered, for all 15"
+ },
+ {
+  "level": "PASS",
+  "rule": "B-17 V-IMP-01/03/04/05/06/07/08: every impediment is internally consistent",
+  "detail": "7 impediments: causes exclusive, escalation approved, external cause assumption-backed, dates ordered"
+ },
+ {
+  "level": "PASS",
+  "rule": "B-18 progress updates: unique as_of, stable denominators, monotone progress, forecasts \u2265 as_of",
+  "detail": "36 updates on 20 commitments, all coherent"
+ },
+ {
+  "level": "PASS",
+  "rule": "B-19 a slipping forecast always carries a structured reason (the \"N of M + reason\" shape)",
+  "detail": "every late forecast has a non-ON_PLAN reason code"
+ },
+ {
+  "level": "PASS",
+  "rule": "B-20 CN-0004: integrated QA window \u2265 ratio \u00d7 longest validated build",
+  "detail": "QA 26 days vs longest feeder CMT-0021 26 days \u00d7 1.0"
+ },
+ {
+  "level": "PASS",
+  "rule": "B-21 V-PH-03: no phase ends after the hard stop",
+  "detail": "all phases end \u2264 hard stop; 1 post-launch phase(s) end after target (allowed)"
+ },
+ {
+  "level": "PASS",
+  "rule": "B-22 go-live event date equals the communicated TARGET_DATE",
+  "detail": "MS-LIVE 2027-04-23 vs CN-0001 2027-04-23"
+ },
+ {
+  "level": "PASS",
+  "rule": "B-23 phase-closing gates are dated at their phase end",
+  "detail": "every closing gate coincides with its phase end"
+ },
+ {
+  "level": "PASS",
+  "rule": "C-01 every coded value belongs to its enumeration",
+  "detail": "3656 coded values across 39 fields conform"
+ },
+ {
+  "level": "PASS",
+  "rule": "C-02 no coded column escapes the enumeration check",
+  "detail": "all *_code columns mapped (milestone state checked by kind in B-10; readiness domain is a reference-list FK)"
+ },
+ {
+  "level": "INFO",
+  "rule": "C-03 enumeration codes defined but not exercised by the fixture (fine; listed for the sponsor packet)",
+  "detail": "{\"LAUNCH_STATE\": [\"CANCELLED\", \"CLOSED\", \"LIVE\", \"PLANNED\"], \"SCOPE_STATE\": [\"DRAFT\"], \"REQUIREMENT_STATE\": [\"DEFINED\", \"WAIVED\"], \"WORKING_WEEK_PATTERN\": [\"CUSTOM\", \"MON_SAT\"], \"COMMITMENT_STATE\": [\"DRAFT\", \"PROPOSED\"], \"CRITERION_STATE\": [\"NOT_MET\"], \"DEPENDENCY_TYPE\": [\"FINISH_TO_FINISH\", \"START_TO_START\"], \"DEPENDENCY_STATE\": [\"DECLARED\", \"REJECTED\"], \"PROGRESS_REASON\": [\"SCOPE_GREW\"], \"MEASURE_UNIT\": [\"ASSET_SET\", \"OTHER\", \"TEST_SUITE\"], \"IMPEDIMENT_STATE\": [\"ACCEPTED\"], \"APPROVAL_OBJECT_TYPE\": [\"DEPENDENCY\"], \"APPROVAL_KIND\": [\"DEPENDENCY_CONFIRMATION\", \"VISIBILITY_CHANGE\"], \"APPROVAL_OUTCOME\": [\"REJECTED\"], \"CONSTRAINT_KIND\": [\"OTHER\"], \"CONSTRAINT_TARGET_TYPE\": [\"COMMITMENT\", \"PHASE\"], \"SOURCE_TYPE\": [\"SPONSOR_WRITTEN\"], \"ASSUMPTION_CATEGORY\": [\"OTHER\"], \"ASSUMPTION_STATE\": [\"QUALIFIED\", \"REJECTED\", \"UNDER_REVIEW\", \"VALIDATED\"], \"HISTORY_SOURCE_TYPE\": [\"DERIVED\", \"IMPORTED\"], \"PROGRAM_STATE\": [\"CLOSED\"], \"EFFORT_UNIT\": [\"PERSON_DAY\"], \"NUMERIC_UNIT\": [\"DAYS\"], \"ENTITY_TYPE\": [\"APPROVAL\", \"RECORD_ASSUMPTION\", \"RECORD_SOURCE\", \"SOURCE_REFERENCE\", \"STATUS_HISTORY\", \"VALIDATION_RECORD\"]}"
+ },
+ {
+  "level": "PASS",
+  "rule": "C-04 no sparsely-null column that looks like an accidental omission",
+  "detail": "null patterns match the dictionary's optional fields"
+ },
+ {
+  "level": "PASS",
+  "rule": "C-05 resources: capacity in (0,1]; capacity units have no login",
+  "detail": "43 resources conform"
+ },
+ {
+  "level": "PASS",
+  "rule": "C-06 role assignments carry the scope their role type requires",
+  "detail": "all 30 assignments scoped correctly"
+ },
+ {
+  "level": "PASS",
+  "rule": "C-07 every team has exactly one active manager at the snapshot",
+  "detail": "14 teams, one active manager each (TM-03 handover complete; four managers run two sibling teams)"
+ },
+ {
+  "level": "PASS",
+  "rule": "D-01 approval kind, target type, approver role and scope all agree (I-16)",
+  "detail": "50 approvals: kinds match targets, roles hold the right, gate approvers scoped to their gate, acceptances precede ACCEPTED"
+ },
+ {
+  "level": "PASS",
+  "rule": "D-02 gate outcomes exist exactly for passed gates, one per approver",
+  "detail": "G0/G1/G2C fully decided; open and planned gates undecided"
+ },
+ {
+  "level": "PASS",
+  "rule": "EC EC-01 multi-consumer commitment",
+  "detail": "CMT-0005 consumers [('TM-06', 'ACKNOWLEDGED'), ('TM-07', 'ACKNOWLEDGED'), ('TM-03', 'ACKNOWLEDGED')]; 4 ack states in use dataset-wide"
+ },
+ {
+  "level": "PASS",
+  "rule": "EC EC-02 contract changed, receiver has not re-agreed",
+  "detail": "HO-0014 CHANGED \u2192 HO-0015 PROPOSED on DEP-0027; IMP-0004 RISK records exposure"
+ },
+ {
+  "level": "PASS",
+  "rule": "EC EC-03 dependency-caused blocker",
+  "detail": "IMP-0001 BLOCKER on CMT-0017 via unsatisfied DEP-0009"
+ },
+ {
+  "level": "PASS",
+  "rule": "EC EC-04 senior on leave, junior substituted",
+  "detail": "AV-0001 2027-03-08..2027-03-19 on RS-0024; ASG-0032 (RS-0024) \u2192 ASG-0033 (RS-0030); IMP-0003 RISK"
+ },
+ {
+  "level": "PASS",
+  "rule": "EC EC-05 external-input risk escalated",
+  "detail": "IMP-0002 external, ESCALATED, APR-0049 PENDING"
+ },
+ {
+  "level": "PASS",
+  "rule": "EC EC-06 team-manager handover mid-launch",
+  "detail": "TM-03: USR-013 to 2027-02-21, USR-021 from 2027-02-22"
+ },
+ {
+  "level": "PASS",
+  "rule": "EC EC-07 shared capacity unit as a resource",
+  "detail": "[('RS-CU01', 1.0)]"
+ },
+ {
+  "level": "PASS",
+  "rule": "EC EC-08 consumers that never acknowledged",
+  "detail": "[('CMT-0030', 'TM-08'), ('CMT-0032', 'TM-08'), ('CMT-0034', 'TM-01')]"
+ },
+ {
+  "level": "PASS",
+  "rule": "EC EC-09 a consumer disputes what it received",
+  "detail": "[('CMT-0007', 'TM-07')] on a delivered commitment"
+ },
+ {
+  "level": "PASS",
+  "rule": "EC EC-10 work approved to start ahead of its phase",
+  "detail": "CMT-0014 via APR-0044"
+ },
+ {
+  "level": "PASS",
+  "rule": "EC EC-11 risk on the security review ahead of the release gate",
+  "detail": "IMP-0006 on CMT-0032"
+ },
+ {
+  "level": "PASS",
+  "rule": "EC EC-12 cancelled commitment with re-baseline approval",
+  "detail": "CMT-0040 CANCELLED, APR-0045 REBASELINE"
+ },
+ {
+  "level": "PASS",
+  "rule": "EC EC-13 informational (non-blocking) dependencies",
+  "detail": "['DEP-0011', 'DEP-0012', 'DEP-0017', 'DEP-0024', 'DEP-0041']"
+ },
+ {
+  "level": "PASS",
+  "rule": "EC EC-14 blocker from a team with no dependency, resolved",
+  "detail": "IMP-0005 blocked by TM-14 Compliance, RESOLVED"
+ },
+ {
+  "level": "PASS",
+  "rule": "EC EC-15 gate passed with a qualified co-approval",
+  "detail": "APR-0048 QUALIFIED on G2C"
+ },
+ {
+  "level": "PASS",
+  "rule": "EC EC-16 gate open and overdue",
+  "detail": "G2A planned 2027-02-26, snapshot 2027-03-05"
+ },
+ {
+  "level": "PASS",
+  "rule": "EC EC-17 a Sunday-to-Thursday team",
+  "detail": "TM-09"
+ },
+ {
+  "level": "PASS",
+  "rule": "EC EC-18 part-time staff on partial allocation",
+  "detail": "RS-0003 capacity 0.5, AV-0006 0.5"
+ },
+ {
+  "level": "PASS",
+  "rule": "EC EC-19 converging per-team test children",
+  "detail": "['CMT-0035', 'CMT-0036', 'CMT-0037', 'CMT-0038', 'CMT-0039'] under CMT-0025 (TM-08), five distinct owners"
+ },
+ {
+  "level": "PASS",
+  "rule": "EC EC-20 sponsor citations as motivation, no real names in locators/notes (AM-04)",
+  "detail": "15 sponsor-type sources; real-name hits: none"
+ },
+ {
+  "level": "WARN",
+  "rule": "EC-20b transcript locators carry a SPONSOR-A/B/C role token",
+  "detail": "SRC-0010 locator '30:22, sponsors'"
+ },
+ {
+  "level": "PASS",
+  "rule": "EC F-01 story: product data late, 7 of 9, forecast 10 Mar, supplier data late",
+  "detail": "7/9 ATTRIBUTE_GROUP forecast 2027-03-10 reason EXTERNAL_INPUT_LATE"
+ },
+ {
+  "level": "PASS",
+  "rule": "EC F-02 story: two search commitments blocked",
+  "detail": "['CMT-0016', 'CMT-0017']"
+ },
+ {
+  "level": "PASS",
+  "rule": "EC F-03 story: content package delivered on snapshot day and disputed",
+  "detail": "CMT-0007 delivered ['2027-03-05']"
+ },
+ {
+  "level": "PASS",
+  "rule": "EC F-04 story: interface contract changed on 2 Mar",
+  "detail": "['2027-01-28', '2027-03-02']"
+ },
+ {
+  "level": "PASS",
+  "rule": "EC F-05 story: experience build forecast 24 Mar on capacity loss",
+  "detail": "20/100 forecast 2027-03-24 CAPACITY_LOST"
+ },
+ {
+  "level": "PASS",
+  "rule": "EC F-06 v3 identity: Ferrogrip scope, PKG-0003 \u2190 PKG-0002",
+  "detail": "FAM-FERROGRIP / CHANNEL-WEB / PKG-0003\u2190PKG-0002"
+ },
+ {
+  "level": "PASS",
+  "rule": "F-07 no v1 placeholder language survives in any data field",
+  "detail": "zero occurrences of Family F / Channel W / Leadership Consumer"
+ },
+ {
+  "level": "PASS",
+  "rule": "EC EC-21 one manager runs two sibling teams",
+  "detail": "14 teams; {'USR-016': ['TM-06', 'TM-11'], 'USR-017': ['TM-07', 'TM-12'], 'USR-018': ['TM-08', 'TM-13'], 'USR-020': ['TM-10', 'TM-14']}"
+ },
+ {
+  "level": "PASS",
+  "rule": "EC EC-22 sibling-team staffing under one manager (ASM-0036)",
+  "detail": "15 assignments reach a sibling team; none reaches an unrelated team"
+ },
+ {
+  "level": "PASS",
+  "rule": "EC EC-23 handoffs restored across the new Platform to Experience boundary (AM-27)",
+  "detail": "HO-0020, HO-0021: TM-12 -> TM-07, AGREED"
+ },
+ {
+  "level": "PASS",
+  "rule": "EC EC-24 buffer policy privileged (AM-28)",
+  "detail": "CN-0003 PRIVILEGED"
+ }
+]

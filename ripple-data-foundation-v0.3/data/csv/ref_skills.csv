@@ -1,0 +1,22 @@
+skill_id,code,label,description,sort_order,active_flag,list_kind
+SK-0001,PRODUCT_DATA_GOVERNANCE,Product Data Governance,,1,true,OPEN
+SK-0002,TAXONOMY_CLASSIFICATION,Taxonomy Classification,,2,true,OPEN
+SK-0003,CHANNEL_ATTRIBUTE_STANDARD,Channel Attribute Standard,,3,true,OPEN
+SK-0004,CONTENT_AUTHORING,Content Authoring,,4,true,OPEN
+SK-0005,DIGITAL_ASSET_PRODUCTION,Digital Asset Production,,5,true,OPEN
+SK-0006,PRICING_CONFIGURATION,Pricing Configuration,,6,true,OPEN
+SK-0007,AVAILABILITY_CONFIGURATION,Availability Configuration,,7,true,OPEN
+SK-0008,FULFILMENT_RULES,Fulfilment Rules,,8,true,OPEN
+SK-0009,SEARCH_PLATFORM_CONFIG,Search Platform Config,,9,true,OPEN
+SK-0010,MERCHANDISING_RULES,Merchandising Rules,,10,true,OPEN
+SK-0011,STOREFRONT_ENGINEERING,Storefront Engineering,,11,true,OPEN
+SK-0012,SERVICE_ENGINEERING,Service Engineering,,12,true,OPEN
+SK-0013,INTEGRATION_ENGINEERING,Integration Engineering,,13,true,OPEN
+SK-0014,TEST_AUTOMATION,Test Automation,,14,true,OPEN
+SK-0015,RELEASE_COORDINATION,Release Coordination,,15,true,OPEN
+SK-0016,PERFORMANCE_ENGINEERING,Performance Engineering,,16,true,OPEN
+SK-0017,OBSERVABILITY,Observability,,17,true,OPEN
+SK-0018,SECURITY_REVIEW,Security Review,,18,true,OPEN
+SK-0019,COMPLIANCE_REVIEW,Compliance Review,,19,true,OPEN
+SK-0020,LAUNCH_MEASUREMENT,Launch Measurement,,20,true,OPEN
+SK-0021,FERROGRIP_LINE_DOMAIN_FAMILIARITY,Ferrogrip Line Domain Familiarity,,21,true,OPEN

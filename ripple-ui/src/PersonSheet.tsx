@@ -48,6 +48,9 @@ import {
 } from "@/components/ui/table";
 import { Icon, Person, Head, Status } from "./App";
 import * as M from "./model";
+import { act } from "./api/live";
+import { AvailabilityForm } from "./Intake";
+import { post } from "./api/client";
 
 export function PersonSheet({ person, week, onClose, p, state, me, update, openCommit }: any) {
   const view = useMemo(() => {
@@ -106,13 +109,22 @@ export function PersonSheet({ person, week, onClose, p, state, me, update, openC
           // project built in Ripple, a standing weekly figure while the
           // project runs (M.plannedHours), so a second project's hours are
           // attributed to the person and count against their week.
-          const planned =
-            pr.start <= dates[6] && pr.target >= dates[0] ? M.plannedHours(pr, person) : 0;
+          /*
+           * Stage 3 (D02): when the app runs against the backend, the hours
+           * per project are the server's own (M.personWeek), and the
+           * deliverable rows are the breakdown beneath them; hours with no
+           * deliverable breakdown (a plan that names the person but no
+           * deliverable) show as the project's planned hours.
+           */
+          const serverHours = M.LIVE ? M.personWeek(person.id, dates).byProject[pr.id] || 0 : null;
+          const planned = M.LIVE
+            ? Math.max(0, Math.round(serverHours - mine.reduce((sum, r) => sum + r.hours, 0)))
+            : pr.start <= dates[6] && pr.target >= dates[0] ? M.plannedHours(pr, person) : 0;
           return {
             project: pr,
             rows: mine,
             planned,
-            hours: mine.reduce((sum, r) => sum + r.hours, 0) + planned,
+            hours: M.LIVE ? Math.round(serverHours) : mine.reduce((sum, r) => sum + r.hours, 0) + planned,
             teamHours: teamId ? Number(state?.allocations?.[pr.id + ":" + teamId] || 0) : 0,
           };
         })
@@ -133,9 +145,9 @@ export function PersonSheet({ person, week, onClose, p, state, me, update, openC
         }))
         .filter((r) => r.hours > 0),
       rows = [...projects.flatMap((g) => g.rows), ...stray],
-      assigned =
-        rows.reduce((sum, r) => sum + r.hours, 0) +
-        projects.reduce((sum, g) => sum + g.planned, 0),
+      assigned = M.LIVE
+        ? Math.round(M.personWeek(person.id, dates).hours)
+        : rows.reduce((sum, r) => sum + r.hours, 0) + projects.reduce((sum, g) => sum + g.planned, 0),
       away = person.availability?.find((a) => a.from <= dates[6] && a.to >= dates[0]) || null,
       // c6-04: one rates table for every surface (model.js RATES).
       rate = M.RATES[person.seniority] || M.RATES.MID;
@@ -160,7 +172,15 @@ export function PersonSheet({ person, week, onClose, p, state, me, update, openC
   const canSeeCost = M.can(me, "see_cost"),
     canAct = M.can(me, "act"),
     offer = (kind) =>
-      update((s) => {
+      // Stage 3: the offer or cover request reaches the program manager as a
+      // server notification with the week's computed figures (cross-project
+      // allocation is the program manager's decision, D06).
+      M.LIVE
+        ? act(
+            () => post(`/people/${person.id}/offer`, { kind, from_date: view.dates[0], to_date: view.dates[6] }),
+            kind === "hours" ? "Hours offered to the program manager" : "Cover request sent to the program manager",
+          )
+        : update((s) => {
         s.notifications = s.notifications || [];
         s.notifications.unshift({
           id: Date.now(),
@@ -239,6 +259,7 @@ export function PersonSheet({ person, week, onClose, p, state, me, update, openC
               </p>
             </div>
           )}
+          <AvailabilityForm person={person} me={me} />
           <Head
             title="Where the hours go"
             subtitle={

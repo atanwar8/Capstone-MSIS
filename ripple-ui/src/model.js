@@ -1,7 +1,148 @@
-import source from "./data/ripple.bundle.json";
-import assignments from "./data/assignments.json";
-import history from "./data/ripple.history.json";
-import allocations from "./data/allocations.json";
+import sourceStatic from "./data/ripple.bundle.json";
+import assignmentsStatic from "./data/assignments.json";
+import historyStatic from "./data/ripple.history.json";
+import allocationsStatic from "./data/allocations.json";
+/*
+ * Stage 3 (golden rule D11): the data below is the static bundle by default
+ * (VITE_RIPPLE_API=off, the offline design build) and is replaced by the
+ * server's workspace for the acting persona when the app runs against the
+ * backend (src/api/live.ts calls hydrate()). Every reader keeps its code; the
+ * values change underneath. `LIVE` tells a function that the server has
+ * already computed a value (health, forecast, capacity, cost) so the screen
+ * shows the server's answer instead of computing its own.
+ */
+let source = sourceStatic,
+  assignments = assignmentsStatic,
+  history = historyStatic,
+  allocations = allocationsStatic;
+export let LIVE = false;
+export let LIVE_DATA = null;
+export function hydrate(a) {
+  LIVE = true;
+  LIVE_DATA = a;
+  SNAPSHOT = a.asOf;
+  const baselineProject = a.projects.find((p) => p.isBaseline) || a.projects[0];
+  source = {
+    meta: { snapshot_at: a.snapshotAt, synthetic: true },
+    reference: { readiness_domains: [] },
+    teams: a.sourceTeams,
+    resources: a.teams.flatMap((t) => t.members),
+    commitments: baselineProject ? baselineProject.data.commitments : [],
+  };
+  SOURCE = source;
+  assignments = a.assignments;
+  ASSIGNMENTS = assignments;
+  history = a.history;
+  HISTORY = history;
+  allocations = { rows: a.allocations };
+  ALLOCATIONS = a.allocations;
+  teams = a.teams;
+  people = a.personas;
+  personas = people;
+  // The package's fixture author records the rule-made changes; it is not a person.
+  NAME_BY_USER = { "USR-000": "Ripple (rule)", ...Object.fromEntries(a.history.users.map((u) => [u.id, u.name])) };
+  CHECKINS = checkinDates();
+  // D03: the rate card comes from the server, and only privileged roles get it
+  // (D06); a team manager's workspace carries none, and their screens show no cost.
+  const current = {};
+  for (const r of a.rates || [])
+    if (r.effective_from <= SNAPSHOT && (!r.effective_to || r.effective_to >= SNAPSHOT)) current[r.level] = r.hourly_rate;
+  UNIT_RATE = current.POOL || 0;
+  delete current.POOL;
+  RATES = current;
+}
+/*
+ * One person's week as the server computed it (D02): capacity and planned hours
+ * over the given dates, and the hours per project. The person sheet and the
+ * Workload grid read the same arrays, so they cannot disagree.
+ */
+export function personWeek(personId, dates) {
+  const row = liveRow(personId);
+  const out = { capacity: 0, hours: 0, byProject: {} };
+  if (!row) return out;
+  for (const d of dates) {
+    const i = liveDay(d);
+    if (i < 0) continue;
+    out.capacity += row.cap[i];
+    out.hours += row.dem[i];
+    for (const [pid, arr] of Object.entries(row.proj)) out.byProject[pid] = (out.byProject[pid] || 0) + (arr[i] || 0);
+  }
+  return out;
+}
+// The server's day index for a date inside the capacity window (-1 outside).
+const liveDay = (date) => {
+  const c = LIVE_DATA?.capacity;
+  if (!c) return -1;
+  const at = (d) => Date.parse(d.slice(0, 10) + "T12:00:00Z"),
+    i = Math.round((at(date) - at(c.from)) / 86400000),
+    n = Math.round((at(c.to) - at(c.from)) / 86400000) + 1;
+  return i >= 0 && i < n ? i : -1;
+};
+const liveRow = (personId) => LIVE_DATA?.capacity?.people?.[personId] || null;
+/*
+ * h35 (A/B round 6): a person's room over a window, week by week, from the
+ * server's capacity arrays (D02: capacity minus planned demand across every
+ * project, day by day), so the manager staffing a plan sees who has room
+ * before typing (18 Sep 33:24 "if I've got someone committed for the next four
+ * weeks at 40 hours, I shouldn't staff them"; 37:09 "the only driver is for the
+ * manager to know who's available"). Returns the least and most free hours in
+ * any whole week of the window (partial edge weeks are left out when there are
+ * whole weeks), because the tightest week decides whether a person can take
+ * more; an average would hide it. null outside the window or offline.
+ */
+export function freeRange(personId, from, to) {
+  const row = liveRow(personId);
+  if (!row || !from || !to || to < from) return null;
+  const weeks = {};
+  for (let d = from; d <= to; d = addDays(d, 1)) {
+    const i = liveDay(d);
+    if (i < 0) return null;
+    const k = weekStart(d);
+    weeks[k] = weeks[k] || { free: 0, days: 0 };
+    weeks[k].free += row.cap[i] - row.dem[i];
+    weeks[k].days += 1;
+  }
+  let list = Object.values(weeks);
+  const whole = list.filter((w) => w.days === 7);
+  if (whole.length) list = whole;
+  const vals = list.map((w) => Math.round(w.free));
+  return { min: Math.min(...vals), max: Math.max(...vals) };
+}
+// Words for it, shared by the plan table and the team hours form.
+export const freeWords = (r) =>
+  !r
+    ? ""
+    : r.max <= 0
+      ? "fully booked"
+      : r.min <= 0
+        ? `booked in some weeks · up to ${r.max}h/wk free`
+        : r.min === r.max
+          ? `${r.max}h/wk free`
+          : `${r.min}–${r.max}h/wk free`;
+// Q11: the program-wide ramp-up curve (assumption ASM-A05, maintained by the
+// program manager) as weekly shares, from the server's assumption register.
+export const rampDefault = () =>
+  (LIVE_DATA?.assumptions || []).find((a) => a.key === "ramp.new_to_project")?.value || [0.5, 0.75, 0.9, 1];
+/*
+ * h42 (intuitiveness pass, 29 Sep 2026): which week of an edited ramp-up breaks
+ * the server's rule (ramp.py validate_curve: every week above 0 % and at most
+ * 100 %, never below the week before, ending at 100 %), so the team manager is
+ * told the week to fix instead of the rule in general. The server still checks.
+ * h50: shared by the resource change (Panels.tsx) and the assumptions editor.
+ */
+export const curveProblem = (weeks) => {
+  for (let i = 0; i < weeks.length; i++) {
+    const v = Number(weeks[i]);
+    if (weeks[i] === "" || !Number.isFinite(v) || v <= 0 || v > 100)
+      return { week: i, text: `Week ${i + 1} needs a share above 0 % and at most 100 %` };
+    if (i > 0 && v < Number(weeks[i - 1]))
+      return {
+        week: i,
+        text: `Week ${i + 1} (${v} %) is below week ${i} (${Number(weeks[i - 1])} %); each week is at least the week before`,
+      };
+  }
+  return null;
+};
 import { viewOf, teamsOf, can as canPure, roleLine } from "./rights.js";
 export { roleLine };
 import {
@@ -14,9 +155,9 @@ import {
   standingLoad,
 } from "./allocations.js";
 export const clone = (x) => JSON.parse(JSON.stringify(x));
-export const SOURCE = source;
-export const ASSIGNMENTS = assignments;
-export const SNAPSHOT = "2027-03-05";
+export let SOURCE = source;
+export let ASSIGNMENTS = assignments;
+export let SNAPSHOT = "2027-03-05";
 export const money = (n) =>
   new Intl.NumberFormat("en-US", {
     style: "currency",
@@ -37,6 +178,11 @@ export const addDays = (d, n) =>
   new Date(new Date(d.slice(0, 10) + "T12:00:00Z").getTime() + n * 86400000)
     .toISOString()
     .slice(0, 10);
+// The Monday of the week that holds a date (the Workload grid's weeks).
+export const weekStart = (d) => {
+  const dow = new Date(d.slice(0, 10) + "T12:00:00Z").getUTCDay();
+  return addDays(d, -((dow + 6) % 7));
+};
 export const initials = (n) =>
   n
     .split(" ")
@@ -59,7 +205,7 @@ const definitions = [
   ["content", "Content Asset", "TM-03", "Image", null],
   ["data", "Product Data", "TM-02", "Database", null],
 ];
-export const teams = definitions.map(([id, name, sourceId, icon, split]) => {
+export let teams = definitions.map(([id, name, sourceId, icon, split]) => {
   const t = source.teams.find((t) => t.id === sourceId);
   return {
     id,
@@ -113,7 +259,7 @@ const DISPLAY = {
   "USR-032": ["Omar Haddad", "Project Manager, Search & Merchandising"],
 };
 const activeAt = (a) => a.from <= SNAPSHOT && (!a.to || a.to >= SNAPSHOT);
-export const people = (() => {
+function buildPeople() {
   const order = ["PROGRAM_MANAGER", "LEADERSHIP", "PORTFOLIO_MANAGER", "TEAM_MANAGER", "PROJECT_MANAGER"];
   const list = history.users
     .filter((u) => u.active && !u.is_author && u.id !== "USR-003")
@@ -144,8 +290,9 @@ export const people = (() => {
       return r ? source.teams.findIndex((t) => t.id === r.team_id) : 99;
     };
   return list.sort((a, b) => rank(a) - rank(b) || teamOrder(a) - teamOrder(b) || a.id.localeCompare(b.id));
-})();
-export const personas = people;
+}
+export let people = buildPeople();
+export let personas = people;
 export const person = (id) => people.find((x) => x.id === id) || null;
 // Rights, from the person's roles (rights.js): can(me, "edit_plan", teamId).
 export const can = (me, right, target) => canPure(me, right, target);
@@ -182,6 +329,30 @@ export function baseline() {
   };
 }
 export function initial() {
+  if (LIVE) {
+    // Stage 3: the server's workspace, plus the viewer's own layout choices.
+    let prefs = {};
+    try {
+      prefs = JSON.parse(localStorage.getItem("ripple.api.v1") || "{}") || {};
+    } catch {}
+    const projects = LIVE_DATA.projects,
+      fallback = projects.find((p) => p.isBaseline) || projects[0];
+    return {
+      projects,
+      current: projects.some((p) => p.id === prefs.current) ? prefs.current : fallback?.id,
+      personaId: LIVE_DATA.actor ? LIVE_DATA.actor.id : "USR-001",
+      allocations: {},
+      approvals: [],
+      activity: [],
+      decisions: LIVE_DATA.decisions,
+      timeline: prefs.timeline || {},
+      notifications: [],
+      acks: Object.fromEntries(LIVE_DATA.notifications.filter((n) => n.ack).map((n) => [n.id, n.ack])),
+      plans: {},
+      planNote: prefs.planNote || "",
+      draft: prefs.draft || null,
+    };
+  }
   try {
     const s = JSON.parse(
       localStorage.getItem("ripple.react.v4") ||
@@ -305,9 +476,12 @@ export function applyEntered(state) {
       ];
 }
 export const status = (c, data) =>
-  window.RippleLogic.commitmentStatus(c, { data });
+  LIVE && c.health ? c.health : window.RippleLogic.commitmentStatus(c, { data });
+// A gate's computed health (D08, D09): the server's when connected.
+export const gateStatus = (ms, data) =>
+  LIVE && ms.health ? ms.health : window.RippleLogic.gateStatus(ms, { data });
 export const attention = (data) =>
-  window.RippleLogic.attentionItems(data, {}).items;
+  LIVE && data.attention ? data.attention : window.RippleLogic.attentionItems(data, {}).items;
 export const pct = (c) =>
   c.latest_update?.total
     ? Math.min(
@@ -364,7 +538,7 @@ export function teamHealth(id, data) {
  *      person_id null and is never counted for a person; capacity() adds it
  *      for the team, as before.
  */
-export const ALLOCATIONS = allocations.rows;
+export let ALLOCATIONS = allocations.rows;
 export function allocationRows(state) {
   if (!state) return ALLOCATIONS;
   return mergeRows(ALLOCATIONS, stateRows(state.projects, state.allocations));
@@ -377,6 +551,10 @@ export function allocationRows(state) {
  * effort_fraction * 8, so the baseline figures do not move.
  */
 export function resourceDay(r, date, state) {
+  if (LIVE) {
+    const row = liveRow(r.id), i = liveDay(date);
+    return row && i >= 0 ? { capacity: row.cap[i], hours: row.dem[i] } : { capacity: 0, hours: 0 };
+  }
   const avail = r.availability?.find((a) => a.from <= date && a.to >= date);
   const capacity = (avail ? avail.fraction : r.capacity) * 8;
   const hours = hoursOnDay(allocationRows(state), r.id, date);
@@ -398,6 +576,13 @@ export function allocationHours(row, person, dates) {
 // The projects a person is allocated to in a week, for the three-state word
 // ("assigned to one or more projects at some allocation", 18 Sep, 34:39).
 export function personProjects(state, person, dates) {
+  if (LIVE) {
+    const row = liveRow(person.id);
+    if (!row) return [];
+    return Object.entries(row.proj)
+      .filter(([, hours]) => dates.some((d) => (hours[liveDay(d)] || 0) > 0))
+      .map(([id]) => id);
+  }
   return projectsOf(allocationRows(state), person.id, dates);
 }
 /*
@@ -436,6 +621,23 @@ export function overCapacity(state, project) {
   return out;
 }
 export function capacity(id, state) {
+  if (LIVE) {
+    const t = team(id),
+      week = Array.from({ length: 7 }, (_, i) => addDays(weekStart(SNAPSHOT), i)),
+      sum = (key) =>
+        (t?.members || []).reduce((s, r) => {
+          const row = liveRow(r.id);
+          return s + (row ? week.reduce((x, d) => x + (liveDay(d) >= 0 ? row[key][liveDay(d)] : 0), 0) : 0);
+        }, 0),
+      available = Math.round(sum("cap") * 10) / 10,
+      assigned = Math.round(sum("dem") * 10) / 10;
+    return {
+      available,
+      assigned,
+      free: Math.max(0, Math.round((available - assigned) * 10) / 10),
+      load: available ? Math.round((assigned / available) * 100) : 0,
+    };
+  }
   const t = team(id);
   const available = t.members.reduce(
     (s, r) => s + resourceDay(r, SNAPSHOT).capacity * 5,
@@ -472,14 +674,13 @@ export function capacity(id, state) {
  * exported table so every cost on every surface (the labour estimate below,
  * the person sheet, the What-if resource option and the new-project roll-up)
  * prices the same way, and so the data package's assumption register has one
- * line to cite. Synthetic figures in US dollars: not Grainger's and not the
+ * line to cite. Synthetic figures in US dollars: not the sponsor's and not the
  * sponsors'. The formula the sponsors confirmed on 18 Sep is rate per level
  * times hours (cybersecurity sponsor 17:11, engineering-manager sponsor
  * 17:15), derived from inputs rather than a fixed average (17:37).
  */
-export const RATES = { LEAD: 150, SENIOR: 120, MID: 90, JUNIOR: 60 };
-export const UNIT_RATE = 100;
-const rates = RATES;
+export let RATES = { LEAD: 150, SENIOR: 120, MID: 90, JUNIOR: 60 };
+export let UNIT_RATE = 100;
 /*
  * A team's blended demo rate: the mean of its members' seniority rates. Used
  * wherever a plan is stated per team and the people are not yet named (the
@@ -497,6 +698,7 @@ export function teamRate(teamId) {
   return Math.round(sum / members.length);
 }
 export function budget(p, state) {
+  if (LIVE) return p.data.cost ? p.data.cost.forecast_total : 0;
   if (!p.isBaseline)
     return p.teamIds.reduce(
       (sum, id) =>
@@ -514,7 +716,7 @@ export function budget(p, state) {
       a.effort_fraction *
         40 *
         ((days(a.effective_from, a.effective_to) + 1) / 7) *
-        (r?.is_unit ? UNIT_RATE : rates[r?.seniority] || RATES.MID)
+        (r?.is_unit ? UNIT_RATE : RATES[r?.seniority] || RATES.MID)
     );
   }, 0);
 }
@@ -795,6 +997,60 @@ export function createProject(draft, me, plans) {
   };
 }
 
+/*
+ * Stage 3 (D11): the project the canvas built (createProject above), as the
+ * structure the server creates. The server issues every ID, checks for cycles,
+ * sets the target date, and asks each team for its resource plan. Gate
+ * signers mirror the launch in the data package (Q9, answered by Aneesh on
+ * 28 Sep 2026): the readiness gate is signed by the program manager who
+ * creates the project, as the launch's G1 "Plan committed" is; the go-live
+ * gate by that program manager together with the QA and Security managers,
+ * as the launch's G5 "Go / No-go" is (D08: signers are explicit role
+ * assignments, created here as GATE_APPROVER rows by the server).
+ */
+export function projectPayload(project, me) {
+  const d = project.data,
+    tm = (slug) => team(slug)?.sourceId || slug,
+    phaseAt = (date) =>
+      (d.phases.find((ph) => ph.planned_start <= date && ph.planned_end >= date) || d.phases.at(-1)).id;
+  return {
+    name: project.name,
+    short_name: project.name,
+    subtitle: project.subtitle,
+    description: project.description,
+    kind: "PRODUCT_LAUNCH",
+    start: project.start,
+    target: project.target,
+    team_ids: project.teamIds.map(tm),
+    phases: d.phases.map((ph) => ({ key: ph.id, label: ph.label, name: ph.name, start: ph.planned_start, end: ph.planned_end })),
+    milestones: d.milestones.map((ms) => ({
+      key: ms.id,
+      label: ms.label,
+      name: ms.name,
+      kind: ms.kind,
+      date: ms.planned_date,
+      phase: phaseAt(ms.planned_date),
+      criteria: (ms.criteria || []).map((c) => c.text),
+      signer_team_ids: ms.id === "NEW-LIVE" ? [tm("qa"), tm("security")] : [],
+      signer_person_ids: (ms.id === "NEW-READY" || ms.id === "NEW-LIVE") && me?.person_id ? [me.person_id] : [],
+    })),
+    deliverables: d.commitments.map((c) => ({
+      key: c.id,
+      label: c.label,
+      name: c.name,
+      outcome: c.outcome,
+      owner_team_id: tm(c.owner_team_id),
+      phase: c.phase_id,
+      start: c.planned_start,
+      end: c.planned_end,
+      criteria: (c.acceptance_criteria || []).map((a) => a.text),
+      feeds: c.feeds_milestones || [],
+    })),
+    dependencies: d.dependencies.map((e) => ({ upstream: e.predecessor, downstream: e.successor, lag_days: e.lag_days || 0 })),
+    request_plans: true,
+  };
+}
+
 export function latestHandoff(data, dependencyId) {
   return data.handoffs
     .filter((h) => h.dependency_id === dependencyId)
@@ -827,6 +1083,16 @@ export function latestHandoff(data, dependencyId) {
  * cycle (schedule() throws); the caller then falls back to its previous text.
  */
 export function launchForecast(p) {
+  if (LIVE) {
+    const s = p.data.schedule;
+    if (!s || !s.launch_forecast) return null;
+    return {
+      date: s.launch_forecast,
+      days: days(p.target, s.launch_forecast),
+      workingDays: s.launch_vs_target ? s.launch_vs_target.working_days : null,
+      computed: true,
+    };
+  }
   let scheduled;
   try {
     scheduled = window.RippleImpact.schedule(p.data);
@@ -862,11 +1128,11 @@ export function launchForecast(p) {
  * stored, and status is still computed live (invariant I-13).
  * ---------------------------------------------------------------------------
  */
-export const HISTORY = history;
+export let HISTORY = history;
 // Distinct check-in dates in the progress trail (weekly Fridays, Jan 15 → Mar 5).
-export const CHECKINS = [
-  ...new Set(history.progress_updates.map((u) => u.as_of.slice(0, 10))),
-].sort();
+const checkinDates = () =>
+  [...new Set(history.progress_updates.map((u) => u.as_of.slice(0, 10)))].filter((d) => d <= SNAPSHOT).sort();
+export let CHECKINS = checkinDates();
 const STATE_WORDS = {
   DRAFT: "Draft",
   PROPOSED: "Proposed",
@@ -946,7 +1212,7 @@ const ROLE_WORDS = {
  * whose assignment ended (Content, 21 Feb) is labelled as the previous
  * manager so the handover stays visible.
  */
-const NAME_BY_USER = (() => {
+function buildNames() {
   const m = {
     "USR-000": "Ripple (rule)",
     "USR-003": "Sponsor reviewer",
@@ -958,7 +1224,8 @@ const NAME_BY_USER = (() => {
       if (t) m[a.user_id] = a.to ? `Previous manager, ${t.name}` : t.manager;
     }
   return m;
-})();
+}
+let NAME_BY_USER = buildNames();
 export const userName = (id) =>
   NAME_BY_USER[id] || history.users.find((u) => u.id === id)?.name || id;
 export const roleAssignment = (id) =>
@@ -991,6 +1258,32 @@ export const teamsOfSource = (sourceId) =>
  * stored (I-13); no sponsor approval is implied by any synthetic row.
  */
 export function gateSignoffs(ms, state) {
+  if (LIVE && ms.signers) {
+    const rows = ms.signers.map((r) => {
+      const t = teams.find((x) => x.sourceId === r.team_id);
+      return {
+        id: r.role_assignment_id,
+        user_id: LIVE_DATA.userOfPerson[r.person_id] || null,
+        name: r.name,
+        title: r.title,
+        teamName: t ? t.name : "Program",
+        teamIds: t ? [t.id] : [],
+        state: r.outcome,
+        at: r.decided_at,
+        rationale: r.rationale,
+      };
+    });
+    return {
+      required: rows,
+      total: rows.length,
+      signed: rows.filter((r) => r.state === "APPROVED").length,
+      qualified: rows.filter((r) => r.state === "QUALIFIED").length,
+      pending: rows.filter((r) => r.state === "PENDING").length,
+      outcome: ms.outcome,
+      outcomeReason: ms.outcome_reason,
+      computed: true,
+    };
+  }
   const required = history.role_assignments.filter(
     (a) =>
       a.role === "GATE_APPROVER" &&
@@ -1070,6 +1363,8 @@ export function historyEvents(data, since, until) {
     out = [];
   for (const h of history.status_history) {
     if (!inWindow(h.at)) continue;
+    // Stage 3: the server tags each change with its project; keep this project's.
+    if (LIVE && h.project_id && data.meta?.project_id && h.project_id !== data.meta.project_id) continue;
     const ev = {
       id: h.id,
       at: h.at,
@@ -1185,8 +1480,10 @@ export function historyEvents(data, since, until) {
     out.push(ev);
   }
   const trail = {};
+  // Corrected check-ins are superseded by their correction (append-only history).
+  const corrected = new Set(history.progress_updates.map((u) => u.corrects).filter(Boolean));
   for (const u of history.progress_updates)
-    (trail[u.commitment_id] = trail[u.commitment_id] || []).push(u);
+    if (!corrected.has(u.id)) (trail[u.commitment_id] = trail[u.commitment_id] || []).push(u);
   for (const [cid, list] of Object.entries(trail)) {
     const c = cs[cid];
     if (!c) continue;
@@ -1508,6 +1805,8 @@ export function attentionRows(data) {
  * app lives in state.acks under the item id.
  */
 export function notificationFeed(data, state, projectId, since) {
+  if (LIVE)
+    return (LIVE_DATA.notifications || []).filter((n) => !projectId || !n.projectId || n.projectId === projectId);
   const app = (state.notifications || [])
     .filter((n) => n.projectId === projectId)
     .map((n) => ({
@@ -1570,6 +1869,7 @@ export function notificationFeed(data, state, projectId, since) {
 // the portfolio manager over it: the first line each team has, engineer
 // sponsor, 18 Sep, 23:42).
 export const notifiedTo = (n, me) =>
+  (LIVE && n.source === "server") ||
   (n.pm && me.roles?.some((r) => r.role === "PROGRAM_MANAGER")) ||
   (n.leadership && me.roles?.some((r) => r.role === "LEADERSHIP")) ||
   n.teamIds.some((id) => (me.teams || []).includes(id));
@@ -1864,6 +2164,12 @@ export function personState({ assigned, capacity, away, projects }) {
 export const personTeam = (person) =>
   teams.find((t) => t.members.some((m) => m.id === person.id)) || null;
 export function isWorkday(functionalTeamId, date) {
+  if (LIVE) {
+    const t = team(functionalTeamId),
+      cal = LIVE_DATA.calendars[t?.calendar_id || "MON_FRI"],
+      iso = ((new Date(date + "T12:00:00Z").getUTCDay() + 6) % 7) + 1;
+    return !!cal && cal.weekdays.includes(iso) && !cal.holidays.includes(date);
+  }
   const dow = new Date(date + "T12:00:00Z").getUTCDay();
   return functionalTeamId === "reliability"
     ? ![5, 6].includes(dow)

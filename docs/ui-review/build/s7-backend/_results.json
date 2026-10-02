@@ -1,0 +1,218 @@
+{
+  "console": {
+    "P1-1440": [],
+    "P1-375": [],
+    "P2-1440": [],
+    "P3-1440": []
+  },
+  "overflow": {
+    "001-P1-1440-overview": 0,
+    "002-P1-1440-workload": 0,
+    "003-P1-1440-inbox": 0,
+    "001-P1-375-overview": 0,
+    "002-P1-375-inbox": 0,
+    "001-P2-1440-overview": 0,
+    "003-P2-1440-inbox": 0,
+    "001-P3-1440-overview": 0,
+    "002-P3-1440-inbox": 0
+  },
+  "targets": {
+    "001-P1-1440-overview": [
+      {
+        "w": 21,
+        "h": 24,
+        "tag": "button",
+        "label": "Build project"
+      },
+      {
+        "w": 175,
+        "h": 15,
+        "tag": "button",
+        "label": "What changed since Feb 26 (50)"
+      },
+      {
+        "w": 106,
+        "h": 15,
+        "tag": "button",
+        "label": "View all 9 in Inbox"
+      }
+    ],
+    "002-P1-1440-workload": [
+      {
+        "w": 21,
+        "h": 24,
+        "tag": "button",
+        "label": "Build project"
+      }
+    ],
+    "003-P1-1440-inbox": [
+      {
+        "w": 21,
+        "h": 24,
+        "tag": "button",
+        "label": "Build project"
+      },
+      {
+        "w": 238,
+        "h": 24,
+        "tag": "button",
+        "label": "Recipients and routing rule"
+      },
+      {
+        "w": 238,
+        "h": 24,
+        "tag": "button",
+        "label": "Recipients and routing rule"
+      },
+      {
+        "w": 238,
+        "h": 24,
+        "tag": "button",
+        "label": "Recipients and routing rule"
+      },
+      {
+        "w": 238,
+        "h": 24,
+        "tag": "button",
+        "label": "Recipients and routing rule"
+      },
+      {
+        "w": 238,
+        "h": 24,
+        "tag": "button",
+        "label": "Recipients and routing rule"
+      },
+      {
+        "w": 238,
+        "h": 24,
+        "tag": "button",
+        "label": "Recipients and routing rule"
+      },
+      {
+        "w": 238,
+        "h": 24,
+        "tag": "button",
+        "label": "Recipients and routing rule"
+      }
+    ],
+    "001-P1-375-overview": [
+      {
+        "w": 160,
+        "h": 14,
+        "tag": "button",
+        "label": "What changed since Feb 26 (50)"
+      },
+      {
+        "w": 98,
+        "h": 14,
+        "tag": "button",
+        "label": "View all 9 in Inbox"
+      }
+    ],
+    "002-P1-375-inbox": [
+      {
+        "w": 261,
+        "h": 24,
+        "tag": "button",
+        "label": "Recipients and routing rule"
+      },
+      {
+        "w": 261,
+        "h": 24,
+        "tag": "button",
+        "label": "Recipients and routing rule"
+      },
+      {
+        "w": 261,
+        "h": 24,
+        "tag": "button",
+        "label": "Recipients and routing rule"
+      },
+      {
+        "w": 261,
+        "h": 24,
+        "tag": "button",
+        "label": "Recipients and routing rule"
+      },
+      {
+        "w": 261,
+        "h": 24,
+        "tag": "button",
+        "label": "Recipients and routing rule"
+      },
+      {
+        "w": 261,
+        "h": 24,
+        "tag": "button",
+        "label": "Recipients and routing rule"
+      },
+      {
+        "w": 261,
+        "h": 24,
+        "tag": "button",
+        "label": "Recipients and routing rule"
+      }
+    ],
+    "001-P2-1440-overview": [
+      {
+        "w": 21,
+        "h": 24,
+        "tag": "button",
+        "label": "Build project"
+      },
+      {
+        "w": 175,
+        "h": 15,
+        "tag": "button",
+        "label": "What changed since Feb 26 (50)"
+      },
+      {
+        "w": 106,
+        "h": 15,
+        "tag": "button",
+        "label": "View all 9 in Inbox"
+      }
+    ],
+    "003-P2-1440-inbox": [
+      {
+        "w": 21,
+        "h": 24,
+        "tag": "button",
+        "label": "Build project"
+      }
+    ],
+    "001-P3-1440-overview": [
+      {
+        "w": 21,
+        "h": 24,
+        "tag": "button",
+        "label": "Build project"
+      },
+      {
+        "w": 175,
+        "h": 15,
+        "tag": "button",
+        "label": "What changed since Feb 26 (50)"
+      },
+      {
+        "w": 106,
+        "h": 15,
+        "tag": "button",
+        "label": "View all 9 in Inbox"
+      }
+    ],
+    "002-P3-1440-inbox": [
+      {
+        "w": 21,
+        "h": 24,
+        "tag": "button",
+        "label": "Build project"
+      }
+    ]
+  },
+  "axe": {},
+  "notes": {
+    "004-P1-1440-whatif-sheet": "SCENARIO PLANNING\nSee the ripple effect\n\nAdjust a delivery date and preview how it changes connected work.\n\nStarting deliverable\nRequired-attribute completeness for channel\nProposed forecast\nPreview impact\nUses working-day dependencies (weekends and the six company holidays are skipped) and available schedule slack. Resource optimization is not included.\nConnected changes\n3\nLaunch forecast\nApr 23\nPreviously Apr 23\nLaunch guardrail\nOn target \u00b7 buffer intact\nApr 9\nTarget Apr 23\nBuffer May 3\nLimit May 14\nForecast Apr 23\nOn target\nBuffer 10% \u00b7 10 days\n21 days to the internal limit\nDownstream impact\n\nChanges after available slack is used\n\nFacets and synonyms configured\nSearch\nMar 24 \u2192 Mar 31\n+7 days \u00b7 +5 working\nFamily indexed in pre-production\nSearch\nMar 24 \u2192 Mar 31\n+7 days \u00b7 +5 working\nSearch test exit \u2014 Search\nSearch\nApr 14 \u2192 Apr 21\n+7 days \u00b7 +5 working\nResource option\n\nEstimate additional support for a decision request\n\nHours / week\nWeeks\nEstimated additional cost\n$7,680\n\nThis cost option does not automatically shorten the schedule.\n\nRequest decision\nApply forecast\nClose",
+    "002-P2-1440-whatif-sheet": "SCENARIO PLANNING\nSee the ripple effect\n\nAdjust a delivery date and preview how it changes connected work.\n\nStarting deliverable\nPost-launch review input\nProposed forecast\nPreview impact\nUses working-day dependencies (weekends and the six company holidays are skipped) and available schedule slack. Resource optimization is not included.\nConnected changes\n0\nLaunch forecast\nApr 23\nPreviously Apr 23\nLaunch guardrail\nOn target\nApr 9\nTarget Apr 23\nForecast Apr 23\nOn target\nDownstream impact\n\nThe change is absorbed without downstream date changes\n\nResource option\n\nEstimate additional support for a decision request\n\nHours / week\nWeeks\nAdditional support\n80h over 2 weeks\n\nThis support option does not automatically shorten the schedule.\n\nRequest decision\n\nProgram managers can apply forecast changes.\n\nClose"
+  }
+}

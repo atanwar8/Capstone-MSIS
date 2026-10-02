@@ -175,6 +175,12 @@ button {
 .danger-progress [data-slot="progress-indicator"] {
   background: #ee4b58;
 }
+/*
+ * Every form field is at least 39 px, the sheets' standard field height. A
+ * control drawn deliberately compact (a 30 px hours box beside a 31 px button,
+ * a 24 px number inside a sentence) states its own min-height beside its
+ * height; without it this floor wins and the row misaligns (h51, 30 Sep 2026).
+ */
 [data-slot="input"],
 [data-slot="textarea"],
 [data-slot="select-trigger"] {
@@ -499,6 +505,9 @@ button {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+.snapshot-label .short {
+  display: none;
 }
 .snapshot-label {
   font-size: 10px;
@@ -2952,8 +2961,17 @@ fieldset:disabled textarea {
   .topbar-right {
     gap: 0;
   }
+  /* R-01 (agreed fix): the synthetic marker stays visible at every width,
+     shortened to "Synthetic data" on narrow screens. */
   .snapshot-label {
+    margin-right: 4px;
+    white-space: nowrap;
+  }
+  .snapshot-label .long {
     display: none;
+  }
+  .snapshot-label .short {
+    display: inline;
   }
   .content {
     padding: 23px 16px 0;
@@ -3589,6 +3607,21 @@ fieldset:disabled textarea {
 .notif-open {
   width: 56px;
 }
+/* h52: a recipient's initials in the same circle as the "+N" chip below. */
+.notif-avatar {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--card);
+  background: #292929;
+  font-size: 9px;
+  font-weight: 500;
+}
+.notif-avatar [data-slot="avatar-fallback"] {
+  background: #292929; /* .avatar, the app's avatar fill */
+  color: #d2d2d2;
+  font-size: 9px; /* the fallback's own text-sm (12.25 px) overflowed the 24 px circle */
+}
 .notif-more {
   display: grid;
   place-items: center;
@@ -3710,6 +3743,7 @@ fieldset:disabled textarea {
 .plan-person input {
   width: 88px;
   height: 30px;
+  min-height: 30px; /* h51: level with the plan row's 31 px buttons, not the 39 px field floor */
   text-align: right;
   flex-shrink: 0;
 }
@@ -4235,6 +4269,7 @@ fieldset:disabled textarea {
   display: inline-block;
   width: 58px;
   height: 24px;
+  min-height: 24px; /* h51: a number inside a sentence keeps the line's height */
   padding: 0 6px;
   margin: 0 4px;
   font-size: 11px;
@@ -4269,3 +4304,396 @@ fieldset:disabled textarea {
   margin-top: 5px;
   line-height: 1.55;
 }
+
+/*
+ * Stage 3: the loading and error screen shown before the workspace arrives from
+ * the Ripple service (src/api/Boot.tsx). Existing tokens only; the palette and
+ * the dark theme are unchanged (CLAUDE.md, frozen).
+ */
+.boot-screen {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: var(--background);
+}
+.boot-card {
+  width: min(420px, 100%);
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+}
+.boot-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--muted-foreground);
+  line-height: 1.5;
+}
+.spin {
+  animation: ripple-spin 1s linear infinite;
+}
+@keyframes ripple-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/*
+ * Stage 3: a team's allocations on the project inside the team sheet
+ * (LiveAllocationForm), in the same row pattern as the What-if impact rows, and
+ * the two small inputs the connected forms add (the cover's familiarity in the
+ * resource-change rule, the reason recorded when applying past the limit).
+ * Existing colours only.
+ */
+.plan-rows {
+  display: grid;
+  margin-bottom: 8px;
+}
+.plan-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid #2b2b2b;
+  font-size: 12px;
+}
+.plan-row strong {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+}
+.plan-row small {
+  display: block;
+  margin-top: 3px;
+  color: #888;
+  font-size: 11px;
+}
+/* h42 (intuitiveness pass): the cover's familiarity and the ramp-up as
+   labelled fields under the rule's sentence, in the sheet's label style
+   (.sheet-body label: 11 px, #acacac, control 8 px below). */
+.cover-controls {
+  margin-top: 14px;
+}
+.cover-controls > label {
+  margin-bottom: 0;
+}
+.ramp-weeks {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: #acacac;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.ramp-weeks legend {
+  padding: 0;
+}
+.ramp-weeks > div {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 8px;
+}
+.ramp-weeks label {
+  display: grid;
+  gap: 4px;
+  width: 58px;
+  margin: 0;
+}
+.ramp-weeks label > input {
+  width: 100%;
+  margin-top: 0;
+  padding: 0 8px;
+}
+/* h50: in the assumptions editor the fields sit on the Save row, top-aligned,
+   with the week to fix on its own line under them. */
+.assumption-edit:has(.ramp-weeks) {
+  align-items: flex-start;
+}
+.assumption-edit:has(.ramp-weeks) > button {
+  margin-top: 3px; /* centred on the 39 px inputs, not their captions */
+}
+.assumption-problem {
+  display: block;
+  margin-top: 8px;
+  font-size: 11px;
+}
+.ramp-weeks label > input[aria-invalid="true"] {
+  border-color: #e8ad42; /* .amber, the colour of the message naming the week */
+}
+.ramp-last {
+  display: grid;
+  gap: 4px;
+  grid-template-rows: 39px auto; /* level with the inputs (global 39 px min-height) */
+  align-items: center;
+  color: #ddd;
+}
+.ramp-weeks small {
+  display: block;
+  color: #8c8c8c;
+  font-size: 10px;
+}
+.ramp-weeks > small {
+  margin-top: 8px;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.confirm-reason {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+/* Stage 3: the entry forms (Intake.tsx) and the page-heading action next to the count. */
+.intake-form {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.intake-form > button {
+  justify-self: start;
+}
+.heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/*
+ * Design pass (29 Sep 2026, Aneesh: "follow the design language for
+ * everything"). The additions of 28-29 Sep reuse Ripple's own patterns:
+ *   - inline text actions are the card-foot construction ("View all … in
+ *     Inbox", "What changed since …"): light grey #b3b3b3 text with a 14 px
+ *     icon, no underline (.text-action);
+ *   - notes are .permission-note (icon, 11 px, #8c8c8c); .tight only closes
+ *     the gap when the note sits under a field;
+ *   - kept notes on answered rows are the Inbox's quoted .decision-note;
+ *   - one control inside a rule sentence uses the c6-05 inline input's size
+ *     (.cover-suggestion input.cover-factor); several sit under the sentence
+ *     as labelled fields (.cover-controls, h42);
+ *   - option rows inside a capacity warning use the warning's own small text
+ *     (.capacity-warning small: 11 px, #b3b3b3) and an outline button, as
+ *     "Apply this date" does in the re-forecast block.
+ */
+.text-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #b3b3b3;
+  font: inherit;
+  cursor: pointer;
+}
+.text-action.small {
+  gap: 5px;
+  margin-top: 4px;
+  font-size: 11px;
+}
+.permission-note.tight {
+  margin-top: 8px;
+}
+
+/* Q10 (28 Sep 2026): the optional note field with an answer, at the height of
+   the plan rows' compact inputs (.plan-person input: 30 px). */
+.answer-note {
+  max-width: 520px; /* h48: wide enough for the placeholder that says where the note goes */
+  height: 30px;
+  min-height: 30px; /* h51: level with the Inbox row's 30 px buttons */
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+/*
+ * 29 Sep 2026: a deliverable's code beside its name in the ⌘K palette and the
+ * What-if dropdown, in the Deliverables list's own grey (.deliverable-name
+ * small: #777). The fixed width lines the names up whatever the code.
+ */
+.item-code {
+  display: inline-block;
+  min-width: 44px;
+  color: #777;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* h34 (A/B round 6): the server's options under an over-capacity warning. */
+.overload-options {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 11px;
+  line-height: 1.55;
+  color: #b3b3b3;
+}
+.overload-options li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.overload-options li > button {
+  margin-left: auto;
+}
+
+/* h35 (A/B round 6): a person's free hours beside their name while staffing,
+   in the plan rows' note grey (.plan-hours-note: #8c8c8c) or the text amber. */
+.free-hours {
+  color: #8c8c8c;
+}
+.free-hours.amber {
+  color: #e8ad42;
+}
+
+/* h36 (A/B round 6): the budget card's outcome states and its note. */
+.budget-line strong.muted {
+  color: #919191; /* .muted */
+}
+.budget-line strong.amber {
+  color: #e8ad42; /* .amber */
+}
+.budget-note {
+  margin: 6px 0 0;
+  color: #8c8c8c;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+/* h38/h41 (A/B round 6): the reason under a moved deliverable or checkpoint
+   in the What-if ("waits for C-27, now ends Apr 23"), in the note size
+   (.permission-note: 11 px, #8c8c8c) rather than the 9 px team label. */
+.impact-row small.reason {
+  font-size: 11px;
+  line-height: 1.6;
+  color: #8c8c8c;
+}
+
+/* h39 (A/B round 6): the assumptions card on the Activity tab, in the plan-row
+   layout: the value on the right in the plan rows' small text, the program
+   manager's inline editor under the statement with the app's own controls. */
+.assumption-rows {
+  padding: 0 20px 8px;
+}
+.assumption-value {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #b3b3b3;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.assumption-edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 11px;
+  color: #b3b3b3;
+}
+.assumption-edit input {
+  width: 72px;
+  text-align: right;
+}
+.assumption-edit [data-slot="select-trigger"] {
+  width: 200px;
+}
+
+/* h40 (A/B round 6): the cost-line form in the budget card, with the sheet
+   forms' label style (.sheet-body label: 11 px, #acacac) and control spacing. */
+.cost-line-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+.cost-line-form label {
+  display: block;
+  color: #acacac;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.cost-line-form label > input,
+.cost-line-form label > [data-slot="select-trigger"] {
+  margin-top: 8px;
+}
+.cost-line-actions {
+  display: flex;
+  gap: 8px;
+}
+/* The card's own `.budget-card > button` rule stretches its footer button
+   ("Review allocations") across the card with space-between; the inline
+   action and the open form sit in the rows' 21 px inset instead, so the
+   "+ Add a cost line" icon stays beside its words. */
+.budget-card > .text-action {
+  width: auto;
+  margin: 12px 21px 4px;
+  justify-content: flex-start;
+}
+.budget-card > .cost-line-form {
+  margin: 12px 21px 8px;
+}
+
+/* h45 (intuitiveness pass): the program manager's × on a cost line, in the
+   text-action grey, and the row's own "Remove this line?" question. */
+.budget-line .cost-line-remove {
+  align-self: flex-start;
+  margin-left: -4px;
+  padding-top: 1px;
+}
+.budget-line.cost-line-confirm {
+  display: grid;
+  gap: 10px;
+}
+.budget-line.cost-line-confirm > span {
+  color: #ddd;
+}
+
+/* h53 (30 Sep 2026): importing people or teams from a file. The trigger sits
+   beside its form (the Add person button, or New team); the dialog uses the
+   sheet form's label style, Ripple's notes and a scrolling table of the rows
+   with each row's check in the note grey or the text amber. */
+.intake-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.import-dialog {
+  max-width: 720px; /* unlayered, so it wins over the dialog's sm:max-w-lg utility */
+}
+.import-body {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.import-body > .text-action {
+  justify-self: start;
+}
+.import-file {
+  display: grid;
+  gap: 8px;
+  color: #acacac;
+  font-size: 11px;
+}
+.import-summary {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.import-rows {
+  max-height: 300px;
+  overflow: auto;
+  border: 1px solid #2b2b2b;
+  border-radius: 8px;
+}
+.import-rows td,
+.import-rows th {
+  font-size: 12px;
+}
+

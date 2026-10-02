@@ -23,6 +23,8 @@ import {
   ANALYTICS_H,
 } from "./ProjectFlow";
 import * as M from "./model";
+import { act } from "./api/live";
+import { del, post, put } from "./api/client";
 const NODE_W = 210,
   NODE_H = 128,
   ROW_H = 190,
@@ -192,6 +194,293 @@ function PlanState({ code }: any) {
       <i />
       {M.PLAN_WORDS[code]}
     </span>
+  );
+}
+/*
+ * Stage 3 (golden rules D02, D03, D06, D11; proposals P18 and P19): the resource
+ * plans of a project that exists on the server, in the same table as the canvas
+ * plan above. The program manager requests a team's plan and accepts it; the
+ * team's own manager names people and weekly hours for the project's weeks and
+ * sends the plan in; the server flags anyone over capacity and never refuses the
+ * hours (18 Sep, 21:04). An unnamed request is an estimate and must be named
+ * before the plan is accepted (D03). The roll-up goes to leadership with a note,
+ * and leadership approves it in the Inbox. Cost is shown only to the program
+ * manager, portfolio managers and leadership; a team manager's copy of the data
+ * has none (D06).
+ */
+const SERVER_PLAN_WORDS = { REQUESTED: "Plan requested", IN: "Plan in", ACCEPTED: "Accepted" };
+export function ProjectPlans({ p, me }: any) {
+  const canSeeCost = M.can(me, "see_cost"),
+    plans = p.plans || [],
+    byTeam = Object.fromEntries(plans.map((pl) => [pl.team, pl])),
+    [note, setNote] = useState(""),
+    [typed, setTyped] = useState<Record<string, Record<string, string>>>({}),
+    start = p.start > M.SNAPSHOT ? p.start : M.addDays(M.weekStart(M.SNAPSHOT), 7),
+    pending = (p.data.pending_decisions || []).find((d) => d.target_type === "PROJECT"),
+    savePlan = (teamId, pl) => {
+      const t = M.team(teamId),
+        rows = pl.allocations || [];
+      for (const m of t?.members || []) {
+        const v = typed[teamId]?.[m.id];
+        if (v !== undefined && !(Number(v) >= 0)) {
+          toast.error(`Enter ${m.name}'s weekly hours as a number.`);
+          return;
+        }
+      }
+      act(async () => {
+        for (const m of t?.members || []) {
+          const v = typed[teamId]?.[m.id];
+          if (v === undefined) continue;
+          const hours = Number(v),
+            existing = rows.find((a) => a.person_id === m.id);
+          if (existing && hours === 0) await del(`/allocations/${existing.allocation_id}`);
+          else if (existing && hours !== existing.hours_per_week)
+            await put(`/allocations/${existing.allocation_id}`, {
+              person_id: m.id,
+              hours_per_week: hours,
+              from_date: existing.from,
+              to_date: existing.to,
+            });
+          else if (!existing && hours > 0)
+            await post(`/plans/${pl.plan_id}/allocations`, {
+              person_id: m.id,
+              hours_per_week: hours,
+              from_date: start,
+              to_date: p.target,
+            });
+        }
+        // A requested or entered plan is sent in; an accepted one was reopened by
+        // the first change as a new revision (state IN), which awaits acceptance.
+        if (pl.state === "REQUESTED" || pl.state === "IN") return post(`/plans/${pl.plan_id}/submit`, {});
+        return { revised: true };
+      }, `${t?.name} plan sent to the program manager`).then((out) => {
+        // act() returns null when the server refused: keep what was typed.
+        if (out) setTyped({ ...typed, [teamId]: {} });
+      });
+    };
+  return (
+    <Card className="plan-card">
+      <div className="card-head">
+        <div>
+          <h3>Resource plans</h3>
+          <p>
+            Named people and weekly hours per team, for {M.fmt(start)} to {M.fmt(p.target)}
+            {canSeeCost ? " · priced at each person's rate" : ""}
+          </p>
+        </div>
+        <Badge variant="secondary">
+          {plans.filter((pl) => pl.state === "ACCEPTED").length} of {p.teamIds.length} accepted
+        </Badge>
+      </div>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Team</TableHead>
+            <TableHead>Plan</TableHead>
+            <TableHead className="right">Planned hours</TableHead>
+            {canSeeCost && <TableHead className="right">Cost</TableHead>}
+            <TableHead />
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {p.teamIds.map((teamId) => {
+            const t = M.team(teamId),
+              pl = byTeam[teamId],
+              own = pl && M.can(me, "edit_plan", teamId) && pl.state !== "ACCEPTED" ? true : false,
+              editable = pl && M.can(me, "edit_plan", teamId);
+            return (
+              <Fragment key={teamId}>
+                <TableRow>
+                  <TableCell>{t?.name}</TableCell>
+                  <TableCell>
+                    {pl ? (
+                      <span className={"plan-state " + (pl.state === "ACCEPTED" ? "in" : pl.state.toLowerCase())}>
+                        <i />
+                        {SERVER_PLAN_WORDS[pl.state] || pl.state}
+                      </span>
+                    ) : (
+                      <PlanState code="NONE" />
+                    )}
+                  </TableCell>
+                  <TableCell className="right">
+                    {pl && pl.allocations.length ? (
+                      <>
+                        {Math.round(pl.planned_hours)}h
+                        <small className="plan-hours-note">
+                          {pl.allocations.length} {pl.allocations.length === 1 ? "row" : "rows"}
+                          {pl.unnamed ? ` · ${pl.unnamed} unnamed` : ""}
+                          {pl.flags ? ` · ${pl.flags} over capacity` : ""}
+                        </small>
+                      </>
+                    ) : (
+                      "—"
+                    )}
+                  </TableCell>
+                  {canSeeCost && (
+                    <TableCell className="right muted">{pl?.cost != null && pl.allocations.length ? M.money(pl.cost) : "—"}</TableCell>
+                  )}
+                  <TableCell className="right">
+                    {!pl && M.can(me, "request_plan") && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          act(
+                            () => post(`/projects/${p.id}/plans`, { team_id: t?.sourceId }),
+                            `Resource plan requested from ${t?.name}`,
+                          )
+                        }
+                      >
+                        Request plan
+                      </Button>
+                    )}
+                    {pl?.state === "IN" && M.can(me, "request_plan") && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          act(() => post(`/plans/${pl.plan_id}/accept`, { expected_revision: pl.revision }), `${t?.name} plan accepted`)
+                        }
+                      >
+                        Accept
+                      </Button>
+                    )}
+                    {pl?.state === "REQUESTED" && !editable && (
+                      <span className="muted plan-waiting">Waiting on {t?.manager}</span>
+                    )}
+                  </TableCell>
+                </TableRow>
+                {editable && (
+                  <TableRow className="plan-people-row">
+                    <TableCell colSpan={canSeeCost ? 5 : 4}>
+                      <div className="plan-people">
+                        {(t?.members || []).map((m) => {
+                          const row = pl.allocations.find((a) => a.person_id === m.id),
+                            value = typed[teamId]?.[m.id] ?? (row ? String(row.hours_per_week) : "");
+                          return (
+                            <label key={m.id} className="plan-person">
+                              <span>
+                                <strong>{m.name}</strong>
+                                <small>
+                                  {m.title} · {String(m.seniority).toLowerCase()}
+                                  {/*
+                                    h35 (R6): room over this plan's weeks, before anything is typed.
+                                    h44 (intuitiveness pass, 29 Sep 2026): a flagged row says its
+                                    state once. Before, the row read "booked in some weeks · up to
+                                    20h/wk free · Chloe Dubois is over capacity": the name again,
+                                    and "free" beside "over capacity" as if they disagreed. Now
+                                    the flag leads, with its count of days from the server
+                                    (plans.py allocation flag: over_days, away_days), and the
+                                    free hours follow as where the room is.
+                                  */}
+                                  {(() => {
+                                    const f = M.freeRange(m.id, start, p.target),
+                                      room = f && f.max > 0 ? ` · up to ${f.max}h/wk free in some weeks` : "";
+                                    if (row?.flag?.over_days)
+                                      return (
+                                        <span className="free-hours amber">
+                                          {" "}· over capacity on {row.flag.over_days} working day{row.flag.over_days === 1 ? "" : "s"}
+                                          {room}
+                                        </span>
+                                      );
+                                    if (row?.flag?.away_days)
+                                      return (
+                                        <span className="free-hours amber">
+                                          {" "}· booked on {row.flag.away_days} working day{row.flag.away_days === 1 ? "" : "s"} while away
+                                          {room}
+                                        </span>
+                                      );
+                                    return f == null ? null : (
+                                      <span className={f.min > 0 ? "free-hours" : "free-hours amber"}> · {M.freeWords(f)}</span>
+                                    );
+                                  })()}
+                                </small>
+                              </span>
+                              <Input
+                                type="number"
+                                min="0"
+                                step="5"
+                                aria-label={`Weekly hours for ${m.name}`}
+                                value={value}
+                                onChange={(e) =>
+                                  setTyped({ ...typed, [teamId]: { ...(typed[teamId] || {}), [m.id]: e.target.value } })
+                                }
+                              />
+                            </label>
+                          );
+                        })}
+                        {pl.unnamed > 0 && (
+                          <p className="permission-note">
+                            {pl.unnamed} unnamed request{pl.unnamed === 1 ? "" : "s"} on this plan: name the people before
+                            the program manager can accept it.
+                          </p>
+                        )}
+                        <div className="plan-people-foot">
+                          <span>Hours only; the program manager sees the cost. Anyone over capacity is flagged, not refused.</span>
+                          {own && (
+                            <Button size="sm" variant="outline" onClick={() => savePlan(teamId, pl)}>
+                              {pl.state === "REQUESTED" ? "Send plan" : "Save plan"}
+                            </Button>
+                          )}
+                          {pl.state === "ACCEPTED" && (
+                            <Button size="sm" variant="outline" onClick={() => savePlan(teamId, pl)}>
+                              Revise plan
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                )}
+              </Fragment>
+            );
+          })}
+        </TableBody>
+      </Table>
+      {canSeeCost && p.data.cost && (
+        <div className="plan-total">
+          <span>
+            Forecast total{p.data.cost.labour_estimated_part ? " (includes an estimate for unnamed hours)" : ""}
+          </span>
+          <strong>{M.money(p.data.cost.forecast_total)}</strong>
+        </div>
+      )}
+      {M.can(me, "send_to_leadership") ? (
+        <div className="plan-send">
+          {pending ? (
+            <p className="permission-note">The roll-up is with leadership for a decision.</p>
+          ) : (
+            <>
+              <label>
+                Note for leadership
+                <Textarea
+                  value={note}
+                  placeholder="What this plan assumes, and what you adjusted…"
+                  onChange={(e) => setNote(e.target.value)}
+                />
+              </label>
+              <Button
+                onClick={() =>
+                  act(() => post(`/projects/${p.id}/budget-requests`, { note: note || null }), "Resource plan sent to leadership").then(
+                    (out) => out && setNote(""),
+                  )
+                }
+              >
+                <Icon name="ArrowUpRight" />
+                Send to leadership
+              </Button>
+            </>
+          )}
+        </div>
+      ) : (
+        <div className="permission-note plan-send">
+          <Icon name="LockKeyhole" size={15} />
+          {M.can(me, "approve_budget")
+            ? "Leadership approves the plan in the Inbox once the program manager sends it."
+            : "The program manager sends the rolled-up plan to leadership."}
+        </div>
+      )}
+    </Card>
   );
 }
 function ResourcePlan({ me, state, update, draft }: any) {
@@ -1054,7 +1343,27 @@ export default function Builder({ me, onCreate, p, state, update }: any) {
           Q&A, Security, and Release gates are included on creation.
         </span>
       </div>
-      <ResourcePlan me={me} state={state} update={update} draft={draft} />
+      {M.LIVE ? (
+        /*
+         * Stage 3: plans belong to a project that exists on the server, so on
+         * the canvas the program manager creates the project first; each team is
+         * then asked for its plan, and the plans are entered and accepted on the
+         * project's Overview (ProjectPlans).
+         */
+        <Card className="plan-card">
+          <div className="card-head">
+            <div>
+              <h3>Resource plan</h3>
+              <p>
+                Create the project to ask each team for its plan. Team managers then name their people and weekly hours on
+                the project's Overview, and you accept each plan there and send the roll-up to leadership.
+              </p>
+            </div>
+          </div>
+        </Card>
+      ) : (
+        <ResourcePlan me={me} state={state} update={update} draft={draft} />
+      )}
       {!!draft.edges.length && (
         <div className="edge-list">
           {draft.edges.map(([a, b]) => (

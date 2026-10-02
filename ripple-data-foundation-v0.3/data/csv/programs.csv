@@ -1,0 +1,2 @@
+program_id,display_name,description,synthetic_flag,created_by_user_id,created_at,updated_by_user_id,updated_at,revision_no,archived_at,state_code,portfolio_ref
+PRG-0001,New-family onboarding program (synthetic),,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,ACTIVE,

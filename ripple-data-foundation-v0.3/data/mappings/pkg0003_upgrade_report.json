@@ -1,0 +1,636 @@
+{
+ "package": "PKG-0003",
+ "parent": "PKG-0002",
+ "generated_by": "scripts/upgrade_pkg0002_to_pkg0003.py",
+ "teams_added": [
+  {
+   "team_id": "TM-11",
+   "split_from": "TM-06",
+   "shared_manager_user_id": "USR-016"
+  },
+  {
+   "team_id": "TM-12",
+   "split_from": "TM-07",
+   "shared_manager_user_id": "USR-017"
+  },
+  {
+   "team_id": "TM-13",
+   "split_from": "TM-08",
+   "shared_manager_user_id": "USR-018"
+  },
+  {
+   "team_id": "TM-14",
+   "split_from": "TM-10",
+   "shared_manager_user_id": "USR-020"
+  }
+ ],
+ "teams_renamed": [
+  {
+   "team_id": "TM-06",
+   "from": "Search & Merchandising",
+   "to": "Search"
+  },
+  {
+   "team_id": "TM-07",
+   "from": "Commerce Experience & Platform Engineering",
+   "to": "Commerce Experience"
+  },
+  {
+   "team_id": "TM-08",
+   "from": "Quality & Release Management",
+   "to": "Quality Assurance"
+  },
+  {
+   "team_id": "TM-10",
+   "from": "Security & Compliance",
+   "to": "Security"
+  }
+ ],
+ "resources_moved": [
+  {
+   "resource_id": "RS-0020",
+   "from": "TM-06",
+   "to": "TM-11"
+  },
+  {
+   "resource_id": "RS-0022",
+   "from": "TM-06",
+   "to": "TM-11"
+  },
+  {
+   "resource_id": "RS-0024",
+   "from": "TM-07",
+   "to": "TM-12"
+  },
+  {
+   "resource_id": "RS-0026",
+   "from": "TM-07",
+   "to": "TM-12"
+  },
+  {
+   "resource_id": "RS-0028",
+   "from": "TM-07",
+   "to": "TM-12"
+  },
+  {
+   "resource_id": "RS-0030",
+   "from": "TM-07",
+   "to": "TM-12"
+  },
+  {
+   "resource_id": "RS-0032",
+   "from": "TM-08",
+   "to": "TM-13"
+  },
+  {
+   "resource_id": "RS-0034",
+   "from": "TM-08",
+   "to": "TM-13"
+  },
+  {
+   "resource_id": "RS-0041",
+   "from": "TM-10",
+   "to": "TM-14"
+  }
+ ],
+ "commitments_reowned": [
+  {
+   "commitment_id": "CMT-0015",
+   "from": "TM-06",
+   "to": "TM-11"
+  },
+  {
+   "commitment_id": "CMT-0018",
+   "from": "TM-06",
+   "to": "TM-11"
+  },
+  {
+   "commitment_id": "CMT-0020",
+   "from": "TM-07",
+   "to": "TM-12"
+  },
+  {
+   "commitment_id": "CMT-0021",
+   "from": "TM-07",
+   "to": "TM-12"
+  },
+  {
+   "commitment_id": "CMT-0022",
+   "from": "TM-07",
+   "to": "TM-12"
+  },
+  {
+   "commitment_id": "CMT-0026",
+   "from": "TM-07",
+   "to": "TM-12"
+  },
+  {
+   "commitment_id": "CMT-0027",
+   "from": "TM-08",
+   "to": "TM-13"
+  },
+  {
+   "commitment_id": "CMT-0033",
+   "from": "TM-10",
+   "to": "TM-14"
+  },
+  {
+   "commitment_id": "CMT-0034",
+   "from": "TM-10",
+   "to": "TM-14"
+  }
+ ],
+ "requirements_reassigned": [
+  {
+   "requirement_id": "RQ-0007",
+   "from": "TM-07",
+   "to": "TM-12"
+  }
+ ],
+ "impediments_reassigned": [
+  {
+   "impediment_id": "IMP-0005",
+   "field": "blocking_team_id",
+   "from": "TM-10",
+   "to": "TM-14"
+  }
+ ],
+ "consumers_repointed": [
+  {
+   "commitment_consumer_id": "CC-0031",
+   "commitment_id": "CMT-0009",
+   "from": "TM-07",
+   "to": "TM-12"
+  },
+  {
+   "commitment_consumer_id": "CC-0032",
+   "commitment_id": "CMT-0010",
+   "from": "TM-07",
+   "to": "TM-12"
+  },
+  {
+   "commitment_consumer_id": "CC-0034",
+   "commitment_id": "CMT-0011",
+   "from": "TM-07",
+   "to": "TM-12"
+  },
+  {
+   "commitment_consumer_id": "CC-0035",
+   "commitment_id": "CMT-0012",
+   "from": "TM-07",
+   "to": "TM-12"
+  },
+  {
+   "commitment_consumer_id": "CC-0036",
+   "commitment_id": "CMT-0013",
+   "from": "TM-07",
+   "to": "TM-12"
+  }
+ ],
+ "consumers_added": [
+  {
+   "commitment_consumer_id": "CC-0086",
+   "commitment_id": "CMT-0001",
+   "consumer_team_id": "TM-11",
+   "ack_state_code": "RECEIVED",
+   "history_copied_from": "CC-0005"
+  },
+  {
+   "commitment_consumer_id": "CC-0087",
+   "commitment_id": "CMT-0001",
+   "consumer_team_id": "TM-12",
+   "ack_state_code": "RECEIVED",
+   "history_copied_from": "CC-0006"
+  },
+  {
+   "commitment_consumer_id": "CC-0088",
+   "commitment_id": "CMT-0001",
+   "consumer_team_id": "TM-13",
+   "ack_state_code": "RECEIVED",
+   "history_copied_from": "CC-0007"
+  },
+  {
+   "commitment_consumer_id": "CC-0089",
+   "commitment_id": "CMT-0001",
+   "consumer_team_id": "TM-14",
+   "ack_state_code": "RECEIVED",
+   "history_copied_from": "CC-0009"
+  },
+  {
+   "commitment_consumer_id": "CC-0090",
+   "commitment_id": "CMT-0002",
+   "consumer_team_id": "TM-11",
+   "ack_state_code": "RECEIVED",
+   "history_copied_from": "CC-0014"
+  },
+  {
+   "commitment_consumer_id": "CC-0091",
+   "commitment_id": "CMT-0002",
+   "consumer_team_id": "TM-12",
+   "ack_state_code": "RECEIVED",
+   "history_copied_from": "CC-0015"
+  },
+  {
+   "commitment_consumer_id": "CC-0092",
+   "commitment_id": "CMT-0002",
+   "consumer_team_id": "TM-13",
+   "ack_state_code": "RECEIVED",
+   "history_copied_from": "CC-0016"
+  },
+  {
+   "commitment_consumer_id": "CC-0093",
+   "commitment_id": "CMT-0002",
+   "consumer_team_id": "TM-14",
+   "ack_state_code": "RECEIVED",
+   "history_copied_from": "CC-0018"
+  },
+  {
+   "commitment_consumer_id": "CC-0094",
+   "commitment_id": "CMT-0006",
+   "consumer_team_id": "TM-11",
+   "ack_state_code": "ACKNOWLEDGED",
+   "history_copied_from": "CC-0026"
+  },
+  {
+   "commitment_consumer_id": "CC-0095",
+   "commitment_id": "CMT-0024",
+   "consumer_team_id": "TM-11",
+   "ack_state_code": "RECEIVED",
+   "history_copied_from": "CC-0058"
+  },
+  {
+   "commitment_consumer_id": "CC-0096",
+   "commitment_id": "CMT-0024",
+   "consumer_team_id": "TM-12",
+   "ack_state_code": "RECEIVED",
+   "history_copied_from": "CC-0059"
+  },
+  {
+   "commitment_consumer_id": "CC-0097",
+   "commitment_id": "CMT-0024",
+   "consumer_team_id": "TM-13",
+   "ack_state_code": "RECEIVED",
+   "history_copied_from": "CC-0053"
+  },
+  {
+   "commitment_consumer_id": "CC-0098",
+   "commitment_id": "CMT-0024",
+   "consumer_team_id": "TM-14",
+   "ack_state_code": "RECEIVED",
+   "history_copied_from": "CC-0061"
+  },
+  {
+   "commitment_consumer_id": "CC-0099",
+   "commitment_id": "CMT-0027",
+   "consumer_team_id": "TM-08",
+   "ack_state_code": "ACKNOWLEDGED",
+   "history_copied_from": "CC-0064"
+  },
+  {
+   "commitment_consumer_id": "CC-0100",
+   "commitment_id": "CMT-0027",
+   "consumer_team_id": "TM-11",
+   "ack_state_code": "ACKNOWLEDGED",
+   "history_copied_from": "CC-0069"
+  },
+  {
+   "commitment_consumer_id": "CC-0101",
+   "commitment_id": "CMT-0027",
+   "consumer_team_id": "TM-12",
+   "ack_state_code": "ACKNOWLEDGED",
+   "history_copied_from": "CC-0070"
+  },
+  {
+   "commitment_consumer_id": "CC-0102",
+   "commitment_id": "CMT-0027",
+   "consumer_team_id": "TM-14",
+   "ack_state_code": "ACKNOWLEDGED",
+   "history_copied_from": "CC-0072"
+  }
+ ],
+ "handoffs_restored": [
+  "HO-0020",
+  "HO-0021"
+ ],
+ "role_assignments_added": [
+  "RA-0031",
+  "RA-0032",
+  "RA-0033",
+  "RA-0034",
+  "RA-0035",
+  "RA-0036",
+  "RA-0037",
+  "RA-0038",
+  "RA-0039",
+  "RA-0040",
+  "RA-0041",
+  "RA-0042",
+  "RA-0043",
+  "RA-0044",
+  "RA-0045",
+  "RA-0046",
+  "RA-0047",
+  "RA-0048"
+ ],
+ "users_added": [
+  "USR-030",
+  "USR-031",
+  "USR-032"
+ ],
+ "acting_roles_repointed": 86,
+ "sibling_team_assignments": [
+  "ASG-0026",
+  "ASG-0030",
+  "ASG-0032",
+  "ASG-0033",
+  "ASG-0035",
+  "ASG-0037",
+  "ASG-0039",
+  "ASG-0040",
+  "ASG-0043",
+  "ASG-0046",
+  "ASG-0048",
+  "ASG-0060",
+  "ASG-0061",
+  "ASG-0062",
+  "ASG-0066"
+ ],
+ "assumptions": {
+  "added": [
+   "ASM-0035",
+   "ASM-0036",
+   "ASM-0037",
+   "ASM-0038"
+  ],
+  "superseded": {
+   "ASM-0011": "ASM-0035",
+   "ASM-0017": "ASM-0036"
+  }
+ },
+ "constraints_changed": [
+  {
+   "constraint_id": "CN-0003",
+   "field": "visibility_code",
+   "from": "ALL",
+   "to": "PRIVILEGED"
+  }
+ ],
+ "windows_corrected": {
+  "amendment": "AM-31",
+  "commitments": [
+   {
+    "commitment_id": "CMT-0029",
+    "field": "planned_end",
+    "from": "2027-04-16",
+    "to": "2027-04-15"
+   },
+   {
+    "commitment_id": "CMT-0030",
+    "field": "planned_end",
+    "from": "2027-04-16",
+    "to": "2027-04-15"
+   },
+   {
+    "commitment_id": "CMT-0031",
+    "field": "planned_end",
+    "from": "2027-05-07",
+    "to": "2027-05-06"
+   }
+  ],
+  "assignments": [
+   {
+    "assignment_id": "ASG-0052",
+    "commitment_id": "CMT-0029",
+    "field": "effective_to",
+    "from": "2027-04-16",
+    "to": "2027-04-15"
+   },
+   {
+    "assignment_id": "ASG-0053",
+    "commitment_id": "CMT-0029",
+    "field": "effective_to",
+    "from": "2027-04-16",
+    "to": "2027-04-15"
+   },
+   {
+    "assignment_id": "ASG-0054",
+    "commitment_id": "CMT-0030",
+    "field": "effective_to",
+    "from": "2027-04-16",
+    "to": "2027-04-15"
+   },
+   {
+    "assignment_id": "ASG-0055",
+    "commitment_id": "CMT-0030",
+    "field": "effective_to",
+    "from": "2027-04-16",
+    "to": "2027-04-15"
+   },
+   {
+    "assignment_id": "ASG-0056",
+    "commitment_id": "CMT-0031",
+    "field": "effective_to",
+    "from": "2027-05-07",
+    "to": "2027-05-06"
+   },
+   {
+    "assignment_id": "ASG-0057",
+    "commitment_id": "CMT-0031",
+    "field": "effective_to",
+    "from": "2027-05-07",
+    "to": "2027-05-06"
+   }
+  ]
+ },
+ "dependencies_added": {
+  "amendment": "AM-32",
+  "dependencies": [
+   {
+    "dependency_id": "DEP-0042",
+    "predecessor": "C-27",
+    "successor": "C-26"
+   },
+   {
+    "dependency_id": "DEP-0043",
+    "predecessor": "C-26",
+    "successor": "C-31"
+   },
+   {
+    "dependency_id": "DEP-0044",
+    "predecessor": "C-26",
+    "successor": "C-28"
+   }
+  ],
+  "assumptions": {
+   "added": [
+    "ASM-0039"
+   ],
+   "superseded": {
+    "ASM-0022": "ASM-0039"
+   }
+  }
+ },
+ "test_exits_gate_cutover": {
+  "amendment": "AM-34",
+  "dependencies": [
+   {
+    "dependency_id": "DEP-0045",
+    "predecessor": "C-25.1",
+    "successor": "C-26"
+   },
+   {
+    "dependency_id": "DEP-0046",
+    "predecessor": "C-25.2",
+    "successor": "C-26"
+   },
+   {
+    "dependency_id": "DEP-0047",
+    "predecessor": "C-25.3",
+    "successor": "C-26"
+   },
+   {
+    "dependency_id": "DEP-0048",
+    "predecessor": "C-25.4",
+    "successor": "C-26"
+   },
+   {
+    "dependency_id": "DEP-0049",
+    "predecessor": "C-25.5",
+    "successor": "C-26"
+   }
+  ],
+  "assumptions": {
+   "added": [
+    "ASM-0040"
+   ],
+   "superseded": {
+    "ASM-0039": "ASM-0040"
+   }
+  }
+ },
+ "source_titles_neutral": {
+  "amendment": "AM-33",
+  "titles": [
+   {
+    "source_ref_id": "SRC-0001",
+    "to": "Kickoff sync transcript (raw), part 2"
+   },
+   {
+    "source_ref_id": "SRC-0002",
+    "to": "Kickoff sync transcript (raw), part 2"
+   },
+   {
+    "source_ref_id": "SRC-0003",
+    "to": "Kickoff sync transcript (raw), part 2"
+   },
+   {
+    "source_ref_id": "SRC-0004",
+    "to": "Kickoff sync transcript (raw), part 2"
+   },
+   {
+    "source_ref_id": "SRC-0005",
+    "to": "Kickoff sync transcript (raw), part 2"
+   },
+   {
+    "source_ref_id": "SRC-0006",
+    "to": "Kickoff sync transcript (raw), part 2"
+   },
+   {
+    "source_ref_id": "SRC-0007",
+    "to": "Kickoff sync transcript (raw), part 2"
+   },
+   {
+    "source_ref_id": "SRC-0008",
+    "to": "Kickoff sync transcript (raw), part 2"
+   },
+   {
+    "source_ref_id": "SRC-0009",
+    "to": "Kickoff sync transcript (raw), part 2"
+   },
+   {
+    "source_ref_id": "SRC-0010",
+    "to": "Kickoff sync transcript (raw), part 2"
+   },
+   {
+    "source_ref_id": "SRC-0011",
+    "to": "4 Sep 2026 sync transcript (raw)"
+   },
+   {
+    "source_ref_id": "SRC-0012",
+    "to": "4 Sep 2026 sync meeting minutes"
+   },
+   {
+    "source_ref_id": "SRC-0013",
+    "to": "Kickoff meeting minutes"
+   }
+  ],
+  "written_neutral": [
+   "SRC-0028",
+   "SRC-0030"
+  ]
+ },
+ "row_counts": {
+  "before": {
+   "source_references": 26,
+   "assumptions": 34,
+   "programs": 1,
+   "launch_initiatives": 1,
+   "launch_scopes": 1,
+   "teams": 10,
+   "users": 15,
+   "phases": 10,
+   "milestones": 11,
+   "resources": 43,
+   "resource_skills": 83,
+   "availability_periods": 11,
+   "role_assignments": 30,
+   "product_readiness_requirements": 11,
+   "commitments": 40,
+   "requirement_commitments": 30,
+   "commitment_consumers": 85,
+   "commitment_milestones": 40,
+   "acceptance_criteria": 67,
+   "dependencies": 41,
+   "handoffs": 15,
+   "constraints": 4,
+   "assignments": 68,
+   "progress_updates": 36,
+   "impediments": 7,
+   "approvals": 50,
+   "record_sources": 691,
+   "record_assumptions": 778,
+   "status_history": 458
+  },
+  "after": {
+   "source_references": 33,
+   "assumptions": 40,
+   "programs": 1,
+   "launch_initiatives": 1,
+   "launch_scopes": 1,
+   "teams": 14,
+   "users": 18,
+   "phases": 10,
+   "milestones": 11,
+   "resources": 43,
+   "resource_skills": 83,
+   "availability_periods": 11,
+   "role_assignments": 48,
+   "product_readiness_requirements": 11,
+   "commitments": 40,
+   "requirement_commitments": 30,
+   "commitment_consumers": 102,
+   "commitment_milestones": 40,
+   "acceptance_criteria": 67,
+   "dependencies": 49,
+   "handoffs": 17,
+   "constraints": 4,
+   "assignments": 68,
+   "progress_updates": 36,
+   "impediments": 7,
+   "approvals": 50,
+   "record_sources": 786,
+   "record_assumptions": 828,
+   "status_history": 513
+  }
+ }
+}

@@ -1,0 +1,77 @@
+INDEPENDENT VERIFICATION — PKG PKG-0003 ripple-logical-0.3 @ snapshot 2027-03-05T18:00:00Z
+RESULT: 66 PASS · 0 FAIL · 0 WARN · 3 INFO
+
+[INFO] ASM-0020 wording note
+        "window weeks" in ASM-0020 means CALENDAR weeks (inclusive days/7); suggest one clarifying line in 13_
+[INFO] edge split
+        44 schedule-bearing, 5 informational (documented in ASM-0040: 44 / 5)
+[INFO] doc discrepancy (overview §5 EC-01)
+        baseline_launch_overview.md says CMT-0005 consumers are in "3 ack states"; the data (matching 12_ §9.3) has all three ACKNOWLEDGED. Data is consistent; overview wording overstates. Fix the overview line.
+
+--- passes ---
+[PASS] V-KEY-01 id pattern+prefix — 2962 ids checked
+[PASS] V-KEY-02 id uniqueness — no duplicates
+[PASS] V-KEY-03 every reference resolves — all typed refs resolve
+[PASS] V-POLY-01/02 polymorphic targets — all polymorphic targets valid and in allowed sets
+[PASS] V-PKG-02 data_origin SYNTHETIC — SYNTHETIC
+[PASS] V-PROV-04 synthetic_flag on every record — 2962 records all true
+[PASS] V-PKG-05 nothing timestamped after snapshot (blocker B-4) — 0 rows after 2027-03-05T18:00:00Z
+[PASS] V-PROV-01 every governed/link record cites a source — 716 records covered by 786 links
+[PASS] V-PROV-02 sponsor/external sources carry locators — all locators present
+[PASS] V-PROV-09 prohibited-name scan (blocker B-3) — 0 hits, all in source_references.title (exempt per AM-04); 0 elsewhere
+[PASS] V-CN-07 hard-stop value leak scan (blocker B-2) — hard stop 2027-05-14 appears only on CN row + its S2-inheriting records
+[PASS] V-PROV-07 / I-13 no stored status field — no status/RAG-like field exists
+[PASS] V-SH-04 no DERIVED history rows — source types are ENTERED/SYSTEM only
+[PASS] V-PH-02 phase windows valid — 10 phases ordered
+[PASS] V-PH-01 unique sequence_no — sequences [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+[PASS] V-CN-03 hard stop >= target date — target 2027-04-23, hard stop on file
+[PASS] V-CN-03 go-live <= target — 2027-04-23
+[PASS] V-PH-03 phases end on/before hard stop — all phases inside
+[PASS] V-MS-08 gates have feeders+criteria; event has none — 10 gates + 1 event correct
+[PASS] V-MS-07/AM-17 phase-closing gates — one closer max per phase; G5 non-closing as amended
+[PASS] V-RQ-01 committed requirements have accepted work from the responsible team — 11 requirements grounded
+[PASS] V-CMT-01 exactly one owner — 40 commitments, one owner each (single REF field)
+[PASS] V-CMT-02/03 one-level parent, converging owners — parents: {'CMT-0025': 5}
+[PASS] V-CMT-05 commitment windows valid — all windows ordered
+[PASS] V-CMT-06/I-10 windows inside phase or excepted — exceptions on file: ['CMT-0014']
+[PASS] V-CMT-10 accepted ⇒ criterion + consumer/gate + P1 approval — all 40 grounded
+[PASS] V-CC-01 consumer ≠ owner, unique pairs — 85 consumer links clean
+[PASS] V-CC-03/AM-06 DISPUTED only after delivery (blocker B-4) — the one DISPUTED link sits on a DELIVERED commitment
+[PASS] V-CMT-07/AM-20 QA window >= ratio x longest validated build — QA 20d vs longest predecessor CMT-0021 20d at ratio 1.0 (boundary case by design)
+[PASS] AM-08 effort reproduces from staffing (blocker B-6) — 39/39 efforts reproduce (fraction x calendar-weeks, 0.5 steps); cancelled row null
+[PASS] V-DEP-01/03/04/05 edge basics — 49 edges: FS, valid states, lag>=0, no self-loop
+[PASS] V-DEP-06 schedule-bearing graph is acyclic — 36 nodes, 44 edges, topological order complete
+[PASS] V-DEP-08 nothing started past an unsatisfied blocking dependency — blocked work is genuinely not started
+[PASS] V-DEP-09 planned dates respect precedence — every SB successor starts after its predecessor ends
+[PASS] V-HO-01/02/03 + AM-01 handoff versioning — 17 handoffs on 16 dependencies; one live version max
+[PASS] V-HO-04 handoff provider != receiver (AM-24, F2-01 regression) — all 17 handoffs cross team boundaries
+[PASS] V-RA-03 one active team manager per team per date — 48 role assignments; TM-03 handover is clean (no overlap)
+[PASS] V-AV-01 availability periods never overlap — 11 periods disjoint per resource
+[PASS] V-ASG-02 assignments inside commitment windows — 68 assignments inside their windows
+[PASS] V-ASG-01/I-15 own-team or sibling-team staffing (ASM-0036) — no loaned resources; 15 assignments reach a sibling team under the same manager
+[PASS] V-ASG-03 nobody staffed beyond availability x capacity — 739 resource-days checked, none over
+[PASS] V-RS-02/03 capacity fractions and pool rules — 43 resources in range; pool has no user
+[PASS] V-PU-02/03/04/05 update shape and reporter rights — 36 updates: counts, forecasts, owner-team managers only
+[PASS] V-APR-01/02/04 approval kinds, rights, rationales — 50 approvals by the right roles
+[PASS] V-AC-05/V-MS-04 gate criteria carry real evidence (blocker B-5) — no MET criterion without delivered evidence; 1 waived criterion has a P1 waiver
+[PASS] V-IMP-02/03/04/06/08 + AM-13 impediment causes — 7 impediments, causes structurally clean
+[PASS] history ⇔ current state coherence — every commitment and dependency state equals its last recorded transition
+[PASS] V-SH-03 history timestamps non-decreasing per record — 513 rows ordered
+[PASS] V-USR-03 one author account, no rights — USR-000 authored all rows, holds no role
+[PASS] documented state distribution — {'CLOSED': 7, 'DELIVERED': 7, 'IN_PROGRESS': 6, 'ACCEPTED': 19, 'CANCELLED': 1} vs documented {'CLOSED': 7, 'DELIVERED': 7, 'IN_PROGRESS': 6, 'ACCEPTED': 19, 'CANCELLED': 1}
+[PASS] EC-01 multi-consumer commitment with per-consumer acknowledgement — CMT-0005 has 3 consumers (['TM-06', 'TM-07', 'TM-03'], all ACKNOWLEDGED per 12_ §9.3); all four ack states used across the dataset
+[PASS] EC-02 contract v1 CHANGED, v2 PROPOSED unagreed — v1=CHANGED, v2=PROPOSED on DEP-0027
+[PASS] EC-03 dependency-caused blocker — IMP-0001 on CMT-0017 via DEP-0009, successor not started
+[PASS] EC-04 senior PTO + junior substitution — AV-0001 2027-03-08..2027-03-19; senior ends 2027-03-05, junior starts 2027-03-08
+[PASS] EC-05 external risk escalated, decision pending — IMP-0002 ESCALATED; APR-0049 PENDING
+[PASS] EC-06 manager handover mid-launch — [('RA-0006', '2027-01-11', '2027-02-21'), ('RA-0007', '2027-02-22', None)]
+[PASS] EC-07 capacity unit exists — RS-CU01
+[PASS] EC-08 pending acknowledgements — 3 PENDING links
+[PASS] EC-09 disputed receipt — TM-07 disputes CMT-0007
+[PASS] EC-10 phase-window exception — exceptions: ['CMT-0014']
+[PASS] EC-12 cancelled with re-baseline — APR-0045
+[PASS] EC-15 qualified gate approval — ['APR-0048']
+[PASS] EC-16 gate open and overdue — G2a OPEN, planned 2027-02-26, snapshot 2027-03-05
+[PASS] EC-17 SUN_THU team — TM-09
+[PASS] EC-19 converging test children — ['CMT-0035', 'CMT-0036', 'CMT-0037', 'CMT-0038', 'CMT-0039'] with owners ['TM-03', 'TM-04', 'TM-05', 'TM-06', 'TM-07']
+[PASS] AM-15 REVIEWER role in place — [('RA-0003', 'USR-003')]

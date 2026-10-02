@@ -31,9 +31,8 @@
  */
 import React, { useMemo, useState } from "react";
 import { ArrowRight, CalendarDays, Check, Download, Flag, GitPullRequest, ShieldAlert, TrendingUp, X, Wallet } from "lucide-react";
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Toaster } from "@/components/ui/sonner";
-import { Icon, Status } from "../App";
+import { DeliveryPaceChart, Icon, Status } from "../App";
 import TimelineBoard from "../TimelineBoard";
 import { CommitmentPanel } from "../Panels";
 import { CheckinSheet } from "../Checkin";
@@ -299,43 +298,31 @@ export default function LeadershipView({ session, onSignOut }: { session: Sessio
 
         <section className="ld-bento">
           <article className="ld-card ld-pace">
+            {/*
+              h71 (round 12): the Overview's own chart (App.tsx
+              DeliveryPaceChart) with its subtitle and legend, so leadership
+              and the program manager see one picture of M.effortTrend: same
+              colours (the forecast in the on-plan grey, solid), axes and
+              tooltip. The leadership card's frame and size stay.
+            */}
             <header>
               <div>
                 <h3>Delivery pace</h3>
-                <p>Deliverables due by date: plan against forecast</p>
+                <p>Cumulative deliverables · planned and forecast</p>
               </div>
-              <div className="ld-legend">
+              <div className="chart-legend">
                 <span>
-                  <i className="plan" />
+                  <i />
                   Plan
                 </span>
                 <span>
-                  <i className="fc" />
+                  <i />
                   Forecast
                 </span>
               </div>
             </header>
             <div className="ld-chart">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={M.effortTrend(p)} margin={{ top: 8, right: 10, left: -20, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="ldPlan" x1="0" x2="0" y1="0" y2="1">
-                      <stop offset="0%" stopColor="#ededed" stopOpacity={0.22} />
-                      <stop offset="100%" stopColor="#ededed" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid stroke="#222" vertical={false} />
-                  <XAxis dataKey="date" tick={{ fill: "#8a8a8a", fontSize: 11 }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
-                  <YAxis tick={{ fill: "#8a8a8a", fontSize: 11 }} axisLine={false} tickLine={false} allowDecimals={false} />
-                  <Tooltip
-                    cursor={{ stroke: "#555", strokeDasharray: "3 3" }}
-                    contentStyle={{ background: "#1b1b1b", border: "1px solid #2e2e2e", borderRadius: 10, fontSize: 12 }}
-                    labelStyle={{ color: "#ededed" }}
-                  />
-                  <Area type="monotone" dataKey="planned" name="Plan" stroke="#ededed" strokeWidth={2} fill="url(#ldPlan)" />
-                  <Area type="monotone" dataKey="forecast" name="Forecast" stroke="#8a8a8a" strokeWidth={2} strokeDasharray="5 4" fill="none" />
-                </AreaChart>
-              </ResponsiveContainer>
+              <DeliveryPaceChart p={p} height="100%" />
             </div>
           </article>
           <div className="ld-kpis">

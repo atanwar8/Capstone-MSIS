@@ -2431,27 +2431,8 @@
   color: var(--mut);
   font-size: 12.5px;
 }
-.ld-legend {
-  display: flex;
-  gap: 14px;
-  color: var(--mut);
-  font-size: 12px;
-}
-.ld-legend span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.ld-legend i {
-  width: 14px;
-  height: 2px;
-}
-.ld-legend i.plan {
-  background: #ededed;
-}
-.ld-legend i.fc {
-  background: repeating-linear-gradient(90deg, #8b8b8b 0 4px, transparent 4px 7px);
-}
+/* h71 (round 12): the chart and its legend are the Overview's (index.css
+   .chart-legend); the card keeps its own height. */
 .ld-chart {
   height: 240px;
 }

@@ -248,6 +248,77 @@ export function Status({ value }: any) {
     </span>
   );
 }
+/*
+ * The Overview's "Delivery pace" chart (cumulative deliverables, plan against
+ * forecast, M.effortTrend), as a component. h71 (round 12): the leadership
+ * page renders this same chart instead of its own copy, so the two pages
+ * draw one picture of the same numbers (same colours, axes and legend).
+ */
+export function DeliveryPaceChart({ p, height }: { p: any; height: number | `${number}%` }) {
+  return (
+    <ResponsiveContainer width="100%" height={height}>
+      <AreaChart
+        data={M.effortTrend(p)}
+        margin={{ top: 12, right: 12, left: -22, bottom: 0 }}
+      >
+        <defs>
+          <linearGradient id="area" x1="0" y1="0" x2="0" y2="1">
+            <stop
+              offset="0%"
+              stopColor="#fff"
+              stopOpacity={0.1}
+            />
+            <stop
+              offset="100%"
+              stopColor="#fff"
+              stopOpacity={0}
+            />
+          </linearGradient>
+        </defs>
+        <CartesianGrid stroke="#292929" vertical={false} />
+        <XAxis
+          dataKey="date"
+          stroke="#777"
+          tickLine={false}
+          axisLine={false}
+          minTickGap={35}
+          tick={{ fontSize: 12 }}
+          dy={10}
+        />
+        <YAxis
+          stroke="#777"
+          tickLine={false}
+          axisLine={false}
+          tick={{ fontSize: 12 }}
+        />
+        <Tooltip
+          contentStyle={{
+            background: "#202020",
+            border: "1px solid #393939",
+            borderRadius: 10,
+            color: "#eee",
+          }}
+        />
+        <Area
+          type="monotone"
+          dataKey="planned"
+          name="Plan"
+          stroke="#eee"
+          strokeWidth={2}
+          fill="url(#area)"
+        />
+        <Area
+          type="monotone"
+          dataKey="forecast"
+          name="Forecast"
+          stroke="#737373"
+          strokeWidth={2}
+          fill="transparent"
+        />
+      </AreaChart>
+    </ResponsiveContainer>
+  );
+}
 export function Head({ title, subtitle, children }: any) {
   return (
     <div className="card-head">
@@ -1654,67 +1725,7 @@ export default function App({
                         </span>
                       </div>
                     </Head>
-                    <ResponsiveContainer width="100%" height={260}>
-                      <AreaChart
-                        data={M.effortTrend(p)}
-                        margin={{ top: 12, right: 12, left: -22, bottom: 0 }}
-                      >
-                        <defs>
-                          <linearGradient id="area" x1="0" y1="0" x2="0" y2="1">
-                            <stop
-                              offset="0%"
-                              stopColor="#fff"
-                              stopOpacity={0.1}
-                            />
-                            <stop
-                              offset="100%"
-                              stopColor="#fff"
-                              stopOpacity={0}
-                            />
-                          </linearGradient>
-                        </defs>
-                        <CartesianGrid stroke="#292929" vertical={false} />
-                        <XAxis
-                          dataKey="date"
-                          stroke="#777"
-                          tickLine={false}
-                          axisLine={false}
-                          minTickGap={35}
-                          tick={{ fontSize: 12 }}
-                          dy={10}
-                        />
-                        <YAxis
-                          stroke="#777"
-                          tickLine={false}
-                          axisLine={false}
-                          tick={{ fontSize: 12 }}
-                        />
-                        <Tooltip
-                          contentStyle={{
-                            background: "#202020",
-                            border: "1px solid #393939",
-                            borderRadius: 10,
-                            color: "#eee",
-                          }}
-                        />
-                        <Area
-                          type="monotone"
-                          dataKey="planned"
-                          name="Plan"
-                          stroke="#eee"
-                          strokeWidth={2}
-                          fill="url(#area)"
-                        />
-                        <Area
-                          type="monotone"
-                          dataKey="forecast"
-                          name="Forecast"
-                          stroke="#737373"
-                          strokeWidth={2}
-                          fill="transparent"
-                        />
-                      </AreaChart>
-                    </ResponsiveContainer>
+                    <DeliveryPaceChart p={p} height={260} />
                     <div className="card-foot">
                       <span>Schedule forecast, not actual throughput</span>
                       <span>{active.length} deliverables</span>

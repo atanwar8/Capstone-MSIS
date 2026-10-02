@@ -134,7 +134,7 @@ const availabilityBody = (row: AvailabilityRow) => ({
   from_date: row.from_date,
   to_date: row.to_date,
   fraction: row.fraction,
-  reason: SERVICE_REASON[row.reason] || "OTHER",
+  reason: SERVICE_REASON[row.reason] || row.reason,
   description: row.reason === "OTHER_WORK" ? "Other work" : null,
 });
 const flaggedDays = (out: any) =>
@@ -246,7 +246,7 @@ export async function logTimeOff(
       event_type: "availability change",
       source_type: "availability",
       source_id: row.availability_id,
-      title: `${person.name} ${row.fraction === 0 ? "away" : "on half days"} ${when}`,
+      title: `${person.name} ${row.fraction === 0 ? "away" : `available ${Math.round(row.fraction * 100)} %`} ${when}`,
       detail: hit.length
         ? `${REASON_WORD[row.reason]} · on ${hit.map((c: any) => c.label).join(", ")} in that window`
         : `${REASON_WORD[row.reason]} · no open deliverable in that window`,

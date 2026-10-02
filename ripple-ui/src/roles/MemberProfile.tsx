@@ -20,7 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Person, Status } from "../App";
 import { OrgProps } from "../Panels";
 import * as M from "../model";
-import { LEVEL_WORD, REASONS, REASON_WORD, Reason, availabilityRow, currentProject } from "./api";
+import { LEVEL_WORD, REASONS, REASON_WORD, Reason, availabilityRow, currentProject, defaultShare } from "./api";
 import { Update, logTimeOff, removeTimeOff } from "./store";
 import { KIND_TONE, Member, SNAPSHOT_WEEK, dayFacts, lifetime, mondayOf, reportingLine, weekFacts, workday } from "./teamMath";
 import { Monogram, Pill, StatStrip } from "./kit";
@@ -248,7 +248,8 @@ export function AvailabilityCalendar({ m, state, week, update, actor, teamId }: 
     [logging, setLogging] = useState(false),
     [range, setRange] = useState<{ from: string | null; to: string | null }>({ from: null, to: null }),
     [reason, setReason] = useState<Reason>("PTO"),
-    [fraction, setFraction] = useState<0 | 0.5>(0);
+    // RF4: the share of the week (%) still available in the period; 0 is away.
+    [share, setShare] = useState(0);
   const first = monthStart(month),
     gridStart = mondayOf(first),
     cells = Array.from({ length: 42 }, (_, i) => M.addDays(gridStart, i)),
@@ -299,7 +300,7 @@ export function AvailabilityCalendar({ m, state, week, update, actor, teamId }: 
 
   const save = async () => {
     if (!range.from) return;
-    const row = availabilityRow(m.id, { from: range.from, to: range.to || range.from, fraction, reason }, actor.id);
+    const row = availabilityRow(m.id, { from: range.from, to: range.to || range.from, fraction: Math.max(0, Math.min(100, share)) / 100, reason }, actor.id);
     // Keep the chosen dates when the save was refused (an overlapping period, D02).
     if (!(await logTimeOff(update, state, row, { id: m.id, name: m.name }, teamId, actor))) return;
     setLogging(false);
@@ -419,25 +420,35 @@ export function AvailabilityCalendar({ m, state, week, update, actor, teamId }: 
           </div>
           <div className="rv-timeoff-row">
             <span className="rv-label">Reason</span>
+            {/*
+              RF4 (round 10, D02): the service's six reasons, in the
+              workspace's words, and the share of the week still available
+              (50 % to start for part-time and onboarding; 0 is away), in
+              place of the fixed Away / Half days switch.
+            */}
             <div className="rv-seg small" role="radiogroup" aria-label="Reason">
               {REASONS.map((r) => (
-                <button key={r} role="radio" aria-checked={reason === r} className={reason === r ? "on" : ""} onClick={() => setReason(r)}>
+                <button
+                  key={r}
+                  role="radio"
+                  aria-checked={reason === r}
+                  className={reason === r ? "on" : ""}
+                  onClick={() => {
+                    setReason(r);
+                    setShare(defaultShare(r));
+                  }}
+                >
                   {REASON_WORD[r]}
                 </button>
               ))}
             </div>
-            <div className="rv-seg small" role="radiogroup" aria-label="Availability">
-              {(
-                [
-                  [0, "Away"],
-                  [0.5, "Half days"],
-                ] as [0 | 0.5, string][]
-              ).map(([v, t]) => (
-                <button key={t} role="radio" aria-checked={fraction === v} className={fraction === v ? "on" : ""} onClick={() => setFraction(v)}>
-                  {t}
-                </button>
-              ))}
-            </div>
+          </div>
+          <div className="rv-timeoff-row">
+            <span className="rv-label">Available</span>
+            <label className="rv-share">
+              <input type="number" min={0} max={100} step={5} value={share} aria-label="Share of the week available, %" onChange={(e) => setShare(Number(e.target.value))} />
+              <span>% of the week{share === 0 ? " · away" : ""}</span>
+            </label>
           </div>
         </div>
       )}

@@ -58,13 +58,31 @@ export const LEVEL_WORD: Record<string, string> = {
   SENIOR: "Senior",
   LEAD: "Lead",
 };
-export const REASONS = ["PTO", "PARTIAL", "OTHER_WORK"] as const;
+/*
+ * RF4 (round 10, D02): the six reasons the service records
+ * (backend/app/api/schemas.py AvailabilityIn) and the workspace's "Record
+ * availability" form offers (Intake.tsx AvailabilityForm), in that form's
+ * words. The share of the week still available travels with the reason as
+ * AVAILABILITY.fraction: 0 is away, a part is part-time or onboarding, and
+ * the service and teamMath.dayFacts take the day's capacity from it. Until
+ * round 10 the role views offered three reasons and saved "Partial" with a
+ * share of 0, which the service reads as fully away.
+ */
+export const REASONS = ["PTO", "LEAVE", "TRAINING", "ONBOARDING", "PARTIAL_ALLOCATION", "OTHER"] as const;
 export type Reason = (typeof REASONS)[number];
 export const REASON_WORD: Record<string, string> = {
   PTO: "PTO",
+  LEAVE: "Leave",
+  TRAINING: "Training",
+  ONBOARDING: "Onboarding",
+  PARTIAL_ALLOCATION: "Part-time",
+  OTHER: "Other",
+  // Periods the offline build saved before round 10 keep their words.
   PARTIAL: "Partial",
   OTHER_WORK: "Other work",
 };
+/** The share of the week (%) a reason starts with, as the workspace's form sets it. */
+export const defaultShare = (r: string) => (r === "PARTIAL_ALLOCATION" || r === "ONBOARDING" ? 50 : 0);
 
 export interface PersonRow {
   person_id: string;
@@ -82,8 +100,8 @@ export interface AvailabilityRow {
   person_id: string;
   from_date: string;
   to_date: string;
-  fraction: 0 | 0.5 | 1;
-  reason: Reason;
+  fraction: number; // share of the week still available: 0 away … 1 full (RF4)
+  reason: Reason | "PARTIAL" | "OTHER_WORK"; // the last two: offline rows saved before round 10
   entered_by: string;
   entered_at: string;
 }
@@ -145,7 +163,7 @@ export function personRow(
 
 export function availabilityRow(
   personId: string,
-  p: { from: string; to: string; fraction: 0 | 0.5; reason: Reason },
+  p: { from: string; to: string; fraction: number; reason: Reason },
   by: string,
 ): AvailabilityRow {
   return {
@@ -224,11 +242,12 @@ export const launchProject = () =>
     : M.baseline();
 
 /*
- * The service's AVAILABILITY.reason values (backend/app/api/schemas.py
- * AvailabilityIn) for the three reasons the role views offer. "Other work" is
- * stored as OTHER with that description, so the record still says why.
+ * The service's AVAILABILITY.reason for the reasons the offline build saved
+ * before round 10; since RF4 the role views offer the service's own values,
+ * which pass through unchanged. "Other work" is stored as OTHER with that
+ * description, so the record still says why.
  */
-export const SERVICE_REASON: Record<string, string> = { PTO: "PTO", PARTIAL: "PARTIAL_ALLOCATION", OTHER_WORK: "OTHER" };
+export const SERVICE_REASON: Record<string, string> = { PARTIAL: "PARTIAL_ALLOCATION", OTHER_WORK: "OTHER" };
 
 /** Short phase names for the launch path (bundle phases L0 to L9). */
 export const PHASE_SHORT: Record<string, string> = {

@@ -19,7 +19,7 @@ import { Plus, UserPlus, CalendarDays, X } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Icon } from "../App";
 import * as M from "../model";
-import { LEVELS, LEVEL_WORD, PersonRow, REASONS, REASON_WORD, Reason, availabilityRow, personRow, Level } from "./api";
+import { LEVELS, LEVEL_WORD, PersonRow, REASONS, REASON_WORD, Reason, availabilityRow, defaultShare, personRow, Level } from "./api";
 import { Update, addPerson } from "./store";
 import { ImportDialog } from "../Intake";
 import { Monogram } from "./kit";
@@ -35,6 +35,8 @@ interface Form {
   from: string;
   to: string;
   reason: Reason;
+  // RF4: the share of the week (%) still available in the period; 0 is away.
+  share: number;
 }
 const blank = (): Form => ({
   name: "",
@@ -46,6 +48,7 @@ const blank = (): Form => ({
   from: M.addDays(M.SNAPSHOT, 10),
   to: M.addDays(M.SNAPSHOT, 14),
   reason: "PTO",
+  share: 0,
 });
 
 export default function AddMember({
@@ -83,15 +86,19 @@ export default function AddMember({
       // h78: the service's rule for weekly hours (services/intake.py: above 0, at most 40).
       hours: !(f.weeklyHours > 0 && f.weeklyHours <= 40) ? "Between 1 and 40 hours" : "",
       dates: f.timeOff && f.to < f.from ? "Ends before it starts" : "",
+      // RF4: the service's rule (services/intake.py add_availability: 0 to 1).
+      share: f.timeOff && !(f.share >= 0 && f.share <= 100) ? "Between 0 and 100 %" : "",
     },
-    ok = !errs.name && !errs.title && !errs.dates && !errs.hours;
+    ok = !errs.name && !errs.title && !errs.dates && !errs.hours && !errs.share,
+    // The first thing to fix, in the form's order, shown in the foot after a try.
+    problem = errs.name || errs.title ? "Add a name and a title" : errs.hours || errs.dates || errs.share;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setTried(true);
     if (!ok) return;
     const person = personRow({ name: f.name, title: f.title, level: f.level, weeklyHours: f.weeklyHours }, team.id, actor.id),
-      time = f.timeOff ? availabilityRow(person.person_id, { from: f.from, to: f.to, fraction: 0, reason: f.reason }, actor.id) : null;
+      time = f.timeOff ? availabilityRow(person.person_id, { from: f.from, to: f.to, fraction: f.share / 100, reason: f.reason }, actor.id) : null;
     // Connected, the service issues the person's id; a refused save keeps the form as typed.
     const id = await addPerson(update, person, time);
     if (!id) return;
@@ -211,13 +218,23 @@ export default function AddMember({
                       <input type="date" value={f.to} onChange={(e) => set({ to: e.target.value })} />
                     </label>
                   </div>
+                  {/*
+                    RF4 (round 10, D02): the service's six reasons, in the
+                    workspace's words, and the share of the week still
+                    available (50 % to start for part-time and onboarding, as
+                    the workspace's form sets it; 0 is away).
+                  */}
                   <div className="rv-seg small" role="radiogroup" aria-label="Reason">
                     {REASONS.map((r) => (
-                      <button type="button" key={r} role="radio" aria-checked={f.reason === r} className={f.reason === r ? "on" : ""} onClick={() => set({ reason: r })}>
+                      <button type="button" key={r} role="radio" aria-checked={f.reason === r} className={f.reason === r ? "on" : ""} onClick={() => set({ reason: r, share: defaultShare(r) })}>
                         {REASON_WORD[r]}
                       </button>
                     ))}
                   </div>
+                  <label className={"rv-share" + (errs.share ? " invalid" : "")}>
+                    <input type="number" min={0} max={100} step={5} value={f.share} onChange={(e) => set({ share: Number(e.target.value) })} />
+                    <span>% of the week available{f.share === 0 ? " · away" : ""}</span>
+                  </label>
                   {/* N2 (round 10): the same link, with an icon, as "Add planned time off". */}
                   <button type="button" className="rv-link" onClick={() => set({ timeOff: false })}>
                     <X size={14} />
@@ -240,7 +257,7 @@ export default function AddMember({
                   the person's rights decide it (edit_plan for this team, D06).
                 */}
                 <span className="rv-muted">
-                  {tried && !ok ? (errs.hours && !errs.name && !errs.title ? errs.hours : "Add a name and a title") : <ImportDialog kind="people" t={team} me={M.personaFor(actor.id)} />}
+                  {tried && !ok ? problem : <ImportDialog kind="people" t={team} me={M.personaFor(actor.id)} />}
                 </span>
                 <button type="button" className="rv-btn ghost" onClick={onClose}>
                   Cancel

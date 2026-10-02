@@ -1641,6 +1641,32 @@
 .rv-f .rv-hours-pick input {
   width: 96px;
 }
+/* RF4 (round 10): the share of the week still available, a short number
+   field at the form's input size with its unit beside it. */
+.rv-share {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--mut);
+  font-size: 12px;
+}
+.rv-share input {
+  width: 72px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--ln2);
+  border-radius: 9px;
+  background: var(--s0);
+  color: var(--fg);
+  font-size: 13px;
+  outline: 0;
+}
+.rv-share input:focus {
+  border-color: #8b8b8b;
+}
+.rv-share.invalid input {
+  border-color: var(--r);
+}
 .rv-suggest {
   display: flex;
   flex-wrap: wrap;

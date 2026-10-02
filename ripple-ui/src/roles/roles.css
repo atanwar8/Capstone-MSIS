@@ -3624,13 +3624,18 @@ button.ld-row:hover {
   }
   .td-grid,
   .ld-answers,
-  .rv-member-grid,
   .rv-roles,
   .rv-depts,
   .rv-ov,
   .rv-grid2,
   .rv-cal-presets {
     grid-template-columns: 1fr;
+  }
+  /* h56 (round 8): one card per row at the screen's width; a plain 1fr never
+     shrinks below the widest card's content, which pushed the page sideways
+     (5 px before, 21 px once the pill read "Unassigned"). */
+  .rv-member-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
   .ld-answers .ld-tiles,
   .ld-kpis {

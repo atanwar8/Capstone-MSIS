@@ -14,7 +14,7 @@
  * away?" (02_… §4.4) without leaving the page.
  */
 import React, { useMemo, useState } from "react";
-import { CalendarPlus, ChevronLeft, ChevronRight, Trash2, Plane, Clock3, CalendarDays } from "lucide-react";
+import { CalendarPlus, ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Person, Status } from "../App";
@@ -144,11 +144,9 @@ function Overview({ m, wk, update, setTab }: any) {
   const periods = [...m.availability].sort((a: any, b: any) => a.from.localeCompare(b.from));
   return (
     <div className="rv-ov">
+      {/* N1 (round 10): card heads in words only, as the workspace's Head has no icons. */}
       <section className="rv-card">
-        <h4>
-          <Clock3 size={15} />
-          Hours
-        </h4>
+        <h4>Hours</h4>
         <div className="rv-weekdays" aria-label="Working days">
           {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => (
             <span key={i} className={workday(m, M.addDays(SNAPSHOT_WEEK, i)) ? "on" : ""}>
@@ -172,10 +170,7 @@ function Overview({ m, wk, update, setTab }: any) {
         </dl>
       </section>
       <section className="rv-card">
-        <h4>
-          <CalendarDays size={15} />
-          This week
-        </h4>
+        <h4>This week</h4>
         {wk.work.length ? (
           wk.work.map((w: any) => (
             <div key={w.commitmentId || w.projectId} className="rv-linkrow">
@@ -193,10 +188,7 @@ function Overview({ m, wk, update, setTab }: any) {
         )}
       </section>
       <section className="rv-card wide">
-        <h4>
-          <Plane size={15} />
-          Time off
-        </h4>
+        <h4>Time off</h4>
         {periods.length ? (
           periods.map((a: any, i: number) => (
             <div key={a.id || i} className="rv-period">

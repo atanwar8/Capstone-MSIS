@@ -15,7 +15,7 @@
  * program manager's Workload grid at once.
  */
 import React, { useEffect, useState } from "react";
-import { Plus, UserPlus, CalendarDays } from "lucide-react";
+import { Plus, UserPlus, CalendarDays, X } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Icon } from "../App";
 import * as M from "../model";
@@ -218,7 +218,9 @@ export default function AddMember({
                       </button>
                     ))}
                   </div>
+                  {/* N2 (round 10): the same link, with an icon, as "Add planned time off". */}
                   <button type="button" className="rv-link" onClick={() => set({ timeOff: false })}>
+                    <X size={14} />
                     Remove time off
                   </button>
                 </div>

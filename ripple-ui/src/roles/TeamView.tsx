@@ -190,13 +190,21 @@ export default function TeamView({ session, onSignOut }: { session: Session; onS
 
         <section className="td-grid" aria-label="This week">
           <article className="rv-tile">
+            {/*
+              h57 (round 8): the team's hours in the words the program
+              manager's Workload grid uses for a person (M.personState:
+              "Assigned · 20h of 40h"; "· over capacity" when it is), over the
+              same service figures the team sheet reads (M.capacity), instead
+              of "25% load". The amber flag appears only when the team is over
+              (D02: flagged, never refused; exactly full is not over).
+            */}
             <header>
               <span>Hours assigned</span>
-              <Delta good={now.assigned <= now.capacity ? null : false}>{now.capacity ? Math.round((now.assigned / now.capacity) * 100) : 0}% load</Delta>
+              {now.assigned > now.capacity + 0.01 && <Pill tone="amber">over capacity</Pill>}
             </header>
             <strong className="rv-tile-value">
-              <CountUp value={now.assigned} />
-              <small> of {Math.round(now.capacity)} h</small>
+              <CountUp value={now.assigned} format={(n) => `${Math.round(n)}h`} />
+              <small> of {Math.round(now.capacity)}h</small>
             </strong>
             <WeekBars series={series} onPick={setWeek} />
           </article>

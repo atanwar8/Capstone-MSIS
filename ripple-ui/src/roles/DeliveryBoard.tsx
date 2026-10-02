@@ -87,6 +87,13 @@ export const STATUS_WORD: Record<string, string> = {
 const has = (me: any, role: string) => (me?.roles || []).some((r: any) => r.role === role);
 const byStart = (a: any, b: any) =>
   a.planned_start.localeCompare(b.planned_start) || String(a.label).localeCompare(String(b.label), undefined, { numeric: true });
+/*
+ * h63 (round 11): the launch path in the lifecycle's own order, L0 to L9
+ * (04_ §2), the order the Timeline lists its phases in. Sorting by planned
+ * start put L6 (from 8 Feb) before L5 (from 1 Mar). Every phase that contains
+ * the snapshot still reads "now"; three do, which is the data.
+ */
+const byLabel = (a: any, b: any) => String(a.label).localeCompare(String(b.label), undefined, { numeric: true });
 
 export default function DeliveryBoard({
   p,
@@ -235,7 +242,7 @@ export default function DeliveryBoard({
   // The launch path: one step per phase, in order.
   const phases = useMemo(
     () =>
-      [...data.phases].sort(byStart).map((ph: any) => {
+      [...data.phases].sort(byLabel).map((ph: any) => {
         const its = all.filter((c: any) => c.phase_id === ph.id && c.state !== "CANCELLED"),
           levels = its.map((c: any) => M.status(c, data).level),
           done = its.filter(M.done).length;

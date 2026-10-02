@@ -255,6 +255,31 @@ export function history(p: any) {
   return rows;
 }
 
+/*
+ * D09 (RF3, round 8): a project is complete only when every non-cancelled
+ * deliverable is closed and every gate has passed; a date passing or 100 %
+ * progress alone is not completion, and an empty project is not complete.
+ * The same rule and the same words as the service's project_completion
+ * (backend/app/services/health.py), for the offline build; connected, the
+ * page reads the service's own answer (project_data.status.completion).
+ */
+export function completion(p: any) {
+  const ds = p.data.commitments || [],
+    open = ds.filter((c: any) => c.state !== "CLOSED" && c.state !== "CANCELLED").length,
+    openGates = (p.data.milestones || []).filter((g: any) => g.kind === "GATE" && g.state !== "PASSED").length,
+    complete = ds.length > 0 && !open && !openGates;
+  return {
+    complete,
+    open_deliverables: open,
+    open_gates: openGates,
+    reason: !ds.length
+      ? "No deliverables yet"
+      : complete
+        ? "Complete"
+        : `${open} deliverables not closed, ${openGates} gates not passed`,
+  };
+}
+
 /** Gate dates with their computed status (the service's when connected, D08). */
 export function gates(p: any) {
   return p.data.milestones.map((g: any) => ({

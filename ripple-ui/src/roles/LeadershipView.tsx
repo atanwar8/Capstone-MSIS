@@ -39,7 +39,7 @@ import { CommitmentPanel } from "../Panels";
 import * as M from "../model";
 import { Session } from "./session";
 import { decide as record, useSharedState } from "./store";
-import { gates, history, launchDates, projectBudget, Slice } from "./leadMath";
+import { completion as offlineCompletion, gates, history, launchDates, projectBudget, Slice } from "./leadMath";
 import { CountUp, Delta, ProfileCard, RoleTopBar, Segmented, Sparkline, moneyK } from "./kit";
 
 export default function LeadershipView({ session, onSignOut }: { session: Session; onSignOut: () => void }) {
@@ -82,7 +82,7 @@ export default function LeadershipView({ session, onSignOut }: { session: Sessio
           : variance < 0
             ? "under"
             : "on",
-    completion = M.LIVE ? p.data.status?.completion || null : null,
+    completion = M.LIVE ? p.data.status?.completion || null : offlineCompletion(p),
     complete = completion ? !!completion.complete : delivered === active.length,
     canApprove = M.can(me, "approve_budget"),
     seeHard = M.can(me, "see_hard_stop"),

@@ -29,6 +29,8 @@ interface Form {
   title: string;
   level: Level;
   weeklyHours: number;
+  // h78: "Other" chosen on the hours row; weeklyHours is then the typed number.
+  otherHours: boolean;
   timeOff: boolean;
   from: string;
   to: string;
@@ -39,6 +41,7 @@ const blank = (): Form => ({
   title: "",
   level: "mid",
   weeklyHours: 40,
+  otherHours: false,
   timeOff: false,
   from: M.addDays(M.SNAPSHOT, 10),
   to: M.addDays(M.SNAPSHOT, 14),
@@ -77,9 +80,11 @@ export default function AddMember({
     errs = {
       name: !f.name.trim() ? "Required" : "",
       title: !f.title.trim() ? "Required" : "",
+      // h78: the service's rule for weekly hours (services/intake.py: above 0, at most 40).
+      hours: !(f.weeklyHours > 0 && f.weeklyHours <= 40) ? "Between 1 and 40 hours" : "",
       dates: f.timeOff && f.to < f.from ? "Ends before it starts" : "",
     },
-    ok = !errs.name && !errs.title && !errs.dates;
+    ok = !errs.name && !errs.title && !errs.dates && !errs.hours;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -155,14 +160,43 @@ export default function AddMember({
                   ))}
                 </div>
               </div>
-              <div className="rv-f">
+              {/*
+                h78 (round 10): the three common weeks, and "Other" for any
+                number from 1 to 40, as the workspace's Add person form takes
+                (Intake.tsx AddPersonForm) and the service accepts (40 h is
+                100 %, D02). The field opens beside the choices, focused.
+              */}
+              <div className={"rv-f" + (tried && errs.hours ? " invalid" : "")}>
                 <span>Hours a week</span>
-                <div className="rv-seg" role="radiogroup" aria-label="Hours a week">
-                  {[40, 32, 20].map((h) => (
-                    <button type="button" key={h} role="radio" aria-checked={f.weeklyHours === h} className={f.weeklyHours === h ? "on" : ""} onClick={() => set({ weeklyHours: h })}>
-                      {h} h{h === 40 ? " · full time" : ""}
+                <div className="rv-hours-pick">
+                  <div className="rv-seg" role="radiogroup" aria-label="Hours a week">
+                    {[40, 32, 20].map((h) => (
+                      <button
+                        type="button"
+                        key={h}
+                        role="radio"
+                        aria-checked={!f.otherHours && f.weeklyHours === h}
+                        className={!f.otherHours && f.weeklyHours === h ? "on" : ""}
+                        onClick={() => set({ weeklyHours: h, otherHours: false })}
+                      >
+                        {h} h{h === 40 ? " · full time" : ""}
+                      </button>
+                    ))}
+                    <button type="button" role="radio" aria-checked={f.otherHours} className={f.otherHours ? "on" : ""} onClick={() => set({ otherHours: true })}>
+                      Other
                     </button>
-                  ))}
+                  </div>
+                  {f.otherHours && (
+                    <input
+                      type="number"
+                      min={1}
+                      max={40}
+                      autoFocus
+                      aria-label="Hours a week"
+                      value={f.weeklyHours || ""}
+                      onChange={(e) => set({ weeklyHours: Number(e.target.value) })}
+                    />
+                  )}
                 </div>
               </div>
               {f.timeOff ? (
@@ -204,7 +238,7 @@ export default function AddMember({
                   the person's rights decide it (edit_plan for this team, D06).
                 */}
                 <span className="rv-muted">
-                  {tried && !ok ? "Add a name and a title" : <ImportDialog kind="people" t={team} me={M.personaFor(actor.id)} />}
+                  {tried && !ok ? (errs.hours && !errs.name && !errs.title ? errs.hours : "Add a name and a title") : <ImportDialog kind="people" t={team} me={M.personaFor(actor.id)} />}
                 </span>
                 <button type="button" className="rv-btn ghost" onClick={onClose}>
                   Cancel

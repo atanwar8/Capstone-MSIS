@@ -1630,6 +1630,17 @@
 .rv-f.invalid input {
   border-color: var(--r);
 }
+/* h78 (round 10): "Other" weekly hours: the number field beside the choices,
+   at the form's input height. */
+.rv-hours-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.rv-f .rv-hours-pick input {
+  width: 96px;
+}
 .rv-suggest {
   display: flex;
   flex-wrap: wrap;

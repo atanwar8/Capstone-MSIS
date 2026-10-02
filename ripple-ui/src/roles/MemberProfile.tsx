@@ -76,12 +76,13 @@ export default function MemberProfile({
 function Body({ m, team, members, week, state, tab, setTab, update, actor, onOpenMember }: any) {
   const wk = useMemo(() => weekFacts(m, week, state), [m, week, state]),
     life = useMemo(() => lifetime(m, state), [m, state]),
-    tone = KIND_TONE[wk.kind];
+    tone = wk.over ? "amber" : KIND_TONE[wk.kind];
   return (
     <div className="rv-profile">
       <div className="rv-spot">
         <Pill tone={tone} glow>
-          {wk.word} · week of {M.fmt(week)}
+          {wk.word}
+          {wk.over ? " · over capacity" : ""} · week of {M.fmt(week)}
         </Pill>
         <Monogram name={m.name} size={72} />
         <DialogTitle className="rv-spot-name">{m.name}</DialogTitle>
@@ -223,10 +224,10 @@ function dayClass(f: ReturnType<typeof dayFacts>) {
   if (f.away && f.away.fraction === 0) return "pto";
   const load = f.capacity ? f.assigned / f.capacity : 1,
     partial = f.away && f.away.fraction > 0 ? " partial" : "";
+  // h56: assigned (any hours within capacity), over capacity (amber), or unassigned.
   if (load > 1.001) return "over" + partial;
-  if (load >= 0.999) return "is-full" + partial;
-  if (load > 0) return "part" + partial;
-  return "free" + partial;
+  if (load > 0) return "is-full" + partial;
+  return partial.trim();
 }
 
 export function AvailabilityCalendar({ m, state, week, update, actor, teamId }: any) {
@@ -430,10 +431,9 @@ export function AvailabilityCalendar({ m, state, week, update, actor, teamId }: 
       )}
       <footer className="rv-cal-foot">
         <div className="rv-legend">
-          <span className="free">Free</span>
-          <span className="part">Partly</span>
-          <span className="is-full">Full</span>
-          <span className="over">Over</span>
+          <span>Unassigned</span>
+          <span className="is-full">Assigned</span>
+          <span className="over">Over capacity</span>
           <span className="pto">Away</span>
         </div>
         <span className="rv-cal-totals">

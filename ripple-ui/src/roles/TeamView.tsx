@@ -47,13 +47,14 @@ import { CountUp, Delta, Monogram, Pill, ProfileCard, RoleTopBar, Sparkline, Sta
 import { STATUS_WORD, progressWord } from "./DeliveryBoard";
 import TimelineBoard from "../TimelineBoard";
 
-const FILTERS: [Kind | "all", string][] = [
+// h56: the sponsors' three words, and the over-capacity flag as its own chip.
+type Filter = Kind | "all" | "over";
+const FILTERS: [Filter, string][] = [
   ["all", "Everyone"],
-  ["free", "Available"],
-  ["partly", "Partly booked"],
-  ["full", "Fully booked"],
-  ["over", "Over capacity"],
+  ["assigned", "Assigned"],
+  ["unassigned", "Unassigned"],
   ["away", "Away"],
+  ["over", "Over capacity"],
 ];
 const dueWord = (d: string) => {
   const n = M.days(M.SNAPSHOT, d);
@@ -66,7 +67,7 @@ export default function TeamView({ session, onSignOut }: { session: Session; onS
     me = M.personaFor(session.userId),
     actor = { id: session.userId, name: session.name },
     [week, setWeek] = useState(SNAPSHOT_WEEK),
-    [filter, setFilter] = useState<Kind | "all">("all"),
+    [filter, setFilter] = useState<Filter>("all"),
     [q, setQ] = useState(""),
     [open, setOpen] = useState<{ id: string; tab: ProfileTab } | null>(null),
     [adding, setAdding] = useState(false),
@@ -111,7 +112,7 @@ export default function TeamView({ session, onSignOut }: { session: Session; onS
         n.byName !== session.name &&
         !proposals.some((c: any) => c.id === n.commitId),
     ),
-    over = members.filter((m) => facts[m.id].kind === "over"),
+    over = members.filter((m) => facts[m.id].over),
     needs = [
       ...proposals.map((c: any) => ({ key: "p" + c.id, kind: "accept", c })),
       ...over.map((m) => ({ key: "o" + m.id, kind: "over", m })),
@@ -123,9 +124,15 @@ export default function TeamView({ session, onSignOut }: { session: Session; onS
       .slice(0, 4);
 
   const visible = members.filter(
-      (m) => (filter === "all" || facts[m.id].kind === filter) && (m.name + " " + m.title).toLowerCase().includes(q.toLowerCase()),
+      (m) =>
+        (filter === "all" || (filter === "over" ? facts[m.id].over : facts[m.id].kind === filter)) &&
+        (m.name + " " + m.title).toLowerCase().includes(q.toLowerCase()),
     ),
-    counts = members.reduce<Record<string, number>>((acc, m) => ((acc[facts[m.id].kind] = (acc[facts[m.id].kind] || 0) + 1), acc), {}),
+    counts = members.reduce<Record<string, number>>((acc, m) => {
+      acc[facts[m.id].kind] = (acc[facts[m.id].kind] || 0) + 1;
+      if (facts[m.id].over) acc.over = (acc.over || 0) + 1;
+      return acc;
+    }, {}),
     rl = reportingLine(team.id),
     openMember = members.find((m) => m.id === open?.id) || null,
     isNow = week === SNAPSHOT_WEEK,
@@ -222,7 +229,7 @@ export default function TeamView({ session, onSignOut }: { session: Session; onS
             </strong>
             <Sparkline points={series.map((s) => s.free)} tone="#4fcb96" marker={4} height={56} />
             <small className="rv-tile-foot">
-              {members.filter((m) => facts[m.id].kind === "free").map((m) => m.name.split(" ")[0]).join(", ") || "No one"} fully free
+              {members.filter((m) => facts[m.id].kind === "unassigned").map((m) => m.name.split(" ")[0]).join(", ") || "No one"} unassigned
             </small>
           </article>
           <article className="rv-tile list">
@@ -327,7 +334,7 @@ export default function TeamView({ session, onSignOut }: { session: Session; onS
             {FILTERS.filter(([k]) => k === "all" || counts[k]).map(([k, label]) => (
               <button
                 key={k}
-                className={"rv-filter " + (k === "all" ? "" : "is-" + KIND_TONE[k as Kind]) + (filter === k ? " on" : "")}
+                className={"rv-filter " + (k === "all" ? "" : "is-" + (k === "over" ? "amber" : KIND_TONE[k as Kind])) + (filter === k ? " on" : "")}
                 aria-pressed={filter === k}
                 onClick={() => setFilter(k)}
               >
@@ -461,6 +468,8 @@ function WeekBars({ series, onPick }: { series: { week: string; capacity: number
  * day by day, three numbers, what they are on, and two actions.
  */
 function MemberCard({ m, f, life, index, onOpen }: { m: any; f: ReturnType<typeof weekFacts>; life: any; index: number; onOpen: (t: ProfileTab) => void }) {
+  // The word's tone (grey, or amber when away); over capacity is flagged on the
+  // hours line, as the Workload grid does ("20h of 40h · over capacity").
   const tone = KIND_TONE[f.kind];
   return (
     <article className={"rv-member is-" + tone} style={{ animationDelay: `${Math.min(index, 10) * 40}ms` }}>
@@ -474,16 +483,17 @@ function MemberCard({ m, f, life, index, onOpen }: { m: any; f: ReturnType<typeo
             </small>
           </span>
         </button>
-        <Pill tone={tone} glow={f.kind === "free" || f.kind === "away" || f.kind === "over"}>
+        <Pill tone={tone} glow={f.kind === "away"}>
           {f.word}
         </Pill>
       </header>
       <div className="rv-hours">
         <span>
           <strong>{Math.round(f.assigned)}</strong> of {Math.round(f.capacity)} h
+          {f.over && <em className="rv-over"> · over capacity</em>}
         </span>
         <div className="rv-loadbar">
-          <i className={"is-" + tone} style={{ width: `${Math.min(100, f.capacity ? (f.assigned / f.capacity) * 100 : 0)}%` }} />
+          <i className={f.over ? "is-amber" : ""} style={{ width: `${Math.min(100, f.capacity ? (f.assigned / f.capacity) * 100 : 0)}%` }} />
         </div>
       </div>
       <div className="rv-daystrip" aria-label="This week, day by day">
@@ -492,7 +502,7 @@ function MemberCard({ m, f, life, index, onOpen }: { m: any; f: ReturnType<typeo
           .map((d) => {
             const away = d.away && d.away.fraction === 0,
               pct = d.capacity ? Math.min(1, d.assigned / d.capacity) : 0,
-              cls = d.holiday ? "hol" : away ? "pto" : d.assigned > d.capacity + 0.01 ? "over" : pct >= 0.999 ? "is-full" : pct > 0 ? "part" : "free";
+              cls = d.holiday ? "hol" : away ? "pto" : d.assigned > d.capacity + 0.01 ? "over" : pct > 0 ? "is-full" : "";
             return (
               <span
                 key={d.date}

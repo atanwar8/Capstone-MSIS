@@ -1372,6 +1372,12 @@
   font-size: 15px;
   font-weight: 600;
 }
+/* h56: the over-capacity flag after the hours, in the Workload grid's amber
+   text (index.css .person-avail.amber, #e8ad42). */
+.rv-hours .rv-over {
+  color: #e8ad42;
+  font-style: normal;
+}
 .rv-loadbar {
   height: 5px;
   overflow: hidden;
@@ -1420,20 +1426,12 @@
   background: #6a6a6a;
   transition: height 0.5s;
 }
-.rv-daystrip .free i {
-  background: #4fcb962e;
-}
-.rv-daystrip .free b {
-  box-shadow: inset 0 0 0 1px #4fcb9655;
-}
-.rv-daystrip .part i {
-  background: #efa520aa;
-}
 .rv-daystrip .is-full i {
   background: #d9d9d9;
 }
+/* h56: over capacity is the amber flag, as on the Workload grid. */
 .rv-daystrip .over i {
-  background: var(--r);
+  background: var(--a);
 }
 .rv-daystrip .pto i {
   background: repeating-linear-gradient(135deg, #fa475899 0 4px, #fa475833 4px 8px);
@@ -1961,20 +1959,13 @@
   background: repeating-linear-gradient(135deg, #1c1c1c 0 6px, transparent 6px 12px);
   color: var(--mut);
 }
-.rv-day.free {
-  border-color: #4fcb9640;
-  color: #9ee9c6;
-}
-.rv-day.part {
-  border-color: #efa52040;
-  color: #ffd48a;
-}
 .rv-day.is-full {
   color: #f0f0f0;
 }
+/* h56: over capacity in the amber this page already used for a partly booked day. */
 .rv-day.over {
-  border-color: #fa475866;
-  color: #ffadb6;
+  border-color: #efa52040;
+  color: #ffd48a;
 }
 .rv-day.partial {
   background-image: repeating-linear-gradient(135deg, #efa52014 0 6px, transparent 6px 12px);
@@ -2079,18 +2070,12 @@
   border: 1px solid;
   border-radius: 3px;
 }
-.rv-legend .free::before {
-  border-color: var(--g);
-}
-.rv-legend .part::before {
-  border-color: var(--a);
-}
 .rv-legend .is-full::before {
   border-color: #ddd;
   background: #ffffff30;
 }
 .rv-legend .over::before {
-  border-color: var(--r);
+  border-color: var(--a);
 }
 .rv-legend .pto::before {
   border-color: var(--r);

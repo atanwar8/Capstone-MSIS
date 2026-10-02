@@ -203,20 +203,26 @@ export function dayFacts(m: Member, date: string, state: any): DayFacts {
   return { date, work, holiday: HOLIDAYS[date] || null, capacity, assigned: rows.reduce((s, r) => s + r.hours, 0), away, rows };
 }
 
-export type Kind = "free" | "partly" | "full" | "over" | "away";
+/*
+ * h56 (round 8): a person's week in the sponsors' three words (25 Sep deck,
+ * slide 5: "assigned, unassigned, or on PTO"; M.personState, the words the
+ * program manager's Workload grid and person sheet use), with over capacity
+ * as a flag beside the word, never a fourth state (D02: flagged, never
+ * refused). The tones are the Workload grid's: the note grey for assigned
+ * and unassigned, amber for away and for over capacity (index.css
+ * .person-avail.amber, .free-hours.amber). A fully booked week is not a
+ * problem and is not coloured as one (D02: exactly full is not over).
+ */
+export type Kind = "assigned" | "unassigned" | "away";
 export const KIND_WORD: Record<Kind, string> = {
-  free: "Available",
-  partly: "Partly booked",
-  full: "Fully booked",
-  over: "Over capacity",
+  assigned: "Assigned",
+  unassigned: "Unassigned",
   away: "Away",
 };
-export const KIND_TONE: Record<Kind, "green" | "amber" | "red"> = {
-  free: "green",
-  partly: "amber",
-  full: "red",
-  over: "red",
-  away: "red",
+export const KIND_TONE: Record<Kind, "neutral" | "amber"> = {
+  assigned: "neutral",
+  unassigned: "neutral",
+  away: "amber",
 };
 
 export interface WeekFacts {
@@ -233,6 +239,8 @@ export interface WeekFacts {
   projects: string[];
   risky: { label: string; level: string } | null;
   kind: Kind;
+  /** Assigned hours above capacity this week: a flag beside the word (D02). */
+  over: boolean;
   word: string;
   /** The ERD person state: assigned · unassigned · away (never stored). */
   state: "assigned" | "unassigned" | "away";
@@ -258,16 +266,8 @@ export function weekFacts(m: Member, monday: string, state: any): WeekFacts {
     load = capacity ? assigned / capacity : assigned > 0 ? 2 : 0,
     awayReason = awayList[0]?.away?.reason || null,
     risky = work.find((w) => w.level === "blocked") || work.find((w) => w.level === "at_risk") || null,
-    kind: Kind =
-      workDays && awayDays >= Math.ceil(workDays / 2)
-        ? "away"
-        : assigned > capacity + 0.01
-          ? "over"
-          : load >= 0.999
-            ? "full"
-            : assigned > 0
-              ? "partly"
-              : "free";
+    kind: Kind = workDays && awayDays >= Math.ceil(workDays / 2) ? "away" : assigned > 0 ? "assigned" : "unassigned",
+    over = assigned > capacity + 0.01;
   return {
     dates,
     days,
@@ -282,8 +282,9 @@ export function weekFacts(m: Member, monday: string, state: any): WeekFacts {
     projects: [...new Set(work.map((w) => w.projectId))],
     risky: risky ? { label: risky.label, level: risky.level! } : null,
     kind,
+    over,
     word: kind === "away" ? M.AVAILABILITY_WORDS[awayReason] || "Away" : KIND_WORD[kind],
-    state: kind === "away" ? "away" : assigned > 0 ? "assigned" : "unassigned",
+    state: kind,
   };
 }
 

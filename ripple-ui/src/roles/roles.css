@@ -2024,57 +2024,12 @@
   color: var(--mut);
   font-size: 12px;
 }
-.rv-slots {
+.rv-cal-day-rows {
   display: flex;
   flex-direction: column;
-  gap: 4px;
 }
-.rv-slot {
-  display: grid;
-  grid-template-columns: 42px 1fr;
-  align-items: center;
-  gap: 8px;
-  min-height: 32px;
-  padding: 0 10px;
-  border: 1px solid #262626;
-  border-radius: 7px;
-  font-size: 12px;
-}
-.rv-slot time {
-  color: var(--mut);
-  font-variant-numeric: tabular-nums;
-}
-.rv-slot span {
-  overflow: hidden;
+.rv-cal-day-rows .rv-linkrow em {
   white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.rv-slot.work {
-  border-color: #3d3d3d;
-  background: #2a2a2a;
-}
-.rv-slot.work.at_risk {
-  box-shadow: inset 2px 0 0 var(--a);
-}
-.rv-slot.work.blocked {
-  box-shadow: inset 2px 0 0 var(--r);
-}
-.rv-slot.free {
-  border-color: #4fcb9640;
-  color: #9ee9c6;
-}
-.rv-slot.pto {
-  border-color: var(--r);
-  background: repeating-linear-gradient(135deg, #fa475838 0 7px, #fa475812 7px 14px);
-}
-.rv-slot.partial {
-  border-color: #efa52055;
-  color: #ffd48a;
-}
-.rv-slot.off,
-.rv-slot.hol {
-  border-style: dashed;
-  color: var(--dim);
 }
 .rv-timeoff {
   display: flex;

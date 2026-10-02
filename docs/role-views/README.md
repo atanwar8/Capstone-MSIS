@@ -28,7 +28,7 @@ The passwords are a demo rule in `src/roles/session.ts`, not access control: sig
 - **Hours assigned** by week and **Free to staff** (two graphs, the week arrows move both);
 - **Due next** (the team's next deliverables) and **Needs you** (proposals to accept, notices to acknowledge, people over capacity);
 - people as cards: Available, Partly booked, Fully booked, Over capacity or Away, the week day by day, and what they are on;
-- a person opens to their hours, a month calendar (PTO as a red block, company holidays marked, **Log time off**) and their reporting line;
+- a person opens to their hours, a month calendar (PTO as a red block, company holidays marked, **Log time off**; the chosen day lists what the person is on and the free hours, with no clock times, round 8 X3) and their reporting line;
 - **Deliverables**: the team's work on a small schedule against today and the target date;
 - **Add person**: name, title, level and weekly hours, plus optional time off.
 

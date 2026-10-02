@@ -274,32 +274,15 @@ export function AvailabilityCalendar({ m, state, week, update, actor, teamId }: 
   };
   const inRange = (d: string) => logging && range.from && d >= range.from && d <= (range.to || range.from);
 
-  // One slot per hour of an 8-hour day: the day's work in order, then free
-  // time; PTO, a holiday or a day off fills the day.
-  const slots = (() => {
-    const fill: { hours: number; kind: string; text: string; level?: string | null }[] = [];
-    if (sel.holiday) fill.push({ hours: 8, kind: "hol", text: sel.holiday });
-    else if (!sel.work) fill.push({ hours: 8, kind: "off", text: "Not a working day" });
-    else if (sel.away && sel.away.fraction === 0) fill.push({ hours: 8, kind: "pto", text: M.AVAILABILITY_WORDS[sel.away.reason] || "Away" });
-    else {
-      for (const r of sel.rows) fill.push({ hours: r.hours, kind: "work", text: `${r.label} · ${r.name}`, level: r.level });
-      const free = Math.max(0, sel.capacity - sel.assigned);
-      if (free > 0) fill.push({ hours: free, kind: "free", text: "Free" });
-      if (8 - sel.capacity > 0) fill.push({ hours: 8 - sel.capacity, kind: "partial", text: sel.away ? M.AVAILABILITY_WORDS[sel.away.reason] || "Away" : "Not scheduled" });
-    }
-    return Array.from({ length: 8 }, (_, i) => {
-      let acc = 0,
-        s = fill[fill.length - 1];
-      for (const f of fill) {
-        acc += f.hours;
-        if (i < acc - 1e-6) {
-          s = f;
-          break;
-        }
-      }
-      return { time: `${String(9 + i).padStart(2, "0")}:00`, ...s };
-    });
-  })();
+  /*
+   * The chosen day: what the person is on and how many hours, then the free
+   * hours, from the same day facts as the month grid (teamMath.ts dayFacts;
+   * connected, the service's capacity and planned hours). No clock times: the
+   * data has no hours of the day, and the charter puts hour-by-hour reporting
+   * out of scope (X3, round 8). Planned rows on a day away are listed like
+   * any other, so a conflict shows (D02 keeps demand visible).
+   */
+  const dayFree = sel.work ? Math.max(0, sel.capacity - sel.assigned) : 0;
 
   const save = async () => {
     if (!range.from) return;
@@ -389,13 +372,27 @@ export function AvailabilityCalendar({ m, state, week, update, actor, teamId }: 
                     : `${Math.round(sel.assigned)} of ${Math.round(sel.capacity)} h assigned`)}
             </small>
           </div>
-          <div className="rv-slots">
-            {slots.map((s, i) => (
-              <div key={i} className={"rv-slot " + s.kind + (s.level ? " " + s.level : "")}>
-                <time>{s.time}</time>
-                <span>{i === 0 || slots[i - 1].text !== s.text ? s.text : ""}</span>
+          <div className="rv-cal-day-rows">
+            {sel.rows.map((r: any) => (
+              <div key={r.key} className="rv-linkrow">
+                <span>
+                  <strong>
+                    {r.label} · {r.name}
+                  </strong>
+                  {r.level && <Status value={r.level} />}
+                </span>
+                <em>{Math.round(r.hours)} h</em>
               </div>
             ))}
+            {dayFree > 0 && (
+              <div className="rv-linkrow">
+                <span>
+                  <strong>Free</strong>
+                </span>
+                <em>{Math.round(dayFree)} h</em>
+              </div>
+            )}
+            {!sel.rows.length && !dayFree && <p className="rv-empty">No hours on this day.</p>}
           </div>
         </div>
       </div>

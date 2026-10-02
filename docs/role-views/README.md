@@ -71,6 +71,7 @@ Signing in loads that person's workspace (`GET /api/workspace`), already redacte
 - **Leadership.** Budget and Complete are the service's cost and completion (D03: exact equality is "met", actual spend is unavailable, never "used"; D09: every deliverable closed and every gate passed). Approve and Decline → `POST /api/decisions/{id}`. The weekly bars show planned hours (the service prices the plan as a whole); there is no "to date" or by-phase cut.
 - **Not connected yet**, shown disabled with the reason on screen (`store.ts` `NOT_CONNECTED`): proposing a deliverable to a team; removing time off. Each waits for a decision in `docs/backend-w4-w5/decisions.md`.
 - `persist()` in `src/roles/api.ts` is for the offline build only, when `VITE_RIPPLE_API` is an explicit `http(s)://` address.
+- **The offline build follows the same rules** (round 8, decision RV8): a day away keeps the hours planned on it, so the conflict shows, and an overlapping period is refused in the service's words (D02, RF1).
 
 ## Sponsor guidance applied
 

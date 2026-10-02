@@ -210,6 +210,21 @@ export async function logTimeOff(
     );
     return !!out;
   }
+  /*
+   * D02 (RF1, round 8): no overlapping periods for one person, so a day has
+   * one answer. The offline build refuses one in the service's own words
+   * (backend/app/services/intake.py add_availability), seeded and entered
+   * periods alike (model.js applyEntered lays the entered ones on the roster).
+   */
+  const existing = ((M.team(teamId) as any)?.members?.find((x: any) => x.id === person.id)?.availability || []).find(
+    (a: any) => a.from <= row.to_date && row.from_date <= a.to,
+  );
+  if (existing) {
+    toast.error(
+      `${person.name} already has ${String(existing.reason || "time off").toLowerCase().replace(/_/g, " ")} from ${existing.from} to ${existing.to}; change that period instead of adding an overlapping one`,
+    );
+    return false;
+  }
   const hit = affectedBy(state, person.id, row.from_date, row.to_date),
     base = state.projects.find((p: any) => p.isBaseline) || state.projects[0],
     // Teams downstream of the deliverables the person is on.

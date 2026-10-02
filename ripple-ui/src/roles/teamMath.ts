@@ -11,7 +11,10 @@
  *  - assigned hours come from the baseline launch's deliverable
  *    assignments plus the named-person plans of projects built in Ripple
  *    (ALLOCATION rows through model.js allocationRows);
- *  - a day the person is fully away carries no hours.
+ *  - a day the person is fully away has no capacity, and the hours planned
+ *    on it stay, so the week shows the conflict instead of 0 h (D02: "keep
+ *    demand visible on PTO days so a booking conflict is not erased"; RF1,
+ *    round 8, the offline build following the service's rule).
  * A person's state is one of the sponsors' three words (18 Sep, 34:39):
  * assigned (to one or more projects), unassigned, or away; above 40 hours a
  * week is flagged as over capacity, never refused (25 Sep, 11:33).
@@ -176,7 +179,7 @@ export function dayFacts(m: Member, date: string, state: any): DayFacts {
     away = awayOn(m, date),
     capacity = work ? (away ? away.fraction : m.capacity) * 8 : 0,
     rows: DayRow[] = [];
-  if (work && !(away && away.fraction === 0)) {
+  if (work) {
     const base = baselineOf(state);
     for (const a of M.ASSIGNMENTS as any[]) {
       if (a.resource_id !== m.id || a.effective_from > date || a.effective_to < date) continue;

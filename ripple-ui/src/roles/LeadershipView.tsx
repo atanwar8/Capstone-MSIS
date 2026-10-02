@@ -6,15 +6,18 @@
  * 25:59): is it complete (yes or no), and is the budget under, met or over.
  * Budget is derived from inputs, hours times the rate for each level (18
  * Sep, 17:15), never typed in as an average. Leadership signs off the
- * budget (11 Sep, 24:44) and is otherwise read-only (foundation 02 §5).
+ * budget (11 Sep, 24:44) by deciding the program manager's request under
+ * Decisions (F14), and is otherwise read-only (foundation 02 §5). There is
+ * no typed budget amount on this page (X2, round 8; decision RV6).
  *
  * WHAT: the desk (both answers, the dates, the decisions waiting), delivery
  * pace and four trend tiles, weekly labour and the launch's dates and
  * gates, where the budget goes, every project in the workspace, the
  * program manager's own timeline read-only, and the decisions.
  *
- * DATA: ERD v2 PROJECT.approved_budget (set here, an APPROVAL of kind
- * budget) against the forecast cost (leadMath.ts: the model's budget plus
+ * DATA: ERD v2 PROJECT.approved_budget (on the service, set when leadership
+ * approves the program manager's budget request; the offline bundle carries
+ * none, so offline it reads "Not approved") against the forecast cost (leadMath.ts: the model's budget plus
  * approved decisions). The hard stop is shown because leadership may read
  * it (invariant I-09). Everything else is computed on render (I-13).
  *
@@ -29,14 +32,13 @@
 import React, { useMemo, useState } from "react";
 import { CalendarDays, Check, Download, Flag, GitPullRequest, ShieldAlert, TrendingUp, X, Wallet } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Toaster } from "@/components/ui/sonner";
 import { Icon, Status } from "../App";
 import TimelineBoard from "../TimelineBoard";
 import { CommitmentPanel } from "../Panels";
 import * as M from "../model";
 import { Session } from "./session";
-import { NOT_CONNECTED, approveBudget, decide as record, useSharedState } from "./store";
+import { decide as record, useSharedState } from "./store";
 import { gates, history, launchDates, projectBudget, Slice } from "./leadMath";
 import { CountUp, Delta, ProfileCard, RoleTopBar, Segmented, Sparkline, moneyK } from "./kit";
 
@@ -45,8 +47,7 @@ export default function LeadershipView({ session, onSignOut }: { session: Sessio
   const [projectId, setProjectId] = useState<string | null>(null),
     [basis, setBasis] = useState<"plan" | "date">("plan"),
     [cut, setCut] = useState<"team" | "phase" | "seniority">("team"),
-    [commitId, setCommitId] = useState<string | null>(null),
-    [signing, setSigning] = useState(false);
+    [commitId, setCommitId] = useState<string | null>(null);
   const me = M.personaFor(session.userId),
     actor = { id: session.userId, name: session.name },
     p = state.projects.find((x: any) => x.id === (projectId || state.current)) || state.projects[0],
@@ -211,16 +212,6 @@ export default function LeadershipView({ session, onSignOut }: { session: Sessio
                 {M.LIVE ? (approved ? `${burnPct}% of approved · actual spend not recorded yet` : "Actual spend not recorded yet") : `${M.money(b.toDate)} used to date · ${burnPct}%`}
                 {pendingCost ? ` · ${M.money(pendingCost)} pending` : ""}
               </small>
-              {canApprove && (
-                <button
-                  className="rv-btn sm"
-                  disabled={M.LIVE}
-                  title={M.LIVE ? NOT_CONNECTED.budget : undefined}
-                  onClick={() => setSigning(true)}
-                >
-                  {approved ? "Revise" : "Approve budget"}
-                </button>
-              )}
             </div>
           </article>
           <article className="ld-answer">
@@ -459,54 +450,8 @@ export default function LeadershipView({ session, onSignOut }: { session: Sessio
         </footer>
       </main>
       <CommitmentPanel id={commitId} onClose={() => setCommitId(null)} p={p} me={me} update={() => {}} />
-      {signing && <BudgetDialog
-        open
-        onClose={() => setSigning(false)}
-        forecast={forecast}
-        approved={approved}
-        onApprove={(v) => {
-          approveBudget(update, p.id, v, actor);
-          setSigning(false);
-        }}
-      />}
       <Toaster theme="dark" position="bottom-right" closeButton />
     </div>
-  );
-}
-
-function BudgetDialog({ open, onClose, forecast, approved, onApprove }: { open: boolean; onClose: () => void; forecast: number; approved: number | null; onApprove: (v: number) => void }) {
-  const round = (n: number) => Math.ceil(n / 1000) * 1000,
-    options = [round(forecast), round(forecast * 1.05), round(forecast * 1.1)],
-    [v, setV] = useState<number>(approved || options[1]);
-  return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="rv-dialog rv-form-dialog">
-        <DialogTitle className="rv-dialog-title">Approve the budget</DialogTitle>
-        <DialogDescription className="rv-dialog-sub">Forecast cost {M.money(forecast)}. Pick the amount you sign off.</DialogDescription>
-        <div className="ld-options" role="radiogroup" aria-label="Budget">
-          {options.map((o, i) => (
-            <button key={o} role="radio" aria-checked={v === o} className={v === o ? "on" : ""} onClick={() => setV(o)}>
-              <strong>{M.money(o)}</strong>
-              <small>{i === 0 ? "The forecast" : `+${i * 5}% contingency`}</small>
-            </button>
-          ))}
-        </div>
-        <label className="rv-f">
-          <span>Or enter an amount</span>
-          <input type="number" min={0} step={1000} value={v} onChange={(e) => setV(Number(e.target.value))} />
-        </label>
-        <div className="rv-form-foot">
-          <span className="rv-muted">{v < forecast ? `${M.money(forecast - v)} below the forecast` : ""}</span>
-          <button className="rv-btn ghost" onClick={onClose}>
-            Cancel
-          </button>
-          <button className="rv-btn primary" disabled={!(v > 0)} onClick={() => onApprove(v)}>
-            <Check size={15} />
-            Approve {M.money(v)}
-          </button>
-        </div>
-      </DialogContent>
-    </Dialog>
   );
 }
 

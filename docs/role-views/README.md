@@ -32,7 +32,7 @@ The passwords are a demo rule in `src/roles/session.ts`, not access control: sig
 - **Deliverables**: the team's work on a small schedule against today and the target date;
 - **Add person**: name, title, level and weekly hours, plus optional time off.
 
-**Leadership.** The two answers the sponsors asked for, **Budget** (forecast vs approved: under, on or over) and **Complete** (yes or no), the dates, the decisions waiting, delivery pace, weekly labour, launch dates and gates, where the budget goes, the projects, the program manager's timeline (read-only) and the decisions. **Approve budget** records ERD `PROJECT.approved_budget` as an APPROVAL of kind budget.
+**Leadership.** The two answers the sponsors asked for, **Budget** (forecast vs approved: under, on or over) and **Complete** (yes or no), the dates, the decisions waiting, delivery pace, weekly labour, launch dates and gates, where the budget goes, the projects, the program manager's timeline (read-only) and the decisions. Leadership sets the approved budget by approving the program manager's budget request under **Decisions** (F14); the page has no typed budget amount (removed in round 8, X2; decision RV6).
 
 ## Changes flow between the views
 
@@ -44,7 +44,7 @@ Offline, all three read and write one state (`src/roles/store.ts`) and every ope
 | The team manager accepts, starts or delivers it | The card moves on the program manager's board; a delivery notifies the program manager |
 | The team manager logs time off | The program manager gets a notification naming the deliverables in that window, and the person is away on the Workload grid and person sheet |
 | The team manager adds a person | The person is on the program manager's Workload grid and capacity |
-| Leadership approves the budget | The budget verdict appears for everyone |
+| Leadership approves the program manager's budget request | The budget verdict appears for everyone |
 
 Health and people states are never stored; every screen computes them (invariant I-13).
 
@@ -69,7 +69,7 @@ Signing in loads that person's workspace (`GET /api/workspace`), already redacte
 - **Team manager.** Add person → `POST /api/teams/{team}/people`. Log time off → `POST /api/people/{id}/availability` (an overlapping period is refused and planned hours in the period are flagged, D02). Accept, Start and Mark delivered → `POST /api/deliverables/{id}/checkins` with the stage, under the service's transition rules (forward only; Delivered needs the work complete and every criterion met or waived, D09). Acknowledge → `POST /api/notifications/{id}/respond`. Hours, free time, working days and holidays are the service's (`M.personWeek`, `M.isWorkday`), the same figures as the program manager's Workload grid.
 - **Program manager's board.** A card moves only by its owning team, forward, under the same rule; the program manager's drag is off.
 - **Leadership.** Budget and Complete are the service's cost and completion (D03: exact equality is "met", actual spend is unavailable, never "used"; D09: every deliverable closed and every gate passed). Approve and Decline → `POST /api/decisions/{id}`. The weekly bars show planned hours (the service prices the plan as a whole); there is no "to date" or by-phase cut.
-- **Not connected yet**, shown disabled with the reason on screen (`store.ts` `NOT_CONNECTED`): proposing a deliverable to a team; signing a budget amount (the service's budget is set by deciding the program manager's request); removing time off. Each waits for a decision in `docs/backend-w4-w5/decisions.md`.
+- **Not connected yet**, shown disabled with the reason on screen (`store.ts` `NOT_CONNECTED`): proposing a deliverable to a team; removing time off. Each waits for a decision in `docs/backend-w4-w5/decisions.md`.
 - `persist()` in `src/roles/api.ts` is for the offline build only, when `VITE_RIPPLE_API` is an explicit `http(s)://` address.
 
 ## Sponsor guidance applied

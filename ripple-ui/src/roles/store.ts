@@ -56,7 +56,6 @@ type Me = { id: string; name: string };
 export const NOT_CONNECTED = {
   propose: "Proposing a deliverable is not connected to the Ripple service yet.",
   removeTimeOff: "Removing time off is not connected to the Ripple service yet.",
-  budget: "On the Ripple service a budget is set by approving the program manager's budget request under Decisions.",
 };
 
 export function useSharedState(actorName: string): [any, Update] {
@@ -491,44 +490,6 @@ export function proposeDeliverable(update: Update, p: any, d: NewDeliverable, me
     });
   }, `${label} proposed to ${t?.name}`);
   persist("deliverables", deliverableRow(c));
-}
-
-/* ------------------------------------------------------------------ */
-/*  Budget (leadership)                                                */
-/* ------------------------------------------------------------------ */
-
-/*
- * PROJECT.approved_budget is set by the program manager and leadership
- * (ERD v2). Leadership signs it here; the record is an APPROVAL of kind
- * budget on the project, and the project's forecast cost is compared with
- * it on every render (under · on · over plan, 25 Sep, 25:59).
- */
-export function approveBudget(update: Update, projectId: string, amount: number, me: Me) {
-  // On the service the approved budget changes only by deciding the program
-  // manager's budget request (POST /decisions/{id}, D03, D06 leadership exception).
-  if (M.LIVE) {
-    toast.error(NOT_CONNECTED.budget);
-    return;
-  }
-  update((s) => {
-    const pr = projectOf(s, projectId);
-    pr.approved_budget = Math.round(amount);
-    s.approvals = [
-      ...(s.approvals || []),
-      {
-        id: `APR-BUD-${Date.now()}`,
-        target_type: "PROJECT",
-        target_id: projectId,
-        kind: "BUDGET",
-        outcome: "APPROVED",
-        by: me.id,
-        as_of: nowIso(),
-        rationale: null,
-        value: Math.round(amount),
-      },
-    ];
-  }, `Budget approved: ${M.money(amount)}`);
-  persist("approvals", { target_type: "budget", target_id: projectId, kind: "budget", outcome: "approved", value: Math.round(amount) });
 }
 
 /* ------------------------------------------------------------------ */

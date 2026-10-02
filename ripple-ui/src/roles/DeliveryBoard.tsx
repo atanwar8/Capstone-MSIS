@@ -38,7 +38,6 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
   Check,
-  GitBranch,
   GripVertical,
   PanelRightOpen,
   Plus,
@@ -488,10 +487,14 @@ function Card({ c, data, showPhase, selected, dragging, flash, waits, movable, o
         <span className={"kb-due" + (late ? " late" : "")} title={late ? `Forecast ${M.fmt(fc)}, planned ${M.fmt(c.planned_end)}` : "Due"}>
           {M.fmt(fc)}
         </span>
+        {/*
+          h66 (round 11): what the branch icon and number meant, in words, as
+          the What-if's reasons say it (h41): "waits on 1" unfinished deliverable.
+          The panel's "Waiting on" counts the same unfinished ones.
+        */}
         {waits > 0 && (
           <span className="kb-waits" title={`Waiting on ${waits} unfinished deliverable${waits === 1 ? "" : "s"}`}>
-            <GitBranch size={11} />
-            {waits}
+            waits on {waits}
           </span>
         )}
         {/* h55: the status word is the workspace's Status (App.tsx 243), as in every table. */}
@@ -633,7 +636,8 @@ function Detail({ c, p, state, deps, isPM, own, onClose, onMove, onGo, openFull 
 
       <section className="kb-block">
         <h4>
-          Waiting on <em>{waits.length}</em>
+          {/* h66: the unfinished ones, as the card's "waits on n"; a finished one is listed as "Ready". */}
+          Waiting on <em>{waits.filter((w: any) => !M.done(w.other || {})).length}</em>
         </h4>
         {waits.length ? (
           waits.map(({ d, other }: any) => <DepRow key={d.id} other={other} data={data} onGo={onGo} dir="in" selfDone={M.done(c)} />)

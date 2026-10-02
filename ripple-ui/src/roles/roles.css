@@ -1712,27 +1712,59 @@
   display: flex;
   flex-direction: column;
 }
+/* h75 (round 10): the workspace's sheet header (index.css .detail-sheet
+   [data-slot="sheet-header"]: 33/30/24 px padding, a 1 px rule under it;
+   .sheet-eyebrow; the sheet title 24 px/500/-0.6 px), left-aligned, with the
+   person card's 42 px monogram beside the name and the strip and tabs on one
+   row. The right padding keeps the eyebrow's pill clear of the close button. */
 .rv-spot {
   display: flex;
   flex-direction: column;
+  gap: 12px;
+  padding: 22px 54px 18px 30px;
+  border-bottom: 1px solid #2b2b2b;
+}
+.rv-spot-eyebrow {
+  margin-bottom: -4px;
+}
+.rv-spot-eyebrow .rv-pill {
+  margin-left: auto;
+  letter-spacing: 0;
+}
+.rv-spot-id {
+  display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 24px 24px 16px;
-  border-bottom: 1px solid var(--ln);
-  text-align: center;
+  gap: 12px;
+  min-width: 0;
+}
+.rv-spot-id > span:not(.rv-mono) {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
 }
 .rv-spot-name {
-  font-size: 22px;
-  font-weight: 600;
+  font-size: 24px;
+  font-weight: 500;
   letter-spacing: -0.6px;
+  line-height: 1.2;
 }
 .rv-spot-sub {
-  margin-top: -6px;
   color: var(--mut);
   font-size: 13px;
 }
+.rv-spot-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
 .rv-spot .rv-statstrip {
-  width: min(520px, 100%);
+  flex: 0 1 440px;
+}
+.rv-spot .rv-tabs3 {
+  flex: 0 1 380px;
 }
 .rv-tabs3 {
   display: grid;
@@ -3515,6 +3547,24 @@ button.ld-row:hover {
      (5 px before, 21 px once the pill read "Unassigned"). */
   .rv-member-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+  /* h75 (round 10): the profile header on a phone: the eyebrow on one line
+     (the week's state wraps under it), strip and tabs each the full width. */
+  .rv-spot {
+    padding: 18px 44px 16px 18px;
+  }
+  .rv-spot-eyebrow {
+    flex-wrap: wrap;
+  }
+  .rv-spot-eyebrow > span:first-child {
+    white-space: nowrap;
+  }
+  .rv-spot-eyebrow .rv-pill {
+    margin-left: 0;
+  }
+  .rv-spot .rv-statstrip,
+  .rv-spot .rv-tabs3 {
+    flex-basis: 100%;
   }
   .ld-answers .ld-tiles,
   .ld-kpis {

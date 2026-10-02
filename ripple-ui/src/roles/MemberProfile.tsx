@@ -81,16 +81,33 @@ function Body({ m, team, members, week, state, tab, setTab, update, actor, onOpe
     tone = wk.over ? "amber" : KIND_TONE[wk.kind];
   return (
     <div className="rv-profile">
+      {/*
+        h75 (round 10): the header in the workspace's sheet-header construction
+        (index.css .detail-sheet header and .sheet-eyebrow): left-aligned; the
+        eyebrow line names the team, with the week's state on the right as the
+        sheet puts a status; the person as the title, at the sheet title's
+        size, with the 42 px monogram beside it as on the person cards; "title
+        · level" under it; the stat strip and the tabs on one row. About 170 px
+        instead of 300, so the calendar's foot is on a 900 px screen.
+      */}
       <div className="rv-spot">
-        <Pill tone={tone} glow>
-          {wk.word}
-          {wk.over ? " · over capacity" : ""} · week of {M.fmt(week)}
-        </Pill>
-        <Monogram name={m.name} size={72} />
-        <DialogTitle className="rv-spot-name">{m.name}</DialogTitle>
-        <DialogDescription className="rv-spot-sub">
-          {m.title} · {LEVEL_WORD[m.level] || m.level} · {team.name}
-        </DialogDescription>
+        <div className="sheet-eyebrow rv-spot-eyebrow">
+          <span>{team.name.toUpperCase()} / PERSON</span>
+          <Pill tone={tone} glow>
+            {wk.word}
+            {wk.over ? " · over capacity" : ""} · week of {M.fmt(week)}
+          </Pill>
+        </div>
+        <div className="rv-spot-id">
+          <Monogram name={m.name} size={42} />
+          <span>
+            <DialogTitle className="rv-spot-name">{m.name}</DialogTitle>
+            <DialogDescription className="rv-spot-sub">
+              {m.title} · {LEVEL_WORD[m.level] || m.level}
+            </DialogDescription>
+          </span>
+        </div>
+        <div className="rv-spot-row">
         <StatStrip
           items={[
             { label: "Available", value: `${Math.round(wk.capacity)} h` },
@@ -111,6 +128,7 @@ function Body({ m, team, members, week, state, tab, setTab, update, actor, onOpe
               {label}
             </button>
           ))}
+        </div>
         </div>
       </div>
       <div className="rv-profile-body">

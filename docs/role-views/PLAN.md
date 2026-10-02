@@ -1,6 +1,6 @@
 # Plan: improving Aryan's role views in Ripple's design language
 
-**Status:** rounds 8 and 9 built and picked on 1 Oct 2026 (everything accepted; `docs/ui-review/rounds/r8/README.md`, `r9/README.md`); round 10, the visual-polish round Aneesh asked for on 2 Oct, built and merged (`r10/README.md`). On 2 Oct Aneesh delegated the remaining picks ("build everything and take your recommendation as my answer"; `DECISIONS.md`): rounds 11 and 12 are being built with the recommended option taken, each with its pairs for his review. Decided by Aneesh on 1 October 2026 (the record is `docs/ui-review/DECISIONS.md`, entry "1 Oct 2026 — Aryan's role views"). Written at the head of `codex/role-views-polish` for whoever builds it next, person or agent; every file and line below was read on that head. **All data is synthetic.**
+**Status:** rounds 8 and 9 built and picked on 1 Oct 2026 (everything accepted; `docs/ui-review/rounds/r8/README.md`, `r9/README.md`); round 10, the visual-polish round Aneesh asked for on 2 Oct, built and merged (`r10/README.md`). On 2 Oct Aneesh delegated the remaining picks ("build everything and take your recommendation as my answer"; `DECISIONS.md`): rounds 11 and 12 are built with the recommended option taken (`r11/README.md`, `r12/README.md`), each with its pairs for his review. Every round of this plan is built. Decided by Aneesh on 1 October 2026 (the record is `docs/ui-review/DECISIONS.md`, entry "1 Oct 2026 — Aryan's role views"). Written at the head of `codex/role-views-polish` for whoever builds it next, person or agent; every file and line below was read on that head. **All data is synthetic.**
 
 The one sentence that governs this plan: *build on what Aryan made, improve it in place, replace nothing major, use Ripple's own patterns, invent nothing.* Every change is shown to Aneesh as a before-and-after screenshot of the connected app with the changed region marked, and he decides each one.
 
@@ -131,6 +131,8 @@ Round 11 total about 6 hours. The "Proposed" column and "New deliverable" dialog
 | h73 | all | **Sign-in person rows.** The account rows use the workspace's `Person` component (`App.tsx` 230: name, title · the roles held), as the "Preview as" menu does (825–837). | `Person` | one way to show a person | Maya's row reads "Program Manager · launch scope…" exactly as in the menu | 1 |
 
 Round 12 total about 6.5 hours.
+
+**As built (2 Oct 2026, delegated picks).** h68–h71 and h73 built and merged (`95fdc3c` … `c3b40f9`); h72 built as variant B on `ab/r12-h72` and **not** merged: the recommendation was to keep Aryan's moving column (RV1). h68's link sits under the answers, left-aligned; h69's note field is shown connected only, as the Inbox's; h71 keeps the leadership card's frame and height. Record: `docs/ui-review/rounds/r12/README.md`.
 
 ### Later, when the service has the endpoint
 

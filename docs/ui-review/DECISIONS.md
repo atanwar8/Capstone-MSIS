@@ -273,3 +273,16 @@ The round is round 10; the board round becomes 11 and the leadership and sign-in
 | h65 | A card leads with the deliverable's name; the code is the small label | accept (delegated) | `fdbe87f` |
 | h66 | "waits on 1" in words; the panel counts the same unfinished ones | accept (delegated) | `8a03232` |
 | h67 | One scroll, the column heads kept in view, the panel beside a card far down | accept (delegated) | `177f549` |
+
+### Round 12 — leadership (in place) and the sign-in page
+
+| Item | Change | Pick | Commit |
+|---|---|---|---|
+| h68 | "What changed since …" under the two answers opens the Overview's check-in summary | accept (delegated) | `95fdc3c` |
+| h69 | Decisions read as the Inbox's decision row, with leadership's optional note | accept (delegated) | `6cf4581` |
+| h70 | The Budget card in the Overview's words ("under by", "At budget") | accept (delegated) | `f3c5e84` |
+| h71 | Delivery pace is the Overview's chart (one component, both pages) | accept (delegated) | `4b620f2` |
+| h72 | The sign-in without Aryan's moving column (RV9) | **keep A** (delegated: RV1, replace nothing major Aryan built; B kept on `ab/r12-h72`) | — |
+| h73 | The sign-in shows a person as the "Preview as" menu does | accept (delegated) | `c3b40f9` |
+
+With round 12 the plan's rounds are built. Every delegated pick has its before-and-after pair under `docs/ui-review/rounds/r10/` to `r12/` and can be reversed on review.

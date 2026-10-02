@@ -17,6 +17,7 @@ Playwright scripts used for the scope check of Aryan's role views and meant for 
 | `measure-r10.mjs` | The sizes quoted in round 10 (tiles, cards, the reporting dialog, the profile's height). | `node measure-r10.mjs` |
 | `pairs-r11.mjs` · `combine-r11-pairs.py` | Round 11's A/B pairs of the board, as the program manager, and their review pictures. | as round 9's |
 | `measure-board.mjs` · `board-scroll-check.mjs` | The board's scroll containers, column sizes and cards in view; and, after scrolling into the board, where the column heads and a card's panel sit. | `node measure-board.mjs <base-url>`; `node board-scroll-check.mjs <base-url> [out-prefix]` |
+| `pairs-r12.mjs` · `combine-r12-pairs.py` | Round 12's A/B pairs (leadership, and the sign-in page before signing in: `door: true`) and their review pictures. | as round 9's |
 | `live-test.mjs` | Connected-mode check: makes real saves as each role against a throwaway database and prints the service's answers (refused stage move, overlapping period, flagged period, person added, decision approved). Reset the database first (`RIPPLE_DATABASE_URL=sqlite:///<path> python -m app.cli reset`). | `node live-test.mjs <out-dir>` |
 
 The sign-in is done as a person does it (role card, department, the password field, Sign in), never by writing storage. The pictures of the branch before round 8 are in `docs/ui-review/rounds/r8/before/`.

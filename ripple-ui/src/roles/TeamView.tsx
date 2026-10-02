@@ -62,6 +62,37 @@ const dueWord = (d: string) => {
   return n === 0 ? "today" : n > 0 ? `in ${n} d` : `${-n} d late`;
 };
 
+/*
+ * h60 (round 9): what a deliverable waits on, and whether that has slipped,
+ * in one line under it in "Due next" (P2's second question, 02 §4.4: "what am
+ * I owed, and has it slipped?"). Read from the project's dependencies
+ * (p.data.dependencies, successor = this deliverable) and each upstream
+ * deliverable's latest forecast against its planned end, counted as the
+ * board counts lateness (DeliveryBoard.tsx: M.days(planned_end, forecast)).
+ * A late one reads "12 d late" (its forecast date is on the board and in its
+ * sheet), so the line fits the tile. Only open upstream work is waited on
+ * (M.done: delivered or closed); when the upstream work is all done the line
+ * says so. With several open, the one forecast to finish last is named, since
+ * it is the one that holds this up.
+ */
+function upstreamLine(c: any, data: any) {
+  const ups = data.dependencies
+      .filter((d: any) => d.successor === c.id)
+      .map((d: any) => data.commitments.find((x: any) => x.id === d.predecessor))
+      .filter(Boolean),
+    open = ups.filter((u: any) => !M.done(u)),
+    fc = (u: any) => u.latest_update?.forecast || u.planned_end;
+  if (!ups.length) return "waits on nothing";
+  if (!open.length) return `${ups.map((u: any) => u.label).join(", ")} ${ups.length === 1 ? LIFECYCLE_WORD[ups[0].state].toLowerCase() : "done"} · nothing to wait for`;
+  const last = [...open].sort((a: any, b: any) => fc(b).localeCompare(fc(a)))[0],
+    late = M.days(last.planned_end, fc(last));
+  return (
+    `waits on ${last.label} · ${M.team(last.owner_team_id)?.name} · ` +
+    (late > 0 ? `${late} d late` : `due ${M.fmt(fc(last))}`) +
+    (open.length > 1 ? ` · +${open.length - 1} more` : "")
+  );
+}
+
 export default function TeamView({ session, onSignOut }: { session: Session; onSignOut: () => void }) {
   const [state, update] = useSharedState(session.name);
   const team: any = M.team(session.teamId!) || M.teams[0],
@@ -257,6 +288,8 @@ export default function TeamView({ session, onSignOut }: { session: Session; onS
                           <small>
                             {c.label} · {phaseShort(p.data.phases.find((x: any) => x.id === c.phase_id))}
                           </small>
+                          {/* h60: what it waits on, and whether that has slipped. */}
+                          <small className="reason">{upstreamLine(c, p.data)}</small>
                         </span>
                         <em className={fc < M.SNAPSHOT || fc > c.planned_end ? "late" : ""}>{dueWord(fc)}</em>
                       </button>

@@ -1257,6 +1257,14 @@
 .rv-mini li > .answer-note {
   margin: -4px 0 10px;
 }
+/* h60 (round 9): the line under a due deliverable that says what it waits on,
+   in the What-if's reason size and colour (index.css .impact-row
+   small.reason, h41: 11 px, #8c8c8c). */
+.rv-mini small.reason {
+  font-size: 11px;
+  line-height: 1.6;
+  color: #8c8c8c;
+}
 
 /* ---------------- week navigation ---------------- */
 .rv-weeknav {

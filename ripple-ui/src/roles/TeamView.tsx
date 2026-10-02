@@ -26,8 +26,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
-  PackageCheck,
-  Play,
+  PanelRightOpen,
   Plane,
   Search as SearchIcon,
   UserPlus,
@@ -47,6 +46,7 @@ import AddMember from "./AddMember";
 import { CountUp, Delta, Monogram, Pill, ProfileCard, RoleTopBar, Sparkline, StatStrip } from "./kit";
 import { STATUS_WORD, progressWord } from "./DeliveryBoard";
 import TimelineBoard from "../TimelineBoard";
+import { CommitmentPanel } from "../Panels";
 
 // h56: the sponsors' three words, and the over-capacity flag as its own chip.
 type Filter = Kind | "all" | "over";
@@ -75,7 +75,9 @@ export default function TeamView({ session, onSignOut }: { session: Session; onS
     [reporting, setReporting] = useState(false),
     [deliverable, setDeliverable] = useState<string | null>(null),
     // h58: the optional note typed under a notification, by notification id (Q10).
-    [noteText, setNoteText] = useState<Record<string, string>>({});
+    [noteText, setNoteText] = useState<Record<string, string>>({}),
+    // h59: the deliverable whose check-in sheet is open (Panels.tsx CommitmentPanel).
+    [checkin, setCheckin] = useState<string | null>(null);
 
   const p = currentProject(state),
     members = teamMembers(team.id),
@@ -443,7 +445,23 @@ export default function TeamView({ session, onSignOut }: { session: Session; onS
         members={members}
         facts={facts}
         onClose={() => setDeliverable(null)}
+        onCheckin={(id: string) => {
+          setDeliverable(null);
+          setCheckin(id);
+        }}
       />
+      {/*
+        h59 (round 9): the workspace's own deliverable sheet, the one the
+        program manager's Deliverables table and the leadership page open:
+        N of M, forecast, reason (with the resource change), team update and
+        acceptance criteria, saved as one check-in (F2). Connected it posts to
+        /deliverables/{id}/checkins and the service applies the stage rules
+        (D09: forward only; Delivered needs the work complete and every
+        criterion met; the first check-in on accepted work starts it,
+        V-CMT-13); the tiles above reload from the service's answer. Offline
+        it writes the shared state the program manager's view reads.
+      */}
+      <CommitmentPanel id={checkin} onClose={() => setCheckin(null)} p={p} me={me} update={update} />
       <Dialog open={reporting} onOpenChange={setReporting}>
         <DialogContent className="rv-dialog rv-org-dialog">
           <DialogTitle className="rv-dialog-title">Reporting structure</DialogTitle>
@@ -587,7 +605,7 @@ function MemberCard({ m, f, life, index, onOpen }: { m: any; f: ReturnType<typeo
 }
 
 /* One deliverable, for the owning team: the facts, who is on it, and the next step. */
-function DeliverableDialog({ c, p, me, actor, update, members, facts, onClose }: any) {
+function DeliverableDialog({ c, p, me, actor, update, members, facts, onClose, onCheckin }: any) {
   if (!c) return null;
   const st = M.status(c, p.data),
     fc = c.latest_update?.forecast || c.planned_end,
@@ -598,14 +616,16 @@ function DeliverableDialog({ c, p, me, actor, update, members, facts, onClose }:
     feedsTo = p.data.dependencies.filter((d: any) => d.predecessor === c.id).map((d: any) => byId(d.successor)).filter(Boolean),
     on = members.filter((m: any) => facts[m.id]?.work.some((w: any) => w.commitmentId === c.id)),
     own = M.editable(c, me),
-    next =
-      c.state === "PROPOSED"
-        ? { label: "Accept", to: "ACCEPTED", kind: "accepted", icon: Check }
-        : c.state === "ACCEPTED"
-          ? { label: "Start", to: "IN_PROGRESS", kind: "started", icon: Play }
-          : c.state === "IN_PROGRESS"
-            ? { label: "Mark delivered", to: "DELIVERED", kind: "delivered", icon: PackageCheck }
-            : null;
+    /*
+     * h59 (round 9): the next step is accepting a proposal (the team's right,
+     * one click as before) or recording a check-in. "Start" and "Mark
+     * delivered" are gone: a stage changes through the owning team's
+     * check-in, which carries the progress, the forecast and the criteria
+     * the stage depends on (D09; the service starts accepted work on its
+     * first check-in, V-CMT-13), instead of a bare stage move without them.
+     */
+    accept = c.state === "PROPOSED",
+    checkIn = ["ACCEPTED", "IN_PROGRESS", "DELIVERED"].includes(c.state);
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="rv-dialog rv-form-dialog">
@@ -675,16 +695,22 @@ function DeliverableDialog({ c, p, me, actor, update, members, facts, onClose }:
             <X size={15} />
             Close
           </button>
-          {next && own && (
+          {accept && own && (
             <button
               className="rv-btn primary"
               onClick={() => {
-                setLifecycle(update, p.id, c, next.to, actor, next.kind as any);
+                setLifecycle(update, p.id, c, "ACCEPTED", actor, "accepted");
                 onClose();
               }}
             >
-              <next.icon size={15} />
-              {next.label}
+              <Check size={15} />
+              Accept
+            </button>
+          )}
+          {checkIn && own && (
+            <button className="rv-btn primary" onClick={() => onCheckin(c.id)}>
+              <PanelRightOpen size={15} />
+              Record check-in
             </button>
           )}
         </div>

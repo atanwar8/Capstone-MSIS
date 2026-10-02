@@ -14,9 +14,11 @@
  * away?" (02_… §4.4) without leaving the page.
  */
 import React, { useMemo, useState } from "react";
-import { CalendarPlus, ChevronLeft, ChevronRight, Network, Trash2, Plane, Clock3, CalendarDays } from "lucide-react";
+import { CalendarPlus, ChevronLeft, ChevronRight, Trash2, Plane, Clock3, CalendarDays } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { Status } from "../App";
+import { Badge } from "@/components/ui/badge";
+import { Person, Status } from "../App";
+import { OrgProps } from "../Panels";
 import * as M from "../model";
 import { LEVEL_WORD, REASONS, REASON_WORD, Reason, availabilityRow, currentProject } from "./api";
 import { Update, logTimeOff, removeTimeOff } from "./store";
@@ -476,6 +478,24 @@ export function AvailabilityCalendar({ m, state, week, update, actor, teamId }: 
 /*  Reporting line                                                           */
 /* ------------------------------------------------------------------------ */
 
+/*
+ * h74 (round 10): the team's reporting structure in the workspace's own org
+ * chart construction, the team sheet's (Panels.tsx OrgChart, Aneesh's pick of
+ * 17 Sep, P16/P17; index.css .org-chart, .org-root, .org-branch, .org-node):
+ * above the manager, the chain the role assignments hold, Leadership (every
+ * leadership role, as one node; RV11) and the portfolio manager where one is
+ * named for the team; the manager as the root with the count of direct
+ * reports; the reports as branches, each with the availability chip and free
+ * hours the team sheet shows under a person (OrgProps), a click opening the
+ * profile; and under the tree the people who work with the team (program and
+ * project manager). In the person profile the person's own branch takes the
+ * board's selected-card look (.kb-card.selected) and the others are the
+ * sibling branches, so the person is not drawn twice; the root is never
+ * marked, so the dialog the manager opens from their own card marks nothing. No search or zoom head:
+ * the largest team has five people, which fits; a narrower screen scrolls
+ * the tree sideways as the team sheet's does. A shared manager's other team
+ * is already in their title ("Manager, Search & Merchandising").
+ */
 export function ReportingLine({
   teamId,
   focus,
@@ -488,75 +508,78 @@ export function ReportingLine({
   onOpenMember?: (id: string) => void;
 }) {
   const r = reportingLine(teamId),
-    team = M.team(teamId),
-    focusIsManager = !!(focus && r.manager && focus.id === r.manager.id),
-    chain = [
-      r.leader && { who: r.leader, role: "Leadership" },
-      r.portfolio && { who: r.portfolio, role: "Portfolio manager" },
-      r.manager && { who: r.manager, role: "Team manager", note: r.sharedWith.length ? `Also ${r.sharedWith.join(", ")}` : null },
-    ].filter(Boolean) as { who: any; role: string; note?: string | null }[];
+    team: any = M.team(teamId),
+    // The model's own member row, which OrgProps reads (availability, skills, M.resourceDay).
+    raw = (id: string) => (team?.members || []).find((x: any) => x.id === id) || null,
+    reports = members.filter((m) => !r.manager || m.id !== r.manager.id),
+    width = Math.max(560, reports.length * 150 + 40),
+    above = [
+      r.leaders.length ? { role: "Leadership", people: r.leaders } : null,
+      r.portfolio ? { role: "Portfolio manager", people: [r.portfolio] } : null,
+    ].filter(Boolean) as { role: string; people: any[] }[],
+    works = [r.program && { who: r.program, role: "Program manager" }, r.project && { who: r.project, role: "Project manager" }].filter(Boolean) as { who: any; role: string }[],
+    isFocus = (id: string) => !!focus && focus.id === id,
+    open = (id: string) => !isFocus(id) && onOpenMember?.(id);
   return (
-    <div className="rv-org">
-      <div className="rv-org-chain">
-        {chain.map((n, i) => (
-          <div key={n.who.id} className={"rv-org-node" + (focusIsManager && n.who.id === r.manager?.id ? " focus" : "")}>
-            {i > 0 && <span className="rv-org-line" aria-hidden="true" />}
-            <Monogram name={n.who.name} size={36} />
-            <span>
-              <small>{n.role}</small>
-              <strong>{n.who.name}</strong>
-              <em>{n.who.title}</em>
-              {n.note && <em className="rv-org-note">{n.note}</em>}
-            </span>
-          </div>
-        ))}
-        {!focusIsManager && focus && (
-          <div className="rv-org-node focus">
-            <span className="rv-org-line" aria-hidden="true" />
-            <Monogram name={focus.name} size={36} />
-            <span>
-              <small>{team?.name}</small>
-              <strong>{focus.name}</strong>
-              <em>{focus.title}</em>
-            </span>
-          </div>
-        )}
-        <div className="rv-org-reports">
-          <span className="rv-org-line" aria-hidden="true" />
-          <small>{focusIsManager ? "Direct reports" : "Team"}</small>
-          <div>
-            {members
-              .filter((x) => !focus || x.id !== focus.id)
-              .map((x) => (
-                <button key={x.id} className="rv-org-peer" onClick={() => onOpenMember?.(x.id)}>
-                  <Monogram name={x.name} size={24} />
+    <div className="rv-orgtree">
+      <div className="org-chart">
+        <div className="org-scroll">
+          <div className="org-tree" style={{ minWidth: width }}>
+            {above.map((n) => (
+              <div key={n.role} className={"org-node rv-org-up" + (n.people.length > 1 ? " two" : "")}>
+                <small className="eyebrow">{n.role}</small>
+                <div>
+                  {n.people.map((p: any) => (
+                    <Person key={p.id} name={p.name} title={p.title} small />
+                  ))}
+                </div>
+              </div>
+            ))}
+            {r.manager && (
+              <div className="org-root">
+                <Person name={r.manager.name} title={r.manager.title} />
+                <div className="org-root-foot">
                   <span>
-                    {x.name}
-                    <small>{x.title}</small>
+                    {reports.length} direct report{reports.length === 1 ? "" : "s"}
                   </span>
-                </button>
+                  <Badge variant="secondary">Team manager</Badge>
+                </div>
+              </div>
+            )}
+            <div className="org-reports" style={{ gridTemplateColumns: `repeat(${Math.max(1, reports.length)}, minmax(0, 1fr))` }}>
+              {reports.map((m) => (
+                <div className="org-branch" key={m.id}>
+                  <div
+                    role={isFocus(m.id) ? undefined : "button"}
+                    tabIndex={isFocus(m.id) ? undefined : 0}
+                    aria-label={isFocus(m.id) ? undefined : `Open ${m.name}`}
+                    aria-current={isFocus(m.id) ? "true" : undefined}
+                    className={"org-node" + (isFocus(m.id) ? " is-focus" : " clickable")}
+                    onClick={() => open(m.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        open(m.id);
+                      }
+                    }}
+                  >
+                    <Person name={m.name} title={m.title} />
+                    {raw(m.id) && <OrgProps r={raw(m.id)} />}
+                  </div>
+                </div>
               ))}
+            </div>
           </div>
         </div>
       </div>
-      <aside className="rv-org-side">
-        <h4>
-          <Network size={15} />
-          Works with
-        </h4>
-        {[r.program && { who: r.program, role: "Program manager" }, r.project && { who: r.project, role: "Project manager" }]
-          .filter(Boolean)
-          .map((n: any) => (
-            <div key={n.who.id} className="rv-org-dotted">
-              <Monogram name={n.who.name} size={28} />
-              <span>
-                <small>{n.role}</small>
-                <strong>{n.who.name}</strong>
-              </span>
-            </div>
+      {works.length > 0 && (
+        <div className="rv-orgtree-foot">
+          <small className="eyebrow">Works with</small>
+          {works.map((n) => (
+            <Person key={n.who.id} name={n.who.name} title={n.role} small />
           ))}
-        <p className="rv-fineprint">From the role assignments in the data.</p>
-      </aside>
+        </div>
+      )}
     </div>
   );
 }

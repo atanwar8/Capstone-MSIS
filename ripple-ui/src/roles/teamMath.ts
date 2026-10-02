@@ -303,12 +303,18 @@ export function lifetime(m: Member, state: any) {
  * lines: they direct the launch work, not the person.
  */
 export function reportingLine(teamId: string) {
-  const find = (id: string) => M.people.find((p: any) => p.id === id) || null,
-    manager = managerOf(teamId),
+  /*
+   * h74 (round 10): everything here comes from the role assignments. The
+   * leadership roles name no team, so "Leadership" is every person holding
+   * one (RV11: leadership stays in the chain, as one node naming them all),
+   * not a director chosen per team in code, as before. The portfolio and
+   * project managers are the ones assigned to this team's source team.
+   */
+  const manager = managerOf(teamId),
+    leaders = M.people.filter((p: any) => p.roles.some((r: any) => r.role === "LEADERSHIP")),
     portfolio = M.people.find((p: any) => p.roles.some((r: any) => r.role === "PORTFOLIO_MANAGER" && r.teams.includes(teamId))) || null,
-    leader = portfolio ? find("USR-031") : find("USR-002"),
     program = M.people.find((p: any) => p.view === "P1") || null,
     project = M.people.find((p: any) => p.roles.some((r: any) => r.role === "PROJECT_MANAGER" && r.teams.includes(teamId))) || null,
     sharedWith = M.teams.filter((t: any) => t.id !== teamId && managerOf(t.id)?.id === manager?.id).map((t: any) => t.name);
-  return { leader, portfolio, manager, program, project, sharedWith };
+  return { leaders, portfolio, manager, program, project, sharedWith };
 }

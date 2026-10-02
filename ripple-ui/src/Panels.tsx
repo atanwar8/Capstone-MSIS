@@ -368,7 +368,9 @@ export function ZoomControls({ zoom, setZoom, onFit }: any) {
   );
 }
 // Availability, free hours and skill for one org-chart node (P16).
-function OrgProps({ r }: any) {
+// Exported for the role views' reporting structure (h74, round 10), which is
+// built in this org chart's construction and shows the same line under a person.
+export function OrgProps({ r }: any) {
   const skill = r.skills?.[0],
     away = r.availability?.find((a) => a.to >= M.SNAPSHOT),
     // ERD v2: baseline rows only (no app state here); every project built in

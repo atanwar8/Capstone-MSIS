@@ -200,8 +200,13 @@ export default function LeadershipView({ session, onSignOut }: { session: Sessio
             <header>
               <Wallet size={15} />
               <span>Budget</span>
+              {/*
+                h70 (round 12): the Overview budget card's words (App.tsx, h36):
+                "At budget" for exact equality (D03), and the difference as
+                "under by" / "over by" rather than a signed figure.
+              */}
               <span className={"ld-verdict " + budgetState}>
-                {budgetState === "unset" ? "Not approved" : budgetState === "on" ? "On budget" : budgetState === "under" ? "Under budget" : "Over budget"}
+                {budgetState === "unset" ? "Not approved" : budgetState === "on" ? "At budget" : budgetState === "under" ? "Under budget" : "Over budget"}
               </span>
             </header>
             <strong className="ld-big">
@@ -212,8 +217,14 @@ export default function LeadershipView({ session, onSignOut }: { session: Sessio
               {approved ? (
                 <>
                   {" "}
-                  · approved {M.money(approved)}
-                  {variance !== 0 ? ` · ${variance > 0 ? "+" : "−"}${M.money(Math.abs(variance))}` : ""}
+                  · approved {M.money(approved)} ·{" "}
+                  {variance > 0 ? (
+                    <span className="amber">over by {M.money(variance)}</span>
+                  ) : variance < 0 ? (
+                    `under by ${M.money(-variance)}`
+                  ) : (
+                    "at budget"
+                  )}
                 </>
               ) : (
                 " · no approved budget yet"

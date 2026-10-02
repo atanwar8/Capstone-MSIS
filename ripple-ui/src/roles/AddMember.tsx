@@ -21,6 +21,7 @@ import { Icon } from "../App";
 import * as M from "../model";
 import { LEVELS, LEVEL_WORD, PersonRow, REASONS, REASON_WORD, Reason, availabilityRow, personRow, Level } from "./api";
 import { Update, addPerson } from "./store";
+import { ImportDialog } from "../Intake";
 import { Monogram } from "./kit";
 
 interface Form {
@@ -194,7 +195,17 @@ export default function AddMember({
                 </button>
               )}
               <div className="rv-form-foot">
-                <span className="rv-muted">{tried && !ok ? "Add a name and a title" : ""}</span>
+                {/*
+                  h62 (round 9): several people at once, from a file, beside
+                  the form it replaces, as on the workspace's team sheet (h53,
+                  Intake.tsx ImportDialog: the same template, the same check of
+                  every row by the service before anything is added). It
+                  needs the Ripple service, so the offline build shows no link;
+                  the person's rights decide it (edit_plan for this team, D06).
+                */}
+                <span className="rv-muted">
+                  {tried && !ok ? "Add a name and a title" : <ImportDialog kind="people" t={team} me={M.personaFor(actor.id)} />}
+                </span>
                 <button type="button" className="rv-btn ghost" onClick={onClose}>
                   Cancel
                 </button>

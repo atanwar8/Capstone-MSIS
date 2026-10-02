@@ -186,7 +186,9 @@ export function RoleTopBar({
   profile: React.ReactNode;
 }) {
   return (
-    <header className="rv-topbar">
+    // "has-picker": the top bar carries a control of its own (the leadership
+    // page's project picker), so on a phone the brand mark stands alone.
+    <header className={"rv-topbar" + (children ? " has-picker" : "")}>
       <div className="rv-brand">
         <span className="rv-brand-mark">
           <Icon name="Waves" size={25} />
@@ -203,9 +205,16 @@ export function RoleTopBar({
       </nav>
       <div className="rv-topbar-right">
         {children}
+        {/*
+          The synthetic-data marker, visible at every width (AGENTS.md). On a
+          phone it shortens to "Synthetic data", the workspace's own rule
+          (R-01, index.css .snapshot-label .long / .short), so the account menu
+          and a project picker still fit beside it.
+        */}
         <span className="rv-synthetic" title="Every name, date and figure here is synthetic demo data">
           <i />
-          Synthetic demo data
+          <span className="long">Synthetic demo data</span>
+          <span className="short">Synthetic data</span>
         </span>
         <AccountMenu me={me}>{profile}</AccountMenu>
       </div>

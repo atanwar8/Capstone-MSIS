@@ -157,6 +157,9 @@
 .rv-synthetic i {
   display: none;
 }
+.rv-synthetic .short {
+  display: none;
+}
 .rv-me {
   display: flex;
   align-items: center;
@@ -3549,6 +3552,30 @@ button.ld-row:hover {
   }
   .rv-topbar-right {
     gap: 8px;
+  }
+  /*
+   * A phone screen (390 px) fits the leadership top bar again: the page was
+   * 85 px wider than the screen once the service returned two projects (the
+   * picker's 180 px minimum, the full marker and the account menu), which put
+   * the synthetic-data marker and the account menu off-screen. The marker
+   * shortens as the workspace's does (R-01), the picker may shrink, and beside
+   * a picker the mark stands without the word "Ripple", as the workspace shows
+   * no brand at this width.
+   */
+  .rv-synthetic .long,
+  .rv-topbar.has-picker .rv-brand-name {
+    display: none;
+  }
+  .rv-synthetic .short {
+    display: inline;
+  }
+  .rv-topbar-right,
+  .rv-select.top {
+    min-width: 0;
+  }
+  .rv-select.top select {
+    min-width: 0;
+    text-overflow: ellipsis;
   }
   .rv-main {
     padding: 20px 16px 32px;

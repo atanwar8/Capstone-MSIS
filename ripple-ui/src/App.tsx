@@ -1977,6 +1977,15 @@ export default function App({
                         role="group"
                         aria-label="Filter deliverables by status"
                       >
+                        {/*
+                          h64 (round 11): these chips filter by health, which
+                          Ripple computes (D09, I-13); the board's columns are
+                          the stage, which is recorded. Named, so "Complete 13"
+                          and "Delivered 7 + Closed 7" are not read as one count.
+                        */}
+                        <span className="eyebrow chips-label" aria-hidden="true">
+                          HEALTH
+                        </span>
                         {[
                           ["all", "All"],
                           ["at_risk", "At risk"],

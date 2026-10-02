@@ -3012,6 +3012,20 @@ button.ld-row:hover {
   color: var(--mut);
   font-size: 12px;
 }
+/* h64 (round 11): "Health" before the status chips and "Stage" over the
+   columns, in the workspace's .eyebrow (9 px, 1.1 px tracking); the delivered
+   work not yet complete beside a column's count, in the amber text tint. */
+.deliverables-board .filter-chips .chips-label {
+  align-self: center;
+  margin: 0 2px 0 0;
+}
+.kb-stage-label {
+  margin: 0 0 -6px 2px;
+}
+.kb-count-note {
+  color: #f4c46c;
+  font-size: 12px;
+}
 .kb-flag {
   margin-left: auto;
   padding: 1px 7px;

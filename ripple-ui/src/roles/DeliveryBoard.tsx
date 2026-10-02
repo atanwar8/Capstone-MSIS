@@ -299,18 +299,38 @@ export default function DeliveryBoard({
         </nav>
       </div>
 
+      {/*
+        h64 (round 11): the columns are the stage the owning team records
+        (D09: stage stored, health computed); the chips above filter by health.
+      */}
+      <div className="eyebrow kb-stage-label" aria-hidden="true">
+        STAGE
+      </div>
       <div className={"kb-body" + (selected ? " has-panel" : "")}>
         <div className="kb-cols">
           {columns.map((col) => {
             const flag =
-              col.key === "PROPOSED" && col.cards.some(own)
+                col.key === "PROPOSED" && col.cards.some(own)
                   ? "Accept"
-                  : null;
+                  : null,
+              /*
+               * h64: delivered or closed work whose health is not complete (it
+               * feeds a gate that is late or blocked), counted beside the column's
+               * number, so the stage count and the health chips can be told apart.
+               */
+              notDone =
+                col.key === "DELIVERED" || col.key === "CLOSED"
+                  ? (["at_risk", "blocked"] as const)
+                      .map((lv) => [lv, col.cards.filter((c) => M.status(c, data).level === lv).length] as const)
+                      .filter(([, n]) => n > 0)
+                      .map(([lv, n]) => `${n} ${STATUS_WORD[lv].toLowerCase()}`)
+                  : [];
             return (
               <section key={col.key} data-col={col.key} className={"kb-col" + (over === col.key ? " over" : "")} aria-label={`${col.label}, ${col.cards.length}`}>
                 <header className="kb-col-head">
                   <strong>{col.label}</strong>
                   <span className="kb-count">{col.cards.length}</span>
+                  {notDone.length > 0 && <span className="kb-count-note">· {notDone.join(" · ")}</span>}
                   {flag && <span className="kb-flag">{flag}</span>}
                   {/* A new deliverable starts in Proposed, so it is added here. */}
                   {col.key === "PROPOSED" && isPM && (

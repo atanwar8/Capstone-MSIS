@@ -1,6 +1,6 @@
 # Plan: improving Aryan's role views in Ripple's design language
 
-**Status:** round 8 built and picked on 1 Oct 2026 (all four accepted; `docs/ui-review/rounds/r8/README.md`); rounds 9–11 not started. Decided by Aneesh on 1 October 2026 (the record is `docs/ui-review/DECISIONS.md`, entry "1 Oct 2026 — Aryan's role views"). Written at the head of `codex/role-views-polish` for whoever builds it next, person or agent; every file and line below was read on that head. **All data is synthetic.**
+**Status:** rounds 8 and 9 built and picked on 1 Oct 2026 (everything accepted; `docs/ui-review/rounds/r8/README.md`, `r9/README.md`); round 10, the visual-polish round Aneesh asked for on 2 Oct, is planned and its proposals picked (RV11–RV14) and is being built; rounds 11 and 12 not started. Decided by Aneesh on 1 October 2026 (the record is `docs/ui-review/DECISIONS.md`, entry "1 Oct 2026 — Aryan's role views"). Written at the head of `codex/role-views-polish` for whoever builds it next, person or agent; every file and line below was read on that head. **All data is synthetic.**
 
 The one sentence that governs this plan: *build on what Aryan made, improve it in place, replace nothing major, use Ripple's own patterns, invent nothing.* Every change is shown to Aneesh as a before-and-after screenshot of the connected app with the changed region marked, and he decides each one.
 
@@ -86,7 +86,24 @@ Round 8 total about 16 hours. Judge h54–h57 (four hypotheses, RV10); X1–X3 a
 
 Round 9 total about 9 hours.
 
-### Round 10 — the board (RV2), made readable
+**As built (1 Oct 2026).** All five accepted and merged (`61c7260` … `3edf1bd`), plus the phone-width fix left open by round 8 (`16f0f79`). Departures, measured first: h58 puts the note under the row rather than beside the two buttons, where it was 60 px wide; h60 writes "12 d late" without the forecast date so the line fits the tile; h61 keeps the choice in the address (`#/team/<team>`); h62 is two commits so either part could be taken alone. Record: `docs/ui-review/rounds/r9/README.md`.
+
+### Round 10 — the reporting structure, the person profile and the forms (visual polish; Aneesh, 2 Oct 2026)
+
+Asked for on 2 Oct after round 9, before the board round: "make the reporting structure look really good", check the Add person form, and anything else visual. Proposed as marked pictures of the screens as they are (`docs/ui-review/rounds/r10/now/`), picked as RV11–RV14 in `DECISIONS.md`. Leadership, sign-in and the board were walked too; what they need is already in rounds 11 and 12.
+
+| Id | Persona | Change | Pattern reused | Evidence | Acceptance | Est. h |
+|---|---|---|---|---|---|---|
+| h74 | P2 | **Reporting structure in the workspace's org chart.** `MemberProfile.tsx` `ReportingLine` (the dialog from the profile card, and the profile's "Reporting line" tab) is rebuilt in the team sheet's org chart construction (`Panels.tsx` `OrgChart`, picked 17 Sep, P16/P17; `index.css` `.org-root`, `.org-branch`, `.org-node`, `.org-lines`): above the manager, the chain as small `Person` rows (Leadership, then the portfolio manager where the data names one); the manager as the root ("n direct reports · Team manager"); the reports as branches with the availability chip and free hours (`OrgProps`, exported from `Panels.tsx`), a click opening the profile as today; the people who work with the team (program manager, project manager) as one `Person` row under the tree. The dashed side box (240×407 px for two names), the disclaimer line and the white 1 px focus ring go; the dialog is sized to its content. In the profile tab the person's own node is marked the way the workspace marks a selected node and the others are the sibling branches; the person is not repeated as a fourth card. Leadership stays in the chain (RV11) as one node naming the leadership people from the role assignments, instead of the code choosing one director per team. No search or zoom head: the largest team has five people, which fits the dialog; under 760 px the tree scrolls sideways as the team sheet's does. | the team sheet's org chart; `Person`; `OrgProps` | AGENTS "reuse Ripple's own patterns"; D3 (the org chart stays as built) | Root, branches and chips in both places; no dashed box or disclaimer; one construction for the dialog and the tab | 3 |
+| h75 | P2 | **Profile header as the workspace's sheet header.** `MemberProfile.tsx` `.rv-spot`: left-aligned; the week-state pill on the eyebrow line; the name as the title at the sheet title's size (24 px/500/−0.6 px, `.detail-sheet [data-slot="sheet-title"]`); "title · level · team" under it; the 42 px monogram beside the name as on the person cards, not a centred 72 px one; the stat strip and the three tabs on one row beneath. Measured 2 Oct: 300 px before any content; the Calendar tab is 911 px tall, so at 900 px "Log time off" starts off-screen. | `.sheet-eyebrow`, the sheet title, `.person` | hierarchy and density | Header at most 180 px tall; the Calendar tab's foot on screen at 1440×900 | 1.5 |
+| h77 | P2 | **The card's title line.** `TeamView.tsx` `MemberCard`: the line under the name is the title alone, as the workspace's `Person` rows show it, instead of "title · level" cut at 122 px on every card ("Search Engineer · …"); the level stays in the profile and the Add person form. | `Person` | measured 2 Oct | No ellipsis on a card at 1440 | 0.3 |
+| h78 | P2 | **Any weekly hours.** `AddMember.tsx` "Hours a week": 40 · 32 · 20 gain **Other**, which reveals the workspace's number field (1–40, `Intake.tsx` `AddPersonForm`). | the workspace's number input | the workspace takes any number; D02 (40 h = 100 %) | A 24 h person can be added from the form | 0.5 |
+| N1 · N2 | P2 | **Two nits, one commit:** the profile's card heads (Hours, This week, Time off) lose their icons, as the workspace's `Head` has none; "Remove time off" in the Add person form takes the `.rv-link` style with an icon, as "Add planned time off" has. | `Head`; `.rv-link` | design language | — | 0.3 |
+| RF4 | P2 | **Six reasons and the share (D02).** The role views' time-off reasons (`api.ts` `REASONS`: PTO · Partial · Other work, mapped to PTO, PARTIAL_ALLOCATION, OTHER) become the service's and the workspace's six (`Intake.tsx` `AvailabilityForm`: PTO, Leave, Training, Onboarding, Part-time, Other; words from `M.AVAILABILITY_WORDS`), in the Add person form and the profile's Log time off, with the workspace's "Share of the week available (%)" field (default 50 for Part-time and Onboarding, else 0; editable) in place of the fixed Away / Half days switch. Today the Add person form saves "Partial" with a share of 0, which the service reads as fully away. Offline, `teamMath.dayFacts` already applies the share to capacity. | the workspace's availability form | D02 | "Part-time" saves a share of 0.5 by default; the same six words in both forms and on the person's card | 1.5 |
+
+Round 10 total about 7 hours. Judge h74, h75, h77 and h78 (four hypotheses, RV10); N1, N2 and RF4 are decided and shown for the record.
+
+### Round 11 — the board (RV2), made readable
 
 | Id | Persona | Change | Pattern reused | Evidence | Acceptance | Est. h |
 |---|---|---|---|---|---|---|
@@ -96,9 +113,9 @@ Round 9 total about 9 hours.
 | h66 | P1 | **"Waits on 1" in words.** The foot's branch icon with a number becomes "waits on 1" (and the panel's "Waiting on" count matches); the hover title stays. | h41 reasons in rows | "what a control means before you click it" | The foot reads "Mar 12 · waits on 1 · Blocked" | 0.5 |
 | h67 | P1 | **One scroll.** Columns grow with their cards and the page scrolls once, with sticky column heads, instead of five independently scrolling 676 px boxes under a 606 px header stack. | the Deliverables card's own scroll | measured 1 Oct (two cards visible per column at 1440×900) | At 1440×900 the first screen shows at least four cards per column and one scrollbar | 2 |
 
-Round 10 total about 6 hours. The "Proposed" column and "New deliverable" dialog stay as built; connected they wait for the add-deliverable endpoint (§6).
+Round 11 total about 6 hours. The "Proposed" column and "New deliverable" dialog stay as built; connected they wait for the add-deliverable endpoint (§6).
 
-### Round 11 — leadership (in place) and the sign-in page
+### Round 12 — leadership (in place) and the sign-in page
 
 | Id | Persona | Change | Pattern reused | Evidence | Acceptance | Est. h |
 |---|---|---|---|---|---|---|
@@ -109,7 +126,7 @@ Round 10 total about 6 hours. The "Proposed" column and "New deliverable" dialog
 | h72 | all | **Sign-in marquee: with and without** (RV9). B removes `signals()` and the `rv-auth-side` column; the page keeps the brand, the project's name from the data and the synthetic line, centred. | `.boot-screen` card (`Boot.tsx`) for the layout | N5; RV9 | A/B pair at 1440 and 390 | 1 |
 | h73 | all | **Sign-in person rows.** The account rows use the workspace's `Person` component (`App.tsx` 230: name, title · the roles held), as the "Preview as" menu does (825–837). | `Person` | one way to show a person | Maya's row reads "Program Manager · launch scope…" exactly as in the menu | 1 |
 
-Round 11 total about 6.5 hours.
+Round 12 total about 6.5 hours.
 
 ### Later, when the service has the endpoint
 

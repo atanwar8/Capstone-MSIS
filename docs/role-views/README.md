@@ -26,15 +26,17 @@ The passwords are a demo rule in `src/roles/session.ts`, not access control: sig
 **Team manager.** One department only, as a dashboard:
 
 - **Hours assigned** by week ("20h of 80h", the Workload grid's form, with an amber "over capacity" flag only when the team is over) and **Free to staff** (two graphs, the week arrows move both);
-- **Due next** (the team's next deliverables) and **Needs you** (proposals to accept, notices to acknowledge, people over capacity);
+- **Due next** (the team's next deliverables, each with what it waits on and whether that has slipped, round 9 h60) and **Needs you** (proposals to accept, notices to acknowledge or dispute with an optional note as the Inbox offers, round 9 h58; people over capacity);
 - people as cards in the sponsors' three words, **Assigned**, **Unassigned** or **Away** (the record's word, e.g. PTO), in the Workload grid's tones, with "· over capacity" in amber after the hours when the week is over (D02: a flag, never a state; a full week is not red); the filter chips use the same words; the week day by day, and what they are on;
 - a person opens to their hours, a month calendar (PTO as a red block, company holidays marked, **Log time off**; the chosen day lists what the person is on and the free hours, with no clock times, round 8 X3) and their reporting line;
+- a deliverable in **Due next** opens to its facts, who is on it, and **Record check-in**, the workspace's own check-in sheet (N of M, forecast, reason, criteria), through which its stage moves (round 9 h59; **Accept** stays for a proposal);
+- a manager of two functional teams (the four split pairs) switches between them in the page head; the address keeps the choice (round 9 h61);
 - **Deliverables**: the team's work on a small schedule against today and the target date;
-- **Add person**: name, title, level and weekly hours, plus optional time off.
+- **Add person**: name, title, level and weekly hours, plus optional time off; the save confirms in plain words, and **Import people from a file** opens the workspace's import (round 9 h62).
 
 **Leadership.** The two answers the sponsors asked for, **Budget** (forecast vs approved: under, on or over) and **Complete** (yes or no), the dates, the decisions waiting, delivery pace, weekly labour, launch dates and gates, where the budget goes, the projects, the program manager's timeline (read-only) and the decisions. Leadership sets the approved budget by approving the program manager's budget request under **Decisions** (F14); the page has no typed budget amount (removed in round 8, X2; decision RV6).
 
-**Look.** Since round 8 the views use the workspace's values: every colour and font size in `src/roles/roles.css` is one `index.css` uses, and the top bar, buttons, page and section heads, eyebrow and status words match the program manager's screens (h54, h55; `docs/ui-review/rounds/r8/`). Known defect: at a 390 px width the connected leadership page is wider than the screen (the project picker in its top bar).
+**Look.** Since round 8 the views use the workspace's values: every colour and font size in `src/roles/roles.css` is one `index.css` uses, and the top bar, buttons, page and section heads, eyebrow and status words match the program manager's screens (h54, h55; `docs/ui-review/rounds/r8/`). On a phone the top bar's marker shortens to "Synthetic data" as the workspace's does (R-01), and the leadership page fits a 390 px screen (round 9).
 
 ## Changes flow between the views
 
@@ -43,7 +45,7 @@ Offline, all three read and write one state (`src/roles/store.ts`) and every ope
 | Someone does | Everyone else sees |
 | --- | --- |
 | The program manager proposes a deliverable | It is under **Needs you** for the team, on its schedule, and on the timeline |
-| The team manager accepts, starts or delivers it | The card moves on the program manager's board; a delivery notifies the program manager |
+| The team manager accepts it, or moves it on through a check-in | The card moves on the program manager's board; a delivery notifies the program manager |
 | The team manager logs time off | The program manager gets a notification naming the deliverables in that window, and the person is away on the Workload grid and person sheet |
 | The team manager adds a person | The person is on the program manager's Workload grid and capacity |
 | Leadership approves the program manager's budget request | The budget verdict appears for everyone |
@@ -68,7 +70,7 @@ The form fields are exactly the ERD's; nothing outside the model is collected. T
 
 Signing in loads that person's workspace (`GET /api/workspace`), already redacted for their roles (D06), and the role views then use main's own endpoints through `act()` (`src/api/live.ts`): the call, the workspace again, then the confirmation or the service's reason.
 
-- **Team manager.** Add person → `POST /api/teams/{team}/people`. Log time off → `POST /api/people/{id}/availability` (an overlapping period is refused and planned hours in the period are flagged, D02). Accept, Start and Mark delivered → `POST /api/deliverables/{id}/checkins` with the stage, under the service's transition rules (forward only; Delivered needs the work complete and every criterion met or waived, D09). Acknowledge → `POST /api/notifications/{id}/respond`. Hours, free time, working days and holidays are the service's (`M.personWeek`, `M.isWorkday`), the same figures as the program manager's Workload grid.
+- **Team manager.** Add person → `POST /api/teams/{team}/people`. Log time off → `POST /api/people/{id}/availability` (an overlapping period is refused and planned hours in the period are flagged, D02). Accept, and the board's Start and Mark delivered → `POST /api/deliverables/{id}/checkins` with the stage, under the service's transition rules (forward only; Delivered needs the work complete and every criterion met or waived, D09); the team page's **Record check-in** is the workspace's check-in sheet, the same call with the progress, forecast, reason and criteria. Acknowledge or dispute, with the optional note → `POST /api/notifications/{id}/respond`. Import people from a file → `POST /api/teams/{team}/people/import`. Hours, free time, working days and holidays are the service's (`M.personWeek`, `M.isWorkday`), the same figures as the program manager's Workload grid.
 - **Program manager's board.** A card moves only by its owning team, forward, under the same rule; the program manager's drag is off.
 - **Leadership.** Budget and Complete are the service's cost and completion (D03: exact equality is "met", actual spend is unavailable, never "used"; D09: every deliverable closed and every gate passed). Approve and Decline → `POST /api/decisions/{id}`. The weekly bars show planned hours (the service prices the plan as a whole); there is no "to date" or by-phase cut.
 - **Not connected yet**, shown disabled with the reason on screen (`store.ts` `NOT_CONNECTED`): proposing a deliverable to a team; removing time off. Each waits for a decision in `docs/backend-w4-w5/decisions.md`.

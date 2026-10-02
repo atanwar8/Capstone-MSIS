@@ -222,3 +222,29 @@ Also decided the same day, before the plan (recorded in `docs/backend-w4-w5/deci
 | RF1 · RF2 · RF3 | The offline build follows D02 (planned hours stay on a day away; no overlapping periods), D03 (exact verdict; "planned", never "used"), D09 (complete = closed and passed) | decided | `675d1a9`, `292353a`, `3696925` |
 
 Where the build departed from the plan's wording, measured first: h54 changed only the custom properties whose values are outside `index.css` (the surfaces `#141414` and `#1a1a1a` already are) and only the two font sizes outside it (the workspace itself uses half sizes); h55 kept Aryan's availability pills (they carry availability words, not statuses) and gave `.rv-btn` the workspace's values instead of rewriting 29 buttons; h57 uses the grid's "20h of 80h" because the team sheet's own words differ ("allocated", "Available capacity") and the next tile already shows the free hours. Open, not from this round: the connected leadership page is 85 px wider than a 390 px screen (the project picker in its top bar).
+
+## 1–2 Oct 2026 — round 9: the team manager's questions, on Aryan's page
+
+**TEAM DECISION (Aneesh, 1 Oct 2026).** The five hypotheses of `docs/role-views/PLAN.md` round 9 were built as branches from `codex/role-views-polish`, judged from before-and-after pictures of the connected app (`docs/ui-review/rounds/r9/`), and merged after his pick; he took the recommended option each time. The phone-width defect left open by round 8 was fixed in the same round.
+
+| Item | Change | Pick | Commit |
+|---|---|---|---|
+| h58 | "Needs you" answers a notice as the Inbox does: acknowledge (the tick) or **Dispute**, with the Inbox's optional note sent with either answer (F4, Q10, D12) | accept | `61c7260` |
+| h59 | A deliverable on the team page opens its check-in (**Record check-in**, the workspace's sheet); Start and Mark delivered go, since a stage changes through the check-in (D09); Accept stays for a proposal | accept | `5e2ddcf` |
+| h60 | Each "Due next" row says what it waits on and whether that has slipped (02 §4.4) | accept | `9a22d1f` |
+| h61 | A manager of two teams switches between them in the page head; the address keeps the choice | accept | `38325c0` |
+| h62 | Add person confirms in plain words (no animated diagram) and offers "Import people from a file" (h53); two commits, both taken | accept | `bb31464`, `3edf1bd` |
+| fix | The connected leadership page fits a 390 px screen with the synthetic marker in view (the marker shortens as the workspace's does, R-01) | accept | `16f0f79` |
+
+## 2 Oct 2026 — Aryan's role views: the visual-polish round (Aneesh)
+
+**TEAM DECISION (Aneesh, 2 Oct 2026).** Asked for the reporting structure to "look really good", for a check of the Add person form, and for anything else visual on the role views. The proposals were put as marked pictures of the screens as they are (`docs/ui-review/rounds/r10/now/`), with the workspace's own org chart as the pattern to reuse, before anything was built. His picks:
+
+| # | Question | Decision | Consequence |
+|---|---|---|---|
+| RV11 | The reporting structure (the dialog from the profile card and the profile's "Reporting line" tab) | **Rebuild it in the workspace's org chart construction (the team sheet's, picked 17 Sep), and keep Leadership in the chain.** | h74. The leadership node names the leadership people from the role assignments rather than choosing one per team in code (the data holds no team-to-leadership link); the portfolio manager appears where the data names one. The dashed "Works with" box, the disclaimer line and the white focus ring go. |
+| RV12 | The person profile's header | **The workspace's sheet-header construction**, left-aligned, about 170 px instead of 300. | h75. The Calendar tab then fits a 900 px screen with "Log time off" on screen. |
+| RV13 | The smaller changes | **All four:** the card's title line alone (h77), "Other" weekly hours (h78), card heads without icons (N1), "Remove time off" as a link (N2). | Built with the round. |
+| RV14 | Time-off reasons | **A rule fix, not an A/B (as RF1–RF3):** the six reasons of the service and the workspace's form, with the share of the week for part-time and onboarding. | RF4. Today the Add person form saves "Partial" with a share of 0, which the service reads as fully away (D02). |
+
+The round is round 10; the board round becomes 11 and the leadership and sign-in round 12 (`docs/role-views/PLAN.md`). Each item is still shown as a before-and-after pair of the connected app before it merges.

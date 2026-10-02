@@ -67,14 +67,19 @@ export default function LeadershipView({ session, onSignOut }: { session: Sessio
     cost = M.LIVE ? p.data.cost || {} : null,
     forecast = M.LIVE ? b.total : b.total + approvedExtra,
     approved = M.LIVE ? cost.approved_budget ?? null : p.approved_budget || null,
-    variance = approved ? forecast - approved : 0,
+    /*
+     * D03 (RF2, round 8): money is compared at the displayed total, whole
+     * dollars, and exact equality is "on budget"; there is no hidden
+     * tolerance. Connected, the service's own outcome is shown.
+     */
+    variance = approved ? Math.round(forecast) - Math.round(approved) : 0,
     budgetState = M.LIVE
       ? ({ UNDER: "under", MET: "on", OVER: "over" } as Record<string, string>)[cost.budget_outcome] || "unset"
       : !approved
         ? "unset"
-        : variance > approved * 0.005
+        : variance > 0
           ? "over"
-          : variance < -approved * 0.005
+          : variance < 0
             ? "under"
             : "on",
     completion = M.LIVE ? p.data.status?.completion || null : null,
@@ -204,12 +209,12 @@ export default function LeadershipView({ session, onSignOut }: { session: Sessio
                 " · no approved budget yet"
               )}
             </p>
-            <div className="ld-burn" aria-label={M.LIVE ? `Forecast is ${burnPct}% of the approved budget` : `${burnPct}% of the plan used`}>
+            <div className="ld-burn" aria-label={M.LIVE ? `Forecast is ${burnPct}% of the approved budget` : `${burnPct}% of the plan is planned through today`}>
               <i style={{ width: `${burnPct}%` }} />
             </div>
             <div className="ld-answer-foot">
               <small>
-                {M.LIVE ? (approved ? `${burnPct}% of approved · actual spend not recorded yet` : "Actual spend not recorded yet") : `${M.money(b.toDate)} used to date · ${burnPct}%`}
+                {M.LIVE ? (approved ? `${burnPct}% of approved · actual spend not recorded yet` : "Actual spend not recorded yet") : `${M.money(b.toDate)} planned to date · ${burnPct}%`}
                 {pendingCost ? ` · ${M.money(pendingCost)} pending` : ""}
               </small>
             </div>
@@ -622,7 +627,7 @@ function Breakdown({ slices, basis, total, split = true }: { slices: Slice[]; ba
         <div className="ld-break-key">
           <span>
             <i className="used" />
-            Used to date
+            Planned to date
           </span>
           <span>
             <i className="left" />

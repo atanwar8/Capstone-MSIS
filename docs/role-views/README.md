@@ -25,14 +25,16 @@ The passwords are a demo rule in `src/roles/session.ts`, not access control: sig
 
 **Team manager.** One department only, as a dashboard:
 
-- **Hours assigned** by week and **Free to staff** (two graphs, the week arrows move both);
+- **Hours assigned** by week ("20h of 80h", the Workload grid's form, with an amber "over capacity" flag only when the team is over) and **Free to staff** (two graphs, the week arrows move both);
 - **Due next** (the team's next deliverables) and **Needs you** (proposals to accept, notices to acknowledge, people over capacity);
-- people as cards: Available, Partly booked, Fully booked, Over capacity or Away, the week day by day, and what they are on;
+- people as cards in the sponsors' three words, **Assigned**, **Unassigned** or **Away** (the record's word, e.g. PTO), in the Workload grid's tones, with "· over capacity" in amber after the hours when the week is over (D02: a flag, never a state; a full week is not red); the filter chips use the same words; the week day by day, and what they are on;
 - a person opens to their hours, a month calendar (PTO as a red block, company holidays marked, **Log time off**; the chosen day lists what the person is on and the free hours, with no clock times, round 8 X3) and their reporting line;
 - **Deliverables**: the team's work on a small schedule against today and the target date;
 - **Add person**: name, title, level and weekly hours, plus optional time off.
 
 **Leadership.** The two answers the sponsors asked for, **Budget** (forecast vs approved: under, on or over) and **Complete** (yes or no), the dates, the decisions waiting, delivery pace, weekly labour, launch dates and gates, where the budget goes, the projects, the program manager's timeline (read-only) and the decisions. Leadership sets the approved budget by approving the program manager's budget request under **Decisions** (F14); the page has no typed budget amount (removed in round 8, X2; decision RV6).
+
+**Look.** Since round 8 the views use the workspace's values: every colour and font size in `src/roles/roles.css` is one `index.css` uses, and the top bar, buttons, page and section heads, eyebrow and status words match the program manager's screens (h54, h55; `docs/ui-review/rounds/r8/`). Known defect: at a 390 px width the connected leadership page is wider than the screen (the project picker in its top bar).
 
 ## Changes flow between the views
 

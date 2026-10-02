@@ -42,7 +42,7 @@ fit.
 | Area | State |
 |---|---|
 | `main` | PRs #10–#13 merged 30 Sep: data package PKG-0003, backend, connected UI, rounds 6–7, file import, this documentation |
-| `codex/role-views-polish` (Aryan) | Sign-in page, team manager and leadership views, the Deliverables board; merged with `main` on 1 Oct and connected to the service where it has an endpoint (`role-views/README.md`); not yet in a pull request |
+| `codex/role-views-polish` (Aryan) | Sign-in page, team manager and leadership views, the Deliverables board; merged with `main` on 1 Oct, connected to the service where it has an endpoint (`role-views/README.md`), and round 8 of their UI review applied; not yet in a pull request |
 | Backend | 47 endpoints, 106 tests passing |
 | Frontend | 97 checks passing, type check clean, build clean; connected mode is the default |
 | Data package | PKG-0003 through AM-34; verifiers 66 PASS / 0 FAIL and 67 PASS / 0 FAIL / 2 WARN |
@@ -71,7 +71,10 @@ fit.
 - The role views: proposing a deliverable, approving or sending back a
   delivery, signing a budget amount and removing time off are disabled in the
   connected app, each with its reason on screen, until decided
-  (`role-views/README.md`). The UI review of the views is in progress.
+  (`role-views/README.md`). The UI review of the views: round 8 is done
+  (`ui-review/rounds/r8/`); rounds 9–11 are planned in `role-views/PLAN.md`.
+- At a 390 px width the connected leadership page is 85 px wider than the
+  screen (the project picker in its top bar); not yet fixed.
 - The charter v3.2 and RAID log 3 (in Aneesh's Downloads, outside Git) still
   have: the charter footer "Version 3.0", no v3.1 row in its revision history,
   and the RAID log's "Last Reviewed" 9/25/2026. Left for Aneesh.

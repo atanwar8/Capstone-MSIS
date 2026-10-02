@@ -207,3 +207,18 @@ Aryan's branch `codex/role-views-polish` (29 Sep: a sign-in page, a team manager
 | RV10 | Round size | **3–5 hypotheses per round, as `/ab-round` does.** | Rounds 8–11 in the plan; round 8 is the alignment pass plus the decided removals and rule fixes. |
 
 Also decided the same day, before the plan (recorded in `docs/backend-w4-w5/decisions.md`, "Role views connected"): merge `main` into Aryan's branch itself; connect the views to the service where it has an endpoint; show what it cannot do yet disabled with the reason; apply only already-decided rule fixes (the "Synthetic workspace" label, h49; texts read from the data).
+
+## 1 Oct 2026 — round 8: Aryan's role views in Ripple's language
+
+**TEAM DECISION (Aneesh, 1 Oct 2026).** The four hypotheses of `docs/role-views/PLAN.md` round 8 were built as branches from `codex/role-views-polish`, judged from before-and-after screenshots of the connected app (same person, same steps, the changed regions boxed; `docs/ui-review/rounds/r8/`), and merged after his pick; he took the recommended option each time. The removals and rule fixes he had already decided (RV6–RV8) were built as plain commits and shown for the record.
+
+| Item | Change | Pick | Commit |
+|---|---|---|---|
+| h54 | Every colour and font size in `roles.css` is one `index.css` uses (40 colours and 28/34 px mapped to the nearest workspace value; text tints the workspace's own); the program manager's at-risk sidebar dots and bell count are no longer greyed by the role views' stylesheet; no `!important` outside reduced motion | accept | `99fc55d` |
+| h55 | The role views' top bar, buttons, page and section heads, eyebrow and the board card's status word take the workspace's measured values (top bar, brand, marker, `[data-slot="button"]`, h1, the card-head h3, `.eyebrow`, `Status`) | accept | `4573650` |
+| h56 | People on the team page in the sponsors' three words, Assigned · Unassigned · Away, in the Workload grid's tones; over capacity is an amber flag after the hours, not a state; a fully booked person is not red (D02). A phone-width follow-up keeps the cards inside a 390 px screen | accept | `7c68511`, `4b3420b` |
+| h57 | The team's "Hours assigned" tile reads "20h of 80h", the Workload grid's form, with an amber flag only when over, instead of "25% load" | accept | `5b1d02f` |
+| X1 · X2 · X3 | Approve / Send back removed from the board (RV7); the typed budget amount removed from leadership (RV6); the hour-by-hour calendar column removed (charter) | decided | `0f45702`, `f84022d`, `e7ad284` |
+| RF1 · RF2 · RF3 | The offline build follows D02 (planned hours stay on a day away; no overlapping periods), D03 (exact verdict; "planned", never "used"), D09 (complete = closed and passed) | decided | `675d1a9`, `292353a`, `3696925` |
+
+Where the build departed from the plan's wording, measured first: h54 changed only the custom properties whose values are outside `index.css` (the surfaces `#141414` and `#1a1a1a` already are) and only the two font sizes outside it (the workspace itself uses half sizes); h55 kept Aryan's availability pills (they carry availability words, not statuses) and gave `.rv-btn` the workspace's values instead of rewriting 29 buttons; h57 uses the grid's "20h of 80h" because the team sheet's own words differ ("allocated", "Available capacity") and the next tile already shows the free hours. Open, not from this round: the connected leadership page is 85 px wider than a 390 px screen (the project picker in its top bar).

@@ -1,6 +1,6 @@
 # Plan: improving Aryan's role views in Ripple's design language
 
-**Status:** planning complete, nothing built. Decided by Aneesh on 1 October 2026 (the record is `docs/ui-review/DECISIONS.md`, entry "1 Oct 2026 — Aryan's role views"). Written at the head of `codex/role-views-polish` for whoever builds it next, person or agent; every file and line below was read on that head. **All data is synthetic.**
+**Status:** round 8 built and picked on 1 Oct 2026 (all four accepted; `docs/ui-review/rounds/r8/README.md`); rounds 9–11 not started. Decided by Aneesh on 1 October 2026 (the record is `docs/ui-review/DECISIONS.md`, entry "1 Oct 2026 — Aryan's role views"). Written at the head of `codex/role-views-polish` for whoever builds it next, person or agent; every file and line below was read on that head. **All data is synthetic.**
 
 The one sentence that governs this plan: *build on what Aryan made, improve it in place, replace nothing major, use Ripple's own patterns, invent nothing.* Every change is shown to Aneesh as a before-and-after screenshot of the connected app with the changed region marked, and he decides each one.
 
@@ -71,6 +71,8 @@ Estimates are hours of build and capture, rough. "Pattern" is the Ripple pattern
 | RF3 | P3 | **Offline D09.** `LeadershipView.tsx`: `complete` offline = every non-cancelled deliverable `CLOSED` and every gate `PASSED` (`M.gateStatus`); the Complete card's line names what is open ("32 deliverables not closed, 7 gates not passed"), as the service's `completion.reason` does. | the service's completion rule | D09 | Offline and connected show the same "Not yet · 32 not closed, 7 gates not passed" | 1 |
 
 Round 8 total about 16 hours. Judge h54–h57 (four hypotheses, RV10); X1–X3 and RF1–RF3 are decided and shown for the record.
+
+**As built (1 Oct 2026).** Measured before building, three items were narrower than written above: h54 mapped only the 40 colours (normalised) and the two font sizes (28, 34 px) that `index.css` does not use, to the nearest value it does, rather than re-pointing every custom property and collapsing the type scale (`index.css` itself uses half sizes; `#141414` and `#1a1a1a` are already its values), and removed the `!important` declarations after checking they changed no layout; h55 kept the availability pills and gave `.rv-btn` the workspace's values; h57 reads "20h of 80h" (the Workload grid's form), not "20h assigned of 80h · 60h free", because the team sheet's words differ and the next tile already shows the free hours. h56 gained a phone-width follow-up. The record and the reasons are in `docs/ui-review/rounds/r8/README.md` and `DECISIONS.md`.
 
 ### Round 9 — the team manager's questions (02 §4.4), on Aryan's page
 

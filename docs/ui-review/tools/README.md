@@ -45,3 +45,7 @@ Views: `overview workload deliverables timeline dependencies activity builder ca
 ## Baseline
 
 `docs/ui-review/baseline/` contains the 84 screenshots and `_axe_targets_overflow_results.json` from the 15 Sep review of commit `0020857`. It is regenerable with the full sweep above, so add it to `.gitignore`; commit only round folders.
+
+## Role views (1 Oct 2026)
+
+`role-views/`: the scripts used for the scope check of Aryan's role views and for their A/B rounds (sign in through the page, capture every screen, draw numbered boxes around the regions a proposal changes, exercise the connected saves). See `role-views/README.md` and `docs/role-views/PLAN.md`.

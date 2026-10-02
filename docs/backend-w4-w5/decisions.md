@@ -208,3 +208,13 @@ Aneesh asked for every item left open on 29 Sep to be closed. Each was put as a 
 | Duplicates | 174 sync-duplicate files committed by "backend Updates" (PR #11) are untracked, kept on disk | — | Done, `1306e0b` |
 | 39 px field floor | Compact controls keep their declared height (h51) | — | Built, `f847eee` (picked 30 Sep) |
 | Recipient initials | Each Inbox recipient is a separate circle (h52) | — | Built, `d5fcbe9` (picked 30 Sep) |
+
+## Role views connected (decided by Aneesh, 1 Oct 2026)
+
+Aryan's branch `codex/role-views-polish` (29 Sep) was built before the backend existed and kept its facts in the browser. Decided on 1 Oct:
+
+- **Branch.** `main` (PRs #10–#13) is merged into Aryan's branch itself, not a new branch; his commits keep their authorship. Aneesh pushes.
+- **Connected behaviour (D06, D11).** Signing in loads that person's workspace from the service, redacted per role; the demo password rule chooses who acts, as the persona switcher did. Every save the service has an endpoint for goes through main's `act()`: add person (`POST /teams/{team}/people`), time off (`POST /people/{id}/availability`, D02), Accept/Start/Mark delivered (a check-in carrying the stage, under `check_transition`, D09), Acknowledge (`POST /notifications/{id}/respond`), leadership decisions (`POST /decisions/{id}`). The browser keeps no facts when connected.
+- **Not connected, shown disabled with the reason** (`ripple-ui/src/roles/store.ts` `NOT_CONNECTED`): proposing a deliverable to a team (in scope, F1; needs an endpoint, below); approving or sending back a delivery (out: no such rule, D08/D09; removed from the board on 1 Oct, RV7 in `DECISIONS.md`); a typed budget amount (out: the budget is set by deciding the program manager's request, F14; removed, RV6); removing time off (no endpoint; a period is replaced, D02).
+- **Backend items raised by the plan** (`docs/role-views/PLAN.md` §6): `POST /api/projects/{project_id}/deliverables` (program manager adds a deliverable, lifecycle PROPOSED, the owning team accepts under its right); optionally `DELETE /api/availability/{id}` under the team manager's right. Neither is built; each is asked for before it enters the code.
+- **Rule fixes decided for the role views' offline calculations** (RV8): D02, D03, D09 as listed in `DECISIONS.md`.

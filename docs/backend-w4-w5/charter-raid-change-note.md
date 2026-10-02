@@ -75,3 +75,34 @@ Columns E (reason), F (action to validate), G (impact) and H (status "Open") sta
 ## After the change
 
 Once the documents are updated, record the new charter version and the RAID review date in `decisions.md` under F2. The build needs no change.
+
+---
+
+# Change request: the Deliverables board (1 October 2026)
+
+**Date:** 1 October 2026 · **For:** Aneesh, to take through the team's change control (charter, "Change control": logged in the RAID log, presented at the Friday sync, effective once the client approval signatory confirms in writing) · **Decision behind it:** RV2 in `docs/ui-review/DECISIONS.md` (Aneesh, 1 Oct 2026: keep the board). **Team decision, not sponsor-approved.**
+
+## What changes
+
+The Deliverables tab of the program manager's workspace shows every deliverable as a card in five columns, one per lifecycle stage (Proposed, Accepted, In progress, Delivered, Closed), with the launch's phases as a filter strip above and a side panel per card. A card moves between stages only by its owning team, forward, through the team's check-in; nothing below a deliverable is shown (no tasks, tickets or test cases). Built by Aryan on 29 September; connected to the service on 1 October.
+
+## What it departs from
+
+- Project Charter v3.2, Scope, "Out of scope": *"Duplicating Jira or Monday.com. No boards and no cards moving across a screen. Ripple is for project insight, and task administration stays in the tools [the sponsor] already uses."*
+- The 16 September wireframe review, screen 7 of 12, approved on 18 September: *"Deliverables: every team commitment in one list, not a task board"*, quoting the engineering-manager sponsor at the kickoff: *"We don't want cards going across the screen. We want project insights."*
+
+## Why the team proposes it anyway
+
+The board stays at the deliverable level the sponsors asked for (one card per team commitment, never a task), and its columns are the data model's own lifecycle stages (ERD v2 DELIVERABLE.lifecycle), so it shows the same facts as the list in a second arrangement: by stage, with the launch phase as the filter. The team's reading is that the sponsors' objection was to task boards and to administration, not to seeing commitments by stage. That reading is the question for the sponsors.
+
+## The question for the sponsors
+
+Does a board of **deliverables by lifecycle stage**, with no task-level content and no card moving except through the owning team's check-in, fall under the "no boards" exclusion? If it does, the approved list (screen 7) returns and the board is kept as a design exploration only.
+
+## Suggested RAID log entry
+
+> **Issue / change request, raised 1 Oct 2026.** Deliverables shown as a board by lifecycle stage (deliverable level, no tasks), departing from charter v3.2 "no boards and no cards moving across a screen" and the approved screen 7 (one list). Owner: Client Manager. Needed by: the next Friday sync. Default if unanswered: the board stays as a team decision, labelled not sponsor-approved, and the list is restorable.
+
+## Suggested charter revision entry (only once the sponsors confirm)
+
+> **v3.3, [date].** Scope, "Out of scope": the exclusion of boards is narrowed to task boards and task administration; a board of deliverables by lifecycle stage is in scope as an arrangement of the deliverable list.

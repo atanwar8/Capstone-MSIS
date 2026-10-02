@@ -1,0 +1,61 @@
+[
+  {
+    "name": "A-signin", "role": "program", "dept": null, "pw": "P",
+    "setup": [{ "key": "Escape", "wait": 100 }, { "click": "button.rv-me", "wait": 400 }, { "clickRole": ["button", "^Sign out"], "wait": 1200 }],
+    "marks": [
+      { "sel": ".rv-roles", "n": "Q2", "text": "Keep: who you are (program manager · team manager · leadership)" },
+      { "sel": ".rv-accounts", "n": "Q2", "text": "Becomes the workspace's own 'Preview as' people list (App.tsx 825–837)" },
+      { "sel": "label.rv-field:has(input[type=password])", "n": "Q2", "text": "Out: a password imitates authentication the charter excludes (SSO out of scope; D11)" },
+      { "sel": ".rv-auth-side", "n": "Q2", "text": "Out: decorative marquee of risk signals before anyone has chosen who they are (N5 clean, simple)" }
+    ]
+  },
+  {
+    "name": "B-board", "role": "program", "dept": null, "pw": "P",
+    "setup": [{ "clickRole": ["tab", "^Deliverables"], "wait": 900 }, { "clickRole": ["button", "^C-04 "], "wait": 700 }],
+    "clip": ".kb", "height": 1000,
+    "marks": [
+      { "sel": ".kb-cols", "n": "Q1", "text": "Out of scope: 'no boards and no cards moving across a screen' (charter); the approved screen 7 is one list" },
+      { "sel": ".kb-path", "n": "h65", "text": "Keep, as a filter bar above the approved table: L0–L9, n of m, health, 'now' (same chips as h07)" },
+      { "sel": ".kb-panel .kb-actions", "n": "—", "text": "Out: 'delivery review' is not in the charter; a deliverable closes through its team's check-in and receipts (D08/D09)" },
+      { "sel": "[data-col=PROPOSED] .kb-empty", "n": "F1", "text": "In scope, backend item: a PM adds a deliverable through a structured form (F1); the table gets the form, not the board" }
+    ]
+  },
+  {
+    "name": "C-team", "role": "team", "dept": "Merchandising", "pw": "M",
+    "marks": [
+      { "sel": ".rv-topbar", "n": "Q3", "text": "Becomes the workspace shell: sidebar + topbar (search ⌘K, Inbox bell, synthetic marker, profile), 'anyone views everything' (18 Sep)" },
+      { "sel": ".rv-pagehead h1", "n": "h57", "text": "A manager of two teams gets a team switcher here (Search · Merchandising), not one department per sign-in (D12)" },
+      { "sel": ".td-grid .rv-tile:nth-child(1) header", "n": "h60", "text": "'25% load' → the team sheet's own words: assigned · of · free (M.capacity)" },
+      { "sel": ".td-grid .rv-tile:nth-child(3)", "n": "h55 · h58", "text": "A row opens the deliverable sheet with the weekly check-in (F2), and says what it waits on and whether that slipped (P2 §4.4)" },
+      { "sel": ".td-grid .rv-tile:nth-child(4)", "n": "h56", "text": "Inbox rows: Acknowledge and Dispute (F4), proposals keep Accept" },
+      { "sel": ".rv-filters", "n": "h54", "text": "Five words → the sponsors' three (assigned · unassigned · away) + the amber over-capacity flag; 'full' is not red (D02)" },
+      { "sel": ".rv-member footer", "n": "Q4", "text": "Profile → the workspace's person sheet (hours by project, offers, Record availability); Calendar → see Q4" },
+      { "sel": ".rv-pagehead-actions .rv-btn.primary", "n": "h59", "text": "Opens the workspace's Add person form (same fields, import link); no 'saved' animation" }
+    ]
+  },
+  {
+    "name": "D-calendar", "role": "team", "dept": "Merchandising", "pw": "M",
+    "setup": [{ "click": ".rv-member footer .rv-btn.ghost", "wait": 900 }],
+    "clip": "[role=dialog]", "height": 1300,
+    "marks": [
+      { "sel": ".rv-slots", "n": "—", "text": "Out of scope: an hour-by-hour day (charter: no hour-by-hour reporting)" },
+      { "sel": ".rv-cal-month", "n": "Q4", "text": "The PTO calendar was deferred on 25 Sep ('PTO grid … deferred until the core is complete'); keep only as the date picker, or drop" },
+      { "sel": ".rv-cal-foot .rv-btn.primary", "n": "Q4", "text": "Log time off → the workspace's Record availability form (from · to · reason · share)" },
+      { "sel": ".rv-tabs3", "n": "Q4", "text": "Reporting line duplicates the team sheet's org chart (D3: keep the side sheet)" }
+    ]
+  },
+  {
+    "name": "E-leadership", "role": "leadership", "dept": null, "pw": "L", "full": true,
+    "marks": [
+      { "sel": ".rv-topbar", "n": "Q3", "text": "Becomes the workspace shell (sidebar + topbar); leadership stays read-only (02 §5)" },
+      { "sel": ".ld-answers", "n": "Q5 keep", "text": "P3's first two questions: on track against target and hard stop; budget under · met · over (F6) — in the Overview's card pattern" },
+      { "sel": ".ld-bento", "n": "Q5 cut", "text": "Delivery pace duplicates the Overview; the four sparkline tiles repeat the answers above" },
+      { "sel": ".ld-bento.two .ld-hist", "n": "Q5 cut", "text": "Weekly labour is a program-manager workload question, not a leadership one (02 §5.11: launch, milestone and gate level)" },
+      { "sel": ".ld-bento.two .ld-dates", "n": "Q5 keep", "text": "Dates and gates: launch and gate level, exactly P3's level" },
+      { "sel": ".rv-section:has(.ld-break)", "n": "Q5 cut", "text": "Cost by level and phase is rate-table detail; the service prices by team only (D03)" },
+      { "sel": ".ld-portfolio", "n": "Q5 keep", "text": "Both projects, status and budget position (F6)" },
+      { "sel": ".ld-timeline", "n": "Q5 ask", "text": "Phase level: keep as the one picture, or drop for the gates list above" },
+      { "sel": "#ld-decisions", "n": "Q5 keep", "text": "'What is being asked of leadership' (02 §5.4) — the Inbox's decision rows with notes (Q10); add 'what changed since last check-in' (P11 link)" }
+    ]
+  }
+]

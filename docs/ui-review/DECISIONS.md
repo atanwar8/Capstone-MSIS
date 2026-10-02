@@ -188,3 +188,22 @@ Found and left open: the global 39 px minimum height on inputs and selects (from
 | h52 | Inbox recipients read as separate circles with their initials inside, like the "+N" chip, instead of running together | accept | `d5fcbe9` |
 | h53 | Import people (a team's own manager, beside "Add a person") or teams (the program manager, beside "New team") from a CSV file; every row checked with the form's rules, nothing added until all are ready. Two entry points chosen when the first design turned out to conflict with D06/D11 | accept | `25500cc` |
 
+
+## 1 Oct 2026 — Aryan's role views: integration and the improvement plan (Aneesh)
+
+Aryan's branch `codex/role-views-polish` (29 Sep: a sign-in page, a team manager page, a leadership page, the Deliverables tab as a board, a person profile with a month calendar, an add-person form) was merged with `main` and connected to the Ripple service on 1 Oct (`docs/role-views/README.md`). The scope check against the charter v3.2, the sponsor decks (4, 11, 16, 25 Sep) and the personas, and the plan built on these decisions, are in `docs/role-views/PLAN.md`. Each decision below is a **TEAM DECISION** by Aneesh; none is sponsor-approved.
+
+| # | Question | Decision | Consequence |
+|---|---|---|---|
+| RV1 | How to treat Aryan's views | **Improve them in place; replace nothing major.** | Every change is a hypothesis on his screens, in Ripple's own patterns, shown as a before-and-after of the connected app and judged by Aneesh. |
+| RV2 | The Deliverables board | **Keep the board.** | A scope change against the charter's "no boards and no cards moving across a screen" and the approved screen 7 (one list): the change-request draft is in `docs/backend-w4-w5/charter-raid-change-note.md`; Aneesh files it for the sponsors' change control. The approved table is not restored; the board is improved (plan round 10). |
+| RV3 | The sign-in page | **Keep it, with the demo passwords.** | Always labelled a demo rule (D11); not authentication. The marquee of signals is A/B tested (RV9). |
+| RV4 | Where the team manager and leadership pages live | **Standalone, as built, restyled to the tokens.** | The pages keep their own top bar and account menu; the top bar takes the workspace's values (h55). "Anyone views everything" is served by links into the workspace's sheets and a team switcher for a manager of two teams (h61). |
+| RV5 | A person on the team page | **Aryan's profile dialog stays; the hour-by-hour column goes; the month calendar is the date picker for time off.** | Charter: no hour-by-hour reporting. The 25 Sep "PTO grid deferred" line is respected: no PTO reporting is built on the calendar. |
+| RV6 | The leadership page | **Every section stays; the typed budget amount goes.** | Leadership approves the program manager's request in the Decisions rows (F14); "what changed since last check-in" is added (h68). |
+| RV7 | Approve and Send back on the board | **Removed.** | The charter has no delivery review; a deliverable closes through its team's check-in and the receiving teams' receipts (D08, D09). |
+| RV8 | The offline build's own calculations | **Fixed to the golden rules** (D02 demand on days away and no overlapping periods; D03 exact equality, no "used" wording; D09 completion needs closed deliverables and passed gates). | RF1–RF3 in the plan; both modes give the same answer. |
+| RV9 | The sign-in marquee | **A/B: with and without.** | h72. |
+| RV10 | Round size | **3–5 hypotheses per round, as `/ab-round` does.** | Rounds 8–11 in the plan; round 8 is the alignment pass plus the decided removals and rule fixes. |
+
+Also decided the same day, before the plan (recorded in `docs/backend-w4-w5/decisions.md`, "Role views connected"): merge `main` into Aryan's branch itself; connect the views to the service where it has an endpoint; show what it cannot do yet disabled with the reason; apply only already-decided rule fixes (the "Synthetic workspace" label, h49; texts read from the data).

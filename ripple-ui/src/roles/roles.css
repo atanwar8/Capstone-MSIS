@@ -3104,16 +3104,28 @@ button.ld-row:hover {
     box-shadow: 0 0 0 2px var(--today);
   }
 }
+/* h65 (round 11): the name on top (with the drag grip), then the code, the
+   phase when all are shown, and the gate tag on one small line at 11 px. */
 .kb-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+}
+.kb-card-top .kb-grip {
+  margin-top: 2px;
+}
+.kb-card-meta {
   display: flex;
   align-items: center;
   gap: 6px;
+  margin-top: -3px;
 }
 .kb-id {
   flex-shrink: 0;
   white-space: nowrap;
   color: var(--mut);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
@@ -3122,9 +3134,12 @@ button.ld-row:hover {
   min-width: 0;
   overflow: hidden;
   color: var(--mut);
-  font-size: 11.5px;
+  font-size: 11px;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+.kb-card-meta .kb-tag {
+  margin-left: auto;
 }
 .kb-phase::before {
   content: "· ";

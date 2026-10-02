@@ -351,6 +351,7 @@ export default function DeliveryBoard({
                       key={c.id}
                       c={c}
                       data={data}
+                      showPhase={phase === "all"}
                       selected={sel === c.id}
                       dragging={dragging === c.id}
                       flash={flash === c.id}
@@ -429,7 +430,7 @@ export default function DeliveryBoard({
   );
 }
 
-function Card({ c, data, selected, dragging, flash, waits, movable, onPointerDown, onOpen }: any) {
+function Card({ c, data, showPhase, selected, dragging, flash, waits, movable, onPointerDown, onOpen }: any) {
   const st = M.status(c, data),
     team = M.team(c.owner_team_id),
     fc = c.latest_update?.forecast || c.planned_end,
@@ -455,17 +456,25 @@ function Card({ c, data, selected, dragging, flash, waits, movable, onPointerDow
         }
       }}
     >
+      {/*
+        h65 (round 11): the deliverable's name first, then its code where the
+        Deliverables table puts it, as the small label (with the phase only
+        when every phase is shown, since a chosen phase already names it), and
+        the gate it feeds as the tag. The codes stay searchable (29 Sep).
+      */}
       <div className="kb-card-top">
+        <strong className="kb-card-title">{c.name}</strong>
+        {movable && <GripVertical size={14} className="kb-grip" aria-hidden="true" />}
+      </div>
+      <div className="kb-card-meta">
         <span className="kb-id">{c.label}</span>
-        <span className="kb-phase">{phaseShort(ph)}</span>
+        {showPhase && <span className="kb-phase">{phaseShort(ph)}</span>}
         {gate && (
           <span className="kb-tag" title={`Feeds ${gate.label} ${gate.name}`}>
             {gate.label}
           </span>
         )}
-        {movable && <GripVertical size={14} className="kb-grip" aria-hidden="true" />}
       </div>
-      <strong className="kb-card-title">{c.name}</strong>
       <div className="kb-card-team">
         <Icon name={team?.icon} size={13} />
         {team?.name}

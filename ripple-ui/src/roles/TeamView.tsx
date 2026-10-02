@@ -43,7 +43,7 @@ import { AnswerNote } from "../Notifications";
 import { KIND_TONE, KIND_WORD, Kind, SNAPSHOT_WEEK, lifetime, reportingLine, teamMembers, weekFacts } from "./teamMath";
 import MemberProfile, { ProfileTab, ReportingLine } from "./MemberProfile";
 import AddMember from "./AddMember";
-import { CountUp, Delta, Monogram, Pill, ProfileCard, RoleTopBar, Sparkline, StatStrip } from "./kit";
+import { CountUp, Delta, Monogram, Pill, ProfileCard, RoleTopBar, Segmented, Sparkline, StatStrip } from "./kit";
 import { STATUS_WORD, progressWord } from "./DeliveryBoard";
 import TimelineBoard from "../TimelineBoard";
 import { CommitmentPanel } from "../Panels";
@@ -93,9 +93,27 @@ function upstreamLine(c: any, data: any) {
   );
 }
 
+/*
+ * h61 (round 9): the functional teams this person manages. The fourteen teams
+ * include split pairs that share one manager (Search and Merchandising,
+ * Experience and Platform, Q&A and Release, Security and Compliance), each
+ * pair under one TEAM_MANAGER role assignment (session.ts managerOf), so such
+ * a manager runs both and may see and edit both (D06; "anyone views
+ * everything", 18 Sep).
+ */
+const teamsManagedBy = (userId: string) => M.teams.filter((t: any) => managerOf(t.id)?.id === userId);
+// The team in the address, "#/team/<team id>", when it is one of theirs.
+const teamInHash = (mine: any[]) => {
+  const id = decodeURIComponent(window.location.hash.split("/")[2] || "");
+  return mine.some((t: any) => t.id === id) ? id : null;
+};
+
 export default function TeamView({ session, onSignOut }: { session: Session; onSignOut: () => void }) {
   const [state, update] = useSharedState(session.name);
-  const team: any = M.team(session.teamId!) || M.teams[0],
+  // h61: the department chosen at sign-in is the default; the address keeps a switch.
+  const myTeams = teamsManagedBy(session.userId),
+    [teamId, setTeamId] = useState<string>(() => teamInHash(myTeams) || session.teamId!);
+  const team: any = M.team(teamId) || M.teams[0],
     me = M.personaFor(session.userId),
     actor = { id: session.userId, name: session.name },
     [week, setWeek] = useState(SNAPSHOT_WEEK),
@@ -174,7 +192,14 @@ export default function TeamView({ session, onSignOut }: { session: Session; onS
     isNow = week === SNAPSHOT_WEEK,
     weekLabel = `${M.fmt(week)} – ${M.fmt(M.addDays(week, 6))}`,
     // h58: the note typed in the row, if any, travels with whichever answer is clicked.
-    answer = (n: any, a: Answer) => respond(update, n, actor, a, (noteText[n.id] || "").trim() || null);
+    answer = (n: any, a: Answer) => respond(update, n, actor, a, (noteText[n.id] || "").trim() || null),
+    // h61: show the other team's page; the week in view stays, the filters start over.
+    switchTeam = (id: string) => {
+      setTeamId(id);
+      setFilter("all");
+      setQ("");
+      window.history.replaceState(null, "", "#/team/" + encodeURIComponent(id));
+    };
 
   const profile = (
     <ProfileCard
@@ -208,6 +233,16 @@ export default function TeamView({ session, onSignOut }: { session: Session; onS
             </p>
           </div>
           <div className="rv-pagehead-actions">
+            {/*
+              h61 (round 9): a manager of two teams switches between them here,
+              with the control Aryan's pages already use for one choice out of
+              a few (kit.tsx Segmented, as the leadership page's Breakdown);
+              people, tiles, Due next and the timeline follow the team chosen.
+              Shown only to a manager of more than one team.
+            */}
+            {myTeams.length > 1 && (
+              <Segmented label="Team" value={team.id} onChange={switchTeam} options={myTeams.map((t: any) => [t.id, t.name] as [string, string])} />
+            )}
             <div className="rv-weeknav" aria-label="Week">
               <button className="rv-icon-btn" aria-label="Previous week" onClick={() => setWeek(M.addDays(week, -7))}>
                 <ChevronLeft size={16} />

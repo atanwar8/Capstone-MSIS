@@ -3205,12 +3205,19 @@ button.ld-row:hover {
   height: 100%;
   background: #bdbdbd;
 }
+/* The foot's items ("Mar 12", "waits on 1", the status) never break inside
+   themselves; when the column is narrow the foot wraps whole items onto a
+   second line (seen at 211 px after h66: "Mar / 12 waits / on 1"). */
 .kb-card-foot {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 4px 8px;
   color: var(--mut);
   font-size: 11.5px;
+}
+.kb-card-foot > * {
+  white-space: nowrap;
 }
 .kb-due.late {
   color: #f4c46c;

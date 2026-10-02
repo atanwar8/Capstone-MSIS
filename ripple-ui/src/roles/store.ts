@@ -512,17 +512,25 @@ export function proposeDeliverable(update: Update, p: any, d: NewDeliverable, me
 /* ------------------------------------------------------------------ */
 
 /*
- * A team manager acknowledges a notification addressed to the team.
- * Connected, the service records it (POST /notifications/{id}/respond, D12:
- * acknowledged or disputed, with who and when); offline it is an entry in the
- * shared state's acks, which the Inbox reads.
+ * A team manager answers a notification addressed to the team: acknowledged
+ * or disputed (charter F4; D12), with the optional one-line note of Q10.
+ * h58 (round 9): the team page offers both answers, as the program manager's
+ * Inbox does (Notifications.tsx NotificationList), so a manager who disagrees
+ * with a change no longer has to find the Inbox to say so. Connected, the
+ * service records the answer with who and when (POST
+ * /notifications/{id}/respond, services/notifications.py respond) and passes
+ * a dispute, with its note as the reason, to the program manager; a dispute
+ * undoes nothing. Offline it is an entry in the shared state's acks, which
+ * the Inbox reads, written exactly as the Inbox writes it.
  */
-export function acknowledge(update: Update, n: any, me: Me) {
-  if (M.LIVE) return act(() => post(`/notifications/${n.id}/respond`, { state: "ACKNOWLEDGED" }), `Acknowledged: ${n.title}`);
+export type Answer = "ACKNOWLEDGED" | "DISPUTED";
+export function respond(update: Update, n: any, me: Me, answer: Answer, note: string | null = null) {
+  const word = `${answer === "ACKNOWLEDGED" ? "Acknowledged" : "Disputed"}: ${n.title}`;
+  if (M.LIVE) return act(() => post(`/notifications/${n.id}/respond`, { state: answer, note }), word);
   update((s) => {
     s.acks = s.acks || {};
-    s.acks[n.id] = { state: "ACKNOWLEDGED", by: me.name, at: nowIso() };
-  }, `Acknowledged: ${n.title}`);
+    s.acks[n.id] = { state: answer, by: me.name, at: nowIso(), note };
+  }, word);
 }
 
 /*

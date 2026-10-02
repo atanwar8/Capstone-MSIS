@@ -39,7 +39,8 @@ import { Icon } from "../App";
 import * as M from "../model";
 import { LEVEL_WORD, currentProject, phaseShort } from "./api";
 import { Session, managerOf } from "./session";
-import { LIFECYCLE_WORD, acknowledge as respond, setLifecycle, useSharedState } from "./store";
+import { Answer, LIFECYCLE_WORD, respond, setLifecycle, useSharedState } from "./store";
+import { AnswerNote } from "../Notifications";
 import { KIND_TONE, KIND_WORD, Kind, SNAPSHOT_WEEK, lifetime, reportingLine, teamMembers, weekFacts } from "./teamMath";
 import MemberProfile, { ProfileTab, ReportingLine } from "./MemberProfile";
 import AddMember from "./AddMember";
@@ -72,7 +73,9 @@ export default function TeamView({ session, onSignOut }: { session: Session; onS
     [open, setOpen] = useState<{ id: string; tab: ProfileTab } | null>(null),
     [adding, setAdding] = useState(false),
     [reporting, setReporting] = useState(false),
-    [deliverable, setDeliverable] = useState<string | null>(null);
+    [deliverable, setDeliverable] = useState<string | null>(null),
+    // h58: the optional note typed under a notification, by notification id (Q10).
+    [noteText, setNoteText] = useState<Record<string, string>>({});
 
   const p = currentProject(state),
     members = teamMembers(team.id),
@@ -137,7 +140,8 @@ export default function TeamView({ session, onSignOut }: { session: Session; onS
     openMember = members.find((m) => m.id === open?.id) || null,
     isNow = week === SNAPSHOT_WEEK,
     weekLabel = `${M.fmt(week)} – ${M.fmt(M.addDays(week, 6))}`,
-    acknowledge = (n: any) => respond(update, n, actor);
+    // h58: the note typed in the row, if any, travels with whichever answer is clicked.
+    answer = (n: any, a: Answer) => respond(update, n, actor, a, (noteText[n.id] || "").trim() || null);
 
   const profile = (
     <ProfileCard
@@ -298,15 +302,35 @@ export default function TeamView({ session, onSignOut }: { session: Session; onS
                     </li>
                   ) : (
                     <li key={x.key}>
+                      {/*
+                        h58 (round 9): both answers the program manager's Inbox
+                        offers (F4; Notifications.tsx), so the manager can say
+                        "this is wrong" where the notice reaches them: the tick
+                        acknowledges, "Dispute" disputes, and "Add a note" opens
+                        the Inbox's one-line note (Q10), kept with the answer
+                        and sent to the program manager with a dispute. An
+                        answered notice leaves the tile; the Inbox keeps it.
+                      */}
                       <div className="rv-mini-row">
                         <span>
-                          <strong>{x.n.title}</strong>
+                          <strong title={x.n.title}>{x.n.title}</strong>
                           <small>{x.n.detail || x.n.byName}</small>
                         </span>
-                        <button className="rv-btn sm" onClick={() => acknowledge(x.n)} aria-label={`Acknowledge ${x.n.title}`}>
-                          <Check size={14} />
-                        </button>
+                        <span className="rv-mini-actions">
+                          <button className="rv-btn sm" onClick={() => answer(x.n, "ACKNOWLEDGED")} aria-label={`Acknowledge ${x.n.title}`} title="Acknowledge">
+                            <Check size={14} />
+                          </button>
+                          <button className="rv-btn sm" onClick={() => answer(x.n, "DISPUTED")}>
+                            Dispute
+                          </button>
+                        </span>
                       </div>
+                      <AnswerNote
+                        value={noteText[x.n.id]}
+                        onChange={(v: string) => setNoteText({ ...noteText, [x.n.id]: v })}
+                        label="Add a note"
+                        placeholder="Optional; kept with your answer, and sent to the program manager if you dispute"
+                      />
                     </li>
                   ),
                 )}

@@ -1244,6 +1244,19 @@
 .rv-mini em.late {
   color: #f4c46c;
 }
+/* h58 (round 9): a notice's two answers side by side, 8 px apart as in the
+   Inbox's .notif-buttons; the note link and field sit under the row, across
+   the tile's width, in the Inbox's own .text-action.small and .answer-note
+   sizes. */
+.rv-mini .rv-mini-actions {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.rv-mini li > .text-action,
+.rv-mini li > .answer-note {
+  margin: -4px 0 10px;
+}
 
 /* ---------------- week navigation ---------------- */
 .rv-weeknav {

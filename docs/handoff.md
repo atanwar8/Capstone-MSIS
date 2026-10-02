@@ -1,7 +1,8 @@
 # Handoff: where Ripple stands and how to pick it up
 
 For a teammate (and their AI agent) taking over development. Written 30 Sep
-2026 at the head of `codex/handoff-docs`. Facts here are checked against the
+2026 at the head of `codex/handoff-docs`, updated 1 Oct for the role views.
+Facts here are checked against the
 code, `git log` and the pull requests; when you change something this file
 describes, update it in the same pull request.
 
@@ -21,11 +22,13 @@ fit.
 
 1. Set up and run it: [`development.md`](development.md) sections 1–2 (about
    15 minutes). Open http://127.0.0.1:5174.
-2. Click through as each persona (profile menu): Maya (program manager) on the
-   Overview, the What-if (move C-27 to 23 Apr and read why the launch moves)
-   and the budget card; Rahul (team manager) on Deliverables, a team sheet and
-   the Inbox; Daniel (leadership) on the Inbox decisions. Switch the project
-   between the launch and the Search refresh.
+2. Sign in as each role (demo passwords on the sign-in page: `P`, `L`, or a
+   department's capital first letter): Maya (program manager) on the Overview,
+   the What-if (move C-27 to 23 Apr and read why the launch moves), the budget
+   card and the Deliverables board; Rahul (team manager, Merchandising) on his
+   team page, a person's calendar and Log time off; Daniel (leadership) on the
+   Budget and Complete answers and the decisions. Switch the project between
+   the launch and the Search refresh.
 3. Run every check: [`development.md`](development.md) section 3. Everything
    should pass as stated there.
 4. Read, in order: [`../AGENTS.md`](../AGENTS.md) (rules and conventions),
@@ -34,13 +37,12 @@ fit.
    pick), then [`README.md`](README.md) for the rest.
 5. Point your agent at `AGENTS.md` (Claude Code reads it through `CLAUDE.md`).
 
-## 3. State on 30 Sep 2026
+## 3. State on 1 Oct 2026
 
 | Area | State |
 |---|---|
-| `main` | PR #10 (data package PKG-0003, backend, connected UI, round 6) and PR #11 merged 30 Sep |
-| PR #12 (`codex/open-items-30sep`) | Open, mergeable: data amendments AM-33/AM-34, file import (h53), two UI fixes (h51, h52), 174 duplicates untracked |
-| PR #13 (`codex/handoff-docs`) | Open: this documentation, stacked on PR #12; merge it after #12 |
+| `main` | PRs #10–#13 merged 30 Sep: data package PKG-0003, backend, connected UI, rounds 6–7, file import, this documentation |
+| `codex/role-views-polish` (Aryan) | Sign-in page, team manager and leadership views, the Deliverables board; merged with `main` on 1 Oct and connected to the service where it has an endpoint (`role-views/README.md`); not yet in a pull request |
 | Backend | 47 endpoints, 106 tests passing |
 | Frontend | 97 checks passing, type check clean, build clean; connected mode is the default |
 | Data package | PKG-0003 through AM-34; verifiers 66 PASS / 0 FAIL and 67 PASS / 0 FAIL / 2 WARN |
@@ -60,12 +62,16 @@ fit.
 | 28 Sep | W4/W5 requirements review; golden rules D01–D12 approved; data package PKG-0003 (fourteen teams); Stage 2 backend; Stage 3 connected UI; PRs #8–#9 | `docs/backend-w4-w5/` |
 | 29 Sep | Search by code; W4–W5 follow-ups A–G; round 6 (h34–h50: follow-ups, design pass, intuitiveness pass); sponsor names out of backend docs | `DECISIONS.md` (round 6), `decisions.md` (W4–W5 follow-up) |
 | 30 Sep | PRs #10 and #11 merged; open items closed (AM-33, AM-34, round 7 h51–h53, charter v3.2 and RAID log 3 written outside Git); PR #12 opened; this handoff documentation (PR #13) | `decisions.md` (open items closed), `DECISIONS.md` (round 7), [`ui-review/rounds/r6`](ui-review/rounds/r6/README.md), [`r7`](ui-review/rounds/r7/README.md) |
+| 1 Oct | Aryan's role views (29 Sep) merged with `main` and connected to the service; their UI review begins | [`role-views/README.md`](role-views/README.md) |
 
 ## 5. Open items and known limits
 
 **Open**
 
-- Merge PR #12, then PR #13 (this documentation).
+- The role views: proposing a deliverable, approving or sending back a
+  delivery, signing a budget amount and removing time off are disabled in the
+  connected app, each with its reason on screen, until decided
+  (`role-views/README.md`). The UI review of the views is in progress.
 - The charter v3.2 and RAID log 3 (in Aneesh's Downloads, outside Git) still
   have: the charter footer "Version 3.0", no v3.1 row in its revision history,
   and the RAID log's "Last Reviewed" 9/25/2026. Left for Aneesh.
@@ -93,10 +99,9 @@ fit.
 | Branch | Where | State |
 |---|---|---|
 | `main` | GitHub | The pull-request target; everything merged |
-| `codex/open-items-30sep` | GitHub | PR #12, open |
-| `codex/handoff-docs` | GitHub | PR #13, open: this documentation, stacked on PR #12 |
-| `codex/w4-w5-data-foundation`, `Aneesh-branch`, `ui-improvements`, `Annesh-proposed-changes-development`, `docs/ab-round-records`, `ab/r2-h06` | GitHub | Merged; kept as history |
-| `ab/r1-*` … `ab/r7-*`, `ab/r6-design`, `docs/round-r1` … `docs/round-r5` | Aneesh's machine only | A/B variants and round records; the accepted content is in `main` (or PR #12) and every pick is in `DECISIONS.md` |
+| `codex/role-views-polish` | GitHub | Aryan's role views, merged with `main` on 1 Oct; not yet in a pull request |
+| `codex/open-items-30sep`, `codex/handoff-docs`, `codex/w4-w5-data-foundation`, `Aneesh-branch`, `ui-improvements`, `Annesh-proposed-changes-development`, `docs/ab-round-records`, `ab/r2-h06` | GitHub | Merged; kept as history |
+| `ab/r1-*` … `ab/r7-*`, `ab/r6-design`, `docs/round-r1` … `docs/round-r5` | Aneesh's machine only | A/B variants and round records; the accepted content is in `main` and every pick is in `DECISIONS.md` |
 | `codex/three-view-previews`, `erd-v2/allocations`, `preview/all-rounds` | GitHub only | Not reviewed in this handoff |
 
 The convention for new work is in `AGENTS.md` (Conventions) and

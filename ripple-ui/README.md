@@ -22,9 +22,9 @@ npx tsc --noEmit
 
 The production output is `dist/` (git-ignored). Fonts are bundled locally. The default build needs the Ripple API on port 8000 (`npm run preview` forwards `/api` to it); the offline design build (`VITE_RIPPLE_API=off npx vite --port 5175`) runs on the bundled data with no backend. No external messaging, login or live integration with any sponsor system is involved.
 
-## Role views (branch `codex/role-views-polish`)
+## Role views
 
-The app now opens on a sign-in page with three views behind it: **program manager** (this workspace, with Deliverables as a Kanban board), **team manager** (one department: people as cards, calendars with PTO, reporting line, and an Add-member form) and **leadership** (budgets, launch dates, and a read-only copy of the timeline). Preview links, demo passwords, the design mapping and the backend hand-off are in [`docs/role-views/README.md`](../docs/role-views/README.md). New code lives in `src/roles/`.
+The app opens on a sign-in page with three views behind it: **program manager** (this workspace, with Deliverables as a board), **team manager** (one department: people as cards, calendars with time off, the reporting line and an add-person form) and **leadership** (budget, launch dates, a read-only timeline and the decisions). The demo passwords are a rule in `src/roles/session.ts`, not authentication. Connected to the service, every save goes through the service's own endpoints and rules; what is not connected yet is listed in [`docs/role-views/README.md`](../docs/role-views/README.md). The code lives in `src/roles/`.
 
 ## Included workflows
 

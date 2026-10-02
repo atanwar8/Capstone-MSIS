@@ -2,7 +2,7 @@
 
 Ripple is a proof of concept for the **IU Kelley MSIS Capstone (S546, Fall 2026)** with an industry sponsor. It gives a program manager, team managers and leadership one place to see how a product launch moves across teams: who owns each deliverable, how a slip ripples through dependencies to the launch, who has capacity, what a change would cost, and what needs a decision. It works at the level of **team commitments**, above tasks and tickets.
 
-> **All data is synthetic.** No real people, teams, systems, processes, dates or metrics appear anywhere, and nothing here is sponsor-approved. The persona switcher is a demonstration device, not a login.
+> **All data is synthetic.** No real people, teams, systems, processes, dates or metrics appear anywhere, and nothing here is sponsor-approved. The sign-in page is a demonstration device that chooses who acts, not authentication.
 
 ## Quick start
 
@@ -63,7 +63,9 @@ Project documents (charters, plans, RAID logs, minutes, decks) stay out of the r
 - **Build new project** — lay teams out on a canvas, link them, create the project on the server and ask each team for its resource plan.
 - **What-if** — move a deliverable's date and see what else moves and why, the effect on the launch, the buffer and the cost; request a decision or apply it.
 - **Inbox** — decisions for leadership (with notes), notifications to acknowledge or dispute, and the items that need attention.
-- **⌘K / Ctrl+K** search, persona switching from the profile menu, and a synthetic-data marker on every screen.
+- **⌘K / Ctrl+K** search, a demo sign-in that chooses who acts (not authentication), and a synthetic-data marker on every screen.
+
+**Team manager and leadership** sign in to their own views: a team manager to one department (people, hours, time off, what the team owes the launch), leadership to the budget and completion answers, the dates, the gates and the decisions ([`docs/role-views/README.md`](docs/role-views/README.md)).
 
 Who may see and do what is decided on the server (golden rule D06): a team manager's data never contains budget, cost, rates, the buffer or the hard stop.
 

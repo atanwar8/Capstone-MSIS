@@ -32,11 +32,18 @@ npx playwright install chromium  # only for screenshots (about 150 MB)
 | App, offline design build | `cd ripple-ui && VITE_RIPPLE_API=off npx vite --port 5175` | http://127.0.0.1:5175 |
 
 Start the API first; the connected app shows an error with a Retry button
-until it can load the workspace. Switch personas from the profile menu. To
-script a persona, set the browser's `localStorage["ripple.api.v1"]` to
-`{"personaId": "USR-016", "current": "LI-0001"}` and reload (`/api/personas`
-lists every user; `current` is `LI-0001`, the launch, or `PRJ-0002`, the
-Search refresh). In Claude Code the same three servers are the entries of
+until it can load the workspace. It opens on the sign-in page (`src/roles/`):
+pick a role and type the demo password, `P` for the program manager, `L` for
+leadership, or the capital first letter of a department for its team manager
+(`src/roles/session.ts`; a demo rule, not authentication). Signing in loads
+that person's workspace from the service, as the persona switcher did; Sign
+out is in the account menu at the top right. To script a person, set the
+browser's `localStorage["ripple.session.v1"]` to `{"role": "team", "userId":
+"USR-016", "teamId": "merch", "name": "Rahul Menon", "title": "Manager,
+Search & Merchandising"}` (`role` is `program`, `team` or `leadership`) and
+reload; `/api/personas` lists every user. The project the program manager has
+open is `localStorage["ripple.api.v1"].current` (`LI-0001`, the launch, or
+`PRJ-0002`, the Search refresh). In Claude Code the same three servers are the entries of
 `.claude/launch.json`.
 
 The local database is disposable: `python -m app.cli reset` rebuilds it (and

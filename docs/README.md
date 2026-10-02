@@ -70,6 +70,13 @@ Start with [`handoff.md`](handoff.md) if you are new.
 | `ui-review/baseline/` | Reference screenshots of the build (regenerable) | Record |
 | [`ui-review/tools/README.md`](ui-review/tools/README.md) | `capture.mjs`: screenshots of the offline build by view, width and persona | Current |
 
+## `role-views/` — the sign-in page, team manager and leadership views (Aryan, 29 Sep onward)
+
+| Document | What it is | Status |
+|---|---|---|
+| [`role-views/README.md`](role-views/README.md) | The three views, how a change flows between them, the ERD rows they write, what is connected to the service and what is not yet | Current |
+| [`role-views/POLISH.md`](role-views/POLISH.md) | The 29 Sep consistency pass over the views (typography, account menu); names a review server that no longer runs | History |
+
 ## `erd-v2/` — the data model revision of 25 Sep
 
 | Document | What it is | Status |

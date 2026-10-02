@@ -1,22 +1,18 @@
 # Role views: program manager, team manager and leadership
 
-Branch `codex/role-views-polish`, from `origin/main` at `6f28b73`; `main` is untouched. Frontend only; every name, date and figure is synthetic.
+Branch `codex/role-views-polish` (Aryan, 29 Sep 2026), merged with `main` on 1 Oct 2026 so it carries the backend, the connected app and PKG-0003. Every name, date and figure is synthetic.
 
 ## Run it
 
-```sh
-cd ripple-ui
-npm ci
-npx vite --host 127.0.0.1 --port 5188
-```
+The connected app (`docs/development.md`, section 2): start the API, then `npm run dev` in `ripple-ui/`, and open http://127.0.0.1:5174. The offline design build (`VITE_RIPPLE_API=off npx vite --port 5175`) runs the same screens on the bundled data and keeps every change in the browser.
 
 | View | Link | Sign in |
 | --- | --- | --- |
-| Program manager | http://127.0.0.1:5188/#/program | password `P` |
-| Team manager | http://127.0.0.1:5188/#/team | pick a department, then its capital first letter (Merchandising → `M`) |
-| Leadership | http://127.0.0.1:5188/#/leadership | password `L` |
+| Program manager | http://127.0.0.1:5174/#/program | password `P` |
+| Team manager | http://127.0.0.1:5174/#/team | pick a department, then its capital first letter (Merchandising → `M`) |
+| Leadership | http://127.0.0.1:5174/#/leadership | password `L` |
 
-The passwords are a demo rule in `src/roles/session.ts`, not access control. **Reset demo changes** (program manager's account menu) clears everything saved in the browser.
+The passwords are a demo rule in `src/roles/session.ts`, not access control: signing in chooses who acts, as the persona switcher did (D11), and the service still checks every right (D06). **Reset demo changes** (program manager's account menu) clears what the offline build saved in the browser; connected, the facts live in the service (`python -m app.cli reset` in `backend/` starts it over).
 
 ## The three views
 
@@ -40,7 +36,7 @@ The passwords are a demo rule in `src/roles/session.ts`, not access control. **R
 
 ## Changes flow between the views
 
-All three read and write one state (`src/roles/store.ts`); every open window reloads it when another saves.
+Offline, all three read and write one state (`src/roles/store.ts`) and every open window reloads it when another saves. Connected, each change is a call to the service and the view reloads the signed-in person's workspace; the first row and the send-back are not connected yet (see below).
 
 | Someone does | Everyone else sees |
 | --- | --- |
@@ -67,14 +63,15 @@ Every write is the ERD v2 row (`src/roles/api.ts`):
 
 The form fields are exactly the ERD's; nothing outside the model is collected. Team ids map to PKG-0003 (`PKG3_TEAM`; Merchandising is `TM-11`).
 
-## Connecting the backend
+## Connected to the Ripple service (1 Oct 2026)
 
-Set `VITE_RIPPLE_API=http://host:port`. `persist()` in `src/roles/api.ts` then POSTs each row as it is written:
+Signing in loads that person's workspace (`GET /api/workspace`), already redacted for their roles (D06), and the role views then use main's own endpoints through `act()` (`src/api/live.ts`): the call, the workspace again, then the confirmation or the service's reason.
 
-- `/api/people`, `/api/availability`, `/api/deliverables`, `/api/change-log` and `/api/approvals` take a POST;
-- `/api/deliverables/{id}` takes a PATCH for a lifecycle change.
-
-The screen updates first and a failed save is reported. Replacing the shared state with API reads is the remaining step.
+- **Team manager.** Add person → `POST /api/teams/{team}/people`. Log time off → `POST /api/people/{id}/availability` (an overlapping period is refused and planned hours in the period are flagged, D02). Accept, Start and Mark delivered → `POST /api/deliverables/{id}/checkins` with the stage, under the service's transition rules (forward only; Delivered needs the work complete and every criterion met or waived, D09). Acknowledge → `POST /api/notifications/{id}/respond`. Hours, free time, working days and holidays are the service's (`M.personWeek`, `M.isWorkday`), the same figures as the program manager's Workload grid.
+- **Program manager's board.** A card moves only by its owning team, forward, under the same rule; the program manager's drag is off.
+- **Leadership.** Budget and Complete are the service's cost and completion (D03: exact equality is "met", actual spend is unavailable, never "used"; D09: every deliverable closed and every gate passed). Approve and Decline → `POST /api/decisions/{id}`. The weekly bars show planned hours (the service prices the plan as a whole); there is no "to date" or by-phase cut.
+- **Not connected yet**, shown disabled with the reason on screen (`store.ts` `NOT_CONNECTED`): proposing a deliverable to a team; approving or sending back a delivery (on the service a deliverable closes through its team's check-in once every receiving team has confirmed receipt); signing a budget amount (the service's budget is set by deciding the program manager's request); removing time off. Each waits for a decision in `docs/backend-w4-w5/decisions.md`.
+- `persist()` in `src/roles/api.ts` is for the offline build only, when `VITE_RIPPLE_API` is an explicit `http(s)://` address.
 
 ## Sponsor guidance applied
 
@@ -87,4 +84,4 @@ The screen updates first and a failed save is reported. Replacing the shared sta
 
 ## Checks
 
-`npx tsc --noEmit`, `npm test` (71 checks) and `npm run build` pass. Both cascades were clicked through in two windows at 1440 px.
+`npx tsc --noEmit`, `npm test` (97 checks), `npm run build` and the backend's `python -m pytest -q` (106) pass after the merge. Connected, each save above was made against a fresh database on 1 Oct 2026 and the service's answer checked: a stage move the rules refuse, an overlapping period, a period with planned hours flagged, a person added, a decision approved. Offline, both cascades were clicked through in two windows at 1440 px (29 Sep).

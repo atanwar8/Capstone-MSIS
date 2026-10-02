@@ -15,7 +15,7 @@
  * program manager's Workload grid at once.
  */
 import React, { useEffect, useState } from "react";
-import { Check, Plus, RotateCcw, UserPlus, Workflow, CalendarDays } from "lucide-react";
+import { Plus, UserPlus, CalendarDays } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Icon } from "../App";
 import * as M from "../model";
@@ -212,60 +212,25 @@ export default function AddMember({
 }
 
 /*
- * Saved (bento-4): the person, then the team, then the records written,
- * each lighting in turn, with Replay.
+ * Saved: the confirmation after a person is added.
+ *
+ * h62 (round 9): the save confirms the way the workspace confirms one (the
+ * toast from store.ts addPerson, "<name> added to <team>"), and the dialog
+ * says it in plain words with the next steps, instead of the animated
+ * person → team → records diagram and its Replay. The line under the title
+ * keeps what the diagram listed (level, weekly hours, planned time off), so
+ * nothing the manager entered goes unconfirmed.
  */
 function Saved({ person, time, team, onAnother, onView, onDone }: { person: PersonRow; time: boolean; team: any; onAnother: () => void; onView: () => void; onDone: () => void }) {
-  const [step, setStep] = useState(0),
-    [run, setRun] = useState(1);
-  useEffect(() => {
-    setStep(0);
-    const t = [1, 2, 3].map((n) => window.setTimeout(() => setStep(n), n * 340));
-    return () => t.forEach(clearTimeout);
-  }, [run]);
-  const records = [
-    { table: "person", detail: `${LEVEL_WORD[person.level]} · ${person.weekly_hours} h a week` },
-    ...(time ? [{ table: "availability", detail: "Planned time off" }] : []),
-  ];
   return (
     <div className="rv-saved">
-      <div className="rv-flow">
-        <div className={"rv-flow-node" + (step >= 1 ? " lit" : "")}>
-          <Monogram name={person.name} size={30} />
-          <span>
-            <strong>{person.name}</strong>
-            <small>{person.title}</small>
-          </span>
-        </div>
-        <span className={"rv-flow-stem" + (step >= 2 ? " lit" : "")} />
-        <div className={"rv-flow-node hub" + (step >= 2 ? " lit" : "")}>
-          <Workflow size={16} />
-          <span>
-            <strong>{team.name}</strong>
-            <small>{step >= 3 ? "Saved" : "Saving"}</small>
-          </span>
-        </div>
-        <span className={"rv-flow-stem" + (step >= 3 ? " lit" : "")} />
-        <div className="rv-flow-targets" style={{ gridTemplateColumns: `repeat(${records.length}, 1fr)` }}>
-          {records.map((r) => (
-            <div key={r.table} className={"rv-flow-node target" + (step >= 3 ? " lit" : "")}>
-              <span className="rv-flow-tick">
-                <Check size={12} />
-              </span>
-              <span>
-                <strong>{r.table}</strong>
-                <small>{r.detail}</small>
-              </span>
-            </div>
-          ))}
-        </div>
-        <button className="rv-link rv-flow-replay" onClick={() => setRun((x) => x + 1)}>
-          <RotateCcw size={13} />
-          Replay
-        </button>
-      </div>
+      <Monogram name={person.name} size={42} />
       <DialogTitle className="rv-dialog-title">{person.name.split(" ")[0]} is on your team</DialogTitle>
-      <DialogDescription className="rv-dialog-sub">Their hours now count in your week and the program manager's plan.</DialogDescription>
+      <DialogDescription className="rv-dialog-sub">
+        {person.name}
+        {person.title ? ` · ${person.title}` : ""} · {LEVEL_WORD[person.level]} · {person.weekly_hours} h a week
+        {time ? " · planned time off saved" : ""}. Their hours now count in {team.name}'s week and the program manager's plan.
+      </DialogDescription>
       <div className="rv-saved-actions">
         <button className="rv-btn ghost" onClick={onAnother}>
           <UserPlus size={15} />

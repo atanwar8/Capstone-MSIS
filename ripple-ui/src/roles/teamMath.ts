@@ -16,6 +16,15 @@
  * assigned (to one or more projects), unassigned, or away; above 40 hours a
  * week is flagged as over capacity, never refused (25 Sep, 11:33).
  * Everything is computed at render and stored nowhere (invariant I-13).
+ *
+ * CONNECTED (since the merge with main, 1 Oct 2026): a day's capacity and
+ * planned hours are the Ripple service's (M.personWeek over its capacity
+ * arrays, D02), the same numbers main's Workload grid and person sheet read,
+ * so the three cannot disagree. Planned hours stay on a day off, where D02
+ * keeps them visible as a conflict. Working days and holidays follow the
+ * team's calendar on the service (M.isWorkday, D01). The deliverable rows
+ * name what the hours are for; hours the service plans beyond them are one
+ * "Plan" row per project, as on main's person sheet.
  */
 import * as M from "../model";
 import { managerOf } from "./session";
@@ -81,7 +90,19 @@ export const HOLIDAYS: Record<string, string> = {
   "2027-12-24": "Christmas",
 };
 
-export function workday(m: Pick<Member, "pattern">, date: string) {
+// Connected: the team's calendar on the service (D01), with the name above
+// where it is one of the six, else "Company holiday".
+const liveCalendar = (teamId: string) => {
+  const t: any = M.team(teamId);
+  return (M as any).LIVE_DATA?.calendars?.[t?.calendar_id || "MON_FRI"] || null;
+};
+export function holidayOn(m: Pick<Member, "teamId">, date: string): string | null {
+  if (M.LIVE) return liveCalendar(m.teamId)?.holidays?.includes(date) ? HOLIDAYS[date] || "Company holiday" : null;
+  return HOLIDAYS[date] || null;
+}
+
+export function workday(m: Pick<Member, "pattern" | "teamId">, date: string) {
+  if (M.LIVE) return M.isWorkday(m.teamId, date);
   if (HOLIDAYS[date]) return false;
   const w = dow(date);
   return m.pattern === "SUN_THU" ? w <= 4 : w >= 1 && w <= 5;
@@ -109,7 +130,48 @@ export interface DayFacts {
 
 const baselineOf = (state: any) => state?.projects?.find((p: any) => p.isBaseline) || state?.projects?.[0];
 
+function liveDayFacts(m: Member, date: string, state: any): DayFacts {
+  const week = M.personWeek(m.id, [date]),
+    base = baselineOf(state),
+    // The roster's own record (with its availability), as main's helpers expect.
+    person = (M.team(m.teamId) as any)?.members?.find((x: any) => x.id === m.id) || { id: m.id, availability: m.availability },
+    rows: DayRow[] = [];
+  for (const a of M.ASSIGNMENTS as any[]) {
+    if (a.resource_id !== m.id || a.effective_from > date || a.effective_to < date) continue;
+    const hours = M.assignmentHours(a, person, [date]);
+    if (!hours) continue;
+    const c = base?.data.commitments.find((x: any) => x.id === a.commitment_id);
+    rows.push({
+      key: a.assignment_id,
+      hours,
+      projectId: base?.id,
+      commitmentId: a.commitment_id,
+      label: c?.label || a.commitment_id,
+      name: c?.name || a.commitment_id,
+      level: c ? M.status(c, base.data).level : null,
+    });
+  }
+  for (const [pid, h] of Object.entries(week.byProject) as [string, number][]) {
+    const named = rows.filter((r) => r.projectId === pid).reduce((s, r) => s + r.hours, 0),
+      rest = h - named;
+    if (rest > 0.01) {
+      const pr = state?.projects?.find((x: any) => x.id === pid);
+      rows.push({ key: `${pid}:${m.id}`, hours: rest, projectId: pid, label: "Plan", name: pr?.name || pid, level: null });
+    }
+  }
+  return {
+    date,
+    work: workday(m, date),
+    holiday: holidayOn(m, date),
+    capacity: week.capacity,
+    assigned: week.hours,
+    away: awayOn(m, date),
+    rows,
+  };
+}
+
 export function dayFacts(m: Member, date: string, state: any): DayFacts {
+  if (M.LIVE) return liveDayFacts(m, date, state);
   const work = workday(m, date),
     away = awayOn(m, date),
     capacity = work ? (away ? away.fraction : m.capacity) * 8 : 0,

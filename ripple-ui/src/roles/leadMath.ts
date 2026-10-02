@@ -13,6 +13,14 @@
  * project built in Ripple is priced from its team-level hours
  * (state.allocations) at each team's blended rate, as budget() does.
  * Everything here is computed at render and stored nowhere (I-13).
+ *
+ * CONNECTED (since the merge with main, 1 Oct 2026): the Ripple service
+ * prices the plan (D03: dated planned hours × the rate for each level) and
+ * returns the forecast, the approved budget, its outcome and the cost by team
+ * and by person (project_data.cost); liveBudget reads those as they are. The
+ * service has no cost by phase, by week or "to date", and actual spend is not
+ * recorded (shown as unavailable, never zero, D03), so connected the page
+ * leaves those out and the weekly bars show the service's planned hours.
  */
 import * as M from "../model";
 
@@ -39,6 +47,61 @@ export interface Budget {
   weeks: number;
   from: string;
   to: string;
+  /** Connected: the figures are the service's; there is no "to date" split. */
+  live?: boolean;
+  /** What the weekly bars measure: cost offline, planned hours connected. */
+  weeklyUnit?: "money" | "hours";
+}
+
+function liveBudget(p: any): Budget {
+  const c = p.data.cost || {},
+    member: Record<string, any> = Object.fromEntries((M.teams as any[]).flatMap((t) => t.members.map((m: any) => [m.id, m]))),
+    byTeam = new Map<string, Slice>(),
+    bySen = new Map<string, Slice>(),
+    weekly = new Map<string, number>(),
+    monday = (d: string) => {
+      const w = new Date(d + "T12:00:00Z").getUTCDay();
+      return M.addDays(d, w === 0 ? -6 : 1 - w);
+    };
+  for (const [teamId, v] of Object.entries(c.by_team || {}) as [string, number][]) {
+    const t: any = (M.teams as any[]).find((x) => x.sourceId === teamId);
+    add(byTeam, t?.id || teamId, t?.name || teamId, v, 0, t?.icon);
+  }
+  for (const [personId, v] of Object.entries(c.by_person || {}) as [string, number][]) {
+    const r = member[personId],
+      sen = r?.is_unit ? "UNIT" : r?.seniority || "MID";
+    add(bySen, sen, sen === "UNIT" ? "Contract capacity" : sen[0] + sen.slice(1).toLowerCase(), v, 0);
+  }
+  // The service's planned hours for this project, day by day, summed by week.
+  const cap = (M as any).LIVE_DATA?.capacity;
+  if (cap)
+    for (const row of Object.values(cap.people || {}) as any[]) {
+      const arr = row.proj?.[p.id];
+      if (!arr) continue;
+      arr.forEach((h: number, i: number) => {
+        if (!h) return;
+        const k = monday(M.addDays(cap.from, i));
+        weekly.set(k, (weekly.get(k) || 0) + h);
+      });
+    }
+  const weeksList = [...weekly.entries()]
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([week, cost]) => ({ week, cost, past: M.addDays(week, 6) < SNAP || (week <= SNAP && M.addDays(week, 6) >= SNAP) }));
+  return {
+    total: c.forecast_total || 0,
+    toDate: 0,
+    byTeam: sorted(byTeam),
+    byPhase: [],
+    bySeniority: sorted(bySen),
+    weekly: weeksList,
+    people: Object.keys(c.by_person || {}).length,
+    assignments: 0,
+    weeks: weeksList.length,
+    from: p.start,
+    to: p.target,
+    live: true,
+    weeklyUnit: "hours",
+  };
 }
 
 function add(map: Map<string, Slice>, key: string, label: string, total: number, toDate: number, icon?: string) {
@@ -50,6 +113,7 @@ function add(map: Map<string, Slice>, key: string, label: string, total: number,
 const sorted = (m: Map<string, Slice>) => [...m.values()].sort((a, b) => b.total - a.total);
 
 export function projectBudget(p: any, state: any): Budget {
+  if (M.LIVE) return liveBudget(p);
   const byTeam = new Map<string, Slice>(),
     byPhase = new Map<string, Slice>(),
     bySen = new Map<string, Slice>(),
@@ -129,6 +193,7 @@ export function projectBudget(p: any, state: any): Budget {
     weeks: Math.round(weeksBetween(from, to)),
     from,
     to,
+    weeklyUnit: "money",
   };
 }
 
@@ -190,10 +255,10 @@ export function history(p: any) {
   return rows;
 }
 
-/** Gate dates with their computed status (RippleLogic.gateStatus). */
+/** Gate dates with their computed status (the service's when connected, D08). */
 export function gates(p: any) {
   return p.data.milestones.map((g: any) => ({
     ...g,
-    level: (window as any).RippleLogic.gateStatus(g, { data: p.data }).level,
+    level: M.gateStatus(g, p.data).level,
   }));
 }

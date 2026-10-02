@@ -26,9 +26,12 @@ import {
   managerOf,
 } from "./session";
 import { Monogram } from "./kit";
+import { launchProject } from "./api";
 
+// The launch's live signals: the service's workspace when connected, else the
+// offline bundle (api.ts launchProject).
 function signals() {
-  const p = M.baseline(),
+  const p = launchProject(),
     data = p.data,
     out: { kind: string; tone: string; title: string; meta: string }[] = [];
   for (const c of data.commitments) {
@@ -68,7 +71,8 @@ export default function Login({
     [show, setShow] = useState(false),
     [error, setError] = useState(""),
     [q, setQ] = useState(""),
-    feed = useMemo(signals, []);
+    feed = useMemo(signals, []),
+    launch = useMemo(launchProject, []);
   const choose = (r: RoleKey) => {
     setRole(r);
     setAccount(r === "team" ? "merch" : accountsFor(r)[0]?.id || "");
@@ -100,7 +104,7 @@ export default function Login({
             <Icon name="Waves" size={25} />
           </span>
           <span>
-            Ripple<small>Grainger workspace</small>
+            Ripple<small>Synthetic workspace</small>
           </span>
         </div>
         <form onSubmit={submit} className="rv-auth-card" noValidate>
@@ -251,7 +255,9 @@ export default function Login({
       </section>
       <aside className="rv-auth-side" aria-label="What is happening in the launch">
         <div className="rv-auth-side-copy">
-          <span className="rv-chip">Family F → Channel W · snapshot {M.fmt(M.SNAPSHOT)}, 2027</span>
+          <span className="rv-chip">
+            {launch.subtitle} · snapshot {M.fmt(M.SNAPSHOT)}, {M.SNAPSHOT.slice(0, 4)}
+          </span>
           <h2>One launch. Three ways in.</h2>
           <p>The same launch data, seen by the people who plan it, staff it and fund it.</p>
         </div>

@@ -435,6 +435,10 @@ const SEEDED_AVAILABILITY = new Map(
 const LEVEL_CODE = { junior: "JUNIOR", mid: "MID", senior: "SENIOR", lead: "LEAD" };
 let enteredKey = null;
 export function applyEntered(state) {
+  // Connected to the Ripple service (Stage 3), people and time off are server
+  // records: the workspace already carries them in teams[].members, and the
+  // seeded lists above are the offline bundle's, so nothing is laid over.
+  if (LIVE) return;
   const people = state?.people || [],
     avail = state?.availability || [],
     key = JSON.stringify([people, avail]);

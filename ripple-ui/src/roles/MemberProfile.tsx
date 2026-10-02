@@ -18,7 +18,7 @@ import { CalendarPlus, ChevronLeft, ChevronRight, Network, Trash2, Plane, Clock3
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Status } from "../App";
 import * as M from "../model";
-import { LEVEL_WORD, REASONS, REASON_WORD, Reason, availabilityRow } from "./api";
+import { LEVEL_WORD, REASONS, REASON_WORD, Reason, availabilityRow, currentProject } from "./api";
 import { Update, logTimeOff, removeTimeOff } from "./store";
 import { KIND_TONE, Member, SNAPSHOT_WEEK, dayFacts, lifetime, mondayOf, reportingLine, weekFacts, workday } from "./teamMath";
 import { Monogram, Pill, StatStrip } from "./kit";
@@ -253,7 +253,8 @@ export function AvailabilityCalendar({ m, state, week, update, actor, teamId }: 
   const presets = [
     { label: "This week", from: SNAPSHOT_WEEK, to: M.addDays(SNAPSHOT_WEEK, 6) },
     { label: "Next week", from: M.addDays(SNAPSHOT_WEEK, 7), to: M.addDays(SNAPSHOT_WEEK, 13) },
-    { label: "To launch", from: M.SNAPSHOT, to: "2027-04-23" },
+    // The target of the project the program manager has open (data, not a typed date).
+    { label: "To launch", from: M.SNAPSHOT, to: currentProject(state).target },
   ].map((p) => {
     let cap = 0,
       asg = 0;
@@ -300,10 +301,11 @@ export function AvailabilityCalendar({ m, state, week, update, actor, teamId }: 
     });
   })();
 
-  const save = () => {
+  const save = async () => {
     if (!range.from) return;
     const row = availabilityRow(m.id, { from: range.from, to: range.to || range.from, fraction, reason }, actor.id);
-    logTimeOff(update, state, row, { id: m.id, name: m.name }, teamId, actor);
+    // Keep the chosen dates when the save was refused (an overlapping period, D02).
+    if (!(await logTimeOff(update, state, row, { id: m.id, name: m.name }, teamId, actor))) return;
     setLogging(false);
     setRange({ from: null, to: null });
   };

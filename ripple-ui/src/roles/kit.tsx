@@ -191,7 +191,7 @@ export function RoleTopBar({
         <span className="rv-brand-mark">
           <Icon name="Waves" size={25} />
         </span>
-        <span className="rv-brand-name">Ripple<small>Grainger workspace</small></span>
+        <span className="rv-brand-name">Ripple<small>Synthetic workspace</small></span>
       </div>
       <nav className="rv-crumbs" aria-label="Breadcrumb">
         {crumbs.map((c, i) => (

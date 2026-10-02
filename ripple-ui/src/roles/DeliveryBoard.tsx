@@ -25,6 +25,11 @@
  *  - Every change goes through roles/store.ts: the lifecycle, a CHANGE_LOG
  *    row, an APPROVAL row for a decision, and a notification to the other
  *    side, so the team manager's page shows it at once.
+ *  - Connected to the Ripple service (since the merge with main, 1 Oct
+ *    2026), the service's rule applies instead: only the owning team moves
+ *    its deliverable, forward only, through a check-in (store.ts
+ *    LIVE_MOVES); approving, sending back and proposing are shown disabled
+ *    with the reason (store.ts NOT_CONNECTED) until Aneesh decides them.
  */
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -43,7 +48,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Icon } from "../App";
 import * as M from "../model";
 import { phaseShort } from "./api";
-import { LIFECYCLE_WORD, NewDeliverable, proposeDeliverable, setLifecycle } from "./store";
+import { LIFECYCLE_WORD, NOT_CONNECTED, NewDeliverable, proposeDeliverable, setLifecycle } from "./store";
 import { Monogram } from "./kit";
 
 type Stage = "PROPOSED" | "ACCEPTED" | "IN_PROGRESS" | "DELIVERED" | "CLOSED";
@@ -143,6 +148,13 @@ export default function DeliveryBoard({
     if (from === to || from === "CANCELLED" || me.view === "P3") return { ok: false };
     const order = STAGES.map((s) => s.key),
       fwd = order.indexOf(to) > order.indexOf(from as Stage);
+    if (M.LIVE) {
+      if (!own(c)) return { ok: false, why: `Only ${M.team(c.owner_team_id)?.name} moves this deliverable.` };
+      if (!fwd) return { ok: false, why: "Work moves forward only; moving it back needs a rebaseline approval." };
+      if (to === "CLOSED") return { ok: false, why: NOT_CONNECTED.review };
+      if (from === "PROPOSED" && to !== "ACCEPTED") return { ok: false, why: "Accept it first." };
+      return { ok: true, kind: to === "ACCEPTED" ? "accepted" : to === "DELIVERED" ? "delivered" : "started" };
+    }
     if (from === "PROPOSED")
       return own(c) && to === "ACCEPTED"
         ? { ok: true, kind: "accepted" }
@@ -290,7 +302,7 @@ export default function DeliveryBoard({
         <div className="kb-cols">
           {columns.map((col) => {
             const flag =
-              col.key === "DELIVERED" && isPM && col.cards.length
+              col.key === "DELIVERED" && isPM && !M.LIVE && col.cards.length
                 ? "Review"
                 : col.key === "PROPOSED" && col.cards.some(own)
                   ? "Accept"
@@ -303,7 +315,13 @@ export default function DeliveryBoard({
                   {flag && <span className="kb-flag">{flag}</span>}
                   {/* A new deliverable starts in Proposed, so it is added here. */}
                   {col.key === "PROPOSED" && isPM && (
-                    <button className="kb-add" onClick={() => setAdding(true)} aria-label="New deliverable" title="New deliverable">
+                    <button
+                      className="kb-add"
+                      onClick={() => setAdding(true)}
+                      disabled={M.LIVE}
+                      aria-label="New deliverable"
+                      title={M.LIVE ? NOT_CONNECTED.propose : "New deliverable"}
+                    >
                       <Plus size={15} />
                     </button>
                   )}
@@ -318,9 +336,9 @@ export default function DeliveryBoard({
                       dragging={dragging === c.id}
                       flash={flash === c.id}
                       waits={openWaits(c)}
-                      movable={me.view !== "P3" && (isPM || own(c))}
+                      movable={me.view !== "P3" && (M.LIVE ? own(c) : isPM || own(c))}
                       onPointerDown={(e: React.PointerEvent<HTMLElement>) => {
-                        if (me.view === "P3" || !(isPM || own(c)) || e.button !== 0 || e.pointerType === "touch") return;
+                        if (me.view === "P3" || !(M.LIVE ? own(c) : isPM || own(c)) || e.button !== 0 || e.pointerType === "touch") return;
                         const r = e.currentTarget.getBoundingClientRect();
                         drag.current = { id: c.id, x0: e.clientX, y0: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, w: r.width, started: false };
                       }}
@@ -328,7 +346,9 @@ export default function DeliveryBoard({
                     />
                   ))}
                   {!col.cards.length &&
-                    (col.key === "PROPOSED" && isPM && !dragging ? (
+                    (col.key === "PROPOSED" && isPM && !dragging && M.LIVE ? (
+                      <div className="kb-empty">{NOT_CONNECTED.propose}</div>
+                    ) : col.key === "PROPOSED" && isPM && !dragging ? (
                       <button className="kb-empty add" onClick={() => setAdding(true)}>
                         <Plus size={14} />
                         New deliverable
@@ -527,9 +547,9 @@ function Detail({ c, p, state, deps, isPM, own, sendBackOpen, setSendBackOpen, o
   const next: { label: string; to: Stage; kind: any; icon: any } | null =
     stage === "PROPOSED" && own
       ? { label: "Accept", to: "ACCEPTED", kind: "accepted", icon: Check }
-      : stage === "ACCEPTED" && (own || isPM)
+      : stage === "ACCEPTED" && (own || (isPM && !M.LIVE))
         ? { label: "Start", to: "IN_PROGRESS", kind: "started", icon: Play }
-        : stage === "IN_PROGRESS" && (own || isPM)
+        : stage === "IN_PROGRESS" && (own || (isPM && !M.LIVE))
           ? { label: "Mark delivered", to: "DELIVERED", kind: "delivered", icon: PackageCheck }
           : null;
 
@@ -587,16 +607,17 @@ function Detail({ c, p, state, deps, isPM, own, sendBackOpen, setSendBackOpen, o
 
       {stage === "DELIVERED" && isPM && !sendBackOpen && (
         <div className="kb-actions">
-          <button className="rv-btn primary" onClick={() => onMove("CLOSED", "approved")}>
+          <button className="rv-btn primary" disabled={M.LIVE} onClick={() => onMove("CLOSED", "approved")}>
             <Check size={15} />
             Approve
           </button>
-          <button className="rv-btn" onClick={() => setSendBackOpen(true)}>
+          <button className="rv-btn" disabled={M.LIVE} onClick={() => setSendBackOpen(true)}>
             <CornerUpLeft size={15} />
             Send back
           </button>
         </div>
       )}
+      {stage === "DELIVERED" && isPM && M.LIVE && <p className="kb-note">{NOT_CONNECTED.review}</p>}
       {sendBackOpen && isPM && (
         <form
           className="kb-sendback"

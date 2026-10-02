@@ -12,8 +12,11 @@
  * exactly as before.
  */
 import React, { Suspense, lazy, useEffect, useState } from "react";
+import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import App from "../App";
+import * as M from "../model";
+import { loadPrefs, loadWorkspace, savePrefs } from "../api/live";
 import Login from "./Login";
 import { Session, clearSession, readSession, routeRole, writeSession } from "./session";
 import "./roles.css";
@@ -21,9 +24,22 @@ import "./roles.css";
 const TeamView = lazy(() => import("./TeamView"));
 const LeadershipView = lazy(() => import("./LeadershipView"));
 
+/*
+ * Connected to the Ripple service (main.tsx: Boot loads a workspace before
+ * this renders), each person sees the workspace the service builds for them
+ * (D06: a team manager's copy carries no cost, budget, rates, buffer or hard
+ * stop). Signing in therefore loads the signed-in person's workspace, and
+ * saves them as the acting persona (ripple.api.v1) so a reload opens the same
+ * one. The demo sign-in chooses who acts, as the persona switcher did; it is
+ * not authentication (D11).
+ */
+const actingId = () => (M as any).LIVE_DATA?.actor?.id || null;
+
 export default function Gateway() {
   const [session, setSession] = useState<Session | null>(readSession),
-    [route, setRoute] = useState(routeRole());
+    [route, setRoute] = useState(routeRole()),
+    // Connected: whether the loaded workspace is the signed-in person's.
+    [loadedFor, setLoadedFor] = useState<string | null>(() => (M.LIVE ? actingId() : null));
   useEffect(() => {
     const fn = () => setRoute(routeRole());
     window.addEventListener("hashchange", fn);
@@ -33,6 +49,14 @@ export default function Gateway() {
   useEffect(() => {
     if (session && !route) window.location.hash = "#/" + session.role;
   }, [session, route]);
+  // Connected: a saved session for someone other than the loaded workspace's
+  // person (signed in before the last reload) loads theirs before the view opens.
+  useEffect(() => {
+    if (!M.LIVE || !session || loadedFor === session.userId) return;
+    loadWorkspace(session.userId)
+      .then(() => setLoadedFor(session.userId))
+      .catch((e) => toast.error(e?.message || "That person's workspace could not be loaded"));
+  }, [session, loadedFor]);
 
   if (new URLSearchParams(window.location.search).has("lab")) return <App />;
 
@@ -50,7 +74,17 @@ export default function Gateway() {
     setRoute(null);
     window.location.hash = "#/";
   };
-  const signIn = (s: Session) => {
+  const signIn = async (s: Session) => {
+    if (M.LIVE) {
+      try {
+        await loadWorkspace(s.userId);
+      } catch (e: any) {
+        toast.error(e?.message || "That person's workspace could not be loaded");
+        return;
+      }
+      savePrefs({ ...loadPrefs(), personaId: s.userId });
+      setLoadedFor(s.userId);
+    }
     writeSession(s);
     setSession(s);
     setRoute(s.role);
@@ -70,6 +104,8 @@ export default function Gateway() {
         <Toaster theme="dark" position="bottom-right" richColors closeButton />
       </>
     );
+
+  if (M.LIVE && loadedFor !== session.userId) return <div className="rv-loading">Loading your view…</div>;
 
   return (
     <Suspense fallback={<div className="rv-loading">Loading your view…</div>}>

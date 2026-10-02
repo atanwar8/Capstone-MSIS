@@ -39,7 +39,7 @@ import { Icon } from "../App";
 import * as M from "../model";
 import { LEVEL_WORD, currentProject, phaseShort } from "./api";
 import { Session, managerOf } from "./session";
-import { LIFECYCLE_WORD, setLifecycle, useSharedState } from "./store";
+import { LIFECYCLE_WORD, acknowledge as respond, setLifecycle, useSharedState } from "./store";
 import { KIND_TONE, KIND_WORD, Kind, SNAPSHOT_WEEK, lifetime, reportingLine, teamMembers, weekFacts } from "./teamMath";
 import MemberProfile, { ProfileTab, ReportingLine } from "./MemberProfile";
 import AddMember from "./AddMember";
@@ -101,10 +101,11 @@ export default function TeamView({ session, onSignOut }: { session: Session; onS
     feed = useMemo(() => M.notificationFeed(p.data, state, p.id), [p, state]),
     proposals = owed.filter((c: any) => c.state === "PROPOSED"),
     // Addressed to this team, not yet answered, not raised by this manager,
-    // and not already listed as a proposal to accept.
+    // and not already listed as a proposal to accept. Connected, the feed is
+    // what the service routed to this manager (D12), each with its own answer.
     notes = feed.filter(
       (n: any) =>
-        n.source === "app" &&
+        (M.LIVE ? n.source === "server" && !n.ack : n.source === "app") &&
         n.teamIds.includes(team.id) &&
         !acks[n.id] &&
         n.byName !== session.name &&
@@ -129,11 +130,7 @@ export default function TeamView({ session, onSignOut }: { session: Session; onS
     openMember = members.find((m) => m.id === open?.id) || null,
     isNow = week === SNAPSHOT_WEEK,
     weekLabel = `${M.fmt(week)} – ${M.fmt(M.addDays(week, 6))}`,
-    acknowledge = (n: any) =>
-      update((s) => {
-        s.acks = s.acks || {};
-        s.acks[n.id] = { state: "ACKNOWLEDGED", by: session.name, at: new Date().toISOString() };
-      }, `Acknowledged: ${n.title}`);
+    acknowledge = (n: any) => respond(update, n, actor);
 
   const profile = (
     <ProfileCard
@@ -371,8 +368,8 @@ export default function TeamView({ session, onSignOut }: { session: Session; onS
           </div>
         </section>
         <footer className="rv-foot">
-          <span>Ripple · synthetic demo data · snapshot {M.fmt(M.SNAPSHOT)}, 2027</span>
-          <span>Saved in this browser</span>
+          <span>Ripple · synthetic demo data · snapshot {M.fmt(M.SNAPSHOT)}, {M.SNAPSHOT.slice(0, 4)}</span>
+          <span>{M.LIVE ? "Saved to the Ripple service" : "Saved in this browser"}</span>
         </footer>
       </main>
 

@@ -29,11 +29,14 @@
  *                 availability change · scenario · over capacity · hard-stop
  *                 risk), source_type, source_id, created_at, ack_state
  *
- * HOW: the view builds the row here, puts it in the shared state
- * (store.ts, which every role reads) and calls `persist`. With no backend
- * configured, `persist` does nothing and the shared state is the store.
- * With VITE_RIPPLE_API set, `persist` POSTs the same row to
- * `${VITE_RIPPLE_API}/api/<table>` and reports a failure. The deliverable
+ * HOW: connected to the Ripple service (the default since the merge with
+ * main), store.ts sends each change to main's own endpoints through act()
+ * and the service writes the rows, the change log and the notifications. In
+ * the offline design build (VITE_RIPPLE_API=off) the view builds the row
+ * here, puts it in the shared state (store.ts, which every role reads) and
+ * calls `persist`, which does nothing unless VITE_RIPPLE_API is an explicit
+ * http(s) address, where it POSTs the row to `<address>/api/<table>` and
+ * reports a failure. The deliverable
  * rows keep the bundle's field names (commitments[], owner_team_id,
  * state) because every screen of the program manager's workspace reads
  * them; `deliverableRow` maps them to the ERD names for the API.
@@ -173,16 +176,26 @@ export function deliverableRow(c: any) {
   };
 }
 
-const API = ((import.meta as any).env?.VITE_RIPPLE_API as string) || "";
+/*
+ * Since the merge with main (1 Oct 2026), VITE_RIPPLE_API follows main's
+ * meaning (src/api/live.ts): unset runs the app against the Ripple service
+ * through the /api forwarder, and "off" is the offline design build. Against
+ * the service, store.ts writes through main's endpoints with act() and never
+ * reaches persist(). In the offline build there is no service, so persist()
+ * only sends a row when VITE_RIPPLE_API is an explicit http(s) address, the
+ * hand-off this file was written for.
+ */
+const API_SETTING = ((import.meta as any).env?.VITE_RIPPLE_API as string) || "";
+const API = /^https?:\/\//.test(API_SETTING) ? API_SETTING.replace(/\/$/, "") : "";
 export const API_CONNECTED = !!API;
 
 /**
- * Send one row to the backend when one is configured. The screen has
- * already shown the change (it is in the shared state); a failure is
- * reported, not silently dropped.
+ * Offline build only: send one row to a backend at an explicit address. The
+ * screen has already shown the change (it is in the shared state); a failure
+ * is reported, not silently dropped.
  */
 export async function persist(table: string, row: unknown, method: "POST" | "PATCH" = "POST") {
-  if (!API) return;
+  if (M.LIVE || !API) return;
   try {
     const r = await fetch(`${API}/api/${table}`, {
       method,
@@ -198,6 +211,24 @@ export async function persist(table: string, row: unknown, method: "POST" | "PAT
 /** The project a role view reads: the one the program manager has open. */
 export const currentProject = (state: any) =>
   state.projects.find((p: any) => p.id === state.current) || state.projects[0];
+
+/*
+ * The launch itself, for screens that render before any state exists (the
+ * sign-in page): the service's baseline project when connected, else the
+ * offline bundle's. Its subtitle and dates come from the data, not from text
+ * written into a screen.
+ */
+export const launchProject = () =>
+  M.LIVE
+    ? (M as any).LIVE_DATA.projects.find((p: any) => p.isBaseline) || (M as any).LIVE_DATA.projects[0]
+    : M.baseline();
+
+/*
+ * The service's AVAILABILITY.reason values (backend/app/api/schemas.py
+ * AvailabilityIn) for the three reasons the role views offer. "Other work" is
+ * stored as OTHER with that description, so the record still says why.
+ */
+export const SERVICE_REASON: Record<string, string> = { PTO: "PTO", PARTIAL: "PARTIAL_ALLOCATION", OTHER_WORK: "OTHER" };
 
 /** Short phase names for the launch path (bundle phases L0 to L9). */
 export const PHASE_SHORT: Record<string, string> = {

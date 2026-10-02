@@ -80,14 +80,16 @@ export default function AddMember({
     },
     ok = !errs.name && !errs.title && !errs.dates;
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
     setTried(true);
     if (!ok) return;
     const person = personRow({ name: f.name, title: f.title, level: f.level, weeklyHours: f.weeklyHours }, team.id, actor.id),
       time = f.timeOff ? availabilityRow(person.person_id, { from: f.from, to: f.to, fraction: 0, reason: f.reason }, actor.id) : null;
-    addPerson(update, person, time);
-    setSaved({ person, time: !!time });
+    // Connected, the service issues the person's id; a refused save keeps the form as typed.
+    const id = await addPerson(update, person, time);
+    if (!id) return;
+    setSaved({ person: { ...person, person_id: id }, time: !!time });
   }
 
   return (

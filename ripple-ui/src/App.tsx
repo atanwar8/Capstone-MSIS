@@ -420,7 +420,9 @@ export default function App({
   };
   useEffect(() => {
     const fn = (e: StorageEvent) => {
-      if (e.key !== "ripple.react.v4" || !e.newValue) return;
+      // Connected, the facts live in the Ripple service and the browser keeps
+      // no shared copy (src/api/live.ts), so there is nothing to reload.
+      if (M.LIVE || e.key !== "ripple.react.v4" || !e.newValue) return;
       fromStorage.current = true;
       setState((s) => ({ ...M.initial(), personaId: s.personaId }));
     };

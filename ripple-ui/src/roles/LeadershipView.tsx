@@ -17,6 +17,14 @@
  * budget) against the forecast cost (leadMath.ts: the model's budget plus
  * approved decisions). The hard stop is shown because leadership may read
  * it (invariant I-09). Everything else is computed on render (I-13).
+ *
+ * CONNECTED (since the merge with main, 1 Oct 2026): the two answers are the
+ * Ripple service's. Budget: its forecast, its approved budget and its
+ * outcome (D03: exact equality is "met"; actual spend is not recorded, so it
+ * is shown as unavailable, never as "used"). Complete: its completion rule
+ * (D09: every non-cancelled deliverable closed and every gate passed).
+ * Decisions are recorded by the service (store.ts decide); a budget changes
+ * only by approving the program manager's request there.
  */
 import React, { useMemo, useState } from "react";
 import { CalendarDays, Check, Download, Flag, GitPullRequest, ShieldAlert, TrendingUp, X, Wallet } from "lucide-react";
@@ -28,7 +36,7 @@ import TimelineBoard from "../TimelineBoard";
 import { CommitmentPanel } from "../Panels";
 import * as M from "../model";
 import { Session } from "./session";
-import { approveBudget, useSharedState } from "./store";
+import { NOT_CONNECTED, approveBudget, decide as record, useSharedState } from "./store";
 import { gates, history, launchDates, projectBudget, Slice } from "./leadMath";
 import { CountUp, Delta, ProfileCard, RoleTopBar, Segmented, Sparkline, moneyK } from "./kit";
 
@@ -55,24 +63,37 @@ export default function LeadershipView({ session, onSignOut }: { session: Sessio
     pending = decisions.filter((d: any) => d.state === "Pending"),
     pendingCost = pending.reduce((s: number, d: any) => s + (d.cost || 0), 0),
     approvedExtra = decisions.filter((d: any) => d.state === "Approved" || d.state === "Applied").reduce((s: number, d: any) => s + (d.cost || 0), 0),
-    forecast = b.total + approvedExtra,
-    approved = p.approved_budget || null,
+    cost = M.LIVE ? p.data.cost || {} : null,
+    forecast = M.LIVE ? b.total : b.total + approvedExtra,
+    approved = M.LIVE ? cost.approved_budget ?? null : p.approved_budget || null,
     variance = approved ? forecast - approved : 0,
-    budgetState = !approved ? "unset" : variance > approved * 0.005 ? "over" : variance < -approved * 0.005 ? "under" : "on",
+    budgetState = M.LIVE
+      ? ({ UNDER: "under", MET: "on", OVER: "over" } as Record<string, string>)[cost.budget_outcome] || "unset"
+      : !approved
+        ? "unset"
+        : variance > approved * 0.005
+          ? "over"
+          : variance < -approved * 0.005
+            ? "under"
+            : "on",
+    completion = M.LIVE ? p.data.status?.completion || null : null,
+    complete = completion ? !!completion.complete : delivered === active.length,
     canApprove = M.can(me, "approve_budget"),
     seeHard = M.can(me, "see_hard_stop"),
     passed = p.data.milestones.filter((g: any) => g.state === "PASSED").length,
     last = hist[hist.length - 1],
     prev = hist[hist.length - 2] || last,
-    burnPct = b.total ? Math.round((b.toDate / b.total) * 100) : 0;
+    // Offline: planned allocation through today as a share of the plan.
+    // Connected: the forecast as a share of the approved budget (no actuals).
+    burnPct = M.LIVE
+      ? approved
+        ? Math.min(100, Math.round((forecast / approved) * 100))
+        : 0
+      : b.total
+        ? Math.round((b.toDate / b.total) * 100)
+        : 0;
 
-  const decide = (d: any, outcome: "Approved" | "Declined") =>
-    update((s) => {
-      const x = s.decisions.find((y: any) => y.id === d.id);
-      x.state = outcome;
-      x.decided_by = me.id;
-      x.decided_at = new Date().toISOString();
-    }, `${outcome}: ${d.name}`);
+  const decide = (d: any, outcome: "Approved" | "Declined") => record(update, d, outcome, actor);
 
   const exportBudget = () => {
     const blob = new Blob(
@@ -182,16 +203,21 @@ export default function LeadershipView({ session, onSignOut }: { session: Sessio
                 " · no approved budget yet"
               )}
             </p>
-            <div className="ld-burn" aria-label={`${burnPct}% of the plan used`}>
+            <div className="ld-burn" aria-label={M.LIVE ? `Forecast is ${burnPct}% of the approved budget` : `${burnPct}% of the plan used`}>
               <i style={{ width: `${burnPct}%` }} />
             </div>
             <div className="ld-answer-foot">
               <small>
-                {M.money(b.toDate)} used to date · {burnPct}%
+                {M.LIVE ? (approved ? `${burnPct}% of approved · actual spend not recorded yet` : "Actual spend not recorded yet") : `${M.money(b.toDate)} used to date · ${burnPct}%`}
                 {pendingCost ? ` · ${M.money(pendingCost)} pending` : ""}
               </small>
               {canApprove && (
-                <button className="rv-btn sm" onClick={() => setSigning(true)}>
+                <button
+                  className="rv-btn sm"
+                  disabled={M.LIVE}
+                  title={M.LIVE ? NOT_CONNECTED.budget : undefined}
+                  onClick={() => setSigning(true)}
+                >
                   {approved ? "Revise" : "Approve budget"}
                 </button>
               )}
@@ -201,7 +227,7 @@ export default function LeadershipView({ session, onSignOut }: { session: Sessio
             <header>
               <Check size={15} />
               <span>Complete</span>
-              <span className={"ld-verdict " + (delivered === active.length ? "on" : "unset")}>{delivered === active.length ? "Yes" : "Not yet"}</span>
+              <span className={"ld-verdict " + (complete ? "on" : "unset")}>{complete ? "Yes" : "Not yet"}</span>
             </header>
             <strong className="ld-big">
               <CountUp value={delivered} />
@@ -209,6 +235,7 @@ export default function LeadershipView({ session, onSignOut }: { session: Sessio
             </strong>
             <p>
               Deliverables delivered · {progress}% of the work done
+              {completion && !completion.complete && completion.reason ? ` · ${completion.reason}` : ""}
             </p>
             <div className="ld-burn" aria-label={`${progress}% done`}>
               <i style={{ width: `${progress}%` }} />
@@ -291,7 +318,7 @@ export default function LeadershipView({ session, onSignOut }: { session: Sessio
         </section>
 
         <section className="ld-bento two">
-          <Histogram weekly={b.weekly} />
+          <Histogram weekly={b.weekly} unit={b.weeklyUnit || "money"} />
           <DatesCard dates={dates} gates={gateRows} seeHard={seeHard} />
         </section>
 
@@ -299,15 +326,29 @@ export default function LeadershipView({ session, onSignOut }: { session: Sessio
           <div className="rv-section-head">
             <div>
               <h2>Where the budget goes</h2>
-              <p>Hours × the rate for each level. “To date” is planned allocation through today.</p>
+              <p>
+                {b.live
+                  ? "Planned hours × the rate for each level, priced by the Ripple service."
+                  : "Hours × the rate for each level. “To date” is planned allocation through today."}
+              </p>
             </div>
             <div className="rv-section-actions">
-              <Segmented label="Basis" value={basis} onChange={setBasis} options={[["plan", "Full plan"], ["date", "To date"]]} />
-              <Segmented label="Break down by" value={cut} onChange={setCut} options={[["team", "Team"], ["phase", "Phase"], ["seniority", "Level"]]} />
+              {!b.live && <Segmented label="Basis" value={basis} onChange={setBasis} options={[["plan", "Full plan"], ["date", "To date"]]} />}
+              <Segmented
+                label="Break down by"
+                value={b.live && cut === "phase" ? "team" : cut}
+                onChange={setCut}
+                options={b.live ? [["team", "Team"], ["seniority", "Level"]] : [["team", "Team"], ["phase", "Phase"], ["seniority", "Level"]]}
+              />
             </div>
           </div>
           <article className="ld-card">
-            <Breakdown slices={cut === "team" ? b.byTeam : cut === "phase" ? b.byPhase : b.bySeniority} basis={basis} total={basis === "plan" ? b.total : b.toDate} />
+            <Breakdown
+              slices={cut === "seniority" ? b.bySeniority : cut === "phase" && !b.live ? b.byPhase : b.byTeam}
+              basis={b.live ? "plan" : basis}
+              split={!b.live}
+              total={b.live || basis === "plan" ? b.total : b.toDate}
+            />
           </article>
         </section>
 
@@ -332,7 +373,7 @@ export default function LeadershipView({ session, onSignOut }: { session: Sessio
                 d = launchDates(pr),
                 ls = pr.data.commitments.filter((c: any) => c.state !== "CANCELLED").map((c: any) => M.status(c, pr.data).level),
                 h = ls.includes("blocked") ? "blocked" : ls.includes("at_risk") ? "at_risk" : ls.length && ls.every((l: string) => l === "done") ? "done" : "on_plan",
-                ab = pr.approved_budget;
+                ab = M.LIVE ? pr.data.cost?.approved_budget ?? null : pr.approved_budget;
               return (
                 <button key={pr.id} className={"ld-row" + (pr.id === p.id ? " on" : "")} role="row" onClick={() => setProjectId(pr.id)}>
                   <span role="cell" className="ld-proj">
@@ -413,7 +454,7 @@ export default function LeadershipView({ session, onSignOut }: { session: Sessio
           </div>
         </section>
         <footer className="rv-foot">
-          <span>Ripple · synthetic demo data · snapshot {M.fmt(M.SNAPSHOT)}, 2027</span>
+          <span>Ripple · synthetic demo data · snapshot {M.fmt(M.SNAPSHOT)}, {M.SNAPSHOT.slice(0, 4)}</span>
           <span>Indicative figures, not sponsor-approved</span>
         </footer>
       </main>
@@ -522,7 +563,8 @@ function KpiTile({
 }
 
 /* bento-9: weekly labour around a today marker, with a readout. */
-function Histogram({ weekly }: { weekly: { week: string; cost: number; past: boolean }[] }) {
+function Histogram({ weekly, unit = "money" }: { weekly: { week: string; cost: number; past: boolean }[]; unit?: "money" | "hours" }) {
+  const show = (v: number) => (unit === "hours" ? `${Math.round(v).toLocaleString("en-US")} h` : M.money(v));
   const [hover, setHover] = useState<number | null>(null),
     max = Math.max(1, ...weekly.map((w) => w.cost)),
     todayIdx = weekly.findIndex((w) => w.week <= M.SNAPSHOT && M.addDays(w.week, 6) >= M.SNAPSHOT),
@@ -533,11 +575,11 @@ function Histogram({ weekly }: { weekly: { week: string; cost: number; past: boo
       <header>
         <div>
           <h3>Weekly labour</h3>
-          <p>Planned cost of each week</p>
+          <p>{unit === "hours" ? "Planned hours each week" : "Planned cost of each week"}</p>
         </div>
         <div className="ld-readout">
           <small>{shown >= 0 ? `Week of ${M.fmt(weekly[shown]?.week)}` : "—"}</small>
-          <strong>{shown >= 0 ? M.money(weekly[shown]?.cost || 0) : "—"}</strong>
+          <strong>{shown >= 0 ? show(weekly[shown]?.cost || 0) : "—"}</strong>
         </div>
       </header>
       <div className="ld-bars" onMouseLeave={() => setHover(null)}>
@@ -548,7 +590,7 @@ function Histogram({ weekly }: { weekly: { week: string; cost: number; past: boo
             style={{ "--h": `${(w.cost / max) * 100}%`, animationDelay: `${i * 25}ms` } as any}
             onMouseEnter={() => setHover(i)}
             onFocus={() => setHover(i)}
-            aria-label={`Week of ${M.fmt(w.week)}: ${M.money(w.cost)}`}
+            aria-label={`Week of ${M.fmt(w.week)}: ${show(w.cost)}`}
           >
             <i />
           </button>
@@ -562,11 +604,11 @@ function Histogram({ weekly }: { weekly: { week: string; cost: number; past: boo
       <div className="ld-hist-foot">
         <span>
           <small>Peak · {M.fmt(weekly[peakIdx]?.week)}</small>
-          <strong>{M.money(weekly[peakIdx]?.cost || 0)}</strong>
+          <strong>{show(weekly[peakIdx]?.cost || 0)}</strong>
         </span>
         <span>
           <small>Average</small>
-          <strong>{M.money(weekly.reduce((s, w) => s + w.cost, 0) / Math.max(1, weekly.length))}</strong>
+          <strong>{show(weekly.reduce((s, w) => s + w.cost, 0) / Math.max(1, weekly.length))}</strong>
         </span>
         <span>
           <small>Weeks</small>
@@ -626,12 +668,12 @@ function DatesCard({ dates, gates, seeHard }: any) {
   );
 }
 
-function Breakdown({ slices, basis, total }: { slices: Slice[]; basis: "plan" | "date"; total: number }) {
+function Breakdown({ slices, basis, total, split = true }: { slices: Slice[]; basis: "plan" | "date"; total: number; split?: boolean }) {
   const list = slices.filter((s) => (basis === "plan" ? s.total : s.toDate) > 0),
     max = Math.max(1, ...list.map((s) => (basis === "plan" ? s.total : s.toDate)));
   return (
     <div className="ld-break">
-      {basis === "plan" && (
+      {basis === "plan" && split && (
         <div className="ld-break-key">
           <span>
             <i className="used" />
@@ -654,7 +696,7 @@ function Breakdown({ slices, basis, total }: { slices: Slice[]; basis: "plan" | 
             </span>
             <span className="ld-break-bar">
               <span className="ld-break-track" style={{ width: `${(v / max) * 100}%` }}>
-                {basis === "plan" ? (
+                {basis === "plan" && split ? (
                   <>
                     <i className="used" style={{ width: `${s.total ? (s.toDate / s.total) * 100 : 0}%` }} />
                     <i className="left" style={{ width: `${s.total ? ((s.total - s.toDate) / s.total) * 100 : 0}%` }} />

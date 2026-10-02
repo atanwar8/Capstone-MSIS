@@ -628,7 +628,7 @@ function DeliverableDialog({ c, p, me, actor, update, members, facts, onClose }:
           </div>
         )}
         <div className="rv-form-foot">
-          <span className="rv-muted">{c.state === "DELIVERED" ? "Waiting for the program manager's review" : c.state === "CLOSED" ? "Closed" : ""}</span>
+          <span className="rv-muted">{c.state === "DELIVERED" ? "Closes when every receiving team confirms receipt" : c.state === "CLOSED" ? "Closed" : ""}</span>
           <button className="rv-btn ghost" onClick={onClose}>
             <X size={15} />
             Close

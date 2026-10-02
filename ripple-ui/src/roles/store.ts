@@ -55,8 +55,6 @@ type Me = { id: string; name: string };
  */
 export const NOT_CONNECTED = {
   propose: "Proposing a deliverable is not connected to the Ripple service yet.",
-  review:
-    "Approving or sending back a delivery is not connected to the Ripple service yet. There, a deliverable closes through its team's check-in once every receiving team has confirmed receipt.",
   removeTimeOff: "Removing time off is not connected to the Ripple service yet.",
   budget: "On the Ripple service a budget is set by approving the program manager's budget request under Decisions.",
 };
@@ -278,7 +276,7 @@ export const LIFECYCLE_WORD: Record<string, string> = {
   CANCELLED: "Cancelled",
 };
 
-type Move = "accepted" | "started" | "delivered" | "approved" | "sent_back" | "moved";
+type Move = "accepted" | "started" | "delivered" | "moved";
 
 /*
  * Connected: the stage moves the service supports. A deliverable's stage
@@ -294,9 +292,10 @@ export const LIVE_MOVES: Move[] = ["accepted", "started", "delivered"];
 /*
  * One lifecycle change: the deliverable's state, a CHANGE_LOG row, and an
  * APPROVAL row when the move is a decision (a team accepting the
- * commitment, the program manager approving or rejecting a delivery).
- * Delivered work carries a complete checklist so no card reads "closed at
- * 40 %". A send-back and a delivery each notify the other side.
+ * commitment). Delivered work carries a complete checklist so no card reads
+ * "closed at 40 %". A delivery notifies the program manager. There is no
+ * delivery review (X1, round 8; RV7): a deliverable closes through its team's
+ * check-in once every receiving team has confirmed receipt (D08, D09).
  */
 export function setLifecycle(
   update: Update,
@@ -305,12 +304,11 @@ export function setLifecycle(
   to: string,
   me: Me,
   kind: Move,
-  rationale = "",
 ) {
   if (c.state === to) return;
   if (M.LIVE) {
     if (!LIVE_MOVES.includes(kind)) {
-      toast.error(NOT_CONNECTED.review);
+      toast.error("Work moves forward only; moving it back needs a rebaseline approval.");
       return;
     }
     /*
@@ -350,24 +348,13 @@ export function setLifecycle(
       source: "entered",
       project_id: projectId,
     };
-  const approval =
-    kind === "accepted"
-      ? { kind: "COMMITMENT_ACCEPTANCE", outcome: "APPROVED" }
-      : kind === "approved"
-        ? { kind: "DELIVERY_REVIEW", outcome: "APPROVED" }
-        : kind === "sent_back"
-          ? { kind: "DELIVERY_REVIEW", outcome: "REJECTED" }
-          : null;
+  const approval = kind === "accepted" ? { kind: "COMMITMENT_ACCEPTANCE", outcome: "APPROVED" } : null;
   const message =
     kind === "accepted"
       ? `${c.label} accepted by ${team}`
-      : kind === "approved"
-        ? `${c.label} approved and closed`
-        : kind === "sent_back"
-          ? `${c.label} sent back to ${team}`
-          : kind === "delivered"
-            ? `${c.label} delivered, waiting for review`
-            : `${c.label} moved to ${LIFECYCLE_WORD[to]}`;
+      : kind === "delivered"
+        ? `${c.label} delivered`
+        : `${c.label} moved to ${LIFECYCLE_WORD[to]}`;
   update((s) => {
     const cm = projectOf(s, projectId)?.data.commitments.find((x: any) => x.id === c.id);
     if (!cm) return;
@@ -392,25 +379,22 @@ export function setLifecycle(
           ...approval,
           by: me.id,
           as_of: nowIso(),
-          rationale: rationale.trim() || null,
+          rationale: null,
         },
       ];
-    if (kind === "sent_back" || kind === "delivered") {
+    if (kind === "delivered") {
       s.notifications = s.notifications || [];
       s.notifications.unshift({
         id: `${Date.now()}-lc`,
         projectId,
         kind: "decision",
-        title: kind === "sent_back" ? `${c.label} sent back: ${c.name}` : `${c.label} delivered: ${c.name}`,
-        detail: kind === "sent_back" ? rationale.trim() || null : `${team} marked it delivered`,
+        title: `${c.label} delivered: ${c.name}`,
+        detail: `${team} marked it delivered`,
         by: me.name,
         teamIds: [c.owner_team_id],
-        pm: kind === "delivered",
+        pm: true,
         leadership: false,
-        rule:
-          kind === "sent_back"
-            ? "the owning team because its delivery was sent back"
-            : "the program manager because a delivery is waiting for review",
+        rule: "the program manager because a deliverable was delivered",
         commitId: c.id,
         at: nowIso(),
       });

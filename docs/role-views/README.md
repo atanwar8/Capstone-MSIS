@@ -21,7 +21,7 @@ The passwords are a demo rule in `src/roles/session.ts`, not access control: sig
 - the launch's ten phases along the top (Scope to Stabilise, each with its progress and health; a click filters the board);
 - columns in the ERD v2 lifecycle (Proposed, Accepted, In progress, Delivered, Closed), where cards are neutral and status is a dot and a word;
 - **+** on Proposed to propose a new deliverable to a team, with the phase, due date and gate defaulted from the team's current work and the name suggested from product-launch templates;
-- a card's panel has one next-step button, **Approve** or **Send back** (with a reason) for delivered work, **Waiting on** and **Unblocks**, **Done when**, and the history.
+- a card's panel has one next-step button for the owning team (**Accept**, **Start**, **Mark delivered**), **Waiting on** and **Unblocks**, **Done when**, and the history. A delivered deliverable closes through its team's check-in once every receiving team has confirmed receipt (D08, D09); the board has no program-manager review (removed in round 8, X1; decision RV7).
 
 **Team manager.** One department only, as a dashboard:
 
@@ -36,13 +36,12 @@ The passwords are a demo rule in `src/roles/session.ts`, not access control: sig
 
 ## Changes flow between the views
 
-Offline, all three read and write one state (`src/roles/store.ts`) and every open window reloads it when another saves. Connected, each change is a call to the service and the view reloads the signed-in person's workspace; the first row and the send-back are not connected yet (see below).
+Offline, all three read and write one state (`src/roles/store.ts`) and every open window reloads it when another saves. Connected, each change is a call to the service and the view reloads the signed-in person's workspace; the first row is not connected yet (see below).
 
 | Someone does | Everyone else sees |
 | --- | --- |
 | The program manager proposes a deliverable | It is under **Needs you** for the team, on its schedule, and on the timeline |
-| The team manager accepts, starts or delivers it | The card moves on the program manager's board; a delivery is flagged **Review** |
-| The program manager sends work back | The team is notified with the reason |
+| The team manager accepts, starts or delivers it | The card moves on the program manager's board; a delivery notifies the program manager |
 | The team manager logs time off | The program manager gets a notification naming the deliverables in that window, and the person is away on the Workload grid and person sheet |
 | The team manager adds a person | The person is on the program manager's Workload grid and capacity |
 | Leadership approves the budget | The budget verdict appears for everyone |
@@ -58,8 +57,8 @@ Every write is the ERD v2 row (`src/roles/api.ts`):
 - **DELIVERABLE**: `lifecycle`, and new deliverables with `phase_id`, `owner_team_id`, `milestone_id`, `planned_start/end` and `effort_hours`.
 - **DEPENDENCY**: when a new deliverable waits on another.
 - **CHANGE_LOG**: every lifecycle move.
-- **APPROVAL**: acceptance, delivery review and budget.
-- **NOTIFICATION**: availability changes, proposals, deliveries and send-backs.
+- **APPROVAL**: acceptance and budget.
+- **NOTIFICATION**: availability changes, proposals and deliveries.
 
 The form fields are exactly the ERD's; nothing outside the model is collected. Team ids map to PKG-0003 (`PKG3_TEAM`; Merchandising is `TM-11`).
 
@@ -70,7 +69,7 @@ Signing in loads that person's workspace (`GET /api/workspace`), already redacte
 - **Team manager.** Add person → `POST /api/teams/{team}/people`. Log time off → `POST /api/people/{id}/availability` (an overlapping period is refused and planned hours in the period are flagged, D02). Accept, Start and Mark delivered → `POST /api/deliverables/{id}/checkins` with the stage, under the service's transition rules (forward only; Delivered needs the work complete and every criterion met or waived, D09). Acknowledge → `POST /api/notifications/{id}/respond`. Hours, free time, working days and holidays are the service's (`M.personWeek`, `M.isWorkday`), the same figures as the program manager's Workload grid.
 - **Program manager's board.** A card moves only by its owning team, forward, under the same rule; the program manager's drag is off.
 - **Leadership.** Budget and Complete are the service's cost and completion (D03: exact equality is "met", actual spend is unavailable, never "used"; D09: every deliverable closed and every gate passed). Approve and Decline → `POST /api/decisions/{id}`. The weekly bars show planned hours (the service prices the plan as a whole); there is no "to date" or by-phase cut.
-- **Not connected yet**, shown disabled with the reason on screen (`store.ts` `NOT_CONNECTED`): proposing a deliverable to a team; approving or sending back a delivery (on the service a deliverable closes through its team's check-in once every receiving team has confirmed receipt); signing a budget amount (the service's budget is set by deciding the program manager's request); removing time off. Each waits for a decision in `docs/backend-w4-w5/decisions.md`.
+- **Not connected yet**, shown disabled with the reason on screen (`store.ts` `NOT_CONNECTED`): proposing a deliverable to a team; signing a budget amount (the service's budget is set by deciding the program manager's request); removing time off. Each waits for a decision in `docs/backend-w4-w5/decisions.md`.
 - `persist()` in `src/roles/api.ts` is for the offline build only, when `VITE_RIPPLE_API` is an explicit `http(s)://` address.
 
 ## Sponsor guidance applied

@@ -3488,25 +3488,6 @@ button.ld-row:hover {
 .kb-actions .rv-btn {
   flex: 1;
 }
-.kb-sendback {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.kb-sendback textarea {
-  width: 100%;
-  padding: 9px 11px;
-  border: 1px solid var(--ln2);
-  border-radius: 9px;
-  background: var(--s0);
-  color: var(--fg);
-  font-size: 13px;
-  resize: vertical;
-  outline: 0;
-}
-.kb-sendback textarea:focus {
-  border-color: #888;
-}
 .kb-note {
   color: var(--mut);
   font-size: 12.5px;

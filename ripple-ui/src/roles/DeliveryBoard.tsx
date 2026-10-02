@@ -20,22 +20,24 @@
  *    no coloured edges or tinted cards.
  *  - Who can move what follows the data's roles (rights.js): the owning
  *    team accepts, starts and delivers its own work; the program manager
- *    proposes new deliverables and approves or sends back delivered work;
- *    leadership reads. Drag and the panel's buttons use the same rule.
+ *    proposes new deliverables; leadership reads. Drag and the panel's
+ *    buttons use the same rule. A delivered deliverable closes through its
+ *    team's check-in once every receiving team has confirmed receipt (D08,
+ *    D09); there is no program-manager review on the board (X1, round 8,
+ *    decision RV7, 1 Oct 2026: the charter has no delivery review).
  *  - Every change goes through roles/store.ts: the lifecycle, a CHANGE_LOG
  *    row, an APPROVAL row for a decision, and a notification to the other
  *    side, so the team manager's page shows it at once.
  *  - Connected to the Ripple service (since the merge with main, 1 Oct
  *    2026), the service's rule applies instead: only the owning team moves
  *    its deliverable, forward only, through a check-in (store.ts
- *    LIVE_MOVES); approving, sending back and proposing are shown disabled
- *    with the reason (store.ts NOT_CONNECTED) until Aneesh decides them.
+ *    LIVE_MOVES); proposing is shown disabled with the reason (store.ts
+ *    NOT_CONNECTED) until the service has the endpoint.
  */
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
   Check,
-  CornerUpLeft,
   GitBranch,
   GripVertical,
   PanelRightOpen,
@@ -56,8 +58,8 @@ const STAGES: { key: Stage; label: string; hint: string }[] = [
   { key: "PROPOSED", label: "Proposed", hint: "Waiting for the team" },
   { key: "ACCEPTED", label: "Accepted", hint: "Committed, not started" },
   { key: "IN_PROGRESS", label: "In progress", hint: "Being built" },
-  { key: "DELIVERED", label: "Delivered", hint: "Waiting for review" },
-  { key: "CLOSED", label: "Closed", hint: "Reviewed and done" },
+  { key: "DELIVERED", label: "Delivered", hint: "Closes when receiving teams confirm" },
+  { key: "CLOSED", label: "Closed", hint: "Received and done" },
 ];
 const stageOf = (state: string): Stage | "CANCELLED" => (state === "DRAFT" ? "PROPOSED" : (state as any));
 const UNIT: Record<string, string> = {
@@ -106,7 +108,6 @@ export default function DeliveryBoard({
     [dragging, setDragging] = useState<string | null>(null),
     [over, setOver] = useState<Stage | null>(null),
     [flash, setFlash] = useState<string | null>(null),
-    [sendBack, setSendBack] = useState<string | null>(null),
     [adding, setAdding] = useState(false),
     [ghost, setGhost] = useState<{ id: string; x: number; y: number; w: number } | null>(null),
     drag = useRef<any>(null),
@@ -138,9 +139,10 @@ export default function DeliveryBoard({
 
   /*
    * The one rule for a stage change (drag, and the panel's buttons). The
-   * owning team moves its own card forward to Delivered; only the program
-   * manager closes (approves) a delivery or sends one back, and a send-back
-   * needs a reason; nobody but the team accepts a proposal.
+   * owning team moves its own card forward to Delivered; nobody but the team
+   * accepts a proposal; nobody closes a card or moves delivered work back
+   * from the board: a deliverable closes through its team's check-in ("Full
+   * details and check-ins") once every receiving team has confirmed receipt.
    */
   const own = (c: any) => M.editable(c, me);
   function allowed(c: any, to: Stage): { ok: boolean; why?: string; kind?: any } {
@@ -151,7 +153,7 @@ export default function DeliveryBoard({
     if (M.LIVE) {
       if (!own(c)) return { ok: false, why: `Only ${M.team(c.owner_team_id)?.name} moves this deliverable.` };
       if (!fwd) return { ok: false, why: "Work moves forward only; moving it back needs a rebaseline approval." };
-      if (to === "CLOSED") return { ok: false, why: NOT_CONNECTED.review };
+      if (to === "CLOSED") return { ok: false, why: "A deliverable closes through its team's check-in once every receiving team has confirmed receipt." };
       if (from === "PROPOSED" && to !== "ACCEPTED") return { ok: false, why: "Accept it first." };
       return { ok: true, kind: to === "ACCEPTED" ? "accepted" : to === "DELIVERED" ? "delivered" : "started" };
     }
@@ -160,13 +162,10 @@ export default function DeliveryBoard({
         ? { ok: true, kind: "accepted" }
         : { ok: false, why: `Only ${M.team(c.owner_team_id)?.name} can accept this.` };
     if (to === "PROPOSED") return { ok: false, why: "Accepted work cannot go back to proposed." };
-    if (to === "CLOSED")
-      return from === "DELIVERED" && isPM
-        ? { ok: true, kind: "approved" }
-        : { ok: false, why: isPM ? "Only delivered work can be closed." : "The program manager closes delivered work." };
+    if (to === "CLOSED") return { ok: false, why: "A deliverable closes through its team's check-in once every receiving team has confirmed receipt." };
     if (!fwd)
-      return isPM && (from === "DELIVERED" || from === "CLOSED")
-        ? { ok: true, kind: "sent_back" }
+      return from === "DELIVERED" || from === "CLOSED"
+        ? { ok: false, why: "Delivered work moves forward only; moving it back needs a rebaseline approval." }
         : isPM || own(c)
           ? { ok: true, kind: "moved" }
           : { ok: false };
@@ -180,11 +179,6 @@ export default function DeliveryBoard({
     const a = allowed(c, col);
     if (!a.ok) {
       if (a.why) setSel(c.id);
-      return;
-    }
-    if (a.kind === "sent_back") {
-      setSel(c.id);
-      setSendBack(c.id);
       return;
     }
     setLifecycle(update, p.id, c, col, me, a.kind);
@@ -302,9 +296,7 @@ export default function DeliveryBoard({
         <div className="kb-cols">
           {columns.map((col) => {
             const flag =
-              col.key === "DELIVERED" && isPM && !M.LIVE && col.cards.length
-                ? "Review"
-                : col.key === "PROPOSED" && col.cards.some(own)
+              col.key === "PROPOSED" && col.cards.some(own)
                   ? "Accept"
                   : null;
             return (
@@ -370,15 +362,8 @@ export default function DeliveryBoard({
             deps={deps}
             isPM={isPM}
             own={own(selected)}
-            sendBackOpen={sendBack === selected.id}
-            setSendBackOpen={(v: boolean) => setSendBack(v ? selected.id : null)}
-            refusal={null}
             onClose={() => setSel(null)}
             onMove={(to: Stage, kind: any) => setLifecycle(update, p.id, selected, to, me, kind)}
-            onSendBack={(reason: string) => {
-              setLifecycle(update, p.id, selected, "IN_PROGRESS", me, "sent_back", reason);
-              setSendBack(null);
-            }}
             onGo={goTo}
             openFull={openFull}
           />
@@ -487,9 +472,8 @@ function Card({ c, data, selected, dragging, flash, waits, movable, onPointerDow
   );
 }
 
-function Detail({ c, p, state, deps, isPM, own, sendBackOpen, setSendBackOpen, onClose, onMove, onSendBack, onGo, openFull }: any) {
-  const [reason, setReason] = useState(""),
-    [showAll, setShowAll] = useState(false);
+function Detail({ c, p, state, deps, isPM, own, onClose, onMove, onGo, openFull }: any) {
+  const [showAll, setShowAll] = useState(false);
   const data = p.data,
     st = M.status(c, data),
     team: any = M.team(c.owner_team_id),
@@ -605,38 +589,6 @@ function Detail({ c, p, state, deps, isPM, own, sendBackOpen, setSendBackOpen, o
         </div>
       </dl>
 
-      {stage === "DELIVERED" && isPM && !sendBackOpen && (
-        <div className="kb-actions">
-          <button className="rv-btn primary" disabled={M.LIVE} onClick={() => onMove("CLOSED", "approved")}>
-            <Check size={15} />
-            Approve
-          </button>
-          <button className="rv-btn" disabled={M.LIVE} onClick={() => setSendBackOpen(true)}>
-            <CornerUpLeft size={15} />
-            Send back
-          </button>
-        </div>
-      )}
-      {stage === "DELIVERED" && isPM && M.LIVE && <p className="kb-note">{NOT_CONNECTED.review}</p>}
-      {sendBackOpen && isPM && (
-        <form
-          className="kb-sendback"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (reason.trim()) onSendBack(reason);
-          }}
-        >
-          <textarea autoFocus rows={2} value={reason} placeholder={`What does ${team?.manager} need to fix?`} onChange={(e) => setReason(e.target.value)} aria-label="Reason" />
-          <div className="kb-actions">
-            <button type="button" className="rv-btn ghost" onClick={() => setSendBackOpen(false)}>
-              Cancel
-            </button>
-            <button type="submit" className="rv-btn primary" disabled={!reason.trim()}>
-              Send back
-            </button>
-          </div>
-        </form>
-      )}
       {next && (
         <div className="kb-actions">
           <button className="rv-btn primary" onClick={() => onMove(next.to, next.kind)}>

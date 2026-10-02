@@ -263,3 +263,13 @@ The round is round 10; the board round becomes 11 and the leadership and sign-in
 | h78 | Add person takes any weekly hours from 1 to 40 | accept (RV13) | `7e2fa14` |
 | N1 · N2 | Card heads in words; "Remove time off" as a link | decided (RV13) | `8f2182c` |
 | RF4 | Time off in the service's six reasons with the share of the week (D02) | decided (RV14) | `3f23ffa` |
+
+### Round 11 — the board (RV2), made readable
+
+| Item | Change | Pick | Commit |
+|---|---|---|---|
+| h63 | The phase strip runs L0 to L9, the lifecycle's order | accept (delegated) | `ad13cec` |
+| h64 | "Health" and "Stage" named apart; "Delivered 7 · 2 at risk" | accept (delegated) | `67718e3` |
+| h65 | A card leads with the deliverable's name; the code is the small label | accept (delegated) | `fdbe87f` |
+| h66 | "waits on 1" in words; the panel counts the same unfinished ones | accept (delegated) | `8a03232` |
+| h67 | One scroll, the column heads kept in view, the panel beside a card far down | accept (delegated) | `177f549` |

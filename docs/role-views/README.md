@@ -18,8 +18,8 @@ The passwords are a demo rule in `src/roles/session.ts`, not access control: sig
 
 **Program manager.** The existing workspace, with Deliverables as a board:
 
-- the launch's ten phases along the top (Scope to Stabilise, each with its progress and health; a click filters the board);
-- columns in the ERD v2 lifecycle (Proposed, Accepted, In progress, Delivered, Closed), where cards are neutral and status is a dot and a word;
+- the launch's ten phases along the top, L0 to L9 (Scope to Stabilise, each with its progress and health; a click filters the board);
+- columns in the ERD v2 lifecycle (Proposed, Accepted, In progress, Delivered, Closed), labelled "Stage" apart from the "Health" chips above, with delivered work not yet complete counted beside its column ("7 · 2 at risk"); a card leads with the deliverable's name, the code beneath, and says "waits on n" for unfinished predecessors; the page scrolls once and the column heads stay in view (round 11);
 - **+** on Proposed to propose a new deliverable to a team, with the phase, due date and gate defaulted from the team's current work and the name suggested from product-launch templates;
 - a card's panel has one next-step button for the owning team (**Accept**, **Start**, **Mark delivered**), **Waiting on** and **Unblocks**, **Done when**, and the history. A delivered deliverable closes through its team's check-in once every receiving team has confirmed receipt (D08, D09); the board has no program-manager review (removed in round 8, X1; decision RV7).
 

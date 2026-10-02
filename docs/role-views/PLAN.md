@@ -117,6 +117,8 @@ Round 10 total about 7 hours. Judge h74, h75, h77 and h78 (four hypotheses, RV10
 
 Round 11 total about 6 hours. The "Proposed" column and "New deliverable" dialog stay as built; connected they wait for the add-deliverable endpoint (§6).
 
+**As built (2 Oct 2026, delegated picks).** All five built and merged (`ad13cec` … `177f549`). Departures: h65 keeps the title at 13 px (the name now leads the card); h67 removes the nested scrolling and keeps the heads in view but cannot put four cards per column on the first screen, since the board starts 626 px down the page under the header this round does not change; the heads stick only while all five columns fit side by side. Record: `docs/ui-review/rounds/r11/README.md`.
+
 ### Round 12 — leadership (in place) and the sign-in page
 
 | Id | Persona | Change | Pattern reused | Evidence | Acceptance | Est. h |

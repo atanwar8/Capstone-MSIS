@@ -2986,7 +2986,6 @@ button.ld-row:hover {
   display: flex;
   flex-direction: column;
   min-height: 420px;
-  max-height: 720px;
   border: 1px solid var(--ln);
   border-radius: 12px;
   background: var(--s0);
@@ -3004,6 +3003,36 @@ button.ld-row:hover {
   gap: 8px;
   padding: 11px 12px;
   border-bottom: 1px solid #1f1f1f;
+}
+/*
+ * h67 (round 11): one scroll. The columns grow with their cards and the page
+ * is the only vertical scrollbar (it was five 720 px boxes scrolling on their
+ * own under the page's own scroll, one card in view each at 1440 x 900).
+ * Each column's head stays at the top of the screen while its cards pass
+ * under it, and the side panel, already sticky, now stays in view beside a
+ * card far down a column. Both need the page to be their scroll container:
+ * the board's card clips without scrolling (overflow: clip, not hidden), and
+ * the columns scroll sideways only when all five do not fit (a container
+ * query on the board's width: 5 x 210 px + 4 gaps; with the panel open they
+ * keep the sideways scroll, and the heads do not stick there).
+ */
+.deliverables-board[data-slot="card"] {
+  overflow: clip;
+}
+.kb-body {
+  container: kb / inline-size;
+}
+.kb-col-head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  border-radius: 12px 12px 0 0;
+  background: var(--s0);
+}
+@container kb (min-width: 1090px) {
+  .kb-body:not(.has-panel) > .kb-cols {
+    overflow-x: visible;
+  }
 }
 .kb-col-head strong {
   font-size: 13px;
@@ -3041,7 +3070,6 @@ button.ld-row:hover {
   flex-direction: column;
   gap: 8px;
   padding: 8px;
-  overflow-y: auto;
 }
 .kb-empty {
   display: flex;

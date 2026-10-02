@@ -99,3 +99,31 @@ def test_restricted_assumptions_and_budget_history_are_withheld(client):
     assert not any(e.get("table") == "projects" and "11600000" in (e.get("to") or "") for e in ev)
     pm = client.get("/api/workspace", headers=as_(PM)).json()
     assert {"ASM-0025", "ASM-0026", "ASM-A03"} <= {a["assumption_id"] for a in pm["assumptions"]}
+
+
+def test_program_manager_moves_a_stage_forward_from_the_board(client):
+    """D06 exception (Aneesh, 2 Oct 2026): the program manager may move a deliverable's stage
+    forward from the board as a stage-only check-in; any other check-in of theirs is refused,
+    and the owning team is told of the move."""
+    ws = client.get("/api/workspace", headers=as_(PM)).json()
+    launch = next(p for p in ws["projects"] if p.get("is_baseline"))
+    c = next(c for c in ws["project_data"][launch["id"]]["commitments"] if c["state"] == "ACCEPTED")
+    u = c.get("latest_update") or {}
+    stage_only = {"done": u.get("done"), "total": u.get("total"), "forecast_end": u.get("forecast") or c["planned_end"],
+                  "reason": u.get("reason") or "ON_PLAN", "lifecycle": "IN_PROGRESS",
+                  "based_on_update_id": u.get("update_id")}
+    # Progress typed by the program manager is still the team's to enter.
+    with_progress = dict(stage_only, done=1, total=3)
+    assert client.post(f"/api/deliverables/{c['id']}/checkins", json=with_progress, headers=as_(PM)).status_code == 403
+    r = client.post(f"/api/deliverables/{c['id']}/checkins", json=stage_only, headers=as_(PM))
+    assert r.status_code == 200, r.text
+    assert r.json()["lifecycle"] == "IN_PROGRESS" and r.json()["notified"] >= 1
+    # Backwards is still refused, for the program manager as for the team.
+    back = dict(stage_only, lifecycle="ACCEPTED", based_on_update_id=r.json()["update_id"])
+    assert client.post(f"/api/deliverables/{c['id']}/checkins", json=back, headers=as_(PM)).status_code == 409
+    # The owning team's manager was told.
+    mgr = next(p for p in ws["personas"]
+               if any(x["role"] == "TEAM_MANAGER" and x["team_id"] == c["owner_team_id"] and not x["to"] for x in p["roles"]))
+    feed = client.get("/api/notifications", headers=as_(mgr["user_id"])).json()
+    feed = feed if isinstance(feed, list) else feed.get("notifications", [])
+    assert any(n.get("source_id") == r.json()["update_id"] for n in feed)

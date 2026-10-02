@@ -39,7 +39,7 @@ from .data import Data
 from .effort import dumps_change, parse_change, suggest_reforecast
 from .errors import Conflict
 from .events import fmt_date, movement_text
-from .rights import Actor, require
+from .rights import Actor, grant, require
 from .schedule import simulate
 
 FORWARD = ["DRAFT", "PROPOSED", "ACCEPTED", "IN_PROGRESS", "DELIVERED", "CLOSED"]
@@ -75,6 +75,32 @@ def check_transition(data: Data, deliverable_id: str, old: str, new: str, *, don
                            "the deliverable closes when every consumer has")
 
 
+def _acting_role(actor: Actor, d: m.Deliverable, latest, *, done, total, forecast_end, reason, lifecycle, criteria,
+                 resource_change) -> str:
+    """The role assignment a check-in is recorded under.
+
+    A check-in is the owning team's (or its project manager's) right, edit_forecast (D06).
+    One named exception, decided by Aneesh on 2 Oct 2026 ("cards move as Aryan intended"):
+    the program manager may move a deliverable's stage forward from the Deliverables
+    board. That move is a stage-only check-in: the lifecycle changes and nothing else
+    does (progress, forecast and reason restated as they stand, no criteria, no resource
+    change). It is recorded under the program manager's own role, and the owning team is
+    told (record_checkin). Any other check-in by the program manager is refused as before.
+    """
+    g = grant(actor, "edit_forecast", d.owner_team_id, d.project_id)
+    if g is not None:
+        return g.role_assignment_id
+    pm = actor.first("PROGRAM_MANAGER")
+    if pm is not None and lifecycle not in (None, d.lifecycle) and not criteria and resource_change is None:
+        same_progress = (done == (latest.done if latest else None) and total == (latest.total if latest else None))
+        same_forecast = forecast_end == (latest.forecast_end if latest and latest.forecast_end else d.planned_end)
+        same_reason = reason == (latest.reason if latest else "ON_PLAN")
+        if same_progress and same_forecast and same_reason:
+            return pm.role_assignment_id
+    require(actor, "edit_forecast", d.owner_team_id, d.project_id)      # raises Forbidden with the usual message
+    raise AssertionError("unreachable")
+
+
 def record_checkin(session: Session, data: Data, actor: Actor, deliverable_id: str, *, done: float | None,
                    total: float | None, forecast_end: dt.date, reason: str = "ON_PLAN", note: str | None = None,
                    lifecycle: str | None = None, criteria: dict[str, str] | None = None,
@@ -83,14 +109,15 @@ def record_checkin(session: Session, data: Data, actor: Actor, deliverable_id: s
     d = session.get(m.Deliverable, deliverable_id)
     if d is None:
         raise LookupError(f"No deliverable {deliverable_id}")
-    role = require(actor, "edit_forecast", d.owner_team_id, d.project_id)
+    latest = data.latest_update(deliverable_id)
+    role = _acting_role(actor, d, latest, done=done, total=total, forecast_end=forecast_end, reason=reason,
+                        lifecycle=lifecycle, criteria=criteria, resource_change=resource_change)
     if done is not None and done < 0 or total is not None and total < 0:
         raise ValueError("Progress counts are zero or more")
     if done is not None and total is not None and done > total:
         raise ValueError("Completed units cannot exceed the total")
     if reason not in REASONS:
         raise ValueError(f"Reason must be one of {', '.join(sorted(REASONS))}")
-    latest = data.latest_update(deliverable_id)
     if based_on_update_id is not None and (latest.update_id if latest else None) != based_on_update_id:
         raise Conflict("Someone saved a newer check-in on this deliverable; reload it before saving yours")
     if corrects_update_id and not any(u.update_id == corrects_update_id for u in data.updates.get(deliverable_id, [])):
@@ -130,6 +157,7 @@ def record_checkin(session: Session, data: Data, actor: Actor, deliverable_id: s
                          corrects_update_id=corrects_update_id, resource_change=dumps_change(change))
     session.add(u)
     session.flush()
+    moved_by_pm = new_state != d.lifecycle and grant(actor, "edit_forecast", d.owner_team_id, d.project_id) is None
     if new_state != d.lifecycle:
         auto = new_state == "IN_PROGRESS" and lifecycle in (None, d.lifecycle)
         audit.set_field(session, d, "lifecycle", new_state, table="deliverables", record_id=deliverable_id, actor=actor,
@@ -142,6 +170,15 @@ def record_checkin(session: Session, data: Data, actor: Actor, deliverable_id: s
     before = latest.forecast_end if latest and latest.forecast_end else d.planned_end
     result = {"update_id": uid, "forecast_end": forecast_end.isoformat(), "lifecycle": new_state, "notes": notes,
               "notified": 0}
+    if moved_by_pm:
+        # D06 exception, D12: the owning team is told that the program manager moved its card.
+        word = new_state.lower().replace("_", " ")
+        rows = notifications.notify(session, Data(session), kind="forecast", source_type="progress_updates", source_id=uid,
+                                    project_id=d.project_id, title=f"{d.planning_label} {d.name} moved to {word}",
+                                    detail=f"Moved by {actor.name} on the Deliverables board", deliverable_id=deliverable_id,
+                                    team_ids=[d.owner_team_id], severity=1, created_at=at, created_by=actor.user_id,
+                                    exclude_person=actor.person_id)
+        result["notified"] = len(rows)
     if forecast_end != before:
         text, delta = movement_text(cal, before, forecast_end)
         slipped = delta["calendar_days"] > 0

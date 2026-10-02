@@ -47,7 +47,7 @@ cd backend
 python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
 python -m app.cli reset     # local SQLite database from the data package and seeds (backend/var, never committed)
 uvicorn app.main:app --port 8000
-python -m pytest -q         # 106 rule, API and documentation tests (see backend/README.md)
+python -m pytest -q         # 107 rule, API and documentation tests (see backend/README.md)
 python -m app.cli dictionary > ../docs/backend-w4-w5/data-dictionary.md   # after a model change
 ```
 

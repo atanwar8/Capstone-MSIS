@@ -43,7 +43,7 @@ fit.
 |---|---|
 | `main` | PRs #10–#13 merged 30 Sep: data package PKG-0003, backend, connected UI, rounds 6–7, file import, this documentation |
 | `codex/role-views-polish` (Aryan) | Sign-in page, team manager and leadership views, the Deliverables board; merged with `main` on 1 Oct, connected to the service where it has an endpoint (`role-views/README.md`), rounds 8 to 10 of their UI review applied (round 10 the visual polish of 2 Oct), rounds 11 and 12 built on Aneesh's delegation of 2 Oct, for his review of their pairs; not yet in a pull request |
-| Backend | 47 endpoints, 106 tests passing |
+| Backend | 47 endpoints, 107 tests passing |
 | Frontend | 97 checks passing, type check clean, build clean; connected mode is the default |
 | Data package | PKG-0003 through AM-34; verifiers 66 PASS / 0 FAIL and 67 PASS / 0 FAIL / 2 WARN |
 | Automated checks on GitHub | None configured; every check runs locally |

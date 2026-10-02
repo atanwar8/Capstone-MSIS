@@ -55,7 +55,7 @@ server is started without `--reload`.
 ## 3. Checks before every commit
 
 ```sh
-cd backend && python -m pytest -q                 # 106 passed
+cd backend && python -m pytest -q                 # 107 passed
 cd ripple-ui && npm test                          # 97 checks: 17 + 23 + 33 + 14 + 10
 cd ripple-ui && npx tsc --noEmit                  # no output
 cd ripple-ui && npm run build                     # "built in …"

@@ -36,7 +36,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Toaster } from "@/components/ui/sonner";
 import { Icon } from "../App";
 import * as M from "../model";
-import { LEVEL_WORD, currentProject, phaseShort } from "./api";
+import { currentProject, phaseShort } from "./api";
 import { Session, managerOf } from "./session";
 import { Answer, LIFECYCLE_WORD, respond, setLifecycle, useSharedState } from "./store";
 import { AnswerNote } from "../Notifications";
@@ -588,9 +588,13 @@ function MemberCard({ m, f, life, index, onOpen }: { m: any; f: ReturnType<typeo
           <Monogram name={m.name} size={42} />
           <span>
             <strong>{m.name}</strong>
-            <small>
-              {m.title} · {LEVEL_WORD[m.level] || m.level}
-            </small>
+            {/*
+              h77 (round 10): the title alone, as the workspace's Person rows
+              show a person, on up to two lines; "title · level" was cut at
+              122 px on every card ("Search Engineer · …"). The level is in
+              the profile's header.
+            */}
+            <small title={m.title}>{m.title}</small>
           </span>
         </button>
         <Pill tone={tone} glow={f.kind === "away"}>

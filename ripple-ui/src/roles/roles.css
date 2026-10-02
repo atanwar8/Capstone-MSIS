@@ -1366,6 +1366,7 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
+  min-height: 55px; /* h77: a two-line title's height (54.4 px), so every card's hours line up */
 }
 .rv-member-id {
   display: flex;
@@ -1386,12 +1387,17 @@
 .rv-member-id strong {
   font-size: 14px;
 }
+/* h77 (round 10): the title alone, on up to two lines, so a long title
+   ("Associate Reliability Engineer") is read whole beside the state pill. */
 .rv-member-id small {
+  display: -webkit-box;
   overflow: hidden;
   color: var(--mut);
   font-size: 12px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  line-height: 1.35;
+  text-align: left;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 .rv-hours {
   display: flex;

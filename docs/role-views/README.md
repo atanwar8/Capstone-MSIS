@@ -28,11 +28,12 @@ The passwords are a demo rule in `src/roles/session.ts`, not access control: sig
 - **Hours assigned** by week ("20h of 80h", the Workload grid's form, with an amber "over capacity" flag only when the team is over) and **Free to staff** (two graphs, the week arrows move both);
 - **Due next** (the team's next deliverables, each with what it waits on and whether that has slipped, round 9 h60) and **Needs you** (proposals to accept, notices to acknowledge or dispute with an optional note as the Inbox offers, round 9 h58; people over capacity);
 - people as cards in the sponsors' three words, **Assigned**, **Unassigned** or **Away** (the record's word, e.g. PTO), in the Workload grid's tones, with "· over capacity" in amber after the hours when the week is over (D02: a flag, never a state; a full week is not red); the filter chips use the same words; the week day by day, and what they are on;
-- a person opens to their hours, a month calendar (PTO as a red block, company holidays marked, **Log time off**; the chosen day lists what the person is on and the free hours, with no clock times, round 8 X3) and their reporting line;
+- a person opens to their hours, a month calendar (PTO as a red block, company holidays marked, **Log time off** in the service's six reasons with the share of the week still available, round 10 RF4; the chosen day lists what the person is on and the free hours, with no clock times, round 8 X3) and their reporting line, under a header laid out as the workspace's sheets (round 10 h75);
+- the **reporting structure** (from the account menu, and the profile's Reporting line tab) is the workspace's org chart: Leadership and the portfolio manager where the data names one, the manager, and the reports with their availability and free hours, the person whose profile is open selected (round 10 h74);
 - a deliverable in **Due next** opens to its facts, who is on it, and **Record check-in**, the workspace's own check-in sheet (N of M, forecast, reason, criteria), through which its stage moves (round 9 h59; **Accept** stays for a proposal);
 - a manager of two functional teams (the four split pairs) switches between them in the page head; the address keeps the choice (round 9 h61);
 - **Deliverables**: the team's work on a small schedule against today and the target date;
-- **Add person**: name, title, level and weekly hours, plus optional time off; the save confirms in plain words, and **Import people from a file** opens the workspace's import (round 9 h62).
+- **Add person**: name, title, level and weekly hours (40, 32, 20 or any number from 1 to 40, round 10 h78), plus optional time off; the save confirms in plain words, and **Import people from a file** opens the workspace's import (round 9 h62).
 
 **Leadership.** The two answers the sponsors asked for, **Budget** (forecast vs approved: under, on or over) and **Complete** (yes or no), the dates, the decisions waiting, delivery pace, weekly labour, launch dates and gates, where the budget goes, the projects, the program manager's timeline (read-only) and the decisions. Leadership sets the approved budget by approving the program manager's budget request under **Decisions** (F14); the page has no typed budget amount (removed in round 8, X2; decision RV6).
 
@@ -57,7 +58,7 @@ Health and people states are never stored; every screen computes them (invariant
 Every write is the ERD v2 row (`src/roles/api.ts`):
 
 - **PERSON**: `name`, `title`, `level` (junior · mid · senior · lead), `has_login` false, `weekly_hours` (40 = 100 %).
-- **AVAILABILITY**: `from_date`, `to_date`, `fraction` (0 · 0.5), `reason` (PTO · partial · other work).
+- **AVAILABILITY**: `from_date`, `to_date`, `fraction` (the share of the week still available, 0 away to 1), `reason` (PTO · leave · training · onboarding · part-time · other, the service's six, round 10 RF4).
 - **DELIVERABLE**: `lifecycle`, and new deliverables with `phase_id`, `owner_team_id`, `milestone_id`, `planned_start/end` and `effort_hours`.
 - **DEPENDENCY**: when a new deliverable waits on another.
 - **CHANGE_LOG**: every lifecycle move.

@@ -56,6 +56,7 @@ for key, (title, sub, screens) in GROUPS.items():
         max((sum(i.width for _, i in imgs) + 24 * (len(imgs) - 1)) if side else max(i.width for _, i in imgs) for _, imgs, side in rows),
         900,
         int(probe.textlength(sub + "  All data synthetic.", font=sub_f)),
+        int(probe.textlength(title, font=title_f)),
         max(int(probe.textlength(c, font=sub_f)) for c, _, _ in rows),
     ) + 48
     H = 110 + sum(40 + ((max(i.height for _, i in imgs) + 28) if side else sum(i.height + 28 for _, i in imgs) + 8 * (len(imgs) - 1)) + 24 for _, imgs, side in rows)

@@ -42,7 +42,7 @@ fit.
 | Area | State |
 |---|---|
 | `main` | PRs #10–#13 merged 30 Sep: data package PKG-0003, backend, connected UI, rounds 6–7, file import, this documentation |
-| `codex/role-views-polish` (Aryan) | Sign-in page, team manager and leadership views, the Deliverables board; merged with `main` on 1 Oct, connected to the service where it has an endpoint (`role-views/README.md`), rounds 8 and 9 of their UI review applied and round 10 (visual polish) under way; not yet in a pull request |
+| `codex/role-views-polish` (Aryan) | Sign-in page, team manager and leadership views, the Deliverables board; merged with `main` on 1 Oct, connected to the service where it has an endpoint (`role-views/README.md`), rounds 8 to 10 of their UI review applied (round 10 the visual polish of 2 Oct), rounds 11 and 12 being built on Aneesh's delegation of 2 Oct, for his review; not yet in a pull request |
 | Backend | 47 endpoints, 106 tests passing |
 | Frontend | 97 checks passing, type check clean, build clean; connected mode is the default |
 | Data package | PKG-0003 through AM-34; verifiers 66 PASS / 0 FAIL and 67 PASS / 0 FAIL / 2 WARN |
@@ -63,7 +63,7 @@ fit.
 | 29 Sep | Search by code; W4–W5 follow-ups A–G; round 6 (h34–h50: follow-ups, design pass, intuitiveness pass); sponsor names out of backend docs | `DECISIONS.md` (round 6), `decisions.md` (W4–W5 follow-up) |
 | 30 Sep | PRs #10 and #11 merged; open items closed (AM-33, AM-34, round 7 h51–h53, charter v3.2 and RAID log 3 written outside Git); PR #12 opened; this handoff documentation (PR #13) | `decisions.md` (open items closed), `DECISIONS.md` (round 7), [`ui-review/rounds/r6`](ui-review/rounds/r6/README.md), [`r7`](ui-review/rounds/r7/README.md) |
 | 1 Oct | Aryan's role views (29 Sep) merged with `main` and connected to the service; their UI review begins: round 8 (Ripple's language on Aryan's screens) and round 9 (the team manager's questions) built and picked | [`role-views/README.md`](role-views/README.md), [`ui-review/rounds/r8`](ui-review/rounds/r8/README.md), [`r9`](ui-review/rounds/r9/README.md) |
-| 2 Oct | Round 10 of the role views (the reporting structure, the person profile and the forms) proposed from marked pictures and picked (RV11–RV14) | `DECISIONS.md`, [`role-views/PLAN.md`](role-views/PLAN.md) |
+| 2 Oct | Round 10 of the role views (the reporting structure, the person profile and the forms) proposed from marked pictures, picked (RV11–RV14) and built; rounds 11 and 12 under way with the recommended picks on Aneesh's delegation | `DECISIONS.md`, [`ui-review/rounds/r10`](ui-review/rounds/r10/README.md) |
 
 ## 5. Open items and known limits
 
@@ -72,9 +72,9 @@ fit.
 - The role views: proposing a deliverable, approving or sending back a
   delivery, signing a budget amount and removing time off are disabled in the
   connected app, each with its reason on screen, until decided
-  (`role-views/README.md`). The UI review of the views: rounds 8 and 9 are
-  done (`ui-review/rounds/r8/`, `r9/`); round 10 is picked and being built,
-  rounds 11 and 12 are planned (`role-views/PLAN.md`).
+  (`role-views/README.md`). The UI review of the views: rounds 8 to 10 are
+  done (`ui-review/rounds/r8/` to `r10/`); rounds 11 and 12 are being built
+  on Aneesh's delegation of 2 Oct, for his review of their pairs.
 - The charter v3.2 and RAID log 3 (in Aneesh's Downloads, outside Git) still
   have: the charter footer "Version 3.0", no v3.1 row in its revision history,
   and the RAID log's "Last Reviewed" 9/25/2026. Left for Aneesh.

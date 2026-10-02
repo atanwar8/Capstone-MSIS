@@ -248,3 +248,18 @@ Where the build departed from the plan's wording, measured first: h54 changed on
 | RV14 | Time-off reasons | **A rule fix, not an A/B (as RF1–RF3):** the six reasons of the service and the workspace's form, with the share of the week for part-time and onboarding. | RF4. Today the Add person form saves "Partial" with a share of 0, which the service reads as fully away (D02). |
 
 The round is round 10; the board round becomes 11 and the leadership and sign-in round 12 (`docs/role-views/PLAN.md`). Each item is still shown as a before-and-after pair of the connected app before it merges.
+
+## 2 Oct 2026 — rounds 10 to 12 built on delegation (Aneesh)
+
+**TEAM DECISION (Aneesh, 2 Oct 2026).** "Do not ask me any questions until tomorrow. I want you to build everything and take your recommendation as my answer." Rounds 10, 11 and 12 of `docs/role-views/PLAN.md` are therefore built with the recommended option taken at every pick, each still on its own branch with before-and-after pairs of the connected app (`docs/ui-review/rounds/r10/` onward), so he can reverse any of them on review. The picks below are recorded as **delegated**.
+
+### Round 10 — the reporting structure, the person profile and the forms
+
+| Item | Change | Pick | Commit |
+|---|---|---|---|
+| h74 | The reporting structure in the workspace's org chart construction, leadership kept in the chain | accept (RV11, his variant) | `ae2745e` |
+| h75 | The profile's header as the workspace's sheet header (198 px instead of 322) | accept (RV12) | `0f56260` |
+| h77 | A person card shows the title whole, without the level | accept (RV13) | `a68ffb6` |
+| h78 | Add person takes any weekly hours from 1 to 40 | accept (RV13) | `7e2fa14` |
+| N1 · N2 | Card heads in words; "Remove time off" as a link | decided (RV13) | `8f2182c` |
+| RF4 | Time off in the service's six reasons with the share of the week (D02) | decided (RV14) | `3f23ffa` |

@@ -26,5 +26,5 @@ const wide = await page.evaluate(() => {
   return out.slice(0, 15);
 });
 console.log(wide.join("\n"));
-await page.screenshot({ path: process.env.OUT || "/dev/null" });
+if (process.env.OUT) await page.screenshot({ path: process.env.OUT });
 await browser.close();

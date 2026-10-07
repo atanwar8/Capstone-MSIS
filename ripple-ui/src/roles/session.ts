@@ -41,7 +41,7 @@ export const ROLE_META: Record<
 > = {
   program: {
     label: "Program manager",
-    blurb: "Plan, deliverables and decisions",
+    blurb: "All projects, their plans and budgets",
     icon: "Workflow",
   },
   employee: {

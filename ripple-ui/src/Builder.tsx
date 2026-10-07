@@ -1214,12 +1214,8 @@ export default function Builder({ me, onCreate, p, state, update }: any) {
               <div className="canvas-empty-icon">
                 <Icon name="Workflow" size={32} />
               </div>
-              <h2>Great launches start with the right teams.</h2>
-              <p>
-                Drag a team here to start your project.
-                <br />
-                Connect their responsibilities. Make the handoffs clear.
-              </p>
+              <h2>No teams yet</h2>
+              <p>Drag a team here, then connect the handoffs between teams.</p>
               <Button variant="outline" onClick={template}>
                 Start with a launch template
                 <Icon name="ArrowUpRight" />

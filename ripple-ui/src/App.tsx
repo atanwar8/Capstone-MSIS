@@ -988,7 +988,6 @@ export default function App({
                 name={me.name}
                 title={me.title}
                 place="Program workspace"
-                about="Plan delivery, coordinate teams, and review launch decisions."
                 tags={["Program manager"]}
                 stats={[
                   { label: "Projects", value: state.projects.length },
@@ -1354,19 +1353,12 @@ export default function App({
           ) : (
             <>
               <div className="page-heading">
+                {/*
+                  7 Oct 2026: the "SYNTHETIC WORKSPACE / CROSS-FUNCTIONAL
+                  LAUNCH" eyebrow is removed as filler; the top bar's
+                  "Synthetic demo data" marker stays on every screen.
+                */}
                 <div className="heading-copy">
-                  <div className="eyebrow">
-                    <span className="project-symbol">
-                      <Icon name="Layers" size={13} />
-                    </span>
-                    {/* h49: the workspace, then this project's own kind (the server's project.kind). */}
-                    SYNTHETIC WORKSPACE /{" "}
-                    {p.kind === "IMPROVEMENT"
-                      ? "IMPROVEMENT PROJECT"
-                      : p.kind === "PRODUCT_LAUNCH" || p.isBaseline
-                        ? "CROSS-FUNCTIONAL LAUNCH"
-                        : "PROJECT"}
-                  </div>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <button className="title-button">
@@ -1385,7 +1377,7 @@ export default function App({
                       ))}
                     </DropdownMenuContent>
                   </DropdownMenu>
-                  <p>{p.description}</p>
+                  {p.description && <p>{p.description}</p>}
                 </div>
                 <div className="heading-actions">
                   <Button variant="outline" onClick={exportData}>

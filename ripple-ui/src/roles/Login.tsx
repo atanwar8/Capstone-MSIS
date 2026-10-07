@@ -112,8 +112,8 @@ export default function Login({
           </span>
         </div>
         <form onSubmit={submit} className="rv-auth-card" noValidate>
-          <h1>Welcome back</h1>
-          <p className="rv-auth-sub">Sign in to the view that fits your role.</p>
+          <h1>Sign in</h1>
+          <p className="rv-auth-sub">Choose your role and account.</p>
           {signedInAs && (
             <div className="rv-auth-note">
               You are signed in as <strong>{signedInAs.name}</strong> ({ROLE_META[signedInAs.role].label.toLowerCase()}).
@@ -231,8 +231,7 @@ export default function Login({
           <span className="rv-chip">
             {launch.subtitle} · snapshot {M.fmt(M.SNAPSHOT)}, {M.SNAPSHOT.slice(0, 4)}
           </span>
-          <h2>One launch. Two ways in.</h2>
-          <p>The program manager plans every project; each employee sees their own projects and what they depend on.</p>
+          <h2>Open risks and gates</h2>
         </div>
         <div className="rv-marquee">
           {[0, 1].map((col) => (

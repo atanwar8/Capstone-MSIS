@@ -367,8 +367,9 @@ export function baseline() {
     id: "launch-f",
     name: "Product launch",
     subtitle: "Family F → Channel W",
-    description:
-      "A new product family. Fourteen teams. One coordinated launch.",
+    // 7 Oct 2026: no tagline; the scope and the team count are on the
+    // Overview's metric cards.
+    description: "",
     owner: "Maya Thompson",
     start: "2027-01-11",
     target: "2027-04-23",

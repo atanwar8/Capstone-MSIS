@@ -3858,6 +3858,10 @@ fieldset:disabled textarea {
 .tl-lane:hover {
   background: #ffffff05;
 }
+/* A lane that opens nothing (the employee's read-only timeline). */
+.tl-lane.static:hover {
+  background: none;
+}
 .tl-lane-name {
   font-size: 11px;
   color: #cfcfcf;
@@ -4639,6 +4643,9 @@ fieldset:disabled textarea {
    deliverable's name over its code, team and status. */
 .project-tile.on > [data-slot="card"] {
   border-color: #d8d8d8;
+}
+.employee-timeline {
+  margin-bottom: 20px;
 }
 .employee-deps {
   margin-bottom: 30px;

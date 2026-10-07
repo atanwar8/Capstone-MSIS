@@ -101,9 +101,12 @@ function pack(list, first) {
  * coloured by the deliverable's computed status, and where the owning team's
  * forecast runs past its planned end, a striped amber tail carries the
  * forecast date. Week ticks above, the phase window as the frame. Clicking a
- * lane opens that deliverable. Status is computed live (I-13).
+ * lane opens that deliverable; without `open` (the employee's read-only
+ * timeline, 7 Oct 2026) a lane is a plain row, so nothing looks clickable
+ * that is not. Status is computed live (I-13).
  */
 function PhaseLanes({ phase, p, open }: any) {
+  const Lane: any = open ? "button" : "div";
   const items = phase.items.map((c) => ({
       c,
       team: M.team(c.owner_team_id),
@@ -141,10 +144,10 @@ function PhaseLanes({ phase, p, open }: any) {
           ))}
         </div>
         {items.map(({ c, team, level, fc }) => (
-          <button
+          <Lane
             key={c.id}
-            className="tl-lane"
-            onClick={() => open(c.id)}
+            className={"tl-lane" + (open ? "" : " static")}
+            onClick={open ? () => open(c.id) : undefined}
             title={`${c.name} · ${team?.name}`}
           >
             <span className="tl-lane-name">
@@ -171,19 +174,21 @@ function PhaseLanes({ phase, p, open }: any) {
               )}
             </span>
             <Status value={level} />
-          </button>
+          </Lane>
         ))}
       </div>
     </div>
   );
 }
 /*
- * Role views (29 Sep 2026): leadership sees this same board, smaller and
- * read-only (roles/LeadershipView.tsx). `readOnly` keeps panning, zoom and
+ * Role views (29 Sep 2026): a read-only viewer sees this same board.
+ * `readOnly` keeps panning, zoom and
  * the phase lanes but turns off moving and resizing cards (P3 is read-only,
  * foundation 02 §5) and shows the plan, not the program manager's saved
  * layout adjustments. `compact` shortens the lanes; `initialZoom` sets the
  * starting scale. The program manager's board is unchanged (all default).
+ * 7 Oct 2026: the employee view shows the board read-only with no `open`
+ * (see PhaseLanes); the leadership view that used it before is removed.
  */
 export default function TimelineBoard({
   p,

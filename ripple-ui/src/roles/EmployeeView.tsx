@@ -2,7 +2,8 @@
  * EmployeeView.tsx — what an employee sees after signing in (#/employee).
  *
  * 7 Oct 2026: employees get their own, exclusive view:
- * their current projects and the dependencies, nothing else. No budget, cost,
+ * their current projects, each project's timeline and its dependencies,
+ * nothing else. No budget, cost,
  * rates, workload or decisions appear here, and none of the program
  * manager's workspace (App.tsx) is reachable from it (Gateway.tsx routes each
  * role to its own view only). Everything is read-only.
@@ -13,6 +14,9 @@
  *  - Their current projects are the projects that team takes part in
  *    (p.teamIds), the same rule the workspace tiles use for "people staffed",
  *    so the program manager's count and the employee's list agree.
+ *  - The timeline is the program manager's board (TimelineBoard.tsx) shown
+ *    read-only: the plan's phases and dates, panning and zoom, a phase's
+ *    team lanes on click; nothing moves and no deliverable sheet opens.
  *  - A project's dependencies come from p.data.dependencies (predecessor →
  *    successor deliverables). Each end shows its owning team and its status,
  *    computed live by M.status (RippleLogic, I-13; never stored).
@@ -22,6 +26,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Head, Icon, Status } from "../App";
+import TimelineBoard from "../TimelineBoard";
 import { ProjectTile } from "../Workspace";
 import * as M from "../model";
 import { ProfileCard, RoleTopBar, Segmented } from "./kit";
@@ -59,7 +64,7 @@ export default function EmployeeView({ session, onSignOut }: { session: Session;
           <div>
             <div className="rv-eyebrow">{team ? team.name : "Employee"}</div>
             <h1>My projects</h1>
-            <p>The projects your team works on, and what each one depends on.</p>
+            <p>The projects your team works on, their timelines, and what each one depends on.</p>
           </div>
         </header>
 
@@ -85,15 +90,23 @@ export default function EmployeeView({ session, onSignOut }: { session: Session;
                   }}
                   footer={
                     p?.id === pr.id
-                      ? { label: "Showing dependencies below", icon: "ArrowDownRight" }
-                      : { label: "Show dependencies", icon: "ArrowRight" }
+                      ? { label: "Showing timeline and dependencies below", icon: "ArrowDownRight" }
+                      : { label: "Show timeline and dependencies", icon: "ArrowRight" }
                   }
                   selected={p?.id === pr.id}
                   onClick={() => setProjectId(pr.id)}
                 />
               ))}
             </div>
-            {p && <Dependencies p={p} team={team} scope={scope} setScope={setScope} />}
+            {p && (
+              <>
+                <Card className="timeline-card employee-timeline">
+                  <Head title="Timeline" subtitle={`${p.name} · planned phases and dates; click a phase to see its teams`} />
+                  <TimelineBoard key={p.id} p={p} state={state} update={() => {}} readOnly />
+                </Card>
+                <Dependencies p={p} team={team} scope={scope} setScope={setScope} />
+              </>
+            )}
           </>
         )}
       </main>

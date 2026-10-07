@@ -596,19 +596,6 @@ button {
   height: 2px;
   bottom: -1px;
 }
-.collaborators {
-  display: flex;
-  align-items: center;
-  padding-bottom: 9px;
-}
-.collaborators .avatar {
-  border: 2px solid #0b0b0b;
-  margin-left: -5px;
-}
-.collaborators button {
-  border-radius: 50%;
-  margin-right: 13px;
-}
 .avatar-more {
   display: grid;
   place-items: center;
@@ -620,12 +607,6 @@ button {
   color: #aaa;
   border: 2px solid #0b0b0b;
   margin-left: -5px;
-}
-.metrics {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 13px;
-  margin-bottom: 22px;
 }
 .metric {
   padding: 17px !important;
@@ -642,7 +623,7 @@ button {
 .metric-label svg {
   color: #797979;
 }
-/* h23 (A/B round 5): the four headline values step from 15 px to 17 px at
+/* h23 (A/B round 5): the headline values step from 15 px to 17 px at
    1440, the size the ≥ 1600 px rule already gives them. Measured: at 1440 the
    launch date was 15 px next to a 29 px page title and a 30 px labour figure,
    so the numbers P3 comes for were smaller than table body copy (Refactoring
@@ -2762,9 +2743,6 @@ fieldset:disabled textarea {
   .heading-actions [data-slot="button"] {
     height: 40px;
   }
-  .metrics {
-    gap: 16px;
-  }
 }
 @media (max-width: 1200px) {
   .sidebar {
@@ -2784,9 +2762,6 @@ fieldset:disabled textarea {
   .readiness {
     max-height: none;
   }
-  .metrics {
-    gap: 10px;
-  }
   .metric {
     padding: 14px !important;
   }
@@ -2795,9 +2770,6 @@ fieldset:disabled textarea {
   }
   .metric-detail {
     font-size: 9px;
-  }
-  .collaborators {
-    display: none;
   }
   .readiness [data-slot="table-cell"] {
     padding: 15px 20px;
@@ -2897,10 +2869,6 @@ fieldset:disabled textarea {
   }
   .heading-actions [data-slot="button"] {
     height: 35px;
-  }
-  .metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
   }
   .metric {
     min-height: 115px;
@@ -4450,10 +4418,6 @@ fieldset:disabled textarea {
   color: #8c8c8c;
 }
 
-/* h39 (A/B round 6): the assumptions card on the Activity tab, in the plan-row
-   layout: the value on the right in the plan rows' small text, the program
-   manager's inline editor under the statement with the app's own controls. */
-
 /* h40 (A/B round 6): the cost-line form in the budget card, with the sheet
    forms' label style (.sheet-body label: 11 px, #acacac) and control spacing. */
 .cost-line-form {
@@ -4697,4 +4661,67 @@ fieldset:disabled textarea {
 }
 .employee-dep-end .dep-meta .status {
   font-size: 10px;
+}
+
+/* 7 Oct 2026: the project header. The title, with Export and What-if under
+   it, sits on the left; the three headline cards (launch target, delivery
+   progress, owner) sit compact on the right instead of a full-width row of
+   tall cards under the tabs. Same Card and greys; only size and place
+   change. Below 1100 px the cards wrap under the title; on a phone they
+   stack. */
+.heading-copy .heading-actions {
+  margin-top: 14px;
+}
+.header-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(170px, 215px));
+  gap: 10px;
+  flex-shrink: 0;
+}
+.header-metrics .metric {
+  min-height: 0;
+  padding: 12px 14px !important;
+  gap: 0;
+}
+.header-metrics .metric-label {
+  margin-bottom: 8px;
+  font-size: 11px;
+}
+.header-metrics .metric-label svg {
+  width: 14px;
+  height: 14px;
+}
+.header-metrics .metric > strong {
+  font-size: 15px;
+}
+.header-metrics .metric-detail {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-height: 0;
+  margin-top: 4px;
+  font-size: 10px;
+  line-height: 1.4;
+}
+.header-metrics .mini-progress {
+  width: 100%;
+}
+@media (max-width: 1100px) {
+  .page-heading:has(.header-metrics) {
+    flex-wrap: wrap;
+  }
+  .header-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+  }
+}
+@media (max-width: 800px) {
+  .header-metrics {
+    margin-top: 18px;
+  }
+}
+@media (max-width: 560px) {
+  .header-metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

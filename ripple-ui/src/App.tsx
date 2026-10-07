@@ -372,10 +372,12 @@ function Metric({ label, value, detail, icon, extra }: any) {
         <Icon name={icon} />
       </div>
       <strong>{value}</strong>
-      <div className="metric-detail">
-        <span>{detail}</span>
-        {extra}
-      </div>
+      {(detail || extra) && (
+        <div className="metric-detail">
+          <span>{detail}</span>
+          {extra}
+        </div>
+      )}
     </Card>
   );
 }
@@ -1378,16 +1380,72 @@ export default function App({
                     </DropdownMenuContent>
                   </DropdownMenu>
                   {p.description && <p>{p.description}</p>}
+                  <div className="heading-actions">
+                    <Button variant="outline" onClick={exportData}>
+                      <Icon name="Download" />
+                      Export
+                    </Button>
+                    <Button onClick={() => setScenario(true)}>
+                      <Icon name="GitBranch" />
+                      What-if scenario
+                    </Button>
+                  </div>
                 </div>
-                <div className="heading-actions">
-                  <Button variant="outline" onClick={exportData}>
-                    <Icon name="Download" />
-                    Export
-                  </Button>
-                  <Button onClick={() => setScenario(true)}>
-                    <Icon name="GitBranch" />
-                    What-if scenario
-                  </Button>
+                {/*
+                  7 Oct 2026: the headline cards sit to the right of the title,
+                  compact, instead of filling a full-width row under the tabs.
+                  The "Project scope" card (Family F → Channel W, a data code)
+                  is removed; the target, progress and owner cards remain.
+                */}
+                <div className="header-metrics">
+                  {/*
+                    h01 (A/B round 1): the detail line under the launch target now
+                    carries the computed launch forecast instead of "N days from
+                    snapshot". It is the one line on the landing view that answers
+                    P3's "on track or not?" and P1's "does the plan still land?".
+                    The value comes from M.launchForecast (RippleImpact.schedule over
+                    the bundle's dependencies); it compares to the communicated
+                    target only and never reads the privileged hard stop (I-09).
+                    Falls back to the previous text if the schedule cannot run.
+                  */}
+                  <Metric
+                    label="Launch target"
+                    value={M.fmt(p.target) + ", " + p.target.slice(0, 4)}
+                    detail={launchForecastLine}
+                    icon="CalendarDays"
+                  />
+                  {/*
+                    P1 (wireframe build, 17 Sep 2026): the deck proposed a second
+                    leadership strip under these cards. The 17 Sep evaluation
+                    folded it in instead: the counts leadership came for go in
+                    the detail line of the card that already carries progress,
+                    the labour figure keeps its own card with the pending
+                    decision (P2), and "what changed" is a link on the readiness
+                    card (P11). No strip, and no hard stop on the landing view
+                    (Aneesh, 16 Sep). Counts are computed live from
+                    RippleLogic.commitmentStatus (I-13).
+                  */}
+                  <Metric
+                    label="Delivery progress"
+                    value={`${progress}%`}
+                    detail={
+                      signalCounts.blocked || signalCounts.at_risk
+                        ? `${complete} of ${active.length} complete · ${[
+                            signalCounts.blocked && `${signalCounts.blocked} blocked`,
+                            signalCounts.at_risk && `${signalCounts.at_risk} at risk`,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}`
+                        : `${complete} of ${active.length} complete · none flagged`
+                    }
+                    icon="ChartNoAxesCombined"
+                    extra={
+                      <span className="mini-progress">
+                        <Progress value={progress} />
+                      </span>
+                    }
+                  />
+                  <Metric label="Project owner" value={p.owner} icon="UserRound" />
                 </div>
               </div>
               <div className="view-bar">
@@ -1401,97 +1459,11 @@ export default function App({
                     ))}
                   </TabsList>
                 </Tabs>
-                <div className="collaborators">
-                  <Button
-                    variant="outline"
-                    size="icon-sm"
-                    aria-label="Add project"
-                    onClick={() => setPage("builder")}
-                  >
-                    <Icon name="Plus" />
-                  </Button>
-                  {p.teamIds.slice(0, 3).map((id) => (
-                    <Avatar
-                      key={id}
-                      className="avatar small"
-                      title={M.team(id)?.manager}
-                    >
-                      <AvatarFallback>
-                        {M.initials(M.team(id)?.manager || "?")}
-                      </AvatarFallback>
-                    </Avatar>
-                  ))}
-                  <span className="avatar-more">
-                    +{Math.max(0, p.teamIds.length - 3)}
-                  </span>
-                </div>
-              </div>
-              <div className="metrics">
-                <Metric
-                  label="Project scope"
-                  value={p.subtitle.split(" · ")[0]}
-                  detail={`${p.teamIds.length} teams · ${active.length} deliverables`}
-                  icon="Layers"
-                />
                 {/*
-                  h01 (A/B round 1): the detail line under the launch target now
-                  carries the computed launch forecast instead of "N days from
-                  snapshot". It is the one line on the landing view that answers
-                  P3's "on track or not?" and P1's "does the plan still land?".
-                  The value comes from M.launchForecast (RippleImpact.schedule over
-                  the bundle's dependencies); it compares to the communicated
-                  target only and never reads the privileged hard stop (I-09).
-                  Falls back to the previous text if the schedule cannot run.
+                  7 Oct 2026: the "Add project" plus and the team-manager
+                  initials beside the tabs are removed; new projects start
+                  from the sidebar or the workspace page.
                 */}
-                <Metric
-                  label="Launch target"
-                  value={M.fmt(p.target) + ", " + p.target.slice(0, 4)}
-                  detail={launchForecastLine}
-                  icon="CalendarDays"
-                  extra={<Badge variant="secondary">Target</Badge>}
-                />
-                {/*
-                  P1 (wireframe build, 17 Sep 2026): the deck proposed a second
-                  leadership strip under these cards. The 17 Sep evaluation
-                  folded it in instead: the counts leadership came for go in
-                  the detail line of the card that already carries progress,
-                  the labour figure keeps its own card with the pending
-                  decision (P2), and "what changed" is a link on the readiness
-                  card (P11). No strip, and no hard stop on the landing view
-                  (Aneesh, 16 Sep). Counts are computed live from
-                  RippleLogic.commitmentStatus (I-13).
-                */}
-                <Metric
-                  label="Delivery progress"
-                  value={`${progress}%`}
-                  detail={
-                    signalCounts.blocked || signalCounts.at_risk
-                      ? `${complete} of ${active.length} complete · ${[
-                          signalCounts.blocked && `${signalCounts.blocked} blocked`,
-                          signalCounts.at_risk && `${signalCounts.at_risk} at risk`,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}`
-                      : `${complete} of ${active.length} complete · none flagged`
-                  }
-                  icon="ChartNoAxesCombined"
-                  extra={
-                    <span className="mini-progress">
-                      <Progress value={progress} />
-                    </span>
-                  }
-                />
-                <Metric
-                  label="Project owner"
-                  value={p.owner}
-                  detail="Cross-functional delivery"
-                  icon="UserRound"
-                  extra={
-                    <Avatar className="avatar small">
-                      <AvatarFallback>{M.initials(p.owner)}</AvatarFallback>
-                    </Avatar>
-                  }
-                />
               </div>
               {view === "overview" && (
                 <div className="dashboard-grid">

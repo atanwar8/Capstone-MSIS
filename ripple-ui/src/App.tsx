@@ -19,6 +19,7 @@ import {
   ChevronsUpDown,
   Circle,
   CircleCheck,
+  CircleHelp,
   Clock3,
   Code2,
   Database,
@@ -43,6 +44,7 @@ import {
   OctagonAlert,
   Package,
   PanelLeft,
+  PanelLeftClose,
   PanelsTopLeft,
   Plus,
   Rocket,
@@ -79,6 +81,7 @@ const Icons = {
   ChevronsUpDown,
   Circle,
   CircleCheck,
+  CircleHelp,
   Clock3,
   Code2,
   Database,
@@ -103,6 +106,7 @@ const Icons = {
   OctagonAlert,
   Package,
   PanelLeft,
+  PanelLeftClose,
   PanelsTopLeft,
   Plus,
   Rocket,
@@ -202,6 +206,7 @@ import { CheckinSheet } from "./Checkin";
 import { TeamMap } from "./TeamMap";
 import { PersonSheet } from "./PersonSheet";
 import { BudgetRequest, WorkspaceHub } from "./Workspace";
+import { HelpDialog } from "./Help";
 const labels = {
   done: "Complete",
   on_plan: "On track",
@@ -406,12 +411,23 @@ export default function App({
     // 7 Oct 2026: budget revision requests sent in this session (not
     // persisted; no email is sent yet, see Workspace.tsx BudgetRequest).
     [budgetRequests, setBudgetRequests] = useState<any[]>([]),
+    // 7 Oct 2026: the "How to use this tool" dialog (Help.tsx).
+    [help, setHelp] = useState(false),
     [view, setView] = useState("overview"),
     [teamId, setTeamId] = useState<any>(null),
     [commitId, setCommitId] = useState<string | null>(null),
     [scenario, setScenario] = useState(false),
     [search, setSearch] = useState(false),
     [mobile, setMobile] = useState(false),
+    // 7 Oct 2026: the sidebar can be collapsed on a desktop screen; the
+    // choice is a per-browser convenience kept in localStorage.
+    [navCollapsed, setNavCollapsed] = useState(() => {
+      try {
+        return localStorage.getItem("ripple.nav.collapsed") === "1";
+      } catch {
+        return false;
+      }
+    }),
     [reset, setReset] = useState(false),
     // P10: the handoff whose contract change is open in place on the
     // Dependencies tab (null = none).
@@ -584,6 +600,11 @@ export default function App({
     setTeamId(id);
     setMobile(false);
   };
+  useEffect(() => {
+    try {
+      localStorage.setItem("ripple.nav.collapsed", navCollapsed ? "1" : "0");
+    } catch {}
+  }, [navCollapsed]);
   const navigate = (v) => {
     setPage(v);
     setMobile(false);
@@ -753,7 +774,15 @@ export default function App({
           */}
           Ripple<small>Synthetic workspace</small>
         </span>
-        <Icon name="ChevronsUpDown" size={15} />
+        {/* 7 Oct 2026: collapses the sidebar (desktop); the top bar's panel button opens it again. */}
+        <button
+          className="nav-collapse"
+          aria-label="Collapse sidebar"
+          title="Collapse sidebar"
+          onClick={() => setNavCollapsed(true)}
+        >
+          <Icon name="PanelLeftClose" size={16} />
+        </button>
       </div>
       <button className="search-button" onClick={() => setSearch(true)}>
         <Icon name="Search" size={17} />
@@ -857,6 +886,11 @@ export default function App({
         ))}
       </div>
       <div className="sidebar-bottom">
+        {/* 7 Oct 2026: a help link, as on most websites: pages, tabs and shortcuts. */}
+        <button className="help-link" onClick={() => setHelp(true)}>
+          <Icon name="CircleHelp" size={14} />
+          How to use this tool
+        </button>
         <div className="demo-note">
           <i />
           Demo workspace · Mar 5, 2027
@@ -920,7 +954,7 @@ export default function App({
     </>
   );
   return (
-    <div className="app-shell">
+    <div className={"app-shell" + (navCollapsed ? " nav-collapsed" : "")}>
       <aside className="sidebar">{nav}</aside>
       <main className="main">
         <header className="topbar">
@@ -929,7 +963,12 @@ export default function App({
             variant="ghost"
             size="icon"
             aria-label="Open navigation"
-            onClick={() => setMobile(true)}
+            title="Open navigation"
+            // On a phone the navigation slides in; on a wider screen this
+            // button only shows while the sidebar is collapsed, and docks it again.
+            onClick={() =>
+              window.matchMedia("(max-width: 800px)").matches ? setMobile(true) : setNavCollapsed(false)
+            }
           >
             <Icon name="PanelLeft" />
           </Button>
@@ -1306,7 +1345,7 @@ export default function App({
                       health; every status is on by default.
                     */}
                     <Head
-                      title="Team readiness"
+                      title="Team progress"
                       subtitle={`${p.teamIds.length} teams · delivery health and who is working on what`}
                     >
                       <ToggleGroup
@@ -2031,6 +2070,7 @@ export default function App({
           </CommandGroup>
         </CommandList>
       </CommandDialog>
+      <HelpDialog open={help} onOpenChange={setHelp} />
       <Dialog open={reset} onOpenChange={setReset}>
         <DialogContent>
           <DialogHeader>

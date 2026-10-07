@@ -4678,3 +4678,106 @@ fieldset:disabled textarea {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* 7 Oct 2026: "How to use this tool" (Help.tsx). The link sits at the bottom
+   of the sidebar in the demo note's small grey, like a help link on a
+   website; the dialog is a plain two-column reference. Existing greys. */
+.help-link {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 4px 9px 10px;
+  font-size: 11px;
+  color: #8c8c8c;
+  text-align: left;
+}
+.help-link:hover,
+.help-link:focus-visible {
+  color: #d6d6d6;
+}
+.help-dialog {
+  max-width: 620px; /* unlayered, so it wins over the dialog's sm:max-w-lg utility */
+  max-height: 85vh;
+  overflow-y: auto;
+}
+.help-body {
+  display: grid;
+  gap: 20px;
+  font-size: 12px;
+}
+.help-body h4 {
+  margin-bottom: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #acacac;
+}
+.help-body dl > div {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 12px;
+  padding: 7px 0;
+  border-top: 1px solid #242424;
+}
+.help-body dt {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #ddd;
+}
+.help-body dd {
+  margin: 0;
+  color: #999;
+  line-height: 1.5;
+}
+.help-body kbd {
+  padding: 2px 5px;
+  border: 1px solid #2d2d2d;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 10px;
+  line-height: 1;
+  color: #bbb;
+}
+.help-note {
+  margin-top: 8px;
+  font-size: 11px;
+  color: #888;
+}
+@media (max-width: 560px) {
+  .help-body dl > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+}
+
+/* 7 Oct 2026: a collapsible sidebar. The brand row's button collapses it;
+   collapsed, the page takes the full width and the top bar's panel button
+   (the phone's menu button) docks it again. In the phone's slide-in menu
+   the collapse button is not shown; the sheet has its own close. */
+.nav-collapse {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-left: auto;
+  border-radius: 7px;
+  color: #777;
+}
+.nav-collapse:hover,
+.nav-collapse:focus-visible {
+  color: #ddd;
+  background: #1c1c1c;
+}
+.mobile-sidebar .nav-collapse {
+  display: none;
+}
+.app-shell.nav-collapsed .sidebar {
+  display: none;
+}
+.app-shell.nav-collapsed .main {
+  margin-left: 0;
+}
+.app-shell.nav-collapsed .mobile-menu {
+  display: inline-flex;
+}

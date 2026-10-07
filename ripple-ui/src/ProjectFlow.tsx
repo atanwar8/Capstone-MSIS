@@ -78,7 +78,7 @@ export function AnalyticsCard({ p }: any) {
     },
     {
       key: "readiness",
-      title: "Team readiness",
+      title: "Teams on track",
       owner: p.owner,
       value: Math.round((ready / Math.max(1, p.teamIds.length)) * 100),
       tone: "green",

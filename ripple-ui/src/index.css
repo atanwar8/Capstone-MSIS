@@ -461,18 +461,6 @@ button {
 }
 /* h21 (A/B round 5): team and computed status at the right of a ⌘K deliverable
    row. Existing greys; the dot reuses the status colours. */
-.cmdk-meta {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 11px;
-  color: #8c8c8c;
-  white-space: nowrap;
-}
-.cmdk-meta .status {
-  font-size: 10px;
-}
 .persona-menu {
   width: 300px;
   max-height: 500px;
@@ -1007,17 +995,17 @@ button {
 .filter-chip-btn.active small {
   color: #bcbcbc;
 }
-.text-link {
+/* 7 Oct 2026: a dependency's end is text (it no longer opens a sheet), so
+   it is a block with no hover. */
+.dep-end {
+  display: block;
   white-space: normal;
   min-width: 200px;
   max-width: 350px;
   font-size: 12px;
   line-height: 1.5;
 }
-.text-link:hover {
-  color: #fff;
-}
-.text-link small {
+.dep-end small {
   display: block;
   color: #777;
   font-size: 10px;
@@ -1025,12 +1013,13 @@ button {
 }
 /* h04 (A/B round 1): team name and computed status side by side under each end
    of a dependency row. The dot reuses the existing .status colours. */
-.text-link .dep-meta {
+.dep-end .dep-meta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
-.text-link .dep-meta .status {
+.dep-end .dep-meta .status {
   font-size: 10px;
 }
 /* h12 (A/B round 3): group header rows in the Dependencies table, one per
@@ -1668,45 +1657,12 @@ button {
   margin-top: 3px !important;
   accent-color: #ddd;
 }
-.save-button {
-  margin-top: 22px;
-  width: 100%;
-}
 fieldset:disabled input,
 fieldset:disabled textarea {
   opacity: 0.65;
 }
-.connection-row {
-  display: flex;
-  gap: 12px;
-  padding: 17px 0;
-  border-bottom: 1px solid #292929;
-}
-.connection-row svg {
-  color: #858585;
-  margin-top: 3px;
-}
-.connection-row small {
-  display: block;
-  color: #777;
-  font-size: 9px;
-  margin-bottom: 5px;
-}
-.connection-row strong {
-  font-size: 12px;
-  display: block;
-}
 /* h04 (A/B round 1): linked deliverable name and its computed status on one
    line in the sheet's Connected work list. */
-.connection-row .connection-title {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.connection-row p {
-  font-size: 11px;
-  margin-top: 8px;
-}
 .scenario-stats {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -3436,9 +3392,6 @@ fieldset:disabled textarea {
   font-size: 12px;
   border-radius: 8px;
 }
-.notif-open {
-  width: 56px;
-}
 /* h52: a recipient's initials in the same circle as the "+N" chip below. */
 .notif-avatar {
   flex-shrink: 0;
@@ -4040,53 +3993,7 @@ fieldset:disabled textarea {
   border-bottom: 1px solid #2a2a2a;
   margin-bottom: 18px;
 }
-.cover-suggestion {
-  border: 1px solid #353535;
-  border-radius: 10px;
-  background: #1c1c1c;
-  padding: 14px;
-  margin-bottom: 16px;
-}
-.cover-head {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  flex-wrap: wrap;
-}
-.cover-head svg {
-  color: #999;
-}
-.cover-head strong {
-  font-size: 12px;
-}
-.assumption-tag {
-  margin-left: auto;
-  font-size: 9px;
-  letter-spacing: 0.8px;
-  color: #e8ad42;
-  border: 1px solid #efa52055;
-  border-radius: 5px;
-  padding: 2px 6px;
-  white-space: nowrap;
-}
-.cover-suggestion p {
-  font-size: 11px;
-  margin: 8px 0 0;
-}
 /* c6-05: the cover factor as an inline number inside the rule sentence. */
-.cover-suggestion input.cover-factor {
-  display: inline-block;
-  width: 58px;
-  height: 24px;
-  min-height: 24px; /* h51: a number inside a sentence keeps the line's height */
-  padding: 0 6px;
-  margin: 0 4px;
-  font-size: 11px;
-  vertical-align: middle;
-}
-.cover-suggestion [data-slot="button"] {
-  margin-top: 12px;
-}
 .capacity-warning {
   display: flex;
   gap: 10px;
@@ -4183,61 +4090,6 @@ fieldset:disabled textarea {
 /* h42 (intuitiveness pass): the cover's familiarity and the ramp-up as
    labelled fields under the rule's sentence, in the sheet's label style
    (.sheet-body label: 11 px, #acacac, control 8 px below). */
-.cover-controls {
-  margin-top: 14px;
-}
-.cover-controls > label {
-  margin-bottom: 0;
-}
-.ramp-weeks {
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  color: #acacac;
-  font-size: 11px;
-  line-height: 1.5;
-}
-.ramp-weeks legend {
-  padding: 0;
-}
-.ramp-weeks > div {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin-top: 8px;
-}
-.ramp-weeks label {
-  display: grid;
-  gap: 4px;
-  width: 58px;
-  margin: 0;
-}
-.ramp-weeks label > input {
-  width: 100%;
-  margin-top: 0;
-  padding: 0 8px;
-}
-.ramp-weeks label > input[aria-invalid="true"] {
-  border-color: #e8ad42; /* .amber, the colour of the message naming the week */
-}
-.ramp-last {
-  display: grid;
-  gap: 4px;
-  grid-template-rows: 39px auto; /* level with the inputs (global 39 px min-height) */
-  align-items: center;
-  color: #ddd;
-}
-.ramp-weeks small {
-  display: block;
-  color: #8c8c8c;
-  font-size: 10px;
-}
-.ramp-weeks > small {
-  margin-top: 8px;
-  font-size: 11px;
-  line-height: 1.6;
-}
 .confirm-reason {
   display: grid;
   gap: 6px;
@@ -4588,8 +4440,8 @@ fieldset:disabled textarea {
 
 /* 7 Oct 2026: the employee view (roles/EmployeeView.tsx). The tile of the
    project whose dependencies are shown is marked as the sign-in page marks a
-   chosen role (#d8d8d8 border); each end of a dependency stacks the
-   deliverable's name over its code, team and status. */
+   chosen role (#d8d8d8 border); a dependency's ends use .dep-end, as on
+   the program manager's Dependencies tab. */
 .project-tile.on > [data-slot="card"] {
   border-color: #d8d8d8;
 }
@@ -4598,22 +4450,6 @@ fieldset:disabled textarea {
 }
 .employee-deps {
   margin-bottom: 30px;
-}
-.employee-dep-end {
-  display: block;
-  font-size: 12px;
-}
-.employee-dep-end .dep-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-top: 4px;
-  font-size: 10px;
-  color: #888;
-}
-.employee-dep-end .dep-meta .status {
-  font-size: 10px;
 }
 
 /* 7 Oct 2026: the project header. The title, with Export and What-if under

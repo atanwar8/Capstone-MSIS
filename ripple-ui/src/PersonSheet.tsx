@@ -46,13 +46,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Icon, Person, Head, Status } from "./App";
+import { Icon, Head, Status } from "./App";
 import * as M from "./model";
 import { act } from "./api/live";
 import { AvailabilityForm } from "./Intake";
 import { post } from "./api/client";
 
-export function PersonSheet({ person, week, onClose, p, state, me, update, openCommit }: any) {
+export function PersonSheet({ person, week, onClose, p, state, me, update }: any) {
   const view = useMemo(() => {
     if (!person) return null;
     const start = week || M.SNAPSHOT,
@@ -317,16 +317,8 @@ export function PersonSheet({ person, week, onClose, p, state, me, update, openC
                         </TableCell>
                       </TableRow>
                       {g.rows.map((r) => {
-                        // A deliverable opens only inside the project on
-                        // screen; the sheet for another project's
-                        // deliverable is one project switch away.
-                        const canOpen = r.projectId === p.id;
                         return (
-                          <TableRow
-                            key={r.id}
-                            className={"person-detail" + (canOpen ? " clickable" : "")}
-                            onClick={() => canOpen && openCommit(r.c.id)}
-                          >
+                          <TableRow key={r.id} className="person-detail">
                             <TableCell>
                               <div className="person-item">
                                 <strong>{`${r.c.label} ${r.c.name}`}</strong>

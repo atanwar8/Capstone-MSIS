@@ -22,7 +22,7 @@
  * read-only. Everything is computed at render (I-13).
  */
 import React, { useMemo, useState } from "react";
-import { ListFilter, X, Send, ChevronDown, ChevronRight } from "lucide-react";
+import { ListFilter, X, Send, ChevronDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
@@ -66,7 +66,7 @@ export function KindBadge({ kind }: { kind: string }) {
 }
 
 // The contract change opened in place: Linear property rows plus actions.
-export function ContractDetail({ contract: c, p, me, update, openCommit }: any) {
+export function ContractDetail({ contract: c, p, me, update }: any) {
   const changer = M.team(c.changerTeamId),
     receiver = M.team(c.receiverTeamId),
     // ERD v2 personas: the program manager, or whoever may enter on the
@@ -140,16 +140,6 @@ export function ContractDetail({ contract: c, p, me, update, openCommit }: any) 
             Notify {receiver?.name}
           </Button>
         )}
-        {c.down && (
-          <Button size="sm" variant="outline" onClick={() => openCommit(c.down.id)}>
-            Open {c.down.label}
-          </Button>
-        )}
-        {c.up && (
-          <Button size="sm" variant="outline" onClick={() => openCommit(c.up.id)}>
-            Open {c.up.label}
-          </Button>
-        )}
       </ButtonGroup>
       {awaiting && !canNotify && !canAgree && M.can(me, "act") && (
         <p className="permission-note">
@@ -160,7 +150,7 @@ export function ContractDetail({ contract: c, p, me, update, openCommit }: any) 
   );
 }
 
-export function AttentionTable({ p, me, update, openCommit }: any) {
+export function AttentionTable({ p, me, update }: any) {
   const rows = useMemo(() => M.attentionRows(p.data), [p.data]),
     [types, setTypes] = useState<string[]>([]),
     [open, setOpen] = useState<string | null>(null),
@@ -218,8 +208,8 @@ export function AttentionTable({ p, me, update, openCommit }: any) {
           return (
             <Card
               key={r.id}
-              className={"attention-card" + (r.contract || r.commitId ? " clickable" : "")}
-              onClick={() => (r.contract ? setOpen(isOpen ? null : r.id) : r.commitId && openCommit(r.commitId))}
+              className={"attention-card" + (r.contract ? " clickable" : "")}
+              onClick={() => r.contract && setOpen(isOpen ? null : r.id)}
               aria-expanded={r.contract ? isOpen : undefined}
             >
               <div className="attention-card-head">
@@ -229,12 +219,12 @@ export function AttentionTable({ p, me, update, openCommit }: any) {
                   {r.teamName}
                   {r.when ? ` · ${M.fmt(r.when)}` : ""}
                 </span>
-                {r.contract ? <ChevronDown className="size-3.5" /> : r.commitId ? <ChevronRight className="size-3.5" /> : null}
+                {r.contract && <ChevronDown className="size-3.5" />}
               </div>
               {r.detail && !r.contract && <p>{r.detail}</p>}
               {r.contract && isOpen && (
                 <div onClick={(e) => e.stopPropagation()}>
-                  <ContractDetail contract={r.contract} p={p} me={me} update={update} openCommit={openCommit} />
+                  <ContractDetail contract={r.contract} p={p} me={me} update={update} />
                 </div>
               )}
             </Card>

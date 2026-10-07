@@ -39,7 +39,7 @@ const TABS: [string, string][] = [
 ];
 
 const KEYS: [string[], string][] = [
-  [["Ctrl", "K"], "Search projects, teams and deliverables (⌘ K on a Mac)"],
+  [["Ctrl", "K"], "Search projects and teams (⌘ K on a Mac)"],
   [["1", "–", "6"], "Switch between a project's tabs"],
   [["Esc"], "Close a dialog or panel; cancel a connection on the build canvas"],
   [["Enter"], "Timeline: show the teams of the selected phase"],

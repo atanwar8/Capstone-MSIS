@@ -133,7 +133,7 @@ function Dependencies({ p, team, scope, setScope }: any) {
   ];
   const end = (c: any) =>
     c ? (
-      <span className="employee-dep-end">
+      <span className="dep-end">
         {c.name}
         <small className="dep-meta">
           {c.label} · {M.team(c.owner_team_id)?.name}

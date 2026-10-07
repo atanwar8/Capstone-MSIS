@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect } from "react";
 import AccountMenu from "./roles/AccountMenu";
 import { ProfileCard } from "./roles/kit";
 import {
@@ -177,8 +177,6 @@ import {
   CommandGroup,
   CommandItem,
 } from "@/components/ui/command";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
 import { Toaster } from "@/components/ui/sonner";
 import { toast } from "sonner";
@@ -196,12 +194,11 @@ import { act, loadWorkspace, registerAct, savePrefs } from "./api/live";
 import { post } from "./api/client";
 import Builder, { ProjectPlans } from "./Builder";
 import { CostLineForm, CostLineRow, ImportDialog, NewTeamDialog } from "./Intake";
-import { TeamPanel, CommitmentPanel, ScenarioPanel } from "./Panels";
+import { TeamPanel, ScenarioPanel } from "./Panels";
 import TimelineBoard from "./TimelineBoard";
 import DesignLab from "./DesignLab";
 import { AttentionTable, ContractDetail } from "./Attention";
 import { NotificationList } from "./Notifications";
-import { codeKey } from "./search";
 import { CheckinSheet } from "./Checkin";
 import { TeamMap } from "./TeamMap";
 import { PersonSheet } from "./PersonSheet";
@@ -415,7 +412,6 @@ export default function App({
     [help, setHelp] = useState(false),
     [view, setView] = useState("overview"),
     [teamId, setTeamId] = useState<any>(null),
-    [commitId, setCommitId] = useState<string | null>(null),
     [scenario, setScenario] = useState(false),
     [search, setSearch] = useState(false),
     [mobile, setMobile] = useState(false),
@@ -1193,7 +1189,6 @@ export default function App({
                   state={state}
                   me={me}
                   update={update}
-                  openCommit={setCommitId}
                 />
               </Card>
               <Card>
@@ -1215,7 +1210,6 @@ export default function App({
                   p={p}
                   me={me}
                   update={update}
-                  openCommit={setCommitId}
                 />
               </Card>
             </>
@@ -1719,7 +1713,6 @@ export default function App({
               {view === "timeline" && (
                 <Timeline
                   p={p}
-                  open={setCommitId}
                   state={state}
                   update={update}
                   me={me}
@@ -1823,10 +1816,7 @@ export default function App({
                                 P1's "who owes what" (03_… §1). Level only; the
                                 reason text stays in the sheet (review R-03).
                               */}
-                              <button
-                                className="text-link"
-                                onClick={() => setCommitId(a.id)}
-                              >
+                              <span className="dep-end">
                                 {a?.name}
                                 <small className="dep-meta">
                                   {M.team(a?.owner_team_id)?.name}
@@ -1834,16 +1824,13 @@ export default function App({
                                     <Status value={M.status(a, p.data).level} />
                                   )}
                                 </small>
-                              </button>
+                              </span>
                             </TableCell>
                             <TableCell>
                               <Icon name="ArrowRight" size={16} />
                             </TableCell>
                             <TableCell>
-                              <button
-                                className="text-link"
-                                onClick={() => setCommitId(b.id)}
-                              >
+                              <span className="dep-end">
                                 {b?.name}
                                 <small className="dep-meta">
                                   {M.team(b?.owner_team_id)?.name}
@@ -1851,7 +1838,7 @@ export default function App({
                                     <Status value={M.status(b, p.data).level} />
                                   )}
                                 </small>
-                              </button>
+                              </span>
                             </TableCell>
                             <TableCell>
                               <Badge variant="secondary">
@@ -1893,7 +1880,6 @@ export default function App({
                                   p={p}
                                   me={me}
                                   update={update}
-                                  openCommit={setCommitId}
                                 />
                               </TableCell>
                             </TableRow>
@@ -1953,17 +1939,6 @@ export default function App({
         me={me}
         p={p}
         update={update}
-        openCommit={(id) => {
-          setTeamId(null);
-          setCommitId(id);
-        }}
-      />
-      <CommitmentPanel
-        id={commitId}
-        onClose={() => setCommitId(null)}
-        p={p}
-        me={me}
-        update={update}
       />
       <PersonSheet
         person={personSheet?.person}
@@ -1973,19 +1948,11 @@ export default function App({
         state={state}
         me={me}
         update={update}
-        openCommit={(id) => {
-          setPersonSheet(null);
-          setCommitId(id);
-        }}
       />
       <CheckinSheet
         open={checkin}
         onClose={() => setCheckin(false)}
         p={p}
-        openCommit={(id) => {
-          setCheckin(false);
-          setCommitId(id);
-        }}
       />
       <ScenarioPanel
         open={scenario}
@@ -2004,7 +1971,7 @@ export default function App({
         </SheetContent>
       </Sheet>
       <CommandDialog open={search} onOpenChange={setSearch}>
-        <CommandInput placeholder="Find a project, team, or deliverable by name or code…" />
+        <CommandInput placeholder="Find a project or team…" />
         <CommandList>
           <CommandEmpty>No results found.</CommandEmpty>
           <CommandGroup heading="Projects">
@@ -2032,39 +1999,6 @@ export default function App({
               >
                 <Icon name={t.icon} />
                 {t.name}
-              </CommandItem>
-            ))}
-          </CommandGroup>
-          <CommandGroup heading="Deliverables">
-            {cs.map((c) => (
-              <CommandItem
-                key={c.id}
-                // 29 Sep 2026: the code is on the row and a keyword in its
-                // normalised form (src/search.js codeKey), so "C-16", "c16"
-                // and "C-5" find the deliverable here as in the Deliverables list.
-                keywords={[codeKey(c.label)]}
-                onSelect={() => {
-                  setCommitId(c.id);
-                  setSearch(false);
-                }}
-              >
-                <Icon name="CircleCheck" />
-                <span className="item-code">{c.label}</span>
-                {c.name}
-                {/*
-                  h21 (A/B round 5): the owning team and the computed status
-                  beside each deliverable in the search palette, so a result can
-                  be chosen without opening it (Nielsen #6, recognition over
-                  recall; the Linear reference file's command-bar rows carry
-                  status). Because cmdk matches on the row's text, typing a team
-                  name now also finds that team's deliverables, the same rule the
-                  Deliverables search already applies. Status is computed live
-                  by M.status (RippleLogic, I-13).
-                */}
-                <span className="cmdk-meta">
-                  {M.team(c.owner_team_id)?.name}
-                  <Status value={M.status(c, p.data).level} />
-                </span>
               </CommandItem>
             ))}
           </CommandGroup>
@@ -2441,7 +2375,7 @@ function GateSignoffs({ ms, p, state, me, update }: any) {
     </div>
   );
 }
-function Timeline({ p, open, state, update, me }: any) {
+function Timeline({ p, state, update, me }: any) {
   return (
     <Card className="timeline-card">
       <Head
@@ -2450,7 +2384,7 @@ function Timeline({ p, open, state, update, me }: any) {
       >
         <Badge variant="secondary">{p.data.phases.length} phases</Badge>
       </Head>
-      <TimelineBoard p={p} state={state} update={update} open={open} />
+      <TimelineBoard p={p} state={state} update={update} />
       <Head
         title="Shared checkpoints"
         subtitle="Formal criteria for moving into the next stage"

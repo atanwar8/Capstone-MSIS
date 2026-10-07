@@ -476,7 +476,7 @@ export function ProjectPlans({ p, me }: any) {
         <div className="permission-note plan-send">
           <Icon name="LockKeyhole" size={15} />
           {M.can(me, "approve_budget")
-            ? "Leadership approves the plan in the Inbox once the program manager sends it."
+            ? "Leadership approves the plan in Attention items once the program manager sends it."
             : "The program manager sends the rolled-up plan to leadership."}
         </div>
       )}
@@ -780,7 +780,7 @@ function ResourcePlan({ me, state, update, draft }: any) {
         <div className="permission-note plan-send">
           <Icon name="LockKeyhole" size={15} />
           {M.can(me, "approve_budget")
-            ? "Leadership approves the plan in the Inbox once the program manager sends it."
+            ? "Leadership approves the plan in Attention items once the program manager sends it."
             : "The program manager sends the rolled-up plan to leadership."}
         </div>
       )}

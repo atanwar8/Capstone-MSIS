@@ -738,7 +738,8 @@ export default function App({
           onClick={() => navigate("inbox")}
         >
           <Icon name="Inbox" />
-          Inbox
+          {/* 7 Oct 2026: the Inbox page is renamed "Attention items"; the page id stays "inbox". */}
+          Attention items
           <span className="count">
             {risks.length +
               state.decisions.filter((d) => d.state === "Pending").length}
@@ -895,7 +896,7 @@ export default function App({
               : page === "capacity"
                 ? "People & capacity"
                 : page === "inbox"
-                  ? "Inbox"
+                  ? "Attention items"
                   : // h49: the project the page shows, not "Launch workspace" on every project.
                     p?.name || "Project"}
           </strong>
@@ -1084,7 +1085,7 @@ export default function App({
               <div className="page-heading">
                 <div>
                   <div className="eyebrow">WORKSPACE</div>
-                  <h1>Inbox</h1>
+                  <h1>Attention items</h1>
                   <p>Decisions and updates that need a closer look.</p>
                 </div>
                 <Badge variant="secondary">

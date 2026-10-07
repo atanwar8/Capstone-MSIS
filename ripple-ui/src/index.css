@@ -747,6 +747,49 @@ button {
 .readiness-progress {
   width: 29%;
 }
+/* 7 Oct 2026: the people under each team in Team readiness. A person row is
+   indented under its team, a step tighter, with the row line only after the
+   team's last person; the phase cell stacks the phase over when. Existing
+   greys only. The table now holds teams and people, so it scrolls later. */
+.readiness [data-slot="table-container"] {
+  max-height: 620px;
+}
+.readiness .readiness-person [data-slot="table-cell"] {
+  padding-top: 9px;
+  padding-bottom: 9px;
+}
+.readiness .readiness-person [data-slot="table-cell"]:first-child {
+  padding-left: 40px;
+}
+/* Rows carry the table's lines (border-b); a team and its people read as
+   one block, so the line sits only under the team's last person. */
+.readiness .readiness-team:has(+ .readiness-person),
+.readiness .readiness-person:has(+ .readiness-person) {
+  border-bottom-color: transparent;
+}
+.readiness .readiness-person .avatar {
+  width: 26px;
+  height: 26px;
+  font-size: 9px;
+}
+.readiness .readiness-person .person strong {
+  font-size: 12px;
+}
+.phase-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.phase-cell strong {
+  font-size: 12px;
+  font-weight: 500;
+  color: #ddd;
+}
+.phase-cell small {
+  font-size: 10.5px;
+  color: #888;
+}
 .progress-label {
   display: flex;
   justify-content: space-between;

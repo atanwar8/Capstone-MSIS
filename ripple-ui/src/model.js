@@ -219,6 +219,55 @@ export let teams = definitions.map(([id, name, sourceId, icon, split]) => {
   };
 });
 export const team = (id) => teams.find((t) => t.id === id);
+/*
+ * 7 Oct 2026: who from each team works on a project, and on what now. Feeds
+ * the Overview's Team readiness table, where each team is one row with its
+ * people under it (a team with two people on the project shows once, not
+ * twice).
+ *
+ * A person is on the project when they hold a deliverable-level assignment
+ * (ASSIGNMENTS: the bundle's assignments offline, the service's connected)
+ * on one of the project's deliverables. They are listed under the functional
+ * team they belong to (teams[].members), the same grouping the Workload tab
+ * uses. Shared capacity units (is_unit) are capacity, not people, and are
+ * left out.
+ *
+ * "What they work on now" is the assignment that covers the snapshot date;
+ * if none does, the next one to start; if none is left, the last one, which
+ * is finished. Its deliverable gives the phase (p.data.phases, labelled
+ * L0…L9 in the synthetic launch). Computed at render, never stored (I-13).
+ *
+ * Returns { [teamId]: [{ person, when: "now" | "next" | "done", from, to,
+ * commitment, phase }] }, people in the order of the team's roster.
+ */
+export function projectStaff(p) {
+  const commitments = Object.fromEntries(p.data.commitments.map((c) => [c.id, c])),
+    phases = Object.fromEntries((p.data.phases || []).map((ph) => [ph.id, ph])),
+    byPerson = {};
+  for (const a of ASSIGNMENTS)
+    if (commitments[a.commitment_id]) (byPerson[a.resource_id] ||= []).push(a);
+  const out = {};
+  for (const t of teams)
+    for (const m of t.members) {
+      if (m.is_unit || !byPerson[m.id]) continue;
+      const mine = [...byPerson[m.id]].sort(
+          (a, b) => a.effective_from.localeCompare(b.effective_from) || a.effective_to.localeCompare(b.effective_to),
+        ),
+        now = mine.find((a) => a.effective_from <= SNAPSHOT && a.effective_to >= SNAPSHOT),
+        next = mine.find((a) => a.effective_from > SNAPSHOT),
+        pick = now || next || mine.at(-1),
+        c = commitments[pick.commitment_id];
+      (out[t.id] ||= []).push({
+        person: { ...m, functionalTeam: t },
+        when: now ? "now" : next ? "next" : "done",
+        from: pick.effective_from,
+        to: pick.effective_to,
+        commitment: c,
+        phase: phases[c.phase_id] || null,
+      });
+    }
+  return out;
+}
 function mapTeam(c) {
   const direct = {
     "TM-01": "category",

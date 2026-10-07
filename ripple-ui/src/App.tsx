@@ -229,6 +229,36 @@ const VIEW_TABS = [
 // Used by the Team readiness table on the Overview so a program manager sees the
 // teams that need a conversation before the teams that do not.
 const HEALTH_ORDER = ["blocked", "at_risk", "on_plan", "done"];
+// 7 Oct 2026: the Team readiness table's phase cells. A phase reads as the
+// data names it ("L5 · Search & discovery readiness"), and a person's line
+// says whether that work is under way, still to start, or finished.
+const phaseName = (ph) => (ph ? `${ph.label} · ${ph.name}` : "No phase recorded");
+const staffWhen = (s) =>
+  s.when === "now"
+    ? `Now · until ${M.fmt(s.to)}`
+    : s.when === "next"
+      ? `Starts ${M.fmt(s.from)}`
+      : `Finished ${M.fmt(s.to)}`;
+/*
+ * A team's phase in the readiness table: the phase its people are working on
+ * now (the most common one when they differ), else the next one any of them
+ * starts, else the last one they finished. `staff` is one team's list from
+ * M.projectStaff.
+ */
+function teamPhase(staff) {
+  if (!staff?.length) return null;
+  const now = staff.filter((s) => s.when === "now");
+  if (now.length) {
+    const count = {};
+    for (const s of now) count[s.phase?.id] = (count[s.phase?.id] || 0) + 1;
+    const top = now.reduce((a, b) => (count[b.phase?.id] > count[a.phase?.id] ? b : a));
+    return { phase: top.phase, line: `${now.length} of ${staff.length} working on it now` };
+  }
+  const next = staff.filter((s) => s.when === "next").sort((a, b) => a.from.localeCompare(b.from))[0];
+  if (next) return { phase: next.phase, line: `Next · starts ${M.fmt(next.from)}` };
+  const last = [...staff].sort((a, b) => b.to.localeCompare(a.to))[0];
+  return { phase: last.phase, line: `Finished ${M.fmt(last.to)}` };
+}
 export function Icon({ name, size = 18, ...props }: any) {
   const C = Icons[name] || Icons.Circle;
   return <C size={size} strokeWidth={1.65} {...props} />;
@@ -396,7 +426,10 @@ export default function App({
     // P15/P17: the person whose sheet is open, and the week it reads, so a
     // Workload row opens the week on screen and an org node opens the
     // snapshot week.
-    [personSheet, setPersonSheet] = useState<any>(null);
+    [personSheet, setPersonSheet] = useState<any>(null),
+    // 7 Oct 2026: which team statuses the Team readiness table shows; every
+    // status is on until the program manager switches one off.
+    [readyFilter, setReadyFilter] = useState<string[]>(HEALTH_ORDER);
   /*
    * Role views (29 Sep 2026): people and time off a team manager entered
    * (state.people, state.availability) are laid over the roster before any
@@ -603,6 +636,17 @@ export default function App({
   // able to tell a derived value from an entered one (P3 trust need, 03_… §1).
   // When the forecast equals the target the line still shows — "on target" is
   // the answer P3 is looking for, not an absence of warnings.
+  /*
+   * 7 Oct 2026: the Team readiness rows. One row per team (ordered by health,
+   * h02), the people from that team who work on this project under it
+   * (M.projectStaff), and the status filter applied to the team rows.
+   */
+  const staff = M.projectStaff(p),
+    readinessTeams = [...p.teamIds]
+      .map((id) => ({ id, health: M.teamHealth(id, p.data) }))
+      .sort((a, b) => HEALTH_ORDER.indexOf(a.health) - HEALTH_ORDER.indexOf(b.health)),
+    healthCounts = readinessTeams.reduce((acc, r) => ({ ...acc, [r.health]: (acc[r.health] || 0) + 1 }), {}),
+    shownTeams = readinessTeams.filter((r) => readyFilter.includes(r.health));
   const forecast = M.launchForecast(p),
     launchForecastLine = forecast
       ? `Computed forecast ${M.fmt(forecast.date)} · ${
@@ -1460,18 +1504,39 @@ export default function App({
               {view === "overview" && (
                 <div className="dashboard-grid">
                   <Card className="readiness">
+                    {/*
+                      7 Oct 2026: each team is one row with the people from
+                      that team who work on this project listed under it
+                      (M.projectStaff), so a team with several people shows
+                      once. A Phase column says what part of the project each
+                      person, and the team as a whole, is on now. The status
+                      toggles in the head hide or show teams by computed
+                      health; every status is on by default.
+                    */}
                     <Head
                       title="Team readiness"
-                      subtitle="Delivery health across your launch teams"
+                      subtitle={`${p.teamIds.length} teams · delivery health and who is working on what`}
                     >
-                      <Badge variant="secondary">
-                        {p.teamIds.length} teams
-                      </Badge>
+                      <ToggleGroup
+                        type="multiple"
+                        variant="outline"
+                        size="sm"
+                        value={readyFilter}
+                        onValueChange={setReadyFilter}
+                        aria-label="Show teams by status"
+                      >
+                        {HEALTH_ORDER.map((h) => (
+                          <ToggleGroupItem key={h} value={h} className="gap-1.5 px-2.5 text-[11.5px]">
+                            <Status value={h} />
+                            <span className="muted">{healthCounts[h] || 0}</span>
+                          </ToggleGroupItem>
+                        ))}
+                      </ToggleGroup>
                     </Head>
                     <Table>
                       <TableHeader>
                         <TableRow>
-                          <TableHead>Team / lead</TableHead>
+                          <TableHead>Team / people</TableHead>
                           <TableHead className="readiness-progress">
                             Progress
                           </TableHead>
@@ -1484,6 +1549,7 @@ export default function App({
                           */}
                           <TableHead>Deliverables</TableHead>
                           <TableHead>Status</TableHead>
+                          <TableHead>Phase</TableHead>
                           <TableHead />
                         </TableRow>
                       </TableHeader>
@@ -1495,42 +1561,34 @@ export default function App({
                           model.js. Health comes from M.teamHealth, which rolls up
                           RippleLogic.commitmentStatus over the team's live
                           commitments, so the order follows the data and is never
-                          stored (invariant I-13). Measured on the Mar 5 snapshot
-                          at 1440 × 900: 4 of 14 rows fit above the fold and 4 of
-                          the 6 flagged teams sat below it, with Product Data, the
-                          team feeding the overdue gate, last at row 14. P1 opens
-                          this table to find which team is slipping (02_… §3.4).
-                          The sort is stable, so teams with equal health keep the
-                          order they had before.
+                          stored (invariant I-13). P1 opens this table to find
+                          which team is slipping (02_… §3.4). The sort is stable,
+                          so teams with equal health keep their order.
                         */}
-                        {[...p.teamIds]
-                          .map((id) => ({ id, health: M.teamHealth(id, p.data) }))
-                          .sort(
-                            (a, b) =>
-                              HEALTH_ORDER.indexOf(a.health) -
-                              HEALTH_ORDER.indexOf(b.health),
-                          )
-                          .map(({ id, health }) => {
+                        {shownTeams.flatMap(({ id, health }) => {
                           const t = M.team(id),
-                            items = active.filter(
-                              (c) => c.owner_team_id === id,
-                            ),
+                            items = active.filter((c) => c.owner_team_id === id),
                             pc = Math.round(
                               items.reduce((s, c) => s + M.pct(c), 0) /
                                 Math.max(1, items.length),
-                            );
-                          return (
+                            ),
+                            people = staff[id] || [],
+                            tp = teamPhase(people);
+                          return [
                             <TableRow
                               key={id}
                               onClick={() => showTeam(id)}
-                              className="clickable"
+                              className="clickable readiness-team"
                             >
                               <TableCell>
                                 <button
                                   className="team-cell"
                                   onClick={() => showTeam(id)}
                                 >
-                                  <Person name={t.name} title={t.manager} />
+                                  <Person
+                                    name={t.name}
+                                    title={`${t.manager} · ${people.length} ${people.length === 1 ? "person" : "people"} on this project`}
+                                  />
                                 </button>
                               </TableCell>
                               <TableCell>
@@ -1558,11 +1616,70 @@ export default function App({
                                 <Status value={health} />
                               </TableCell>
                               <TableCell>
+                                {tp ? (
+                                  <span className="phase-cell">
+                                    <strong>{phaseName(tp.phase)}</strong>
+                                    <small>{tp.line}</small>
+                                  </span>
+                                ) : (
+                                  <span className="muted">No one staffed</span>
+                                )}
+                              </TableCell>
+                              <TableCell>
                                 <Icon name="ChevronRight" size={15} />
                               </TableCell>
-                            </TableRow>
-                          );
+                            </TableRow>,
+                            /*
+                              The team's people on this project, each with the
+                              deliverable they work on now (or next, or last),
+                              its computed status and its phase. A row opens
+                              the person sheet, as a Workload row does.
+                            */
+                            ...people.map((s) => (
+                              <TableRow
+                                key={id + ":" + s.person.id}
+                                onClick={() => setPersonSheet({ person: s.person })}
+                                className="clickable readiness-person"
+                              >
+                                <TableCell>
+                                  <Person name={s.person.name} title={s.person.title} small />
+                                </TableCell>
+                                <TableCell colSpan={2}>
+                                  <span className="phase-cell">
+                                    <small>{s.when === "done" ? "Last worked on" : s.when === "next" ? "Up next" : "Working on"}</small>
+                                    <strong>
+                                      {s.commitment.label} · {s.commitment.name}
+                                    </strong>
+                                  </span>
+                                </TableCell>
+                                <TableCell>
+                                  <Status value={M.status(s.commitment, p.data).level} />
+                                </TableCell>
+                                <TableCell>
+                                  <span className="phase-cell">
+                                    <strong>{phaseName(s.phase)}</strong>
+                                    <small>{staffWhen(s)}</small>
+                                  </span>
+                                </TableCell>
+                                <TableCell>
+                                  <Icon name="ChevronRight" size={15} />
+                                </TableCell>
+                              </TableRow>
+                            )),
+                          ];
                         })}
+                        {!shownTeams.length && (
+                          <TableRow>
+                            <TableCell colSpan={6}>
+                              <div className="empty-inline">
+                                No teams with the selected statuses.
+                                <button className="text-action" onClick={() => setReadyFilter(HEALTH_ORDER)}>
+                                  Show all teams
+                                </button>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        )}
                       </TableBody>
                     </Table>
                     <div className="card-foot">

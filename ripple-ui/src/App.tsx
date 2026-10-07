@@ -1393,10 +1393,10 @@ export default function App({
               <div className="view-bar">
                 <Tabs value={view} onValueChange={setView}>
                   <TabsList variant="line">
-                    {VIEW_TABS.map(([id, label], i) => (
+                    {/* 7 Oct 2026: the 1–6 number chips are removed from the tabs; the keys still switch tabs. */}
+                    {VIEW_TABS.map(([id, label]) => (
                       <TabsTrigger key={id} value={id}>
                         {label}
-                        <kbd aria-hidden="true">{i + 1}</kbd>
                       </TabsTrigger>
                     ))}
                   </TabsList>

@@ -8,6 +8,7 @@ import {
   ArrowUpRight,
   Bell,
   Boxes,
+  CalendarCheck,
   CalendarDays,
   ChartNoAxesCombined,
   Check,
@@ -47,6 +48,7 @@ import {
   Rocket,
   RotateCcw,
   Search,
+  Send,
   ShieldCheck,
   SquarePlus,
   Table2,
@@ -66,6 +68,7 @@ const Icons = {
   ArrowUpRight,
   Bell,
   Boxes,
+  CalendarCheck,
   CalendarDays,
   ChartNoAxesCombined,
   Check,
@@ -105,6 +108,7 @@ const Icons = {
   Rocket,
   RotateCcw,
   Search,
+  Send,
   ShieldCheck,
   SquarePlus,
   Table2,
@@ -197,6 +201,7 @@ import { codeKey } from "./search";
 import { CheckinSheet } from "./Checkin";
 import { TeamMap } from "./TeamMap";
 import { PersonSheet } from "./PersonSheet";
+import { BudgetRequest, WorkspaceHub } from "./Workspace";
 const labels = {
   done: "Complete",
   on_plan: "On track",
@@ -208,15 +213,16 @@ const labels = {
 // A blocker stops a commitment; a risk may (02_… §4.3).
 const SIGNAL_ORDER = ["blocked", "at_risk"];
 // h24 (A/B round 5): the project views in tab order; the index is also the
-// keyboard shortcut (1–5), so the list lives in one place.
-// 7 Oct 2026: the program manager is the only view. The Deliverables tab is
-// cut, and the Activity tab is replaced by an empty Assistant tab, the slot
-// where a chatbot will go.
+// keyboard shortcut (1–6), so the list lives in one place.
+// 7 Oct 2026: the Deliverables tab is cut, the Activity tab is replaced by an empty Assistant tab (the slot
+// where a chatbot will go), and a Budget revision tab lets the program
+// manager ask leadership for a higher or lower budget (Workspace.tsx).
 const VIEW_TABS = [
   ["overview", "Overview"],
   ["workload", "Workload"],
   ["timeline", "Timeline"],
   ["dependencies", "Dependencies"],
+  ["budget", "Budget revision"],
   ["assistant", "Assistant"],
 ];
 // h02 (A/B round 1): display order for computed team health, most urgent first.
@@ -250,11 +256,9 @@ export function Status({ value }: any) {
 }
 /*
  * The Overview's "Delivery pace" chart (cumulative deliverables, plan against
- * forecast, M.effortTrend), as a component. h71 (round 12): the leadership
- * page renders this same chart instead of its own copy, so the two pages
- * draw one picture of the same numbers (same colours, axes and legend).
+ * forecast, M.effortTrend), as a component.
  */
-export function DeliveryPaceChart({ p, height }: { p: any; height: number | `${number}%` }) {
+function DeliveryPaceChart({ p, height }: { p: any; height: number | `${number}%` }) {
   return (
     <ResponsiveContainer width="100%" height={height}>
       <AreaChart
@@ -330,7 +334,7 @@ export function Head({ title, subtitle, children }: any) {
     </div>
   );
 }
-export function Metric({ label, value, detail, icon, extra }: any) {
+function Metric({ label, value, detail, icon, extra }: any) {
   return (
     <Card className="metric">
       <div className="metric-label">
@@ -363,8 +367,13 @@ export default function App({
     [page, setPage] = useState(() =>
       // Design lab (docs/ui-review/lab): variant sheets for the wireframe
       // build, reachable only through ?lab in the URL. Not a product view.
-      new URLSearchParams(window.location.search).has("lab") ? "lab" : "projects",
+      // 7 Oct 2026: everyone else lands on the workspace hub of all projects
+      // (Workspace.tsx) and opens a project from its tile.
+      new URLSearchParams(window.location.search).has("lab") ? "lab" : "workspace",
     ),
+    // 7 Oct 2026: budget revision requests sent in this session (not
+    // persisted; no email is sent yet, see Workspace.tsx BudgetRequest).
+    [budgetRequests, setBudgetRequests] = useState<any[]>([]),
     [view, setView] = useState("overview"),
     [teamId, setTeamId] = useState<any>(null),
     [commitId, setCommitId] = useState<string | null>(null),
@@ -508,7 +517,7 @@ export default function App({
       )
         return;
       if (document.querySelector("[role=dialog][data-state=open]")) return;
-      const i = "12345".indexOf(e.key);
+      const i = "123456".indexOf(e.key);
       if (i < 0) return;
       e.preventDefault();
       setView(VIEW_TABS[i][0]);
@@ -548,8 +557,9 @@ export default function App({
   };
   const active = cs.filter((c) => c.state !== "CANCELLED"),
     complete = active.filter(M.done).length,
-    // h06 (A/B round 2): the signal list that feeds the Overview's Action queue
-    // (first six) and the Inbox's "Needs attention" is ordered blocked first,
+    // h06 (A/B round 2): the signal list behind the sidebar's Attention items
+    // count (7 Oct 2026: the Overview's Action queue that also read it is cut)
+    // is ordered blocked first,
     // then at risk, instead of bundle order. This mirrors the severity ranking
     // RippleLogic.attentionItems already applies (public/ripple.logic.js) and
     // the P2 distinction between a blocker and a risk (02_… §4.3). Measured on
@@ -568,8 +578,7 @@ export default function App({
       )
       // h13 (A/B round 3): for a P2 team manager, the persona's own team's
       // signals come first, keeping the blocked-first order (h06) inside each
-      // group, so "my problems" are the first rows of the Action queue and the
-      // Inbox instead of somewhere in nine (02_… §4.2: say "I'm causing a
+      // group, so "my problems" are the first rows of the list instead of somewhere in nine (02_… §4.2: say "I'm causing a
       // problem here" once). M.editable is the ownership test the deliverable
       // sheet uses; for P1 and P3 it is always false, so their order is
       // unchanged. Measured on Aneesh-branch as Amara Diallo (Reliability):
@@ -712,12 +721,13 @@ export default function App({
         <kbd>⌘ K</kbd>
       </button>
       <div className="nav-group">
+        {/* 7 Oct 2026: the workspace hub of all projects replaces "Current projects"; a project opens from its tile or from the list below. */}
         <button
-          className={page === "projects" ? "nav-item active" : "nav-item"}
-          onClick={() => navigate("projects")}
+          className={page === "workspace" ? "nav-item active" : "nav-item"}
+          onClick={() => navigate("workspace")}
         >
-          <Icon name="PanelsTopLeft" />
-          Current projects<span className="count">{state.projects.length}</span>
+          <Icon name="LayoutGrid" />
+          All projects<span className="count">{state.projects.length}</span>
         </button>
         <button
           className={page === "builder" ? "nav-item active" : "nav-item"}
@@ -891,6 +901,8 @@ export default function App({
           <strong>
             {page === "lab"
               ? "Design lab"
+              : page === "workspace"
+              ? "All projects"
               : page === "builder"
               ? "New project"
               : page === "capacity"
@@ -950,6 +962,8 @@ export default function App({
         <div className="content">
           {page === "lab" ? (
             <DesignLab p={p} state={state} me={me} />
+          ) : page === "workspace" ? (
+            <WorkspaceHub projects={state.projects} onOpen={choose} onBuild={() => navigate("builder")} />
           ) : page === "builder" ? (
             <Builder
               me={me}
@@ -1282,8 +1296,8 @@ export default function App({
                   dispute, the overdue gate and the qualified approval that
                   RippleLogic.attentionItems already computed are finally
                   shown, with a type filter (design-lab pick F01 C). The
-                  Overview's Action queue and the sidebar count still use the
-                  deliverable-level `risks` list above.
+                  sidebar count still uses the deliverable-level `risks` list
+                  above.
                 */}
                 <AttentionTable
                   p={p}
@@ -1464,8 +1478,7 @@ export default function App({
                           {/*
                             h20 (A/B round 4): "Work" was the one column label in
                             this table a reader had to infer (it is the count of
-                            the team's deliverables in this launch, the same
-                            items the Deliverables tab lists). Refactoring UI:
+                            the team's deliverables in this launch). Refactoring UI:
                             label only where the value is ambiguous, and then
                             with the word the rest of the product uses.
                           */}
@@ -1988,6 +2001,16 @@ export default function App({
                     </div>
                   )}
                 </Card>
+              )}
+              {view === "budget" && (
+                <BudgetRequest
+                  key={p.id}
+                  p={p}
+                  state={state}
+                  me={me}
+                  sent={budgetRequests}
+                  onSent={(r) => setBudgetRequests((list) => [r, ...list])}
+                />
               )}
               {/*
                 7 Oct 2026: the Assistant tab replaces the Activity tab and is

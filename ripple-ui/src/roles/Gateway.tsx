@@ -3,14 +3,17 @@
  *
  *   #/            sign-in page
  *   #/program     program manager: the Ripple workspace (App.tsx)
+ *   #/employee    employee: their projects and dependencies (EmployeeView.tsx)
  *
- * 7 Oct 2026: the program manager is the only view. The team manager and
- * leadership views are cut; their old links (#/team, #/leadership) open the
- * sign-in page.
+ * 7 Oct 2026: two exclusive views. A route for the role the session does not
+ * hold opens the sign-in page with that role chosen, so an employee never
+ * reaches the program manager's workspace and the other way round. The team
+ * manager and leadership views are cut; their old links (#/team,
+ * #/leadership) open the sign-in page.
  * `?lab` keeps opening the design lab inside the program manager workspace,
  * exactly as before.
  */
-import React, { useEffect, useState } from "react";
+import React, { Suspense, lazy, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import App from "../App";
@@ -19,6 +22,8 @@ import { loadPrefs, loadWorkspace, savePrefs } from "../api/live";
 import Login from "./Login";
 import { Session, clearSession, readSession, routeRole, writeSession } from "./session";
 import "./roles.css";
+
+const EmployeeView = lazy(() => import("./EmployeeView"));
 
 /*
  * Connected to the Ripple service (main.tsx: Boot loads a workspace before
@@ -48,7 +53,7 @@ export default function Gateway() {
   // Connected: a saved session for someone other than the loaded workspace's
   // person (signed in before the last reload) loads theirs before the view opens.
   useEffect(() => {
-    if (!M.LIVE || !session || loadedFor === session.userId) return;
+    if (!M.LIVE || !session || session.role === "employee" || loadedFor === session.userId) return;
     loadWorkspace(session.userId)
       .then(() => setLoadedFor(session.userId))
       .catch((e) => toast.error(e?.message || "That person's workspace could not be loaded"));
@@ -71,7 +76,14 @@ export default function Gateway() {
     window.location.hash = "#/";
   };
   const signIn = async (s: Session) => {
-    if (M.LIVE) {
+    /*
+     * Connected: an employee (a team member, RS-…) has no user account in the
+     * service, so no per-person workspace is loaded for them; their view reads
+     * the workspace already loaded and shows only projects and dependencies.
+     * The service does not yet enforce an employee role (D06); hiding budget
+     * and cost is done by the view itself.
+     */
+    if (M.LIVE && s.role !== "employee") {
       try {
         await loadWorkspace(s.userId);
       } catch (e: any) {
@@ -93,6 +105,7 @@ export default function Gateway() {
       <>
         <Login
           key={route || "login"}
+          initialRole={route || session?.role || "program"}
           signedInAs={session}
           onSignIn={signIn}
         />
@@ -100,7 +113,13 @@ export default function Gateway() {
       </>
     );
 
-  if (M.LIVE && loadedFor !== session.userId) return <div className="rv-loading">Loading your view…</div>;
+  if (M.LIVE && session.role !== "employee" && loadedFor !== session.userId) return <div className="rv-loading">Loading your view…</div>;
 
+  if (session.role === "employee")
+    return (
+      <Suspense fallback={<div className="rv-loading">Loading your view…</div>}>
+        <EmployeeView session={session} onSignOut={signOut} />
+      </Suspense>
+    );
   return <App key={session.userId} personaId={session.userId} onSignOut={signOut} />;
 }

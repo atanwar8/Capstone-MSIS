@@ -32,7 +32,7 @@ flowchart LR
     SVC --> API["api/routes.py<br/>/api/…"]
   end
   subgraph UI["ripple-ui/ (browser)"]
-    BOOT["api/Boot.tsx · api/live.ts"] --> ADAPT["api/adapter.js"] --> MODEL["model.js (M)"] --> SCREENS["roles/Gateway.tsx → App.tsx, TeamView, LeadershipView"]
+    BOOT["api/Boot.tsx · api/live.ts"] --> ADAPT["api/adapter.js"] --> MODEL["model.js (M)"] --> SCREENS["roles/Gateway.tsx → App.tsx (program manager), EmployeeView"]
     SCREENS -->|"act(): POST/PUT/DELETE, then reload"| BOOT
   end
   P3 -->|"python -m app.cli reset"| SEED
@@ -127,9 +127,10 @@ connected mode first.
   refuse every request that needs an acting person (501) until a real sign-in
   replaces the header.
 - **The sign-in page is the same device** (`ripple-ui/src/roles/session.ts`):
-  a demo password rule chooses who acts, the Gateway loads that person's
-  workspace, and every request still carries `X-Ripple-Actor`. Nothing is
-  verified.
+  choosing a role and an account chooses who acts (any password is
+  accepted), the Gateway loads the program manager's workspace, and every
+  request still carries `X-Ripple-Actor`. Nothing is verified. The employee
+  view has no service account and hides budget and cost in the browser only.
 
 ## Backend map
 
@@ -180,23 +181,22 @@ ripple-ui/
 │   ├── main.tsx         renders <Boot><Gateway/></Boot>
 │   ├── api/             Boot.tsx (first load, errors, retry) · live.ts (LIVE_MODE, workspace load, act) ·
 │   │                    client.ts (fetch with X-Ripple-Actor) · adapter.js (workspace → screen shapes)
-│   ├── roles/           the sign-in page and the role views (Aryan, 29 Sep; connected 1 Oct 2026): Gateway.tsx
-│   │                    (route → view) · Login.tsx · session.ts (demo credential rule) · store.ts (every change a
-│   │                    role view makes; connected, through the service's endpoints) · api.ts · kit.tsx ·
-│   │                    DeliveryBoard.tsx (the Deliverables board) · TeamView.tsx · MemberProfile.tsx ·
-│   │                    AddMember.tsx · LeadershipView.tsx · teamMath.ts · leadMath.ts · roles.css
+│   ├── roles/           the sign-in page and the employee view (7 Oct 2026: program manager and employee only):
+│   │                    Gateway.tsx (route → view) · Login.tsx · session.ts (roles and accounts; any password) ·
+│   │                    EmployeeView.tsx (an employee's projects and dependencies) · kit.tsx (top bar, profile
+│   │                    card, segmented toggle) · AccountMenu.tsx · roles.css
 │   ├── model.js         M: the data the components read, derived values, offline fallbacks
 │   ├── rights.js        who may do what (mirror of the server's rules, for showing controls)
-│   ├── App.tsx          shell, navigation, pages (projects, builder, capacity, inbox, lab) and the project
-│   │                    views (overview, workload, deliverables, timeline, dependencies, activity)
+│   ├── App.tsx          shell, navigation, pages (workspace, projects, builder, capacity, inbox, lab) and the
+│   │                    project views (overview, workload, timeline, dependencies, budget, assistant)
+│   ├── Workspace.tsx    the workspace hub of project tiles and the budget revision request
 │   ├── Panels.tsx       sheets: TeamPanel (team, org chart, hours), CommitmentPanel (deliverable, check-in,
 │   │                    resource change), ScenarioPanel (What-if)
 │   ├── Builder.tsx      the new-project canvas and ProjectPlans (resource plans)
 │   ├── TimelineBoard.tsx · TeamMap.tsx · ProjectFlow.tsx   timeline board, team map, canvas cards
-│   ├── Notifications.tsx · Attention.tsx                   Inbox notifications and the attention table
+│   ├── Notifications.tsx · Attention.tsx                   Attention items notifications and the attention table
 │   ├── Checkin.tsx · PersonSheet.tsx                       weekly check-in sheet, person sheet
 │   ├── Intake.tsx       entry forms: add a person, availability, new team, cost lines, file import
-│   ├── Assumptions.tsx  the assumptions card (Activity tab)
 │   ├── DesignLab.tsx    the design lab page (proposal variants, lab.css)
 │   ├── allocations.js · search.js · csv.js   pure helpers (tested in tests/)
 │   ├── data/            the offline build's bundled synthetic data

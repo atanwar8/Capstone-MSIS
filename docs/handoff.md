@@ -22,8 +22,9 @@ fit.
 
 1. Set up and run it: [`development.md`](development.md) sections 1–2 (about
    15 minutes). Open http://127.0.0.1:5174.
-2. Sign in as each role (demo passwords on the sign-in page: `P`, `L`, or a
-   department's capital first letter): Maya (program manager) on the Overview,
+2. Sign in as each role (any password; until 7 Oct the rule was `P`, `L`,
+   or a department's capital first letter, and the team manager and
+   leadership views existed — see the 7 Oct row in section 4): Maya (program manager) on the Overview,
    the What-if (move C-27 to 23 Apr and read why the launch moves), the budget
    card and the Deliverables board; Rahul (team manager, Merchandising) on his
    team page, a person's calendar and Log time off; Daniel (leadership) on the
@@ -64,6 +65,7 @@ fit.
 | 30 Sep | PRs #10 and #11 merged; open items closed (AM-33, AM-34, round 7 h51–h53, charter v3.2 and RAID log 3 written outside Git); PR #12 opened; this handoff documentation (PR #13) | `decisions.md` (open items closed), `DECISIONS.md` (round 7), [`ui-review/rounds/r6`](ui-review/rounds/r6/README.md), [`r7`](ui-review/rounds/r7/README.md) |
 | 1 Oct | Aryan's role views (29 Sep) merged with `main` and connected to the service; their UI review begins: round 8 (Ripple's language on Aryan's screens) and round 9 (the team manager's questions) built and picked | [`role-views/README.md`](role-views/README.md), [`ui-review/rounds/r8`](ui-review/rounds/r8/README.md), [`r9`](ui-review/rounds/r9/README.md) |
 | 2 Oct | Round 10 of the role views (the reporting structure, the person profile and the forms) proposed from marked pictures, picked (RV11–RV14) and built; rounds 11 (the board) and 12 (leadership, sign-in) built with the recommended picks on Aneesh's delegation | `DECISIONS.md`, [`ui-review/rounds/r10`](ui-review/rounds/r10/README.md), [`r11`](ui-review/rounds/r11/README.md), [`r12`](ui-review/rounds/r12/README.md) |
+| 7 Oct | Branch `Sergey`: two exclusive views. Program manager: a workspace hub of project tiles, the Budget revision tab (email preview, nothing sent yet) and an empty Assistant tab; Deliverables tab, Action queue and Activity tab removed; Inbox renamed Attention items. Employee: their team's projects and dependencies only. Team manager and leadership views removed; any password accepted. Not yet approved (structure changes need the UI decision owner's yes, AGENTS.md) | [`ripple-ui/README.md`](../ripple-ui/README.md) |
 
 ## 5. Open items and known limits
 
@@ -105,6 +107,7 @@ fit.
 |---|---|---|
 | `main` | GitHub | The pull-request target; everything merged |
 | `codex/role-views-polish` | GitHub | Aryan's role views, merged with `main` on 1 Oct; not yet in a pull request |
+| `Sergey` | GitHub | From `codex/role-views-polish` (7 Oct): program manager and employee views only (section 4, 7 Oct) |
 | `codex/open-items-30sep`, `codex/handoff-docs`, `codex/w4-w5-data-foundation`, `Aneesh-branch`, `ui-improvements`, `Annesh-proposed-changes-development`, `docs/ab-round-records`, `ab/r2-h06` | GitHub | Merged; kept as history |
 | `ab/r1-*` … `ab/r7-*`, `ab/r6-design`, `docs/round-r1` … `docs/round-r5` | Aneesh's machine only | A/B variants and round records; the accepted content is in `main` and every pick is in `DECISIONS.md` |
 | `codex/three-view-previews`, `erd-v2/allocations`, `preview/all-rounds` | GitHub only | Not reviewed in this handoff |

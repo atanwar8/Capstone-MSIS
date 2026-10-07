@@ -2,16 +2,18 @@
  * Login.tsx — the sign-in page for the program manager view (auth-1
  * construction: the form on the left, a moving panel on the right).
  *
- * The left side asks for the account and the password. (7 Oct 2026: the
- * team manager and leadership views, and the role choice that led to them,
- * are cut.) The right side is a slow marquee of the
+ * The left side asks three things in order: who you are (program manager or
+ * employee), which account, and the password. 7 Oct 2026: the team manager
+ * and leadership views are cut and the employee view is added; an employee
+ * finds their name in a filterable list of the functional teams' members.
+ * The right side is a slow marquee of the
  * launch's own live signals (computed from the data, not testimonials), so
  * the page says what is inside before anyone signs in.
  *
  * Credentials: session.ts (demo rule, not access control).
  */
 import React, { useMemo, useState } from "react";
-import { Eye, EyeOff, ArrowRight, Check } from "lucide-react";
+import { Eye, EyeOff, ArrowRight, Search as SearchIcon, Check } from "lucide-react";
 import { Icon, Person } from "../App";
 import * as M from "../model";
 import {
@@ -19,9 +21,19 @@ import {
   RoleKey,
   Session,
   accountsFor,
-  checkCredentials,
+  signInAs,
 } from "./session";
-import { launchProject } from "./api";
+
+/*
+ * The launch itself, for the sign-in page, which renders before any app state
+ * exists: the service's baseline project when connected, else the offline
+ * bundle's. Its subtitle and dates come from the data, not from text written
+ * into the screen.
+ */
+const launchProject = () =>
+  M.LIVE
+    ? (M as any).LIVE_DATA.projects.find((p: any) => p.isBaseline) || (M as any).LIVE_DATA.projects[0]
+    : M.baseline();
 
 // The launch's live signals: the service's workspace when connected, else the
 // offline bundle (api.ts launchProject).
@@ -50,31 +62,44 @@ function signals() {
 }
 
 export default function Login({
+  initialRole,
   signedInAs,
   onSignIn,
 }: {
+  initialRole: RoleKey;
   signedInAs?: Session | null;
   onSignIn: (s: Session) => void;
 }) {
-  // 7 Oct 2026: the program manager is the only role, so there is no role
-  // choice and no department picker; the page asks for account and password.
-  const role: RoleKey = "program";
-  const [account, setAccount] = useState<string>(() => accountsFor(role)[0]?.id || ""),
+  const [role, setRole] = useState<RoleKey>(initialRole),
+    [account, setAccount] = useState<string>(() => accountsFor(initialRole)[0]?.id || ""),
     [password, setPassword] = useState(""),
     [show, setShow] = useState(false),
     [error, setError] = useState(""),
+    [q, setQ] = useState(""),
     feed = useMemo(signals, []),
     launch = useMemo(launchProject, []);
+  const choose = (r: RoleKey) => {
+    setRole(r);
+    setAccount(accountsFor(r)[0]?.id || "");
+    setPassword("");
+    setError("");
+    setQ("");
+    window.history.replaceState(null, "", "#/" + r);
+  };
+  // An employee finds their name by name, title or team (43 people).
+  const accounts = accountsFor(role).filter((p: any) =>
+    [p.name, p.title, p.teamName].join(" ").toLowerCase().includes(q.trim().toLowerCase()),
+  );
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    const res = checkCredentials(role, account, password);
+    // Proof of concept: any password is accepted (session.ts signInAs).
+    const res = signInAs(role, account);
     if (res.ok === false) {
       setError(res.error);
       return;
     }
     onSignIn(res.session);
   };
-  const hint = `${ROLE_META[role].password} for ${ROLE_META[role].label.toLowerCase()}.`;
   return (
     <div className="rv-auth">
       <section className="rv-auth-form">
@@ -88,17 +113,45 @@ export default function Login({
         </div>
         <form onSubmit={submit} className="rv-auth-card" noValidate>
           <h1>Welcome back</h1>
-          <p className="rv-auth-sub">Sign in as a program manager.</p>
+          <p className="rv-auth-sub">Sign in to the view that fits your role.</p>
           {signedInAs && (
             <div className="rv-auth-note">
-              You are signed in as <strong>{signedInAs.name}</strong>.
-              Signing in here switches your account.
+              You are signed in as <strong>{signedInAs.name}</strong> ({ROLE_META[signedInAs.role].label.toLowerCase()}).
+              Signing in here switches your view.
             </div>
           )}
+          <fieldset className="rv-roles two">
+            <legend>I am a</legend>
+            {(Object.keys(ROLE_META) as RoleKey[]).map((r) => (
+              <label key={r} className={"rv-role" + (role === r ? " on" : "")}>
+                <input type="radio" name="role" value={r} checked={role === r} onChange={() => choose(r)} />
+                <span className="rv-role-icon">
+                  <Icon name={ROLE_META[r].icon} size={17} />
+                </span>
+                <strong>{ROLE_META[r].label}</strong>
+                <small>{ROLE_META[r].blurb}</small>
+              </label>
+            ))}
+          </fieldset>
+
           <div className="rv-field">
-            <span className="rv-label">Account</span>
-            <div className="rv-accounts" role="radiogroup" aria-label="Account">
-              {accountsFor(role).map((p: any) => (
+            <div className="rv-field-row">
+              <span className="rv-label" id="account-label">
+                {role === "employee" ? "Your name" : "Account"}
+              </span>
+              {role === "employee" && (
+                <span className="rv-search-mini">
+                  <SearchIcon size={13} />
+                  <input aria-label="Filter people" placeholder="Filter" value={q} onChange={(e) => setQ(e.target.value)} />
+                </span>
+              )}
+            </div>
+            <div
+              className={"rv-accounts" + (role === "employee" ? " scroll" : "")}
+              role="radiogroup"
+              aria-labelledby="account-label"
+            >
+              {accounts.map((p: any) => (
                 <button
                   type="button"
                   role="radio"
@@ -116,27 +169,35 @@ export default function Login({
                     the title and the roles held beyond it, so "one person,
                     many roles" reads the same at the door as inside.
                   */}
-                  <Person name={p.name} title={M.roleLine(p.roles) ? `${p.title} · ${M.roleLine(p.roles)}` : p.title} small />
+                  {/* An employee's line is their title and team. */}
+                  <Person
+                    name={p.name}
+                    title={
+                      p.teamName
+                        ? `${p.title} · ${p.teamName}`
+                        : M.roleLine(p.roles)
+                          ? `${p.title} · ${M.roleLine(p.roles)}`
+                          : p.title
+                    }
+                    small
+                  />
                   {account === p.id && <Check size={15} />}
                 </button>
               ))}
+              {!accounts.length && <div className="rv-empty-mini">No one matches “{q}”.</div>}
             </div>
           </div>
 
           <label className="rv-field">
             <span className="rv-label">Password</span>
-            <span className={"rv-input" + (error ? " invalid" : "")}>
+            <span className="rv-input">
               <input
                 type={show ? "text" : "password"}
                 autoComplete="off"
                 placeholder="Enter your password"
                 value={password}
-                aria-invalid={!!error}
                 aria-describedby="pw-hint"
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  setError("");
-                }}
+                onChange={(e) => setPassword(e.target.value)}
               />
               <button
                 type="button"
@@ -147,16 +208,15 @@ export default function Login({
                 {show ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
             </span>
-            {error ? (
-              <span className="rv-error" role="alert">
-                {error}
-              </span>
-            ) : (
-              <span className="rv-hint" id="pw-hint">
-                Demo password: {hint}
-              </span>
-            )}
+            <span className="rv-hint" id="pw-hint">
+              Demo: any password works.
+            </span>
           </label>
+          {error && (
+            <span className="rv-error" role="alert">
+              {error}
+            </span>
+          )}
           <button type="submit" className="rv-btn primary wide">
             Sign in
             <ArrowRight size={16} />
@@ -171,8 +231,8 @@ export default function Login({
           <span className="rv-chip">
             {launch.subtitle} · snapshot {M.fmt(M.SNAPSHOT)}, {M.SNAPSHOT.slice(0, 4)}
           </span>
-          <h2>One launch, one plan.</h2>
-          <p>The launch data the program manager plans and steers with.</p>
+          <h2>One launch. Two ways in.</h2>
+          <p>The program manager plans every project; each employee sees their own projects and what they depend on.</p>
         </div>
         <div className="rv-marquee">
           {[0, 1].map((col) => (

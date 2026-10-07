@@ -33,10 +33,12 @@ npx playwright install chromium  # only for screenshots (about 150 MB)
 
 Start the API first; the connected app shows an error with a Retry button
 until it can load the workspace. It opens on the sign-in page (`src/roles/`):
-pick a role and type the demo password, `P` for the program manager, `L` for
-leadership, or the capital first letter of a department for its team manager
-(`src/roles/session.ts`; a demo rule, not authentication). Signing in loads
-that person's workspace from the service, as the persona switcher did; Sign
+pick a role (program manager or employee) and an account; any password is
+accepted (`src/roles/session.ts`; a proof of concept, not authentication).
+Signing in as the program manager loads that person's workspace from the
+service, as the persona switcher did; an employee has no account in the
+service and reads the workspace already loaded (the employee view hides
+budget and cost itself; the service has no employee role yet). Sign
 out is in the account menu at the top right. To script a person, set the
 browser's `localStorage["ripple.session.v1"]` to `{"role": "team", "userId":
 "USR-016", "teamId": "merch", "name": "Rahul Menon", "title": "Manager,

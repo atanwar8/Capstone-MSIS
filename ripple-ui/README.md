@@ -24,7 +24,7 @@ The production output is `dist/` (git-ignored). Fonts are bundled locally. The d
 
 ## Role views
 
-The app opens on a sign-in page with three views behind it: **program manager** (this workspace, with Deliverables as a board), **team manager** (one department: people as cards, calendars with time off, the reporting line and an add-person form) and **leadership** (budget, launch dates, a read-only timeline and the decisions). The demo passwords are a rule in `src/roles/session.ts`, not authentication. Connected to the service, every save goes through the service's own endpoints and rules; what is not connected yet is listed in [`docs/role-views/README.md`](../docs/role-views/README.md). The code lives in `src/roles/`.
+The app opens on a sign-in page with two exclusive views behind it (7 Oct 2026): **program manager**, who lands on a hub of every project as tiles (`src/Workspace.tsx`: name, people staffed, estimated completion) and opens a project's tabs — Overview, Workload, Timeline, Dependencies, Budget revision (a request to leadership with an email preview; no email is sent yet) and Assistant (empty, reserved for a chatbot); and **employee** (`src/roles/EmployeeView.tsx`), who sees only the projects their team works on and their dependencies, with no budget or cost. Any password is accepted (a proof-of-concept sign-in in `src/roles/session.ts`, not authentication). The team manager and leadership views, the Deliverables tab, the Overview's Action queue and the Activity tab were removed on 7 Oct 2026. Connected to the service, every save goes through the service's own endpoints and rules; what is not connected yet is listed in [`docs/role-views/README.md`](../docs/role-views/README.md). The code lives in `src/roles/`.
 
 ## Included workflows
 

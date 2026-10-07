@@ -1,5 +1,11 @@
 # Role views: program manager, team manager and leadership
 
+> **7 Oct 2026:** the team manager and leadership views
+> described below are removed. The app now has two views — program manager
+> and employee — and accepts any password; see
+> [`ripple-ui/README.md`](../../ripple-ui/README.md). This page records the
+> role views as they were built and reviewed.
+
 Branch `codex/role-views-polish` (Aryan, 29 Sep 2026), merged with `main` on 1 Oct 2026 so it carries the backend, the connected app and PKG-0003. Every name, date and figure is synthetic.
 
 ## Run it

@@ -1532,14 +1532,7 @@ export default function App({
                           <TableHead className="readiness-progress">
                             Progress
                           </TableHead>
-                          {/*
-                            h20 (A/B round 4): "Work" was the one column label in
-                            this table a reader had to infer (it is the count of
-                            the team's deliverables in this launch). Refactoring UI:
-                            label only where the value is ambiguous, and then
-                            with the word the rest of the product uses.
-                          */}
-                          <TableHead>Deliverables</TableHead>
+                          {/* 7 Oct 2026: the Deliverables count column is removed. */}
                           <TableHead>Status</TableHead>
                           <TableHead>Phase</TableHead>
                           <TableHead />
@@ -1601,9 +1594,6 @@ export default function App({
                                   }
                                 />
                               </TableCell>
-                              <TableCell className="muted">
-                                {items.length}
-                              </TableCell>
                               <TableCell>
                                 <Status value={health} />
                               </TableCell>
@@ -1636,7 +1626,7 @@ export default function App({
                                 <TableCell>
                                   <Person name={s.person.name} title={s.person.title} small />
                                 </TableCell>
-                                <TableCell colSpan={2}>
+                                <TableCell>
                                   <span className="phase-cell">
                                     <small>{s.when === "done" ? "Last worked on" : s.when === "next" ? "Up next" : "Working on"}</small>
                                     <strong>
@@ -1662,7 +1652,7 @@ export default function App({
                         })}
                         {!shownTeams.length && (
                           <TableRow>
-                            <TableCell colSpan={6}>
+                            <TableCell colSpan={5}>
                               <div className="empty-inline">
                                 No teams with the selected statuses.
                                 <button className="text-action" onClick={() => setReadyFilter(HEALTH_ORDER)}>

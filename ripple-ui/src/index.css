@@ -689,6 +689,17 @@ button {
   gap: 20px;
   align-items: start;
 }
+/* 7 Oct 2026: the Action queue that sat beside Team readiness is cut, so the
+   readiness table takes the whole first row; Delivery pace and the budget
+   card keep the two-column row below it. */
+.dashboard-grid > .readiness {
+  grid-column: 1 / -1;
+}
+/* 7 Oct 2026: the Assistant tab is an empty panel for now (a chatbot goes
+   here); the height keeps it reading as a deliberate space, not a glitch. */
+.assistant-panel {
+  min-height: 480px;
+}
 .card-head {
   display: flex;
   align-items: center;

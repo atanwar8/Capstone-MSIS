@@ -188,17 +188,15 @@ import { act, loadWorkspace, registerAct, savePrefs } from "./api/live";
 import { post } from "./api/client";
 import Builder, { ProjectPlans } from "./Builder";
 import { CostLineForm, CostLineRow, ImportDialog, NewTeamDialog } from "./Intake";
-import { AssumptionsCard } from "./Assumptions";
 import { TeamPanel, CommitmentPanel, ScenarioPanel } from "./Panels";
 import TimelineBoard from "./TimelineBoard";
 import DesignLab from "./DesignLab";
 import { AttentionTable, ContractDetail } from "./Attention";
 import { AnswerNote, NotificationList } from "./Notifications";
-import { codeKey, isCodeQuery, matchesDeliverable } from "./search";
+import { codeKey } from "./search";
 import { CheckinSheet } from "./Checkin";
 import { TeamMap } from "./TeamMap";
 import { PersonSheet } from "./PersonSheet";
-import DeliveryBoard from "./roles/DeliveryBoard";
 const labels = {
   done: "Complete",
   on_plan: "On track",
@@ -209,15 +207,17 @@ const labels = {
 // h06 (A/B round 2): display order for delivery signals, most severe first.
 // A blocker stops a commitment; a risk may (02_… §4.3).
 const SIGNAL_ORDER = ["blocked", "at_risk"];
-// h24 (A/B round 5): the six project views in tab order; the index is also the
-// keyboard shortcut (1–6), so the list lives in one place.
+// h24 (A/B round 5): the project views in tab order; the index is also the
+// keyboard shortcut (1–5), so the list lives in one place.
+// 7 Oct 2026: the program manager is the only view. The Deliverables tab is
+// cut, and the Activity tab is replaced by an empty Assistant tab, the slot
+// where a chatbot will go.
 const VIEW_TABS = [
   ["overview", "Overview"],
   ["workload", "Workload"],
-  ["deliverables", "Deliverables"],
   ["timeline", "Timeline"],
   ["dependencies", "Dependencies"],
-  ["activity", "Activity"],
+  ["assistant", "Assistant"],
 ];
 // h02 (A/B round 1): display order for computed team health, most urgent first.
 // Used by the Team readiness table on the Overview so a program manager sees the
@@ -374,12 +374,6 @@ export default function App({
     [reset, setReset] = useState(false),
     // Q10: optional notes leadership types on pending decisions, by request id.
     [decisionNotes, setDecisionNotes] = useState<Record<string, string>>({}),
-    [filter, setFilter] = useState("all"),
-    [query, setQuery] = useState(""),
-    // h03 (A/B round 1): team filter for the Deliverables table. null means
-    // "not chosen yet", which resolves to the persona's own team for a P2 team
-    // manager and to every team for everyone else (see effectiveTeamFilter).
-    [teamFilter, setTeamFilter] = useState<string | null>(null),
     // P10: the handoff whose contract change is open in place on the
     // Dependencies tab (null = none).
     [openHandoff, setOpenHandoff] = useState<string | null>(null),
@@ -407,21 +401,6 @@ export default function App({
     // role assignments; an old saved id ("maya", a team id) is mapped.
     me = M.personaFor(state.personaId),
     cs = p.data.commitments;
-  /*
-   * h03 (A/B round 1): which team's deliverables the Deliverables table shows
-   * by default. A P2 team manager's persona id is their team id (model.js,
-   * personas: each source team's manager gets the functional team's id), so the
-   * table opens on the rows that team owns. "What is my team committed to, by
-   * when, for whom?" is P2's first question (02_… §4.4). Measured on
-   * Aneesh-branch as Priya Nair (Product Category): her four deliverables sat
-   * at rows 1, 2, 3 and 28 of 40, the last one on the third screen, and the
-   * only filter offered was status. P1 and P3 keep the full list. The chip in
-   * the table tools clears the filter; switching persona resets it; a reload
-   * restores the default because the choice is not persisted.
-   */
-  const effectiveTeamFilter =
-    teamFilter ?? (me.view === "P2" && me.teams[0] ? me.teams[0] : "all");
-  useEffect(() => setTeamFilter(null), [me.id]);
   /*
    * Role views: another window (a team manager logging time off, leadership
    * approving a budget) saves the same state; reload it when it does, so
@@ -529,7 +508,7 @@ export default function App({
       )
         return;
       if (document.querySelector("[role=dialog][data-state=open]")) return;
-      const i = "123456".indexOf(e.key);
+      const i = "12345".indexOf(e.key);
       if (i < 0) return;
       e.preventDefault();
       setView(VIEW_TABS[i][0]);
@@ -625,21 +604,6 @@ export default function App({
               : `${-forecast.days} day${forecast.days === -1 ? "" : "s"} early`
         }`
       : `${M.days(M.SNAPSHOT, p.target)} days from snapshot`;
-  // h07 (A/B round 3): counts per computed status for the Deliverables filter
-  // chips, taken over the rows the team chip and the search already allow, so
-  // each count is exactly what clicking that chip will show. Computed live
-  // from RippleLogic.commitmentStatus (I-13).
-  const statusPool = cs.filter(
-      (c) =>
-        (effectiveTeamFilter === "all" ||
-          c.owner_team_id === effectiveTeamFilter) &&
-        matchesDeliverable(c, query, M.team(c.owner_team_id)?.name),
-    ),
-    statusCounts = statusPool.reduce((acc, c) => {
-      const level = M.status(c, p.data).level;
-      acc[level] = (acc[level] || 0) + 1;
-      return acc;
-    }, {});
   /*
    * h12 (A/B round 3): the Dependencies table grouped by the team that waits,
    * that is the owner of the downstream deliverable, in the sidebar's team
@@ -672,37 +636,6 @@ export default function App({
     if (byTeam.other) ordered.push(["other", "Other", byTeam.other]);
     return ordered;
   })();
-  // h03: the Deliverables rows after the team, status and search filters, in
-  // one place so the table body and its empty state cannot disagree. Team
-  // first; the status filter is unchanged.
-  // 29 Sep 2026 (Aneesh's request): the search also finds a deliverable by its
-  // code, typed loosely ("C-5", "c16"), through the rule in src/search.js that
-  // the ⌘K palette shares; a code query never slips into another number.
-  const visibleDeliverables = cs.filter(
-    (c) =>
-      (effectiveTeamFilter === "all" ||
-        c.owner_team_id === effectiveTeamFilter) &&
-      (filter === "all" || M.status(c, p.data).level === filter) &&
-      matchesDeliverable(c, query, M.team(c.owner_team_id)?.name),
-  );
-  /*
-   * When the search finds nothing, say why and offer the next step (Nielsen
-   * #9, help users recover). A team manager's list opens on their own team
-   * (h03), so a code of another team's deliverable ("C-05" for the Search
-   * manager) would otherwise read as "no match": the message names the
-   * deliverables the filters hide and one click shows them. A code that does
-   * not exist gets the range of codes this project uses.
-   */
-  const hiddenByFilters = visibleDeliverables.length
-      ? []
-      : cs.filter((c) => matchesDeliverable(c, query, M.team(c.owner_team_id)?.name)),
-    codeRange = (() => {
-      const labels = cs
-        .map((c) => String(c.label || ""))
-        .filter(Boolean)
-        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-      return labels.length ? `${labels[0]} to ${labels[labels.length - 1]}` : "";
-    })();
   // h10 (A/B round 2): computed health per team for the sidebar dot. Only teams
   // that own work in the current project get a dot; a team with nothing to
   // deliver here has no health to show. M.teamHealth rolls up
@@ -1639,76 +1572,6 @@ export default function App({
                       </button>
                     </div>
                   </Card>
-                  <div className="right-stack">
-                    <Card className="action-queue">
-                      <Head
-                        title="Action queue"
-                        subtitle={`${risks.length} delivery signals to review`}
-                      >
-                        <Icon name="Ellipsis" />
-                      </Head>
-                      {risks.slice(0, 6).map((c) => (
-                        <div className="action-row" key={c.id}>
-                          <div className="action-icon">
-                            <Icon
-                              name={
-                                M.status(c, p.data).level === "blocked"
-                                  ? "OctagonAlert"
-                                  : "Clock3"
-                              }
-                            />
-                          </div>
-                          <div>
-                            <strong>{c.name}</strong>
-                            {/*
-                              h14 (A/B round 3): the computed status word and
-                              dot beside the team name, as the Inbox row already
-                              shows for the same list. Before, the Action queue
-                              encoded severity only in its icon (octagon for
-                              blocked, clock for at risk), so a reader had to
-                              decode two icons that the Inbox spells out
-                              (Nielsen #4, consistency; #6, recognition over
-                              recall). Level only, computed live (I-13); the
-                              reason stays in the sheet (review R-03).
-                            */}
-                            <p className="action-meta">
-                              {M.team(c.owner_team_id)?.name}
-                              <Status value={M.status(c, p.data).level} />
-                            </p>
-                          </div>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setCommitId(c.id)}
-                          >
-                            Review
-                          </Button>
-                        </div>
-                      ))}
-                      {!risks.length && (
-                        <div className="empty-inline">
-                          <Icon name="CheckCheck" />
-                          No open delivery signals.
-                        </div>
-                      )}
-                      <div className="card-foot">
-                        <span>Based on the Mar 5 snapshot</span>
-                        {/*
-                          h15 (A/B round 4): the card shows the first six signals
-                          of a longer list; the way to the rest was a 17 × 17 px
-                          arrow with no count. This text link says how many there
-                          are and where they live, the same construction as the
-                          "View deliverables" link on the Team readiness card
-                          (Nielsen #6, recognition over recall). risks.length is
-                          computed live from RippleLogic (I-13).
-                        */}
-                        <button onClick={() => setPage("inbox")}>
-                          View all {risks.length} in Inbox
-                          <Icon name="ArrowRight" size={14} />
-                        </button>
-                      </div>
-                    </Card>
-                  </div>
                   <Card className="delivery-chart">
                     <Head
                       title="Delivery pace"
@@ -1929,148 +1792,6 @@ export default function App({
                   openPerson={(person, week) => setPersonSheet({ person, week })}
                 />
               )}
-              {view === "deliverables" && (
-                <Card className="deliverables deliverables-board">
-                  <Head
-                    title="Deliverables"
-                    subtitle="Every deliverable in the launch, by stage"
-                  >
-                    <div className="table-tools">
-                      {/* P11: the same check-in summary, from the table P1 runs the check-in on. */}
-                      <button
-                        type="button"
-                        className="filter-chip-btn"
-                        onClick={() => setCheckin(true)}
-                      >
-                        <Icon name="CalendarDays" size={14} />
-                        Check-in summary
-                        <small>{checkinCount}</small>
-                      </button>
-                      {/*
-                        h03: the active team filter as a clearable chip, so a
-                        P2 reader can see why the list is short and widen it in
-                        one click (Nielsen #1, visibility of system status).
-                      */}
-                      {effectiveTeamFilter !== "all" && (
-                        <Badge variant="secondary" className="filter-chip">
-                          {M.team(effectiveTeamFilter)?.name}
-                          <button
-                            type="button"
-                            aria-label="Show all teams"
-                            onClick={() => setTeamFilter("all")}
-                          >
-                            <Icon name="X" size={12} />
-                          </button>
-                        </Badge>
-                      )}
-                      <div className="input-search">
-                        <Icon name="Search" size={16} />
-                        <Input
-                          aria-label="Search deliverables by name, code or team"
-                          placeholder="Name, code or team…"
-                          value={query}
-                          onChange={(e) => setQuery(e.target.value)}
-                        />
-                      </div>
-                      {/*
-                        h07 (A/B round 3): the status filter is a row of chips
-                        with live counts instead of a dropdown, the filter-bar
-                        pattern from the Linear reference file. One click reaches
-                        a status (the dropdown needed open + pick), and the
-                        counts answer "how many are at risk?" before anything is
-                        clicked (Hick's law: the choices are visible). Measured on
-                        Aneesh-branch: 9 flagged of 40. Same five options as the
-                        dropdown it replaces; the team chip (h03) and the search
-                        are unchanged.
-                      */}
-                      <div
-                        className="filter-chips"
-                        role="group"
-                        aria-label="Filter deliverables by status"
-                      >
-                        {/*
-                          h64 (round 11): these chips filter by health, which
-                          Ripple computes (D09, I-13); the board's columns are
-                          the stage, which is recorded. Named, so "Complete 13"
-                          and "Delivered 7 + Closed 7" are not read as one count.
-                        */}
-                        <span className="eyebrow chips-label" aria-hidden="true">
-                          HEALTH
-                        </span>
-                        {[
-                          ["all", "All"],
-                          ["at_risk", "At risk"],
-                          ["blocked", "Blocked"],
-                          ["on_plan", "On track"],
-                          ["done", "Complete"],
-                        ].map(([key, label]) => (
-                          <button
-                            key={key}
-                            type="button"
-                            className={
-                              "filter-chip-btn" + (filter === key ? " active" : "")
-                            }
-                            aria-pressed={filter === key}
-                            onClick={() => setFilter(key)}
-                          >
-                            {label}
-                            <small>
-                              {key === "all"
-                                ? statusPool.length
-                                : statusCounts[key] || 0}
-                            </small>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </Head>
-                  {/*
-                    Role views (29 Sep 2026): the table became a delivery
-                    board (roles/DeliveryBoard.tsx): four lifecycle columns,
-                    a card per deliverable, and a side panel with Approve /
-                    Send back, "Waiting on" / "Unblocks" and the activity
-                    thread. The team chip, the status chips, the search and
-                    the check-in link above still filter it, so
-                    visibleDeliverables stays the single list both read.
-                  */}
-                  <DeliveryBoard
-                    p={p}
-                    items={visibleDeliverables}
-                    me={me}
-                    update={update}
-                    state={state}
-                    openFull={setCommitId}
-                  />
-                  {!visibleDeliverables.length && (
-                    <div className="empty-inline">
-                      {hiddenByFilters.length ? (
-                        <>
-                          {!query.trim()
-                            ? "Nothing matches the filters above."
-                            : hiddenByFilters.length === 1
-                              ? `${hiddenByFilters[0].label} ${hiddenByFilters[0].name} is hidden by the filters above.`
-                              : `${hiddenByFilters.length} matching deliverables are hidden by the filters above.`}{" "}
-                          <button
-                            type="button"
-                            className="text-action"
-                            onClick={() => {
-                              setTeamFilter("all");
-                              setFilter("all");
-                            }}
-                          >
-                            {!query.trim() ? "Show all" : hiddenByFilters.length === 1 ? "Show it" : "Show them"}
-                            <Icon name="ArrowRight" size={14} />
-                          </button>
-                        </>
-                      ) : isCodeQuery(query) ? (
-                        `No deliverable ${query.trim().toUpperCase()} in this project${codeRange ? `; codes run ${codeRange}` : ""}.`
-                      ) : (
-                        "No deliverables match your search."
-                      )}
-                    </div>
-                  )}
-                </Card>
-              )}
               {view === "timeline" && (
                 <Timeline
                   p={p}
@@ -2267,49 +1988,11 @@ export default function App({
                   )}
                 </Card>
               )}
-              {view === "activity" && (
-                <Card>
-                  <Head
-                    title="Project activity"
-                    subtitle="A shared record of updates and decisions"
-                  />
-                  {state.activity
-                    .filter((a) => a.projectId === p.id)
-                    .map((a) => (
-                      <div className="inbox-row" key={a.id}>
-                        <Avatar className="avatar">
-                          <AvatarFallback>
-                            {M.initials(a.person)}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div>
-                          <strong>{a.text}</strong>
-                          <p>
-                            {a.person} · {new Date(a.at).toLocaleString()}
-                          </p>
-                        </div>
-                      </div>
-                    ))}
-                  {!state.activity.some((a) => a.projectId === p.id) && (
-                    <div className="empty-state">
-                      <Icon name="Activity" size={30} />
-                      <h3>Your project history starts here</h3>
-                      <p>
-                        Updates, allocations, and scenario decisions appear as
-                        you work.
-                      </p>
-                      <Button
-                        variant="outline"
-                        onClick={() => setView("deliverables")}
-                      >
-                        Explore deliverables
-                      </Button>
-                    </div>
-                  )}
-                </Card>
-              )}
-              {/* h39 (R6): the assumptions Ripple calculates with, under the activity record. */}
-              {view === "activity" && M.LIVE && <AssumptionsCard me={me} />}
+              {/*
+                7 Oct 2026: the Assistant tab replaces the Activity tab and is
+                intentionally empty for now; a chatbot will be built here.
+              */}
+              {view === "assistant" && <Card className="assistant-panel" />}
             </>
           )}
           <footer className="workspace-footer">

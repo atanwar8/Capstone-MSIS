@@ -2,16 +2,15 @@
  * Gateway.tsx — the app's front door: sign-in, then the view for the role.
  *
  *   #/            sign-in page
- *   #/program     program manager: the existing Ripple workspace (App.tsx)
- *   #/team        team manager: their department only (TeamView.tsx)
- *   #/leadership  leadership: budgets, dates, timeline (LeadershipView.tsx)
+ *   #/program     program manager: the Ripple workspace (App.tsx)
  *
- * A route for a role the session does not hold opens the sign-in page with
- * that role chosen, so each of the three links is also a preview link.
+ * 7 Oct 2026: the program manager is the only view. The team manager and
+ * leadership views are cut; their old links (#/team, #/leadership) open the
+ * sign-in page.
  * `?lab` keeps opening the design lab inside the program manager workspace,
  * exactly as before.
  */
-import React, { Suspense, lazy, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import App from "../App";
@@ -20,9 +19,6 @@ import { loadPrefs, loadWorkspace, savePrefs } from "../api/live";
 import Login from "./Login";
 import { Session, clearSession, readSession, routeRole, writeSession } from "./session";
 import "./roles.css";
-
-const TeamView = lazy(() => import("./TeamView"));
-const LeadershipView = lazy(() => import("./LeadershipView"));
 
 /*
  * Connected to the Ripple service (main.tsx: Boot loads a workspace before
@@ -97,7 +93,6 @@ export default function Gateway() {
       <>
         <Login
           key={route || "login"}
-          initialRole={route || session?.role || "program"}
           signedInAs={session}
           onSignIn={signIn}
         />
@@ -107,15 +102,5 @@ export default function Gateway() {
 
   if (M.LIVE && loadedFor !== session.userId) return <div className="rv-loading">Loading your view…</div>;
 
-  return (
-    <Suspense fallback={<div className="rv-loading">Loading your view…</div>}>
-      {session.role === "program" ? (
-        <App key={session.userId} personaId={session.userId} onSignOut={signOut} />
-      ) : session.role === "team" ? (
-        <TeamView session={session} onSignOut={signOut} />
-      ) : (
-        <LeadershipView session={session} onSignOut={signOut} />
-      )}
-    </Suspense>
-  );
+  return <App key={session.userId} personaId={session.userId} onSignOut={signOut} />;
 }

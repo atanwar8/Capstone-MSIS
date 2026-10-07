@@ -149,36 +149,9 @@ export function adapt(ws) {
     approvals: projects.flatMap((p) => p.data.approvals),
   };
 
-  // Leadership decisions, in the Inbox row shape (amounts only when the
-  // workspace carries them, that is for privileged roles).
-  const nameOfUser = (id) => (ws.history.users || []).find((u) => u.id === id)?.name || "";
-  const decisions = [];
-  for (const p of projects) {
-    const approvals = p.data.approvals.filter((a) => a.kind === "BUDGET_APPROVAL");
-    const decidedBy = Object.fromEntries(approvals.filter((a) => a.corrects).map((a) => [a.corrects, a]));
-    for (const req of approvals.filter((a) => a.outcome === "PENDING")) {
-      const dec = decidedBy[req.id];
-      decisions.push({
-        id: req.id,
-        projectId: p.id,
-        kind: req.target_type === "PROJECT" ? "plan" : "support",
-        name:
-          req.target_type === "PROJECT"
-            ? `Resource plan for ${p.name}`
-            : req.rationale || `Support request on ${p.name}`,
-        person: nameOfUser(req.requested_by),
-        cost: req.amount ?? null,
-        note: req.rationale,
-        state: dec ? (dec.outcome === "APPROVED" ? "Approved" : "Declined") : "Pending",
-        decided_by: dec?.approver_person_id || null,
-        decided_at: dec?.as_of || null,
-        // Q10: leadership's optional note, kept with the decision record.
-        decisionNote: dec?.rationale || null,
-        target_type: req.target_type,
-        target_id: req.target_id,
-      });
-    }
-  }
+  // 7 Oct 2026: leadership decision requests are no longer shown (Attention
+  // items is a status view), so the workspace's pending budget approvals are
+  // not turned into decision rows here.
 
   // The notifications routed to this person, in the feed's item shape.
   const notifications = (ws.notifications || []).map((n) => ({
@@ -211,7 +184,6 @@ export function adapt(ws) {
     history,
     assignments: ws.assignments,
     allocations: ws.allocations.map((a) => ({ ...a, team_slug: slug(a.team_id) })),
-    decisions,
     notifications,
     unread: ws.unread,
     assumptions: ws.assumptions,

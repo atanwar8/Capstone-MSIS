@@ -2,6 +2,10 @@ import sourceStatic from "./data/ripple.bundle.json";
 import assignmentsStatic from "./data/assignments.json";
 import historyStatic from "./data/ripple.history.json";
 import allocationsStatic from "./data/allocations.json";
+// 7 Oct 2026: the second sample project for the offline build, exported from
+// the backend's own seed (tools/export-project-b.py), so the offline demo has
+// a large project (the launch) and a small one, as the connected app does.
+import projectBStatic from "./data/project_b.json";
 /*
  * Stage 3 (golden rule D11): the data below is the static bundle by default
  * (VITE_RIPPLE_API=off, the offline design build) and is replaced by the
@@ -227,7 +231,8 @@ export const team = (id) => teams.find((t) => t.id === id);
  *
  * A person is on the project when they hold a deliverable-level assignment
  * (ASSIGNMENTS: the bundle's assignments offline, the service's connected)
- * on one of the project's deliverables. They are listed under the functional
+ * on one of the project's deliverables, or, for a project planned as weekly
+ * hours (ALLOCATIONS rows with a person), an allocation on it. They are listed under the functional
  * team they belong to (teams[].members), the same grouping the Workload tab
  * uses. Shared capacity units (is_unit) are capacity, not people, and are
  * left out.
@@ -238,33 +243,56 @@ export const team = (id) => teams.find((t) => t.id === id);
  * L0…L9 in the synthetic launch). Computed at render, never stored (I-13).
  *
  * Returns { [teamId]: [{ person, when: "now" | "next" | "done", from, to,
- * commitment, phase }] }, people in the order of the team's roster.
+ * commitment, phase }] }, people in the order of the team's roster;
+ * `commitment` is null when an allocated person's team owns no deliverable
+ * in that period.
  */
 export function projectStaff(p) {
   const commitments = Object.fromEntries(p.data.commitments.map((c) => [c.id, c])),
-    phases = Object.fromEntries((p.data.phases || []).map((ph) => [ph.id, ph])),
+    phases = p.data.phases || [],
+    phaseById = Object.fromEntries(phases.map((ph) => [ph.id, ph])),
+    phaseOn = (date) =>
+      phases.find((ph) => ph.planned_start <= date && ph.planned_end >= date) ||
+      (date < (phases[0]?.planned_start || "") ? phases[0] : phases.at(-1)) ||
+      null,
     byPerson = {};
+  // Deliverable-level assignments (the launch).
   for (const a of ASSIGNMENTS)
-    if (commitments[a.commitment_id]) (byPerson[a.resource_id] ||= []).push(a);
+    if (commitments[a.commitment_id])
+      (byPerson[a.resource_id] ||= []).push({ from: a.effective_from, to: a.effective_to, commitmentId: a.commitment_id });
+  // Person-level allocation rows (a project planned in Ripple, such as the
+  // sample "Search refresh"), for people with no assignment on this project.
+  const assigned = new Set(Object.keys(byPerson));
+  for (const r of ALLOCATIONS)
+    if (r.project_id === p.id && r.person_id && !assigned.has(r.person_id))
+      (byPerson[r.person_id] ||= []).push({ from: r.from, to: r.to, commitmentId: null });
   const out = {};
   for (const t of teams)
     for (const m of t.members) {
       if (m.is_unit || !byPerson[m.id]) continue;
-      const mine = [...byPerson[m.id]].sort(
-          (a, b) => a.effective_from.localeCompare(b.effective_from) || a.effective_to.localeCompare(b.effective_to),
-        ),
-        now = mine.find((a) => a.effective_from <= SNAPSHOT && a.effective_to >= SNAPSHOT),
-        next = mine.find((a) => a.effective_from > SNAPSHOT),
+      const mine = [...byPerson[m.id]].sort((a, b) => a.from.localeCompare(b.from) || a.to.localeCompare(b.to)),
+        now = mine.find((a) => a.from <= SNAPSHOT && a.to >= SNAPSHOT),
+        next = mine.find((a) => a.from > SNAPSHOT),
         pick = now || next || mine.at(-1),
-        c = commitments[pick.commitment_id];
-      (out[t.id] ||= []).push({
-        person: { ...m, functionalTeam: t },
-        when: now ? "now" : next ? "next" : "done",
-        from: pick.effective_from,
-        to: pick.effective_to,
-        commitment: c,
-        phase: phases[c.phase_id] || null,
-      });
+        when = now ? "now" : next ? "next" : "done",
+        // The phase: the assigned deliverable's, else the phase the period
+        // falls in (today's for current work, else where it starts or ended).
+        phase = pick.commitmentId
+          ? phaseById[commitments[pick.commitmentId].phase_id] || null
+          : phaseOn(when === "now" ? SNAPSHOT : when === "next" ? pick.from : pick.to),
+        // The deliverable: the assigned one, else the team's deliverable in
+        // that phase whose window overlaps the period (none if the team owns
+        // nothing there).
+        commitment = pick.commitmentId
+          ? commitments[pick.commitmentId]
+          : p.data.commitments.find(
+              (c) =>
+                c.owner_team_id === t.id &&
+                (!phase || c.phase_id === phase.id) &&
+                c.planned_start <= pick.to &&
+                c.planned_end >= pick.from,
+            ) || null;
+      (out[t.id] ||= []).push({ person: { ...m, functionalTeam: t }, when, from: pick.from, to: pick.to, commitment, phase });
     }
   return out;
 }
@@ -378,6 +406,17 @@ export function baseline() {
     data,
   };
 }
+/*
+ * 7 Oct 2026: the offline build's second project, "Search refresh" (8 teams,
+ * 10 people), from src/data/project_b.json. A browser that saved its state
+ * before this project existed gets it added on load; a saved copy of it is
+ * replaced by the file's, so the sample always matches the export.
+ */
+export const sampleProject = () => clone(projectBStatic.project);
+const withSample = (projects) => [
+  ...projects.filter((p) => p.id !== projectBStatic.project.id),
+  sampleProject(),
+];
 export function initial() {
   if (LIVE) {
     // Stage 3: the server's workspace, plus the viewer's own layout choices.
@@ -394,7 +433,6 @@ export function initial() {
       allocations: {},
       approvals: [],
       activity: [],
-      decisions: LIVE_DATA.decisions,
       timeline: prefs.timeline || {},
       notifications: [],
       acks: Object.fromEntries(LIVE_DATA.notifications.filter((n) => n.ack).map((n) => [n.id, n.ack])),
@@ -414,7 +452,9 @@ export function initial() {
         // 7 Oct 2026: the launch project's description always comes from
         // baseline() above, never from the copy saved in this browser, so a
         // removed tagline cannot come back from an older save.
-        projects: s.projects.map((p) => (p.isBaseline ? { ...p, description: baseline().description } : p)),
+        projects: withSample(
+          s.projects.map((p) => (p.isBaseline ? { ...p, description: baseline().description } : p)),
+        ),
         current: s.current || s.projects[0].id,
         personaId: s.personaId || "USR-001",
         allocations: s.allocations || {},
@@ -423,7 +463,6 @@ export function initial() {
         // package's own approvals.
         approvals: s.approvals || [],
         activity: s.activity || [],
-        decisions: s.decisions || [],
         timeline: s.timeline || {},
         // P10/P20 (wireframe build): impact notifications raised in the app,
         // and each persona's acknowledgements or disputes of a notification.
@@ -447,13 +486,12 @@ export function initial() {
       };
   } catch {}
   return {
-    projects: [baseline()],
+    projects: [baseline(), sampleProject()],
     current: "launch-f",
     personaId: "USR-001",
     allocations: {},
     approvals: [],
     activity: [],
-    decisions: [],
     timeline: {},
     notifications: [],
     acks: {},
@@ -595,7 +633,8 @@ export function teamHealth(id, data) {
  *      person_id null and is never counted for a person; capacity() adds it
  *      for the team, as before.
  */
-export let ALLOCATIONS = allocations.rows;
+// Offline, the sample project's person-level rows sit beside the launch's.
+export let ALLOCATIONS = [...allocations.rows, ...projectBStatic.allocations];
 export function allocationRows(state) {
   if (!state) return ALLOCATIONS;
   return mergeRows(ALLOCATIONS, stateRows(state.projects, state.allocations));
@@ -756,6 +795,8 @@ export function teamRate(teamId) {
 }
 export function budget(p, state) {
   if (LIVE) return p.data.cost ? p.data.cost.forecast_total : 0;
+  // The offline sample project carries the service's computed cost.
+  if (p.data.cost) return p.data.cost.forecast_total;
   if (!p.isBaseline)
     return p.teamIds.reduce(
       (sum, id) =>

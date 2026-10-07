@@ -813,15 +813,6 @@ button {
   display: block;
   width: 100%;
 }
-.action-icon {
-  width: 35px;
-  height: 35px;
-  background: #262626;
-  border-radius: 10px;
-  display: grid;
-  place-items: center;
-  color: #969696;
-}
 /* h14 (A/B round 3): team name and computed status on one line under an
    Action queue item; same Status element as the Inbox row. */
 .card-foot {
@@ -1174,20 +1165,6 @@ button {
 }
 .inbox-card {
   margin-bottom: 20px;
-}
-.inbox-row {
-  display: flex;
-  gap: 14px;
-  padding: 20px 23px;
-  align-items: center;
-  border-top: 1px solid #292929;
-}
-.inbox-row strong {
-  font-size: 12px;
-}
-.inbox-row p {
-  font-size: 11px;
-  margin-top: 4px;
 }
 .mobile-menu {
   display: none;
@@ -3028,14 +3005,6 @@ fieldset:disabled textarea {
   .impact-row {
     font-size: 10px;
   }
-  .inbox-row {
-    padding: 17px;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
-  .inbox-row .grow {
-    min-width: 180px;
-  }
   .milestone-grid {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -3642,22 +3611,6 @@ fieldset:disabled textarea {
   font-size: 21px;
   letter-spacing: -0.6px;
   color: #ededed;
-}
-.plan-send {
-  padding: 4px 21px 21px;
-}
-.plan-send label {
-  display: block;
-  color: #acacac;
-  font-size: 11px;
-  margin-bottom: 12px;
-}
-.plan-send textarea {
-  margin-top: 8px;
-  min-height: 72px;
-}
-.plan-send .permission-note {
-  margin-top: 12px;
 }
 
 /* P11 (wireframe build): the check-in summary sheet — the date picker and

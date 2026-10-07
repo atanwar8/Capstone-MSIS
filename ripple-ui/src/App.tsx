@@ -196,7 +196,7 @@ import { TeamPanel, CommitmentPanel, ScenarioPanel } from "./Panels";
 import TimelineBoard from "./TimelineBoard";
 import DesignLab from "./DesignLab";
 import { AttentionTable, ContractDetail } from "./Attention";
-import { AnswerNote, NotificationList } from "./Notifications";
+import { NotificationList } from "./Notifications";
 import { codeKey } from "./search";
 import { CheckinSheet } from "./Checkin";
 import { TeamMap } from "./TeamMap";
@@ -413,8 +413,6 @@ export default function App({
     [search, setSearch] = useState(false),
     [mobile, setMobile] = useState(false),
     [reset, setReset] = useState(false),
-    // Q10: optional notes leadership types on pending decisions, by request id.
-    [decisionNotes, setDecisionNotes] = useState<Record<string, string>>({}),
     // P10: the handoff whose contract change is open in place on the
     // Dependencies tab (null = none).
     [openHandoff, setOpenHandoff] = useState<string | null>(null),
@@ -724,10 +722,6 @@ export default function App({
             {
               project: exported,
               allocations: state.allocations,
-              decisions:
-                !M.can(me, "see_cost")
-                  ? []
-                  : state.decisions.filter((d) => d.projectId === p.id),
             },
             null,
             2,
@@ -796,10 +790,7 @@ export default function App({
           <Icon name="Inbox" />
           {/* 7 Oct 2026: the Inbox page is renamed "Attention items"; the page id stays "inbox". */}
           Attention items
-          <span className="count">
-            {risks.length +
-              state.decisions.filter((d) => d.state === "Pending").length}
-          </span>
+          <span className="count">{risks.length}</span>
         </button>
       </div>
       <div className="sidebar-label">
@@ -994,7 +985,6 @@ export default function App({
                 stats={[
                   { label: "Projects", value: state.projects.length },
                   { label: "Teams", value: M.teams.length },
-                  { label: "Decisions", value: state.decisions.filter(d => d.state === "Pending").length },
                 ]}
                 onSignOut={onSignOut}
               />
@@ -1078,12 +1068,8 @@ export default function App({
             <>
               <div className="page-heading">
                 <div className="heading-copy">
-                  <div className="eyebrow">WORKSPACE</div>
                   <h1>People & capacity</h1>
-                  <p>
-                    A clear view of your teams, their work, and room for what’s
-                    next.
-                  </p>
+                  <p>Each team's people and their weekly hours.</p>
                 </div>
                 <div className="heading-actions">
                   <NewTeamDialog me={me} />
@@ -1142,178 +1128,20 @@ export default function App({
           ) : page === "inbox" ? (
             <>
               <div className="page-heading">
-                <div>
-                  <div className="eyebrow">WORKSPACE</div>
-                  <h1>Attention items</h1>
-                  <p>Decisions and updates that need a closer look.</p>
-                </div>
+                {/*
+                  7 Oct 2026: a status view. The decision requests and their
+                  approve / decline controls are removed; budget changes go
+                  through a project's Budget revision tab.
+                */}
+                <h1>Attention items</h1>
                 <Badge variant="secondary">
                   {risks.length} delivery signals
                 </Badge>
               </div>
               <Card className="inbox-card">
                 <Head
-                  title="Decision requests"
-                  subtitle="Scenario approvals stay within this demo."
-                />
-                {state.decisions.length ? (
-                  state.decisions.map((d) => (
-                    <div className="inbox-row" key={d.id}>
-                      <div className="action-icon">
-                        <Icon name="GitPullRequest" />
-                      </div>
-                      <div className="grow">
-                        <strong>{d.name}</strong>
-                        {/*
-                          P19: a resource plan sent by the program manager
-                          reads as what leadership is approving — the rolled-up
-                          labour, the teams that are in, and the note the
-                          program manager wrote. A scenario support request
-                          keeps the cost wording and P2's if-approved total.
-                        */}
-                        {/*
-                          c6-03 (slice 6, 19 Sep 2026): the cost fragment is
-                          for the program manager and leadership; a team
-                          manager reads who asked and, for a support request,
-                          the hours behind it (engineer sponsor, 18 Sep,
-                          30:04-30:30).
-                        */}
-                        <p>
-                          {d.kind === "plan"
-                            ? `${d.person}${
-                                M.can(me, "see_cost")
-                                  ? ` · ${M.money(d.cost)} ${M.LIVE ? "forecast total" : "indicative labour"}`
-                                  : ""
-                              }${d.teams?.length ? ` · ${d.teams.join(" · ")}` : ""}`
-                            : !M.can(me, "see_cost")
-                              ? `${d.person}${
-                                  d.hours
-                                    ? ` · ${d.hours}h / week over ${d.weeks} week${d.weeks === 1 ? "" : "s"}`
-                                    : ""
-                                }`
-                              : (() => {
-                                  /*
-                                    h47 (intuitiveness pass, 29 Sep 2026): leadership
-                                    decides here, away from the budget card, so the
-                                    if-approved total is read against the approved
-                                    budget (decision A; the server's cost block,
-                                    p.data.cost.approved_budget), not on its own.
-                                    Over the budget reads in the text amber.
-                                  */
-                                  const total = M.budget(p, state) + d.cost,
-                                    approved = M.LIVE ? p.data.cost?.approved_budget : null;
-                                  return (
-                                    <>
-                                      {d.person} · {M.money(d.cost)} estimated additional cost
-                                      {d.state === "Pending" && d.projectId === p.id && (
-                                        <>
-                                          {" "}· if approved {M.money(total)}
-                                          {approved != null &&
-                                            (total > approved ? (
-                                              <span className="amber">
-                                                , {M.money(total - approved)} over the {M.money(approved)} budget
-                                              </span>
-                                            ) : (
-                                              `, within the ${M.money(approved)} budget`
-                                            ))}
-                                        </>
-                                      )}
-                                    </>
-                                  );
-                                })()}
-                        </p>
-                        {d.kind === "plan" && d.note && (
-                          <p className="decision-note">“{d.note}”</p>
-                        )}
-                        {/*
-                          Q10 (Aneesh, 28 Sep 2026): leadership may add a note
-                          to Decline or Approve; the server keeps it with the
-                          decision and sends it to whoever asked. One click
-                          still decides without one. The note stays visible on
-                          the decided row.
-                        */}
-                        {M.LIVE && M.can(me, "approve_budget") && d.state === "Pending" && (
-                          <AnswerNote
-                            value={decisionNotes[d.id]}
-                            onChange={(v) => setDecisionNotes({ ...decisionNotes, [d.id]: v })}
-                            label="Add a note"
-                            placeholder={`Optional; sent to ${d.person || "the requester"} with your decision`}
-                          />
-                        )}
-                        {d.decisionNote && (
-                          <p className="decision-note">
-                            {d.state}: “{d.decisionNote}”
-                          </p>
-                        )}
-                      </div>
-                      <Badge variant="secondary">{d.state}</Badge>
-                      {M.can(me, "approve_budget") && d.state === "Pending" && (
-                        <>
-                          <Button
-                            variant="outline"
-                            onClick={() =>
-                              M.LIVE
-                                ? act(
-                                    () =>
-                                      post(`/decisions/${d.id}`, {
-                                        outcome: "REJECTED",
-                                        note: (decisionNotes[d.id] || "").trim() || null,
-                                      }),
-                                    "Decision declined",
-                                  )
-                                : update(
-                                (s) => {
-                                  const x = s.decisions.find((y) => y.id === d.id);
-                                  x.state = "Declined";
-                                  // ERD v2, step 4: who decided, and when,
-                                  // on the record itself.
-                                  x.decided_by = me.id;
-                                  x.decided_at = new Date().toISOString();
-                                },
-                                "Decision declined",
-                              )
-                            }
-                          >
-                            Decline
-                          </Button>
-                          <Button
-                            onClick={() =>
-                              M.LIVE
-                                ? act(
-                                    () =>
-                                      post(`/decisions/${d.id}`, {
-                                        outcome: "APPROVED",
-                                        note: (decisionNotes[d.id] || "").trim() || null,
-                                      }),
-                                    "Decision approved",
-                                  )
-                                : update(
-                                (s) => {
-                                  const x = s.decisions.find((y) => y.id === d.id);
-                                  x.state = "Approved";
-                                  x.decided_by = me.id;
-                                  x.decided_at = new Date().toISOString();
-                                },
-                                "Decision approved",
-                              )
-                            }
-                          >
-                            Approve
-                          </Button>
-                        </>
-                      )}
-                    </div>
-                  ))
-                ) : (
-                  <div className="empty-inline">
-                    No pending decisions. Run a what-if scenario to prepare one.
-                  </div>
-                )}
-              </Card>
-              <Card className="inbox-card">
-                <Head
                   title="Notifications"
-                  subtitle="Routed by rule: affected managers always; the program manager when a gate, a contract or a gate-feeding forecast moves, or a dispute or escalation is raised; leadership for decisions."
+                  subtitle="Routed by rule: affected managers always; the program manager when a gate, a contract or a gate-feeding forecast moves, or a dispute or escalation is raised."
                 />
                 {/*
                   P20 (wireframe build, 17 Sep 2026): the impact notification
@@ -1602,12 +1430,14 @@ export default function App({
                                   <span className="phase-cell">
                                     <small>{s.when === "done" ? "Last worked on" : s.when === "next" ? "Up next" : "Working on"}</small>
                                     <strong>
-                                      {s.commitment.label} · {s.commitment.name}
+                                      {s.commitment
+                                        ? `${s.commitment.label} · ${s.commitment.name}`
+                                        : "No deliverable of the team in this period"}
                                     </strong>
                                   </span>
                                 </TableCell>
                                 <TableCell>
-                                  <Status value={M.status(s.commitment, p.data).level} />
+                                  {s.commitment && <Status value={M.status(s.commitment, p.data).level} />}
                                 </TableCell>
                                 <TableCell>
                                   <span className="phase-cell">
@@ -1681,8 +1511,8 @@ export default function App({
                   </Card>
                   <Card className="budget-card">
                     {/*
-                      c6-01 (slice 6, 19 Sep 2026): the labour figure and the
-                      cost of pending decisions are for the program manager
+                      c6-01 (slice 6, 19 Sep 2026): the labour figure is for
+                      the program manager
                       and leadership. On the 18 Sep sync the engineer sponsor
                       said budgeting means nothing to the teams (30:04-30:30)
                       and that budget belongs with the program or portfolio
@@ -1802,36 +1632,6 @@ export default function App({
                         ) : (
                           <p>Based on planned allocations and demo role rates.</p>
                         )}
-                        {/*
-                          P2 (wireframe build, 17 Sep 2026): the budget impact of
-                          the decisions waiting in the Inbox, inside the card that
-                          already carries the labour figure instead of a second
-                          panel over the readiness table. Each pending decision
-                          carries the cost the What-if sheet estimated (hours ×
-                          rate × weeks); "If approved" is the labour figure plus
-                          that sum. P3 approves in the Inbox, where the same
-                          figure is repeated on the row (sponsors, 11 Sep).
-                        */}
-                        {(() => {
-                          const pending = state.decisions.filter(
-                              (d) => d.projectId === p.id && d.state === "Pending",
-                            ),
-                            extra = pending.reduce((sum, d) => sum + (d.cost || 0), 0);
-                          return pending.length ? (
-                            <>
-                              <div className="budget-line">
-                                <span>
-                                  Pending decision{pending.length === 1 ? "" : "s"} ({pending.length})
-                                </span>
-                                <strong className="amber">+{M.money(extra)}</strong>
-                              </div>
-                              <div className="budget-line">
-                                <span>If approved</span>
-                                <strong>{M.money(M.budget(p, state) + extra)}</strong>
-                              </div>
-                            </>
-                          ) : null;
-                        })()}
                       </>
                     )}
                     <div className="budget-line">

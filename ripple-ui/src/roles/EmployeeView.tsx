@@ -12,8 +12,7 @@
  *  - The employee is a member of one functional team (session.teamId, set at
  *    sign-in from model.js teams[].members).
  *  - Their current projects are the projects that team takes part in
- *    (p.teamIds), the same rule the workspace tiles use for "people staffed",
- *    so the program manager's count and the employee's list agree.
+ *    (p.teamIds).
  *  - The timeline is the program manager's board (TimelineBoard.tsx) shown
  *    read-only: the plan's phases and dates, panning and zoom, a phase's
  *    team lanes on click; nothing moves and no deliverable sheet opens.

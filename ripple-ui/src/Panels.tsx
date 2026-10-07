@@ -186,10 +186,7 @@ export function TeamPanel({
               </button>
             );
           })}
-          <Head
-            title="Current projects"
-            subtitle="Shared work across the workspace"
-          />
+          <Head title="Current projects" />
           {state.projects
             .filter((pr) => pr.teamIds.includes(id))
             .map((pr) => (
@@ -1015,7 +1012,7 @@ function ResourceChange({ c, form, setForm, disabled }: any) {
           ) : null}
           <p>
             {record && !form.awayFrom ? `Dates from ${away.name}'s availability record. ` : ""}
-            The forecast is yours: apply this date, or set your own above.
+            Apply this date, or set your own above.
           </p>
           {!disabled && !refused && live.suggested && live.extra_working_days > 0 && (
             <Button type="button" size="sm" variant="outline" onClick={() => setForm({ ...form, forecast: live.suggested })}>
@@ -1057,7 +1054,7 @@ function ResourceChange({ c, form, setForm, disabled }: any) {
             {record && !form.awayFrom
               ? `Dates from ${away.name}'s availability record. `
               : ""}
-            The forecast is yours: apply this, or set your own date above.
+            Apply this, or set your own date above.
           </p>
           {!disabled && suggestion.addDays > 0 && (
             <Button
@@ -1584,43 +1581,10 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
     // Stage 3 (D07): the reason the program manager records when applying past
     // the internal limit; the server keeps it with the applied scenario.
     [reason, setReason] = useState("");
-  /*
-   * ERD v2, step 4 (25 Sep 2026): a what-if is a scenario record. Its id is
-   * the question itself (project, deliverable, proposed date), so a decision
-   * raised for a scenario and a forecast applied for the same scenario, even
-   * days apart, land on one record. The engineering-manager sponsor, 18 Sep,
-   * 33:58: "What happens if I put someone else on it? What happens if I cut
-   * them to half? ... it can propose and then I can choose"; 21:48: the
-   * differential analysis is what is proposed and the program manager is
-   * told. The impact itself stays computed (I-13); the record carries the
-   * question, the proposed changes and the decision.
-   */
-  const scenarioId = useMemo(
-    () => (result ? `SCN:${p.id}:${result.source}:${result.newForecast}` : ""),
-    [result, p.id],
-  );
   const nameOf = (cid) => {
     const c = p.data.commitments.find((x) => x.id === cid);
     return c ? `${c.label} ${c.name}` : cid;
   };
-  const scenarioChanges = () =>
-    result
-      ? [
-          {
-            target_type: "deliverable",
-            target_id: result.source,
-            field: "forecast",
-            proposed_value: result.newForecast || result.after?.[result.source]?.end || date,
-          },
-          {
-            target_type: "allocation",
-            target_id: p.data.commitments.find((c) => c.id === result.source)?.owner_team_id || null,
-            field: "hours_per_week",
-            proposed_value: Number(hours) || 0,
-            weeks: Number(weeks) || 0,
-          },
-        ]
-      : [];
   useEffect(() => {
     if (open) {
       /*
@@ -1930,18 +1894,6 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
           rule: "the owning team because their forecast moved with the reviewed scenario",
         });
       });
-      /*
-       * ERD v2, step 4: the decision raised for this scenario, if there is
-       * one, records that the program manager applied it (state Applied,
-       * applied_by, applied_at). The forecast writes above and the c6-11
-       * notifications are unchanged; this is the record of the choice.
-       */
-      const d = (s.decisions || []).find((x) => x.scenario_id && x.scenario_id === scenarioId);
-      if (d) {
-        d.state = "Applied";
-        d.applied_by = me.id;
-        d.applied_at = at;
-      }
     }, "Scenario applied to project forecasts");
     onClose();
   }
@@ -1951,9 +1903,9 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
         <SheetHeader>
           <div className="sheet-eyebrow">
             <Icon name="GitBranch" />
-            <span>SCENARIO PLANNING</span>
+            <span>WHAT-IF SCENARIO</span>
           </div>
-          <SheetTitle>See the ripple effect</SheetTitle>
+          <SheetTitle>Move a delivery date</SheetTitle>
           <SheetDescription>
             Adjust a delivery date and preview how it changes connected work.
           </SheetDescription>
@@ -2114,7 +2066,7 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
               )}
               <Head
                 title="Resource option"
-                subtitle="Estimate additional support for a decision request"
+                subtitle="Add hours to the deliverable and estimate what they cost"
               />
               <div className={"form-grid" + (canSeeCost && !M.LIVE ? " three" : "")}>
                 <label>
@@ -2159,56 +2111,12 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                 This {canSeeCost ? "cost" : "support"} option does not automatically shorten
                 the schedule.
               </p>
+              {/*
+                7 Oct 2026: "Request decision" (a support request for leadership
+                to approve) is removed with the decision requests; budget
+                changes go through the project's Budget revision tab.
+              */}
               <div className="scenario-actions">
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    if (M.LIVE) {
-                      act(
-                        () =>
-                          post(`/projects/${p.id}/scenarios`, {
-                            changes: liveChanges(true),
-                            question: `Support for ${nameOf(id)}: ${hours}h a week for ${weeks} week${weeks === 1 ? "" : "s"}`,
-                          }),
-                        // D07: only a scenario that adds cost goes to leadership; the
-                        // server opens that decision and says so in budget_approval.
-                        (out) =>
-                          out?.budget_approval
-                            ? "Decision request added to leadership's inbox"
-                            : "Scenario proposed · it adds no cost, so no leadership decision is needed",
-                      ).then((out) => out && onClose());
-                      return;
-                    }
-                    update(
-                      (s) =>
-                        s.decisions.unshift({
-                          id: Date.now(),
-                          projectId: p.id,
-                          name: `Support for ${p.data.commitments.find((c) => c.id === id)?.name}`,
-                          person: me.name,
-                          cost,
-                          // c6-03: the hours behind the cost, so a team
-                          // manager's Inbox row can read hours, not money.
-                          hours,
-                          weeks,
-                          state: "Pending",
-                          scenario: result,
-                          // ERD v2, step 4: the scenario record's own fields.
-                          kind: "SCENARIO",
-                          scenario_id: scenarioId,
-                          requested_by: me.id,
-                          requested_at: new Date().toISOString(),
-                          source: "MANAGER",
-                          question: `What if ${nameOf(result.source)} moves to ${M.fmt(result.newForecast || date)}?`,
-                          changes: scenarioChanges(),
-                        }),
-                      "Decision request added to inbox",
-                    );
-                    onClose();
-                  }}
-                >
-                  Request decision
-                </Button>
                 {M.can(me, "apply_forecast") && (
                   <Button onClick={() => (limitBreach > 0 ? setConfirm(true) : apply())}>
                     Apply forecast

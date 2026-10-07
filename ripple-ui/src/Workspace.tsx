@@ -22,12 +22,13 @@ import { Head, Icon } from "./App";
 import * as M from "./model";
 
 /*
- * People staffed on a project: the members of the teams that take part in
- * it (p.teamIds), the same list the project's Workload tab shows, so the
- * tile and the tab can never disagree.
+ * People staffed on a project: the people with work on it (M.projectStaff,
+ * from assignments or allocations), the same people the Overview's Team
+ * readiness table lists under their teams, so the tile and the table agree.
+ * Capacity units are not people and are not counted.
  */
-const peopleStaffed = (p: any) =>
-  p.teamIds.reduce((n: number, id: string) => n + (M.team(id)?.members.length || 0), 0);
+const peopleStaffed = (p: any): number =>
+  Object.values(M.projectStaff(p) as Record<string, any[]>).reduce((n, list) => n + list.length, 0);
 
 /*
  * Estimated completion: the computed launch forecast (M.launchForecast, the
@@ -90,7 +91,6 @@ export function WorkspaceHub({ projects, onOpen, onBuild }: any) {
     <>
       <div className="page-heading">
         <div>
-          <div className="eyebrow">WORKSPACE</div>
           <h1>All projects</h1>
           <p>Open a project to see its overview, workload, timeline and dependencies.</p>
         </div>

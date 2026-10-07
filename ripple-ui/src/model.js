@@ -411,7 +411,10 @@ export function initial() {
     );
     if (s?.projects?.length)
       return {
-        projects: s.projects,
+        // 7 Oct 2026: the launch project's description always comes from
+        // baseline() above, never from the copy saved in this browser, so a
+        // removed tagline cannot come back from an older save.
+        projects: s.projects.map((p) => (p.isBaseline ? { ...p, description: baseline().description } : p)),
         current: s.current || s.projects[0].id,
         personaId: s.personaId || "USR-001",
         allocations: s.allocations || {},

@@ -15,6 +15,7 @@
 import React, { useMemo, useState } from "react";
 import { Eye, EyeOff, ArrowRight, Search as SearchIcon, Check } from "lucide-react";
 import { Icon, Person } from "../App";
+import { ThemeToggle } from "../theme";
 import * as M from "../model";
 import {
   ROLE_META,
@@ -110,6 +111,7 @@ export default function Login({
           <span>
             Ripple<small>Synthetic workspace</small>
           </span>
+          <ThemeToggle className="push" />
         </div>
         <form onSubmit={submit} className="rv-auth-card" noValidate>
           <h1>Sign in</h1>

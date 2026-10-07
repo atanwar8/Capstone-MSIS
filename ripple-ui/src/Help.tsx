@@ -25,12 +25,14 @@ const PAGES: [string, string][] = [
   ["Attention items", "Notifications and the items that need attention in the open project."],
   ["Projects and Teams lists", "Open a project, or a team's details, from the sidebar."],
   ["Sidebar", "Collapse it with the button beside Ripple; open it again with the button at the top left."],
+  ["Light or dark", "The sun or moon button at the top right switches the theme."],
 ];
 
 const TABS: [string, string][] = [
   ["Overview", "Launch target, progress and owner; each team with its people and their phase; delivery pace; budget."],
   ["Workload", "Each person's planned hours by day, one week at a time."],
   ["Timeline", "Phases on a calendar. Click a phase to see its teams; drag a phase to move it or its edge to resize it."],
+  ["Phases", "Every phase left to right in plan order; phases that run in parallel share a letter (C1, C2). Clicking a phase in Team progress opens it here."],
   ["Dependencies", "Which deliverables wait on which, as a table or a map of teams."],
   ["Budget revision", "Ask leadership for a higher or lower budget, with a preview of the email. No email is sent yet."],
   ["Assistant", "Empty for now."],
@@ -40,7 +42,7 @@ const TABS: [string, string][] = [
 
 const KEYS: [string[], string][] = [
   [["Ctrl", "K"], "Search projects and teams (⌘ K on a Mac)"],
-  [["1", "–", "6"], "Switch between a project's tabs"],
+  [["1", "–", "7"], "Switch between a project's tabs"],
   [["Esc"], "Close a dialog or panel; cancel a connection on the build canvas"],
   [["Enter"], "Timeline: show the teams of the selected phase"],
   [["←", "→"], "Timeline: move the selected phase by a day"],

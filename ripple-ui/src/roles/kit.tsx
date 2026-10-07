@@ -13,6 +13,7 @@
 import React from "react";
 import { LogOut } from "lucide-react";
 import AccountMenu from "./AccountMenu";
+import { ThemeToggle } from "../theme";
 import { Icon } from "../App";
 import * as M from "../model";
 
@@ -73,6 +74,7 @@ export function RoleTopBar({
         ))}
       </nav>
       <div className="rv-topbar-right">
+        <ThemeToggle />
         {/*
           The synthetic-data marker, visible at every width (AGENTS.md). On a
           phone it shortens to "Synthetic data", the workspace's own rule

@@ -1,0 +1,333 @@
+/*
+ * theme.css — dark and light themes (7 Oct 2026).
+ *
+ * Every grey in index.css and roles/roles.css reads a token (--g-XX, the
+ * grey level in hex; --g-XX-AA with an alpha) and every tinted text colour
+ * reads --t-RRGGBB. Dark values are the original palette, unchanged; the
+ * light values below are derived from them: surfaces up to #1d get lighter
+ * as they rise (page #f2, cards #fff), brighter greys (borders, fills, text)
+ * invert, white overlays become black ones, and tinted text keeps its hue at
+ * about half the lightness so it reads on white. Status and accent fills
+ * (amber, red, green, violet …) are the same in both themes.
+ *
+ * The theme is chosen with the sun / moon button (theme.tsx) and kept in the
+ * browser; dark is the default. --outline is the border of the main cards:
+ * brown in dark, black in light.
+ *
+ * A new rule uses these tokens (var(--g-2b), var(--t-e8ad42)) rather than a
+ * literal grey, so it works in both themes.
+ */
+:root {
+  --g-00: #000000;
+  --g-00-aa: #000000aa;
+  --g-0b: #0b0b0b;
+  --g-0d: #0d0d0d;
+  --g-10: #101010;
+  --g-11: #111111;
+  --g-12: #121212;
+  --g-13: #131313;
+  --g-14: #141414;
+  --g-16: #161616;
+  --g-17: #171717;
+  --g-18: #181818;
+  --g-19: #191919;
+  --g-1a: #1a1a1a;
+  --g-1c: #1c1c1c;
+  --g-1d: #1d1d1d;
+  --g-1e: #1e1e1e;
+  --g-1f: #1f1f1f;
+  --g-20: #202020;
+  --g-24: #242424;
+  --g-25: #252525;
+  --g-26: #262626;
+  --g-27: #272727;
+  --g-28: #282828;
+  --g-29: #292929;
+  --g-2a: #2a2a2a;
+  --g-2b: #2b2b2b;
+  --g-2c: #2c2c2c;
+  --g-2d: #2d2d2d;
+  --g-2e: #2e2e2e;
+  --g-2f: #2f2f2f;
+  --g-30: #303030;
+  --g-32: #323232;
+  --g-33: #333333;
+  --g-34: #343434;
+  --g-35: #353535;
+  --g-39: #393939;
+  --g-3a: #3a3a3a;
+  --g-41: #414141;
+  --g-44: #444444;
+  --g-45: #454545;
+  --g-46: #464646;
+  --g-47: #474747;
+  --g-4a: #4a4a4a;
+  --g-4d: #4d4d4d;
+  --g-51: #515151;
+  --g-55: #555555;
+  --g-5a: #5a5a5a;
+  --g-5e: #5e5e5e;
+  --g-62: #626262;
+  --g-66: #666666;
+  --g-6a: #6a6a6a;
+  --g-6f: #6f6f6f;
+  --g-70: #707070;
+  --g-73: #737373;
+  --g-77: #777777;
+  --g-79: #797979;
+  --g-7a: #7a7a7a;
+  --g-7f: #7f7f7f;
+  --g-81: #818181;
+  --g-82: #828282;
+  --g-83: #838383;
+  --g-85: #858585;
+  --g-88: #888888;
+  --g-8b: #8b8b8b;
+  --g-8c: #8c8c8c;
+  --g-8d: #8d8d8d;
+  --g-8f: #8f8f8f;
+  --g-91: #919191;
+  --g-92: #929292;
+  --g-93: #939393;
+  --g-99: #999999;
+  --g-9a: #9a9a9a;
+  --g-9b: #9b9b9b;
+  --g-9f: #9f9f9f;
+  --g-a3: #a3a3a3;
+  --g-a5: #a5a5a5;
+  --g-a8: #a8a8a8;
+  --g-aa: #aaaaaa;
+  --g-ab: #ababab;
+  --g-ac: #acacac;
+  --g-ad: #adadad;
+  --g-b0: #b0b0b0;
+  --g-b3: #b3b3b3;
+  --g-b6: #b6b6b6;
+  --g-b8: #b8b8b8;
+  --g-ba: #bababa;
+  --g-bb: #bbbbbb;
+  --g-bc: #bcbcbc;
+  --g-bd: #bdbdbd;
+  --g-bf: #bfbfbf;
+  --g-c0: #c0c0c0;
+  --g-c8: #c8c8c8;
+  --g-c9: #c9c9c9;
+  --g-c9-30: #c9c9c930;
+  --g-c9-60: #c9c9c960;
+  --g-cf: #cfcfcf;
+  --g-d0: #d0d0d0;
+  --g-d2: #d2d2d2;
+  --g-d5: #d5d5d5;
+  --g-d6: #d6d6d6;
+  --g-d8: #d8d8d8;
+  --g-dd: #dddddd;
+  --g-e0: #e0e0e0;
+  --g-e2: #e2e2e2;
+  --g-e4: #e4e4e4;
+  --g-e5: #e5e5e5;
+  --g-e6: #e6e6e6;
+  --g-e8: #e8e8e8;
+  --g-ec: #ececec;
+  --g-ed: #ededed;
+  --g-ee: #eeeeee;
+  --g-f0: #f0f0f0;
+  --g-f2: #f2f2f2;
+  --g-f3: #f3f3f3;
+  --g-f4: #f4f4f4;
+  --g-f5: #f5f5f5;
+  --g-f6: #f6f6f6;
+  --g-ff: #ffffff;
+  --g-ff-02: #ffffff02;
+  --g-ff-05: #ffffff05;
+  --g-ff-1a: #ffffff1a;
+  --t-4fcb96: #4fcb96;
+  --t-56cf9b: #56cf9b;
+  --t-72d8b0: #72d8b0;
+  --t-b9aeff: #b9aeff;
+  --t-e8ad42: #e8ad42;
+  --t-efa520: #efa520;
+  --t-f2b653: #f2b653;
+  --t-f37b84: #f37b84;
+  --t-f4c46c: #f4c46c;
+  --t-fa4758: #fa4758;
+  --outline: #7a5634;
+  --surface-glass: rgba(22, 22, 22, 0.92);
+  --surface-glass-2: rgba(18, 18, 18, 0.9);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --background: #f2f2f2;
+  --foreground: #121212;
+  --card: #ffffff;
+  --popover: #ffffff;
+  --primary: #161616;
+  --primary-foreground: #f4f4f4;
+  --secondary: #d9d9d9;
+  --muted: #dbdbdb;
+  --muted-foreground: #686868;
+  --accent: #dadada;
+  --border: #d4d4d4;
+  --color-ring: #555;
+  --g-00: #e6e6e6;
+  --g-00-aa: #00000055;
+  --g-0b: #f2f2f2;
+  --g-0d: #f4f4f4;
+  --g-10: #f7f7f7;
+  --g-11: #f9f9f9;
+  --g-12: #fafafa;
+  --g-13: #fbfbfb;
+  --g-14: #fcfcfc;
+  --g-16: #fefefe;
+  --g-17: #ffffff;
+  --g-18: #ffffff;
+  --g-19: #ffffff;
+  --g-1a: #ffffff;
+  --g-1c: #ffffff;
+  --g-1d: #ffffff;
+  --g-1e: #e1e1e1;
+  --g-1f: #e0e0e0;
+  --g-20: #dfdfdf;
+  --g-24: #dbdbdb;
+  --g-25: #dadada;
+  --g-26: #d9d9d9;
+  --g-27: #d8d8d8;
+  --g-28: #d7d7d7;
+  --g-29: #d6d6d6;
+  --g-2a: #d5d5d5;
+  --g-2b: #d4d4d4;
+  --g-2c: #d3d3d3;
+  --g-2d: #d2d2d2;
+  --g-2e: #d1d1d1;
+  --g-2f: #d0d0d0;
+  --g-30: #cfcfcf;
+  --g-32: #cdcdcd;
+  --g-33: #cccccc;
+  --g-34: #cbcbcb;
+  --g-35: #cacaca;
+  --g-39: #c6c6c6;
+  --g-3a: #c5c5c5;
+  --g-41: #bebebe;
+  --g-44: #bbbbbb;
+  --g-45: #bababa;
+  --g-46: #b9b9b9;
+  --g-47: #b8b8b8;
+  --g-4a: #b5b5b5;
+  --g-4d: #b2b2b2;
+  --g-51: #aeaeae;
+  --g-55: #aaaaaa;
+  --g-5a: #a5a5a5;
+  --g-5e: #a1a1a1;
+  --g-62: #9d9d9d;
+  --g-66: #999999;
+  --g-6a: #959595;
+  --g-6f: #909090;
+  --g-70: #8f8f8f;
+  --g-73: #8c8c8c;
+  --g-77: #888888;
+  --g-79: #868686;
+  --g-7a: #858585;
+  --g-7f: #808080;
+  --g-81: #7e7e7e;
+  --g-82: #7d7d7d;
+  --g-83: #7c7c7c;
+  --g-85: #7a7a7a;
+  --g-88: #777777;
+  --g-8b: #747474;
+  --g-8c: #737373;
+  --g-8d: #727272;
+  --g-8f: #707070;
+  --g-91: #6e6e6e;
+  --g-92: #6d6d6d;
+  --g-93: #6c6c6c;
+  --g-99: #666666;
+  --g-9a: #656565;
+  --g-9b: #646464;
+  --g-9f: #606060;
+  --g-a3: #5c5c5c;
+  --g-a5: #5a5a5a;
+  --g-a8: #575757;
+  --g-aa: #555555;
+  --g-ab: #545454;
+  --g-ac: #535353;
+  --g-ad: #525252;
+  --g-b0: #4f4f4f;
+  --g-b3: #4c4c4c;
+  --g-b6: #494949;
+  --g-b8: #474747;
+  --g-ba: #454545;
+  --g-bb: #444444;
+  --g-bc: #434343;
+  --g-bd: #424242;
+  --g-bf: #404040;
+  --g-c0: #3f3f3f;
+  --g-c8: #373737;
+  --g-c9: #363636;
+  --g-c9-30: #00000030;
+  --g-c9-60: #00000060;
+  --g-cf: #303030;
+  --g-d0: #2f2f2f;
+  --g-d2: #2d2d2d;
+  --g-d5: #2a2a2a;
+  --g-d6: #292929;
+  --g-d8: #272727;
+  --g-dd: #222222;
+  --g-e0: #1f1f1f;
+  --g-e2: #1d1d1d;
+  --g-e4: #1b1b1b;
+  --g-e5: #1a1a1a;
+  --g-e6: #191919;
+  --g-e8: #171717;
+  --g-ec: #131313;
+  --g-ed: #121212;
+  --g-ee: #111111;
+  --g-f0: #0f0f0f;
+  --g-f2: #0d0d0d;
+  --g-f3: #0c0c0c;
+  --g-f4: #0b0b0b;
+  --g-f5: #0a0a0a;
+  --g-f6: #090909;
+  --g-ff: #000000;
+  --g-ff-02: #00000002;
+  --g-ff-05: #00000005;
+  --g-ff-1a: #0000001a;
+  --t-4fcb96: #2a8e63;
+  --t-56cf9b: #298f63;
+  --t-72d8b0: #289067;
+  --t-b9aeff: #1900b8;
+  --t-e8ad42: #a47114;
+  --t-efa520: #ab720c;
+  --t-f2b653: #ab6f0d;
+  --t-f37b84: #a8040f;
+  --t-f4c46c: #ab730d;
+  --t-fa4758: #b30005;
+  --outline: #111111;
+  --surface-glass: rgba(255, 255, 255, 0.92);
+  --surface-glass-2: rgba(250, 250, 250, 0.9);
+}
+/* The sign-in page's and the employee view's own tokens (roles.css). */
+:root[data-theme="light"] :is(.rv-page, .rv-auth, .rv-pop) {
+  --s0: #f7f7f7;
+  --s1: #fbfbfb;
+  --s2: #ffffff;
+  --s3: #dfdfdf;
+  --ln: #d9d9d9;
+  --ln2: #cccccc;
+  --mut: #686868;
+  --dim: #959595;
+  --fg: #121212;
+}
+
+/* Team progress shades a team row a step off the card (#1d1d1d on #171717
+   in dark); in light the card is white, so the team row takes a light grey. */
+:root[data-theme="light"] .readiness .readiness-team,
+:root[data-theme="light"] .readiness .readiness-team:hover {
+  background: #f1f1f1;
+}
+
+/* The main cards carry an outline so they read clearly: the cards of the
+   workspace's pages and the employee view, the project tiles among them.
+   Inputs, table rows, sheets and dialogs keep their own borders. */
+.content [data-slot="card"],
+.rv-main [data-slot="card"] {
+  border: 1px solid var(--outline);
+}

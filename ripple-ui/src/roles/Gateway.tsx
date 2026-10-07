@@ -22,6 +22,7 @@ import { loadPrefs, loadWorkspace, savePrefs } from "../api/live";
 import Login from "./Login";
 import { Session, clearSession, readSession, routeRole, writeSession } from "./session";
 import "./roles.css";
+import { useTheme } from "../theme";
 
 const EmployeeView = lazy(() => import("./EmployeeView"));
 
@@ -37,6 +38,7 @@ const EmployeeView = lazy(() => import("./EmployeeView"));
 const actingId = () => (M as any).LIVE_DATA?.actor?.id || null;
 
 export default function Gateway() {
+  const theme = useTheme();
   const [session, setSession] = useState<Session | null>(readSession),
     [route, setRoute] = useState(routeRole()),
     // Connected: whether the loaded workspace is the signed-in person's.
@@ -109,7 +111,7 @@ export default function Gateway() {
           signedInAs={session}
           onSignIn={signIn}
         />
-        <Toaster theme="dark" position="bottom-right" richColors closeButton />
+        <Toaster theme={theme} position="bottom-right" richColors closeButton />
       </>
     );
 

@@ -204,6 +204,8 @@ import { TeamMap } from "./TeamMap";
 import { PersonSheet } from "./PersonSheet";
 import { BudgetRequest, WorkspaceHub } from "./Workspace";
 import { HelpDialog } from "./Help";
+import { PhaseFlow } from "./PhaseFlow";
+import { ThemeToggle, grey, useTheme } from "./theme";
 const labels = {
   done: "Complete",
   on_plan: "On track",
@@ -215,7 +217,7 @@ const labels = {
 // A blocker stops a commitment; a risk may (02_… §4.3).
 const SIGNAL_ORDER = ["blocked", "at_risk"];
 // h24 (A/B round 5): the project views in tab order; the index is also the
-// keyboard shortcut (1–6), so the list lives in one place.
+// keyboard shortcut (1–7), so the list lives in one place.
 // 7 Oct 2026: the Deliverables tab is cut, the Activity tab is replaced by an empty Assistant tab (the slot
 // where a chatbot will go), and a Budget revision tab lets the program
 // manager ask leadership for a higher or lower budget (Workspace.tsx).
@@ -223,6 +225,8 @@ const VIEW_TABS = [
   ["overview", "Overview"],
   ["workload", "Workload"],
   ["timeline", "Timeline"],
+  // 7 Oct 2026: every phase as a left-to-right flow (PhaseFlow.tsx).
+  ["phases", "Phases"],
   ["dependencies", "Dependencies"],
   ["budget", "Budget revision"],
   ["assistant", "Assistant"],
@@ -235,6 +239,25 @@ const HEALTH_ORDER = ["blocked", "at_risk", "on_plan", "done"];
 // data names it ("L5 · Search & discovery readiness"), and a person's line
 // says whether that work is under way, still to start, or finished.
 const phaseName = (ph) => (ph ? `${ph.label} · ${ph.name}` : "No phase recorded");
+/*
+ * 7 Oct 2026: a phase name in Team progress is a link to the Phases tab. It
+ * stops the click from also opening the row's team or person sheet.
+ */
+function PhaseLink({ phase, onOpen }: any) {
+  if (!phase) return <strong>{phaseName(phase)}</strong>;
+  return (
+    <button
+      className="phase-link"
+      title={`Show ${phase.label} on the Phases tab`}
+      onClick={(e) => {
+        e.stopPropagation();
+        onOpen(phase.id);
+      }}
+    >
+      {phaseName(phase)}
+    </button>
+  );
+}
 const staffWhen = (s) =>
   s.when === "now"
     ? `Now · until ${M.fmt(s.to)}`
@@ -291,6 +314,9 @@ export function Status({ value }: any) {
  * forecast, M.effortTrend), as a component.
  */
 function DeliveryPaceChart({ p, height }: { p: any; height: number | `${number}%` }) {
+  // 7 Oct 2026: the chart's greys follow the theme (theme.tsx grey).
+  const t = useTheme(),
+    g = (hex) => grey(hex, t);
   return (
     <ResponsiveContainer width="100%" height={height}>
       <AreaChart
@@ -301,20 +327,20 @@ function DeliveryPaceChart({ p, height }: { p: any; height: number | `${number}%
           <linearGradient id="area" x1="0" y1="0" x2="0" y2="1">
             <stop
               offset="0%"
-              stopColor="#fff"
+              stopColor={g("#fff")}
               stopOpacity={0.1}
             />
             <stop
               offset="100%"
-              stopColor="#fff"
+              stopColor={g("#fff")}
               stopOpacity={0}
             />
           </linearGradient>
         </defs>
-        <CartesianGrid stroke="#292929" vertical={false} />
+        <CartesianGrid stroke={g("#292929")} vertical={false} />
         <XAxis
           dataKey="date"
-          stroke="#777"
+          stroke={g("#777")}
           tickLine={false}
           axisLine={false}
           minTickGap={35}
@@ -322,24 +348,24 @@ function DeliveryPaceChart({ p, height }: { p: any; height: number | `${number}%
           dy={10}
         />
         <YAxis
-          stroke="#777"
+          stroke={g("#777")}
           tickLine={false}
           axisLine={false}
           tick={{ fontSize: 12 }}
         />
         <Tooltip
           contentStyle={{
-            background: "#202020",
-            border: "1px solid #393939",
+            background: g("#202020"),
+            border: `1px solid ${g("#393939")}`,
             borderRadius: 10,
-            color: "#eee",
+            color: g("#eee"),
           }}
         />
         <Area
           type="monotone"
           dataKey="planned"
           name="Plan"
-          stroke="#eee"
+          stroke={g("#eee")}
           strokeWidth={2}
           fill="url(#area)"
         />
@@ -347,7 +373,7 @@ function DeliveryPaceChart({ p, height }: { p: any; height: number | `${number}%
           type="monotone"
           dataKey="forecast"
           name="Forecast"
-          stroke="#737373"
+          stroke={g("#737373")}
           strokeWidth={2}
           fill="transparent"
         />
@@ -410,6 +436,10 @@ export default function App({
     [budgetRequests, setBudgetRequests] = useState<any[]>([]),
     // 7 Oct 2026: the "How to use this tool" dialog (Help.tsx).
     [help, setHelp] = useState(false),
+    theme = useTheme(),
+    // 7 Oct 2026: the phase a Team progress click handed to the Phases tab,
+    // outlined there until the cursor moves (PhaseFlow.tsx).
+    [phaseFocus, setPhaseFocus] = useState<string | null>(null),
     [view, setView] = useState("overview"),
     [teamId, setTeamId] = useState<any>(null),
     [scenario, setScenario] = useState(false),
@@ -562,7 +592,7 @@ export default function App({
       )
         return;
       if (document.querySelector("[role=dialog][data-state=open]")) return;
-      const i = "123456".indexOf(e.key);
+      const i = "1234567".indexOf(e.key);
       if (i < 0) return;
       e.preventDefault();
       setView(VIEW_TABS[i][0]);
@@ -601,6 +631,12 @@ export default function App({
       localStorage.setItem("ripple.nav.collapsed", navCollapsed ? "1" : "0");
     } catch {}
   }, [navCollapsed]);
+  // 7 Oct 2026: a phase clicked in Team progress opens the Phases tab with
+  // that phase outlined (PhaseFlow.tsx).
+  const openPhase = (id) => {
+    setPhaseFocus(id);
+    setView("phases");
+  };
   const navigate = (v) => {
     setPage(v);
     setMobile(false);
@@ -985,6 +1021,7 @@ export default function App({
                     p?.name || "Project"}
           </strong>
           <div className="topbar-right">
+            <ThemeToggle />
             <span className="snapshot-label">
               <span className="long">Synthetic demo data</span>
               <span className="short">Synthetic data</span>
@@ -1433,7 +1470,7 @@ export default function App({
                               <TableCell>
                                 {tp ? (
                                   <span className="phase-cell">
-                                    <strong>{phaseName(tp.phase)}</strong>
+                                    <PhaseLink phase={tp.phase} onOpen={openPhase} />
                                     <small>{tp.line}</small>
                                   </span>
                                 ) : (
@@ -1474,7 +1511,7 @@ export default function App({
                                 </TableCell>
                                 <TableCell>
                                   <span className="phase-cell">
-                                    <strong>{phaseName(s.phase)}</strong>
+                                    <PhaseLink phase={s.phase} onOpen={openPhase} />
                                     <small>{staffWhen(s)}</small>
                                   </span>
                                 </TableCell>
@@ -1898,6 +1935,9 @@ export default function App({
                   )}
                 </Card>
               )}
+              {view === "phases" && (
+                <PhaseFlow p={p} highlight={phaseFocus} onClearHighlight={() => setPhaseFocus(null)} />
+              )}
               {view === "budget" && (
                 <BudgetRequest
                   key={p.id}
@@ -2046,7 +2086,7 @@ export default function App({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <Toaster theme="dark" position="bottom-right" richColors closeButton />
+      <Toaster theme={theme} position="bottom-right" richColors closeButton />
     </div>
   );
 }

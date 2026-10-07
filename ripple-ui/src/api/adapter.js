@@ -19,6 +19,9 @@
  *   per person per day (D02) and, for privileged roles only, cost (D03).
  * Nothing here calculates a business rule.
  */
+// 7 Oct 2026: phases are labelled by workstream stage from their dates
+// (phases.js), the same rule the offline build applies.
+import { relabelPhases } from "../phases.js";
 
 export function adapt(ws) {
   const slugOf = Object.fromEntries(ws.teams.map((t) => [t.id, t.slug]));
@@ -138,6 +141,7 @@ export function adapt(ws) {
       },
     };
   });
+  for (const p of projects) relabelPhases(p.data);
 
   // The history collections, in the frontend's ripple.history.json shape.
   const history = {

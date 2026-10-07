@@ -4617,3 +4617,11 @@ fieldset:disabled textarea {
 .app-shell.nav-collapsed .mobile-menu {
   display: inline-flex;
 }
+
+/* 7 Oct 2026: a timeline card's workstream label (A, C1 …) before its name,
+   in the card's meta grey. */
+.tl-card-label {
+  margin-right: 7px;
+  color: #8c8c8c;
+  font-weight: 600;
+}

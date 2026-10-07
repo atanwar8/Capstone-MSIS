@@ -6,6 +6,9 @@ import allocationsStatic from "./data/allocations.json";
 // the backend's own seed (tools/export-project-b.py), so the offline demo has
 // a large project (the launch) and a small one, as the connected app does.
 import projectBStatic from "./data/project_b.json";
+// 7 Oct 2026: phases are labelled by workstream stage (A, B, C1, C2 …) from
+// their dates; see phases.js.
+import { relabelPhases } from "./phases.js";
 /*
  * Stage 3 (golden rule D11): the data below is the static bundle by default
  * (VITE_RIPPLE_API=off, the offline design build) and is replaced by the
@@ -391,6 +394,7 @@ export function baseline() {
     c.owner_team_id = mapTeam(c);
     c.owner_team_name = team(c.owner_team_id).name;
   });
+  relabelPhases(data);
   return {
     id: "launch-f",
     name: "Product launch",
@@ -412,7 +416,11 @@ export function baseline() {
  * before this project existed gets it added on load; a saved copy of it is
  * replaced by the file's, so the sample always matches the export.
  */
-export const sampleProject = () => clone(projectBStatic.project);
+export const sampleProject = () => {
+  const p = clone(projectBStatic.project);
+  relabelPhases(p.data);
+  return p;
+};
 const withSample = (projects) => [
   ...projects.filter((p) => p.id !== projectBStatic.project.id),
   sampleProject(),
@@ -454,7 +462,7 @@ export function initial() {
         // removed tagline cannot come back from an older save.
         projects: withSample(
           s.projects.map((p) => (p.isBaseline ? { ...p, description: baseline().description } : p)),
-        ),
+        ).map((p) => (relabelPhases(p.data), p)),
         current: s.current || s.projects[0].id,
         personaId: s.personaId || "USR-001",
         allocations: s.allocations || {},
@@ -1043,14 +1051,13 @@ export function createProject(draft, me, plans) {
         accepted_at: new Date().toISOString(),
       };
   }
-  return {
+  const project = {
     id: "project-" + uid,
     allocations,
     plan,
     name: draft.name.trim(),
-    subtitle: "Product launch · Cross-functional initiative",
-    description:
-      "Confirm the scope, resource plan, and handoffs with your participating teams.",
+    subtitle: "Product launch",
+    description: "",
     owner: me.name,
     start,
     target,
@@ -1093,6 +1100,8 @@ export function createProject(draft, me, plans) {
       impediments: [],
     },
   };
+  relabelPhases(project.data);
+  return project;
 }
 
 /*
@@ -1120,7 +1129,8 @@ export function projectPayload(project, me) {
     start: project.start,
     target: project.target,
     team_ids: project.teamIds.map(tm),
-    phases: d.phases.map((ph) => ({ key: ph.id, label: ph.label, name: ph.name, start: ph.planned_start, end: ph.planned_end })),
+    // The service keeps the plan's own label; the screen label (phases.js) is display only.
+    phases: d.phases.map((ph) => ({ key: ph.id, label: ph.source_label ?? ph.label, name: ph.name, start: ph.planned_start, end: ph.planned_end })),
     milestones: d.milestones.map((ms) => ({
       key: ms.id,
       label: ms.label,

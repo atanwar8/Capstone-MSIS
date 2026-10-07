@@ -57,4 +57,4 @@ Personas are frontend demonstrations, not authorization boundaries. Team-manager
 
 ## Verification
 
-Production build, TypeScript check, and the 97 checks of `npm test` (17 scheduling/visibility, 23 allocation, 33 rights, 14 search, 10 CSV) pass. Browser checks covered the four-report Platform org chart, weekly navigation, scenario impact, decision submission and leadership approval, connected project creation, manager allocation, progress editing, reload persistence, deliverable search, and a 390px phone layout with no page-level horizontal overflow. Test-created records were reset afterward.
+Production build, TypeScript check, and the 103 checks of `npm test` (17 scheduling/visibility, 23 allocation, 33 rights, 14 search, 10 CSV, 6 phase labels) pass. Browser checks covered the four-report Platform org chart, weekly navigation, scenario impact, decision submission and leadership approval, connected project creation, manager allocation, progress editing, reload persistence, deliverable search, and a 390px phone layout with no page-level horizontal overflow. Test-created records were reset afterward.

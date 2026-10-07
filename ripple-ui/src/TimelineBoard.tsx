@@ -484,7 +484,11 @@ export default function TimelineBoard({
                     </>
                   )}
                   <div className="tl-card-body" style={{ marginLeft: shift }}>
-                    <strong title={c.name}>{c.name}</strong>
+                    {/* 7 Oct 2026: the phase's workstream label (phases.js) before its name. */}
+                    <strong title={`${c.label} · ${c.name}`}>
+                      <span className="tl-card-label">{c.label}</span>
+                      {c.name}
+                    </strong>
                     <div className="tl-card-meta">
                       <Icon name="Flag" size={13} />
                       {M.fmt(c.start)} – {M.fmt(c.end)}

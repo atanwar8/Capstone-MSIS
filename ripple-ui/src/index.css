@@ -754,6 +754,12 @@ button {
 .readiness [data-slot="table-container"] {
   max-height: 620px;
 }
+/* A team row is shaded a step lighter than the card (#171717 → #1d1d1d,
+   a grey already in use) so a team reads apart from the people under it. */
+.readiness .readiness-team,
+.readiness .readiness-team:hover {
+  background: #1d1d1d;
+}
 .readiness .readiness-person [data-slot="table-cell"] {
   padding-top: 9px;
   padding-bottom: 9px;

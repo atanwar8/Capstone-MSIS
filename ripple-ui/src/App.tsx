@@ -204,7 +204,7 @@ import { TeamMap } from "./TeamMap";
 import { PersonSheet } from "./PersonSheet";
 import { BudgetRequest, WorkspaceHub } from "./Workspace";
 import { HelpDialog } from "./Help";
-import { PhaseFlow } from "./PhaseFlow";
+import { AssistantPanel } from "./Assistant";
 import { ThemeToggle, grey, useTheme } from "./theme";
 const labels = {
   done: "Complete",
@@ -217,7 +217,7 @@ const labels = {
 // A blocker stops a commitment; a risk may (02_… §4.3).
 const SIGNAL_ORDER = ["blocked", "at_risk"];
 // h24 (A/B round 5): the project views in tab order; the index is also the
-// keyboard shortcut (1–7), so the list lives in one place.
+// keyboard shortcut (1–6), so the list lives in one place.
 // 7 Oct 2026: the Deliverables tab is cut, the Activity tab is replaced by an empty Assistant tab (the slot
 // where a chatbot will go), and a Budget revision tab lets the program
 // manager ask leadership for a higher or lower budget (Workspace.tsx).
@@ -225,8 +225,6 @@ const VIEW_TABS = [
   ["overview", "Overview"],
   ["workload", "Workload"],
   ["timeline", "Timeline"],
-  // 7 Oct 2026: every phase as a left-to-right flow (PhaseFlow.tsx).
-  ["phases", "Phases"],
   ["dependencies", "Dependencies"],
   ["budget", "Budget revision"],
   ["assistant", "Assistant"],
@@ -240,7 +238,7 @@ const HEALTH_ORDER = ["blocked", "at_risk", "on_plan", "done"];
 // says whether that work is under way, still to start, or finished.
 const phaseName = (ph) => (ph ? `${ph.label} · ${ph.name}` : "No phase recorded");
 /*
- * 7 Oct 2026: a phase name in Team progress is a link to the Phases tab. It
+ * A phase name in Team progress is a link to the phase on the Timeline. It
  * stops the click from also opening the row's team or person sheet.
  */
 function PhaseLink({ phase, onOpen }: any) {
@@ -248,7 +246,7 @@ function PhaseLink({ phase, onOpen }: any) {
   return (
     <button
       className="phase-link"
-      title={`Show ${phase.label} on the Phases tab`}
+      title={`Show ${phase.label} on the timeline`}
       onClick={(e) => {
         e.stopPropagation();
         onOpen(phase.id);
@@ -437,8 +435,9 @@ export default function App({
     // 7 Oct 2026: the "How to use this tool" dialog (Help.tsx).
     [help, setHelp] = useState(false),
     theme = useTheme(),
-    // 7 Oct 2026: the phase a Team progress click handed to the Phases tab,
-    // outlined there until the cursor moves (PhaseFlow.tsx).
+    // The phase a Team progress click hands to the Timeline tab, outlined
+    // there until the cursor moves (TimelineBoard highlight; 9 Oct 2026: the
+    // separate Phases tab is removed).
     [phaseFocus, setPhaseFocus] = useState<string | null>(null),
     [view, setView] = useState("overview"),
     [teamId, setTeamId] = useState<any>(null),
@@ -592,7 +591,7 @@ export default function App({
       )
         return;
       if (document.querySelector("[role=dialog][data-state=open]")) return;
-      const i = "1234567".indexOf(e.key);
+      const i = "123456".indexOf(e.key);
       if (i < 0) return;
       e.preventDefault();
       setView(VIEW_TABS[i][0]);
@@ -631,11 +630,11 @@ export default function App({
       localStorage.setItem("ripple.nav.collapsed", navCollapsed ? "1" : "0");
     } catch {}
   }, [navCollapsed]);
-  // 7 Oct 2026: a phase clicked in Team progress opens the Phases tab with
-  // that phase outlined (PhaseFlow.tsx).
+  // A phase clicked in Team progress opens the Timeline with that phase's
+  // card outlined and its team lanes open (9 Oct 2026).
   const openPhase = (id) => {
     setPhaseFocus(id);
-    setView("phases");
+    setView("timeline");
   };
   const navigate = (v) => {
     setPage(v);
@@ -1753,6 +1752,8 @@ export default function App({
                   state={state}
                   update={update}
                   me={me}
+                  highlight={phaseFocus}
+                  onClearHighlight={() => setPhaseFocus(null)}
                 />
               )}
               {view === "dependencies" && (
@@ -1935,9 +1936,6 @@ export default function App({
                   )}
                 </Card>
               )}
-              {view === "phases" && (
-                <PhaseFlow p={p} highlight={phaseFocus} onClearHighlight={() => setPhaseFocus(null)} />
-              )}
               {view === "budget" && (
                 <BudgetRequest
                   key={p.id}
@@ -1949,10 +1947,10 @@ export default function App({
                 />
               )}
               {/*
-                7 Oct 2026: the Assistant tab replaces the Activity tab and is
-                intentionally empty for now; a chatbot will be built here.
+                9 Oct 2026: the Assistant tab, the interface for the AI
+                assistant (Assistant.tsx, assistant.ts); not connected yet.
               */}
-              {view === "assistant" && <Card className="assistant-panel" />}
+              {view === "assistant" && <AssistantPanel p={p} state={state} />}
             </>
           )}
           <footer className="workspace-footer">
@@ -2415,7 +2413,7 @@ function GateSignoffs({ ms, p, state, me, update }: any) {
     </div>
   );
 }
-function Timeline({ p, state, update, me }: any) {
+function Timeline({ p, state, update, me, highlight, onClearHighlight }: any) {
   return (
     <Card className="timeline-card">
       <Head
@@ -2424,7 +2422,7 @@ function Timeline({ p, state, update, me }: any) {
       >
         <Badge variant="secondary">{p.data.phases.length} phases</Badge>
       </Head>
-      <TimelineBoard p={p} state={state} update={update} />
+      <TimelineBoard p={p} state={state} update={update} highlight={highlight} onClearHighlight={onClearHighlight} />
       <Head
         title="Shared checkpoints"
         subtitle="Formal criteria for moving into the next stage"

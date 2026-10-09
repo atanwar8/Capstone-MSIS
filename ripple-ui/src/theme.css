@@ -3,140 +3,143 @@
  *
  * Every grey in index.css and roles/roles.css reads a token (--g-XX, the
  * grey level in hex; --g-XX-AA with an alpha) and every tinted text colour
- * reads --t-RRGGBB. Dark values are the original palette, unchanged; the
- * light values below are derived from them: surfaces up to #1d get lighter
- * as they rise (page #f2, cards #fff), brighter greys (borders, fills, text)
- * invert, white overlays become black ones, and tinted text keeps its hue at
- * about half the lightness so it reads on white. Status and accent fills
- * (amber, red, green, violet …) are the same in both themes.
+ * reads --t-RRGGBB. 9 Oct 2026: both themes are warmed for a calmer, cozier
+ * feel: every grey carries a slight warm tint (dark surfaces are warm
+ * charcoal, dark-theme text a soft warm white; light surfaces warm white,
+ * light-theme text warm near-black). The light values follow the dark ones:
+ * surfaces up to #1d get lighter as they rise (page, then cards), brighter
+ * greys invert, white overlays become black ones, and tinted text keeps its
+ * hue at about half the lightness so it reads on white. The status greys
+ * (on track #737373, done #c9c9c9, cancelled #444) and the status and accent
+ * fills (amber, red, green, violet) are the same in both themes.
  *
  * The theme is chosen with the sun / moon button (theme.tsx) and kept in the
  * browser; dark is the default. --outline is the border of the main cards:
- * brown in dark, black in light.
+ * a muted taupe in dark, a soft warm near-black in light.
  *
  * A new rule uses these tokens (var(--g-2b), var(--t-e8ad42)) rather than a
  * literal grey, so it works in both themes.
  */
 :root {
-  --g-00: #000000;
+  --g-00: #050200;
   --g-00-aa: #000000aa;
-  --g-0b: #0b0b0b;
-  --g-0d: #0d0d0d;
-  --g-10: #101010;
-  --g-11: #111111;
-  --g-12: #121212;
-  --g-13: #131313;
-  --g-14: #141414;
-  --g-16: #161616;
-  --g-17: #171717;
-  --g-18: #181818;
-  --g-19: #191919;
-  --g-1a: #1a1a1a;
-  --g-1c: #1c1c1c;
-  --g-1d: #1d1d1d;
-  --g-1e: #1e1e1e;
-  --g-1f: #1f1f1f;
-  --g-20: #202020;
-  --g-24: #242424;
-  --g-25: #252525;
-  --g-26: #262626;
-  --g-27: #272727;
-  --g-28: #282828;
-  --g-29: #292929;
-  --g-2a: #2a2a2a;
-  --g-2b: #2b2b2b;
-  --g-2c: #2c2c2c;
-  --g-2d: #2d2d2d;
-  --g-2e: #2e2e2e;
-  --g-2f: #2f2f2f;
-  --g-30: #303030;
-  --g-32: #323232;
-  --g-33: #333333;
-  --g-34: #343434;
-  --g-35: #353535;
-  --g-39: #393939;
-  --g-3a: #3a3a3a;
-  --g-41: #414141;
+  --g-0b: #100d09;
+  --g-0d: #120f0b;
+  --g-10: #15120e;
+  --g-11: #16130f;
+  --g-12: #171410;
+  --g-13: #181511;
+  --g-14: #191612;
+  --g-16: #1b1814;
+  --g-17: #1c1915;
+  --g-18: #1d1a16;
+  --g-19: #1e1b17;
+  --g-1a: #1f1c18;
+  --g-1c: #211e1a;
+  --g-1d: #221f1b;
+  --g-1e: #23201c;
+  --g-1f: #24211d;
+  --g-20: #25221e;
+  --g-24: #292622;
+  --g-25: #2a2723;
+  --g-26: #2b2824;
+  --g-27: #2c2925;
+  --g-28: #2d2a26;
+  --g-29: #2e2b27;
+  --g-2a: #2f2c28;
+  --g-2b: #302d29;
+  --g-2c: #312e2a;
+  --g-2d: #322f2b;
+  --g-2e: #33302c;
+  --g-2f: #34312d;
+  --g-30: #35322e;
+  --g-32: #36332e;
+  --g-33: #37342f;
+  --g-34: #383530;
+  --g-35: #393631;
+  --g-39: #3d3a35;
+  --g-3a: #3e3b36;
+  --g-41: #45423d;
   --g-44: #444444;
-  --g-45: #454545;
-  --g-46: #464646;
-  --g-47: #474747;
-  --g-4a: #4a4a4a;
-  --g-4d: #4d4d4d;
-  --g-51: #515151;
-  --g-55: #555555;
-  --g-5a: #5a5a5a;
-  --g-5e: #5e5e5e;
-  --g-62: #626262;
-  --g-66: #666666;
-  --g-6a: #6a6a6a;
-  --g-6f: #6f6f6f;
-  --g-70: #707070;
+  --g-45: #494641;
+  --g-46: #4a4742;
+  --g-47: #4b4843;
+  --g-4a: #4e4b46;
+  --g-4d: #514e49;
+  --g-51: #55524d;
+  --g-55: #595651;
+  --g-5a: #5e5b56;
+  --g-5e: #625f5a;
+  --g-62: #66635e;
+  --g-66: #6a6762;
+  --g-6a: #6e6b66;
+  --g-6f: #73706b;
+  --g-70: #74716c;
   --g-73: #737373;
-  --g-77: #777777;
-  --g-79: #797979;
-  --g-7a: #7a7a7a;
-  --g-7f: #7f7f7f;
-  --g-81: #818181;
-  --g-82: #828282;
-  --g-83: #838383;
-  --g-85: #858585;
-  --g-88: #888888;
-  --g-8b: #8b8b8b;
-  --g-8c: #8c8c8c;
-  --g-8d: #8d8d8d;
-  --g-8f: #8f8f8f;
-  --g-91: #919191;
-  --g-92: #929292;
-  --g-93: #939393;
-  --g-99: #999999;
-  --g-9a: #9a9a9a;
-  --g-9b: #9b9b9b;
-  --g-9f: #9f9f9f;
-  --g-a3: #a3a3a3;
-  --g-a5: #a5a5a5;
-  --g-a8: #a8a8a8;
-  --g-aa: #aaaaaa;
-  --g-ab: #ababab;
-  --g-ac: #acacac;
-  --g-ad: #adadad;
-  --g-b0: #b0b0b0;
-  --g-b3: #b3b3b3;
-  --g-b6: #b6b6b6;
-  --g-b8: #b8b8b8;
-  --g-ba: #bababa;
-  --g-bb: #bbbbbb;
-  --g-bc: #bcbcbc;
-  --g-bd: #bdbdbd;
-  --g-bf: #bfbfbf;
-  --g-c0: #c0c0c0;
-  --g-c8: #c8c8c8;
+  --g-77: #7b7873;
+  --g-79: #7d7a75;
+  --g-7a: #7e7b76;
+  --g-7f: #83807b;
+  --g-81: #85827d;
+  --g-82: #86837e;
+  --g-83: #87847f;
+  --g-85: #898681;
+  --g-88: #8c8984;
+  --g-8b: #8f8c87;
+  --g-8c: #908d88;
+  --g-8d: #918e89;
+  --g-8f: #93908b;
+  --g-91: #95928d;
+  --g-92: #96938e;
+  --g-93: #97948f;
+  --g-99: #9d9a95;
+  --g-9a: #9e9b96;
+  --g-9b: #9f9c97;
+  --g-9f: #a3a09b;
+  --g-a3: #a6a39d;
+  --g-a5: #a8a59f;
+  --g-a8: #aba8a2;
+  --g-aa: #adaaa4;
+  --g-ab: #aeaba5;
+  --g-ac: #afaca6;
+  --g-ad: #b0ada7;
+  --g-b0: #b3b0aa;
+  --g-b3: #b6b3ad;
+  --g-b6: #b9b6b0;
+  --g-b8: #bbb8b2;
+  --g-ba: #bdbab4;
+  --g-bb: #bebbb5;
+  --g-bc: #bfbcb6;
+  --g-bd: #c0bdb7;
+  --g-bf: #c2bfb9;
+  --g-c0: #c3c0ba;
+  --g-c8: #cbc8c2;
   --g-c9: #c9c9c9;
   --g-c9-30: #c9c9c930;
   --g-c9-60: #c9c9c960;
-  --g-cf: #cfcfcf;
-  --g-d0: #d0d0d0;
-  --g-d2: #d2d2d2;
-  --g-d5: #d5d5d5;
-  --g-d6: #d6d6d6;
-  --g-d8: #d8d8d8;
-  --g-dd: #dddddd;
-  --g-e0: #e0e0e0;
-  --g-e2: #e2e2e2;
-  --g-e4: #e4e4e4;
-  --g-e5: #e5e5e5;
-  --g-e6: #e6e6e6;
-  --g-e8: #e8e8e8;
-  --g-ec: #ececec;
-  --g-ed: #ededed;
-  --g-ee: #eeeeee;
-  --g-f0: #f0f0f0;
-  --g-f2: #f2f2f2;
-  --g-f3: #f3f3f3;
-  --g-f4: #f4f4f4;
-  --g-f5: #f5f5f5;
-  --g-f6: #f6f6f6;
-  --g-ff: #ffffff;
+  --g-cf: #d2cfc9;
+  --g-d0: #d3d0ca;
+  --g-d2: #d5d2cc;
+  --g-d5: #d8d5cf;
+  --g-d6: #d9d6d0;
+  --g-d8: #dbd8d2;
+  --g-dd: #e0ddd7;
+  --g-e0: #e3e0da;
+  --g-e2: #e5e2dc;
+  --g-e4: #e7e4de;
+  --g-e5: #e8e5df;
+  --g-e6: #e9e6e0;
+  --g-e8: #ebe8e2;
+  --g-ec: #efece6;
+  --g-ed: #f0ede7;
+  --g-ee: #f1eee8;
+  --g-f0: #f3f0ea;
+  --g-f2: #f5f2ec;
+  --g-f3: #f6f3ed;
+  --g-f4: #f7f4ee;
+  --g-f5: #f8f5ef;
+  --g-f6: #f9f6f0;
+  --g-ff: #fffff9;
   --g-ff-02: #ffffff02;
   --g-ff-05: #ffffff05;
   --g-ff-1a: #ffffff1a;
@@ -150,143 +153,154 @@
   --t-f37b84: #f37b84;
   --t-f4c46c: #f4c46c;
   --t-fa4758: #fa4758;
-  --outline: #7a5634;
-  --surface-glass: rgba(22, 22, 22, 0.92);
-  --surface-glass-2: rgba(18, 18, 18, 0.9);
+  /* The workspace's base tokens (index.css :root), warmed the same way. */
+  --background: #100d09;
+  --card: #1c1915;
+  --popover: #201d19;
+  --secondary: #2b2824;
+  --muted: #292622;
+  --muted-foreground: #9b9893;
+  --accent: #2a2723;
+  --border: #302d29;
+  --primary: #f3eee6;
+  --primary-foreground: #1b1814;
+  --outline: #4d443a;
+  --surface-glass: rgba(28, 25, 21, 0.92);
+  --surface-glass-2: rgba(23, 20, 16, 0.9);
 }
 :root[data-theme="light"] {
   color-scheme: light;
-  --background: #f2f2f2;
-  --foreground: #121212;
-  --card: #ffffff;
-  --popover: #ffffff;
-  --primary: #161616;
-  --primary-foreground: #f4f4f4;
-  --secondary: #d9d9d9;
-  --muted: #dbdbdb;
-  --muted-foreground: #686868;
-  --accent: #dadada;
-  --border: #d4d4d4;
+  --background: #f2f0ec;
+  --foreground: #1b1814;
+  --card: #fffdf9;
+  --popover: #fffdf9;
+  --primary: #2a241f;
+  --primary-foreground: #f8f4ee;
+  --secondary: #dbd9d5;
+  --muted: #dddbd7;
+  --muted-foreground: #6a6864;
+  --accent: #dcdad6;
+  --border: #d6d4d0;
   --color-ring: #555;
-  --g-00: #e6e6e6;
+  --g-00: #e6e4e0;
   --g-00-aa: #00000055;
-  --g-0b: #f2f2f2;
-  --g-0d: #f4f4f4;
-  --g-10: #f7f7f7;
-  --g-11: #f9f9f9;
-  --g-12: #fafafa;
-  --g-13: #fbfbfb;
-  --g-14: #fcfcfc;
-  --g-16: #fefefe;
-  --g-17: #ffffff;
-  --g-18: #ffffff;
-  --g-19: #ffffff;
-  --g-1a: #ffffff;
-  --g-1c: #ffffff;
-  --g-1d: #ffffff;
-  --g-1e: #e1e1e1;
-  --g-1f: #e0e0e0;
-  --g-20: #dfdfdf;
-  --g-24: #dbdbdb;
-  --g-25: #dadada;
-  --g-26: #d9d9d9;
-  --g-27: #d8d8d8;
-  --g-28: #d7d7d7;
-  --g-29: #d6d6d6;
-  --g-2a: #d5d5d5;
-  --g-2b: #d4d4d4;
-  --g-2c: #d3d3d3;
-  --g-2d: #d2d2d2;
-  --g-2e: #d1d1d1;
-  --g-2f: #d0d0d0;
-  --g-30: #cfcfcf;
-  --g-32: #cdcdcd;
-  --g-33: #cccccc;
-  --g-34: #cbcbcb;
-  --g-35: #cacaca;
-  --g-39: #c6c6c6;
-  --g-3a: #c5c5c5;
-  --g-41: #bebebe;
+  --g-0b: #f2f0ec;
+  --g-0d: #f4f2ee;
+  --g-10: #f7f5f1;
+  --g-11: #f9f7f3;
+  --g-12: #faf8f4;
+  --g-13: #fbf9f5;
+  --g-14: #fcfaf6;
+  --g-16: #fefcf8;
+  --g-17: #fffdf9;
+  --g-18: #fffdf9;
+  --g-19: #fffdf9;
+  --g-1a: #fffdf9;
+  --g-1c: #fffdf9;
+  --g-1d: #fffdf9;
+  --g-1e: #e1dfdb;
+  --g-1f: #e0deda;
+  --g-20: #e1dfdb;
+  --g-24: #dddbd7;
+  --g-25: #dcdad6;
+  --g-26: #dbd9d5;
+  --g-27: #dad8d4;
+  --g-28: #d9d7d3;
+  --g-29: #d8d6d2;
+  --g-2a: #d7d5d1;
+  --g-2b: #d6d4d0;
+  --g-2c: #d5d3cf;
+  --g-2d: #d4d2ce;
+  --g-2e: #d3d1cd;
+  --g-2f: #d2d0cc;
+  --g-30: #d1cfcb;
+  --g-32: #cfcdc9;
+  --g-33: #ceccc8;
+  --g-34: #cdcbc7;
+  --g-35: #cccac6;
+  --g-39: #c8c6c2;
+  --g-3a: #c7c5c1;
+  --g-41: #c0beba;
   --g-44: #bbbbbb;
-  --g-45: #bababa;
-  --g-46: #b9b9b9;
-  --g-47: #b8b8b8;
-  --g-4a: #b5b5b5;
-  --g-4d: #b2b2b2;
-  --g-51: #aeaeae;
-  --g-55: #aaaaaa;
-  --g-5a: #a5a5a5;
-  --g-5e: #a1a1a1;
-  --g-62: #9d9d9d;
-  --g-66: #999999;
-  --g-6a: #959595;
-  --g-6f: #909090;
-  --g-70: #8f8f8f;
+  --g-45: #bcbab6;
+  --g-46: #bbb9b5;
+  --g-47: #bab8b4;
+  --g-4a: #b7b5b1;
+  --g-4d: #b4b2ae;
+  --g-51: #b0aeaa;
+  --g-55: #acaaa6;
+  --g-5a: #a7a5a1;
+  --g-5e: #a3a19d;
+  --g-62: #9f9d99;
+  --g-66: #9b9995;
+  --g-6a: #979591;
+  --g-6f: #92908c;
+  --g-70: #918f8b;
   --g-73: #8c8c8c;
-  --g-77: #888888;
-  --g-79: #868686;
-  --g-7a: #858585;
-  --g-7f: #808080;
-  --g-81: #7e7e7e;
-  --g-82: #7d7d7d;
-  --g-83: #7c7c7c;
-  --g-85: #7a7a7a;
-  --g-88: #777777;
-  --g-8b: #747474;
-  --g-8c: #737373;
-  --g-8d: #727272;
-  --g-8f: #707070;
-  --g-91: #6e6e6e;
-  --g-92: #6d6d6d;
-  --g-93: #6c6c6c;
-  --g-99: #666666;
-  --g-9a: #656565;
-  --g-9b: #646464;
-  --g-9f: #606060;
-  --g-a3: #5c5c5c;
-  --g-a5: #5a5a5a;
-  --g-a8: #575757;
-  --g-aa: #555555;
-  --g-ab: #545454;
-  --g-ac: #535353;
-  --g-ad: #525252;
-  --g-b0: #4f4f4f;
-  --g-b3: #4c4c4c;
-  --g-b6: #494949;
-  --g-b8: #474747;
-  --g-ba: #454545;
-  --g-bb: #444444;
-  --g-bc: #434343;
-  --g-bd: #424242;
-  --g-bf: #404040;
-  --g-c0: #3f3f3f;
-  --g-c8: #373737;
+  --g-77: #8a8884;
+  --g-79: #888682;
+  --g-7a: #878581;
+  --g-7f: #82807c;
+  --g-81: #807e7a;
+  --g-82: #7f7d79;
+  --g-83: #7e7c78;
+  --g-85: #7c7a76;
+  --g-88: #797773;
+  --g-8b: #767470;
+  --g-8c: #75736f;
+  --g-8d: #74726e;
+  --g-8f: #72706c;
+  --g-91: #706e6a;
+  --g-92: #6f6d69;
+  --g-93: #6e6c68;
+  --g-99: #686662;
+  --g-9a: #676561;
+  --g-9b: #666460;
+  --g-9f: #62605c;
+  --g-a3: #5e5c58;
+  --g-a5: #5c5a56;
+  --g-a8: #595753;
+  --g-aa: #575551;
+  --g-ab: #565450;
+  --g-ac: #55534f;
+  --g-ad: #54524e;
+  --g-b0: #514f4b;
+  --g-b3: #4e4c48;
+  --g-b6: #4b4945;
+  --g-b8: #494743;
+  --g-ba: #474541;
+  --g-bb: #464440;
+  --g-bc: #45433f;
+  --g-bd: #44423e;
+  --g-bf: #42403c;
+  --g-c0: #413f3d;
+  --g-c8: #393735;
   --g-c9: #363636;
   --g-c9-30: #00000030;
   --g-c9-60: #00000060;
-  --g-cf: #303030;
-  --g-d0: #2f2f2f;
-  --g-d2: #2d2d2d;
-  --g-d5: #2a2a2a;
-  --g-d6: #292929;
-  --g-d8: #272727;
-  --g-dd: #222222;
-  --g-e0: #1f1f1f;
-  --g-e2: #1d1d1d;
-  --g-e4: #1b1b1b;
-  --g-e5: #1a1a1a;
-  --g-e6: #191919;
-  --g-e8: #171717;
-  --g-ec: #131313;
-  --g-ed: #121212;
-  --g-ee: #111111;
-  --g-f0: #0f0f0f;
-  --g-f2: #0d0d0d;
-  --g-f3: #0c0c0c;
-  --g-f4: #0b0b0b;
-  --g-f5: #0a0a0a;
-  --g-f6: #090909;
-  --g-ff: #000000;
+  --g-cf: #32302e;
+  --g-d0: #312f2d;
+  --g-d2: #2f2d2b;
+  --g-d5: #2c2a28;
+  --g-d6: #2b2927;
+  --g-d8: #292725;
+  --g-dd: #242220;
+  --g-e0: #211f1d;
+  --g-e2: #1f1d1b;
+  --g-e4: #1d1b19;
+  --g-e5: #1c1a18;
+  --g-e6: #1b1917;
+  --g-e8: #191715;
+  --g-ec: #151311;
+  --g-ed: #141210;
+  --g-ee: #13110f;
+  --g-f0: #110f0d;
+  --g-f2: #0f0d0b;
+  --g-f3: #0e0c0a;
+  --g-f4: #0d0b09;
+  --g-f5: #0c0a08;
+  --g-f6: #0b0907;
+  --g-ff: #020000;
   --g-ff-02: #00000002;
   --g-ff-05: #00000005;
   --g-ff-1a: #0000001a;
@@ -300,34 +314,55 @@
   --t-f37b84: #a8040f;
   --t-f4c46c: #ab730d;
   --t-fa4758: #b30005;
-  --outline: #111111;
-  --surface-glass: rgba(255, 255, 255, 0.92);
-  --surface-glass-2: rgba(250, 250, 250, 0.9);
+  --outline: #3f3832;
+  --surface-glass: rgba(255, 253, 249, 0.92);
+  --surface-glass-2: rgba(250, 248, 244, 0.9);
 }
-/* The sign-in page's and the employee view's own tokens (roles.css). */
+/* The sign-in page's and the role views' own tokens (roles.css), warmed;
+   :root raises the selector above roles.css, which loads later. */
+:root :is(.rv-page, .rv-auth, .rv-pop) {
+  --s0: #15120e;
+  --s1: #191612;
+  --s2: #1f1c18;
+  --s3: #25221e;
+  --ln: #2b2824;
+  --ln2: #37342f;
+  --mut: #9b9893;
+  --dim: #6e6b66;
+  --fg: #f0ede7;
+}
+
 :root[data-theme="light"] :is(.rv-page, .rv-auth, .rv-pop) {
-  --s0: #f7f7f7;
-  --s1: #fbfbfb;
-  --s2: #ffffff;
-  --s3: #dfdfdf;
-  --ln: #d9d9d9;
-  --ln2: #cccccc;
-  --mut: #686868;
-  --dim: #959595;
-  --fg: #121212;
+  --s0: #f7f5f1;
+  --s1: #fbf9f5;
+  --s2: #fffdf9;
+  --s3: #e1dfdb;
+  --ln: #dbd9d5;
+  --ln2: #ceccc8;
+  --mut: #6a6864;
+  --dim: #979591;
+  --fg: #141210;
 }
 
 /* Team progress shades a team row a step off the card (#1d1d1d on #171717
    in dark); in light the card is white, so the team row takes a light grey. */
 :root[data-theme="light"] .readiness .readiness-team,
 :root[data-theme="light"] .readiness .readiness-team:hover {
-  background: #f1f1f1;
+  background: #f3efe9;
 }
 
 /* The main cards carry an outline so they read clearly: the cards of the
-   workspace's pages and the employee view, the project tiles among them.
-   Inputs, table rows, sheets and dialogs keep their own borders. */
+   workspace's pages and the role views, the project tiles among them.
+   Inputs, table rows, sheets and dialogs keep their own borders. In light
+   the cards also sit on a faint warm shadow. */
 .content [data-slot="card"],
 .rv-main [data-slot="card"] {
   border: 1px solid var(--outline);
+}
+
+:root[data-theme="light"] .content [data-slot="card"],
+:root[data-theme="light"] .rv-main [data-slot="card"] {
+  box-shadow:
+    0 1px 2px rgba(60, 42, 24, 0.06),
+    0 6px 18px rgba(60, 42, 24, 0.05);
 }

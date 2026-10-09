@@ -142,6 +142,19 @@ export default function TeamManagerView({ session, onSignOut }: { session: Sessi
           )}
         </Card>
 
+        {/*
+          Staffing requests: where the program manager's assistant will send
+          a proposal to put one of this team's people on a project (Assistant
+          tab, assistant.ts). Not connected yet, so the list is empty.
+        */}
+        <Card className="tm-card">
+          <Head title="Staffing requests" subtitle="Nothing waiting" />
+          <p className="tm-empty">
+            When the program manager's assistant proposes one of your people for a project, the request appears here to
+            approve or deny. Once approved, the person joins that project team.
+          </p>
+        </Card>
+
         <Card className="tm-card">
           <Head title="People" subtitle="Booked hours against available hours, projects and time off">
             <div className="week-picker">

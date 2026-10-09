@@ -647,11 +647,6 @@ button {
 .dashboard-grid > .readiness {
   grid-column: 1 / -1;
 }
-/* 7 Oct 2026: the Assistant tab is an empty panel for now (a chatbot goes
-   here); the height keeps it reading as a deliberate space, not a glitch. */
-.assistant-panel {
-  min-height: 480px;
-}
 .card-head {
   display: flex;
   align-items: center;
@@ -4661,102 +4656,6 @@ fieldset:disabled textarea {
   text-decoration-color: currentColor;
 }
 
-/* 7 Oct 2026: the Phases tab (PhaseFlow.tsx). One column per stage, left to
-   right, parallel phases stacked; the board scrolls sideways when the stages
-   do not fit. The phase handed over from Team progress is outlined in the
-   timeline's "today" violet until the cursor moves. */
-.phase-flow-card {
-  margin-bottom: 30px;
-}
-.phase-flow {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 4px 21px 24px;
-  overflow-x: auto;
-}
-.phase-stage {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  flex: 0 0 210px;
-}
-.phase-stage-head {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 0 2px 2px;
-}
-.phase-stage-head strong {
-  font-size: 15px;
-  font-weight: 600;
-}
-.phase-stage-head span {
-  font-size: 10.5px;
-  color: var(--muted-foreground);
-}
-.phase-arrow {
-  display: grid;
-  place-items: center;
-  align-self: stretch;
-  flex: 0 0 auto;
-  padding-top: 26px;
-  color: var(--muted-foreground);
-}
-.phase-node {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--card);
-  scroll-margin: 40px;
-  transition: box-shadow 0.2s;
-}
-.phase-node.now {
-  border-color: var(--outline);
-}
-.phase-node.highlight {
-  box-shadow: 0 0 0 2px #7c6cff;
-  animation: phase-pulse 1.4s ease-in-out infinite;
-}
-@keyframes phase-pulse {
-  50% {
-    box-shadow: 0 0 0 5px #7c6cff55;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .phase-node.highlight {
-    animation: none;
-  }
-}
-.phase-node-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.phase-node-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--muted-foreground);
-}
-.phase-now {
-  padding: 1px 7px;
-  border-radius: 999px;
-  font-size: 10px;
-  color: #fff;
-  background: #7c6cff;
-}
-.phase-node strong {
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.4;
-}
-.phase-node small {
-  font-size: 10.5px;
-  color: var(--muted-foreground);
-}
 
 /* 9 Oct 2026: the team manager view (roles/TeamManagerView.tsx) and the
    employee's time-off card. Request rows: the person and dates, the note,
@@ -4834,6 +4733,162 @@ fieldset:disabled textarea {
 }
 @media (max-width: 760px) {
   .tm-request {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* 9 Oct 2026: a timeline card handed over from Team progress is outlined in
+   the timeline's "today" violet until the cursor moves. */
+.tl-card.tl-highlight {
+  box-shadow: 0 0 0 2px #7c6cff;
+  animation: tl-pulse 1.4s ease-in-out infinite;
+}
+@keyframes tl-pulse {
+  50% {
+    box-shadow: 0 0 0 5px #7c6cff55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tl-card.tl-highlight {
+    animation: none;
+  }
+}
+
+/* 9 Oct 2026: the Assistant tab (Assistant.tsx): the conversation on the
+   left, who is over 1 FTE and how approval works on the right. */
+.assistant-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr);
+  gap: 20px;
+  align-items: start;
+  margin-bottom: 30px;
+}
+.assistant-side {
+  display: grid;
+  gap: 20px;
+}
+.assistant-chat {
+  display: flex;
+  flex-direction: column;
+  min-height: 520px;
+}
+.assistant-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+.assistant-status i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--g-73);
+}
+.assistant-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+  padding: 4px 21px 16px;
+}
+.assistant-msg {
+  max-width: 85%;
+  padding: 11px 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.assistant-msg p {
+  margin: 0;
+}
+.assistant-msg ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+}
+.assistant-msg.assistant {
+  align-self: flex-start;
+  background: var(--accent);
+}
+.assistant-msg.user {
+  align-self: flex-end;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.assistant-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 21px 12px;
+}
+.assistant-example {
+  padding: 7px 11px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 12px;
+  text-align: left;
+  color: var(--muted-foreground);
+}
+.assistant-example:hover:not(:disabled),
+.assistant-example:focus-visible {
+  color: var(--foreground);
+  border-color: var(--outline);
+}
+.assistant-input {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  padding: 12px 21px 21px;
+  border-top: 1px solid var(--border);
+}
+.assistant-input textarea {
+  flex: 1;
+  min-width: 0;
+  resize: vertical;
+}
+.assistant-over {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 12px;
+  align-items: center;
+  padding: 11px 21px;
+  border-top: 1px solid var(--border);
+}
+.assistant-over-figures {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+}
+.assistant-over-figures small {
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+.assistant-over > button {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+.assistant-steps {
+  margin: 0;
+  padding: 0 21px 21px 40px;
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}
+.tm-empty {
+  margin: 0;
+  padding: 0 21px 21px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--muted-foreground);
+  max-width: 720px;
+}
+@media (max-width: 1100px) {
+  .assistant-layout {
     grid-template-columns: minmax(0, 1fr);
   }
 }

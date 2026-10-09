@@ -1,0 +1,142 @@
+/*
+ * Assistant.tsx — a project's Assistant tab (9 Oct 2026). The interface for
+ * the AI assistant described in assistant.ts; the model is not connected
+ * yet, so a question gets a plain "not connected" reply.
+ *
+ * Left: the conversation, with example questions. Right: who on this project
+ * is booked above 1 FTE (computed now, assistant.ts overAllocated; the
+ * trigger for a staffing suggestion) and how a suggestion is approved.
+ */
+import React, { useMemo, useState } from "react";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Head, Icon, Person } from "./App";
+import * as M from "./model";
+import { AssistantMessage, askAssistant, overAllocated } from "./assistant";
+
+export function AssistantPanel({ p, state }: any) {
+  const over = useMemo(() => overAllocated(p, state), [p, state]),
+    first = over[0],
+    // A person for the time-off example who is working, not over 1 FTE.
+    overIds = new Set(over.map((o) => o.person.id)),
+    someone = (Object.values(M.projectStaff(p)) as any[][])
+      .flat()
+      .find((s) => s.when === "now" && !overIds.has(s.person.id))?.person,
+    examples = [
+      first
+        ? `Who could take some of ${first.person.name}'s work in the week of ${M.fmt(first.week)}?`
+        : "Is anyone on this project booked above 1 FTE in the next two months?",
+      `What happens if ${someone?.name || "someone on this project"} takes two weeks of PTO from ${M.fmt(M.addDays(M.weekStart(M.SNAPSHOT), 14))}?`,
+      "Which phase is most likely to delay the launch, and why?",
+    ],
+    [messages, setMessages] = useState<AssistantMessage[]>([]),
+    [draft, setDraft] = useState(""),
+    [busy, setBusy] = useState(false);
+
+  const send = async (question: string) => {
+    const q = question.trim();
+    if (!q || busy) return;
+    setBusy(true);
+    const history = [...messages, { role: "user" as const, text: q }];
+    setMessages(history);
+    setDraft("");
+    const reply = await askAssistant(p.id, q, messages);
+    setMessages([...history, { role: "assistant", text: reply.text }]);
+    setBusy(false);
+  };
+
+  return (
+    <div className="assistant-layout">
+      <Card className="assistant-chat">
+        <Head title="Assistant" subtitle="Not connected yet. Questions and answers will be about this project.">
+          <span className="assistant-status">
+            <i />
+            Not connected
+          </span>
+        </Head>
+        <div className="assistant-thread" aria-live="polite">
+          <div className="assistant-msg assistant">
+            <p>When it is connected, the assistant will:</p>
+            <ul>
+              <li>suggest people for work when someone on {p.name} is booked above 1 FTE, as a request their team manager approves;</li>
+              <li>answer what-if questions, such as time off or a slipped deliverable, with the deliverables, phases and dates that move.</li>
+            </ul>
+          </div>
+          {messages.map((m, i) => (
+            <div key={i} className={"assistant-msg " + m.role}>
+              <p>{m.text}</p>
+            </div>
+          ))}
+        </div>
+        <div className="assistant-examples">
+          {examples.map((e) => (
+            <button key={e} className="assistant-example" onClick={() => send(e)} disabled={busy}>
+              {e}
+            </button>
+          ))}
+        </div>
+        <form
+          className="assistant-input"
+          onSubmit={(e) => {
+            e.preventDefault();
+            send(draft);
+          }}
+        >
+          <Textarea
+            id="assistant-question"
+            rows={2}
+            placeholder="Ask about this project's people, hours or timeline"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                send(draft);
+              }
+            }}
+          />
+          <Button type="submit" disabled={!draft.trim() || busy}>
+            <Icon name="Send" />
+            Send
+          </Button>
+        </form>
+      </Card>
+
+      <div className="assistant-side">
+        <Card>
+          <Head
+            title="Over 1 FTE"
+            subtitle={over.length ? `${over.length} on this project, next 8 weeks` : "Nobody on this project in the next 8 weeks"}
+          />
+          {over.map((o) => (
+            <div className="assistant-over" key={o.person.id}>
+              <Person name={o.person.name} title={o.teamName} small />
+              <div className="assistant-over-figures">
+                <strong className="amber">
+                  {o.booked}h booked · {o.available ? `${o.available}h available` : "away"}
+                </strong>
+                <small>
+                  Week of {M.fmt(o.week)}
+                  {o.weeksOver > 1 ? ` · ${o.weeksOver} weeks over` : ""}
+                </small>
+              </div>
+              <Button size="sm" variant="outline" disabled title="Available once the assistant is connected">
+                Suggest cover
+              </Button>
+            </div>
+          ))}
+          {!over.length && <div className="empty-inline">Everyone's booked hours fit their available hours.</div>}
+        </Card>
+        <Card>
+          <Head title="How a staffing suggestion is approved" />
+          <ol className="assistant-steps">
+            <li>The assistant proposes a person from a team with spare hours for the work above 1 FTE.</li>
+            <li>That person's team manager approves or denies it under Staffing requests on their team page.</li>
+            <li>Once approved, the person joins the project team and their hours show in Workload.</li>
+          </ol>
+        </Card>
+      </div>
+    </div>
+  );
+}

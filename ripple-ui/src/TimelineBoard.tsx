@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Icon, Status } from "./App";
@@ -201,6 +201,11 @@ export default function TimelineBoard({
   // The phase whose team lanes open first (the team manager's page opens on
   // the phase of the team's next deliverable); the current phase otherwise.
   initialPhase = null,
+  // 9 Oct 2026: a phase handed over from the Overview's Team progress: the
+  // board scrolls to its card, opens its team lanes and outlines the card
+  // until the cursor moves (onClearHighlight).
+  highlight = null,
+  onClearHighlight = null,
 }: any) {
   const LANE = compact ? 78 : LANE_H;
   const [zoom, setZoomRaw] = useState(initialZoom),
@@ -241,6 +246,24 @@ export default function TimelineBoard({
       });
   };
   useLayoutEffect(() => toToday(false), [p.id]);
+  useEffect(() => {
+    if (!highlight) return;
+    setSel(highlight);
+    const c = base.find((x) => x.id === highlight),
+      el = scroll.current;
+    if (c && el) {
+      el.scrollTo({ left: Math.max(0, x(c.start) - el.clientWidth * 0.3), behavior: "smooth" });
+      el.querySelector(`[data-phase="${highlight}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+    let armed = false;
+    const arm = setTimeout(() => (armed = true), 700),
+      move = () => armed && onClearHighlight?.();
+    window.addEventListener("mousemove", move);
+    return () => {
+      clearTimeout(arm);
+      window.removeEventListener("mousemove", move);
+    };
+  }, [highlight]);
   // Keep the centred date in place when zooming.
   const setZoom = (next) => {
     const el = scroll.current;
@@ -450,12 +473,14 @@ export default function TimelineBoard({
               return (
                 <div
                   key={c.id}
+                  data-phase={c.id}
                   role="button"
                   tabIndex={0}
                   aria-label={`${c.label} ${c.name}, ${M.fmt(c.start)} to ${M.fmt(c.end)}.${readOnly ? " Enter shows its teams." : " Arrow keys move it a day; Shift changes its length."}`}
                   className={[
                     "tl-card",
                     selected?.id === c.id ? "selected" : "",
+                    highlight === c.id ? "tl-highlight" : "",
                     drag?.id === c.id ? "dragging" : "",
                     w < 190 ? "compact" : "",
                     w < 90 ? "tiny" : "",

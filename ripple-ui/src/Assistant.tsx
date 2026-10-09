@@ -82,7 +82,7 @@ export function AssistantPanel({ p, state, me }: any) {
           </div>
           {messages.map((m, i) => (
             <div key={i} className={"assistant-msg " + m.role}>
-              <p>{m.text}</p>
+              {m.role === "assistant" ? <Answer text={m.text} /> : <p>{m.text}</p>}
             </div>
           ))}
         </div>
@@ -215,4 +215,59 @@ export function AssistantPanel({ p, state, me }: any) {
       </div>
     </div>
   );
+}
+
+/*
+ * A model answer as paragraphs and lists: lines starting with "- ", "* " or
+ * "1. " become list items, blank lines separate paragraphs, **text** is bold
+ * and *text* italic. Built from text nodes only (no HTML from the model is
+ * rendered).
+ */
+function Answer({ text }: { text: string }) {
+  // **bold** and *italic* (or _italic_); everything else stays plain text.
+  const bold = (line: string) =>
+    line.split(/(\*\*[^*]+\*\*|\*[^*\s][^*]*\*|\b_[^_]+_\b)/g).map((part, i) =>
+      part.startsWith("**") && part.endsWith("**") && part.length > 4 ? (
+        <strong key={i}>{part.slice(2, -2)}</strong>
+      ) : /^(\*[^*].*\*|_.+_)$/.test(part) ? (
+        <em key={i}>{part.slice(1, -1)}</em>
+      ) : (
+        part
+      ),
+    );
+  // Some answers put list items inline (" * item * item"); start each on its own line.
+  const lines = text.replace(/\s+\*\s+(?=\S)/g, "\n* ").split("\n");
+  const blocks: React.ReactNode[] = [];
+  let list: string[] = [],
+    para: string[] = [];
+  const flush = () => {
+    if (para.length) blocks.push(<p key={blocks.length}>{bold(para.join(" "))}</p>);
+    if (list.length)
+      blocks.push(
+        <ul key={blocks.length}>
+          {list.map((l, i) => (
+            <li key={i}>{bold(l)}</li>
+          ))}
+        </ul>,
+      );
+    para = [];
+    list = [];
+  };
+  for (const raw of lines) {
+    const line = raw.trim(),
+      item = line.match(/^(?:[-*•]|\d+[.)])\s+(.*)$/);
+    if (!line) flush();
+    else if (item) {
+      if (para.length) {
+        blocks.push(<p key={blocks.length}>{bold(para.join(" "))}</p>);
+        para = [];
+      }
+      list.push(item[1]);
+    } else {
+      if (list.length) flush();
+      para.push(line);
+    }
+  }
+  flush();
+  return <>{blocks}</>;
 }

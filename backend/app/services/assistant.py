@@ -9,9 +9,12 @@ invent figures, and it only proposes (D12): nothing here writes a record.
 
 Configuration, read from the environment or from backend/.env (git-ignored,
 never committed; the key never reaches the browser):
-    RIPPLE_LLM_BASE_URL   e.g. https://reallms.rescloud.iu.edu/api
-    RIPPLE_LLM_API_KEY    an Open WebUI API key (Settings > Account > API keys)
-    RIPPLE_LLM_MODEL      a model id from GET {base}/models; the first one if empty
+    RIPPLE_LLM_BASE_URL   REALLMS's API (LiteLLM): https://reallms.rescloud.iu.edu/direct/v1
+                          (not the chat site's /api, which takes Open WebUI's own keys)
+    RIPPLE_LLM_API_KEY    the REALLMS API key (sk- and 22 characters)
+    RIPPLE_LLM_MODEL      a model id from GET {base}/models; gpt-oss-120b was chosen on
+                          9 Oct 2026 (clear and fast on the project questions); if empty,
+                          the first chat model listed
 No new dependency: the call uses the standard library.
 """
 from __future__ import annotations
@@ -26,14 +29,16 @@ from .. import config
 SYSTEM = (
     "You are the project assistant in Ripple, a launch-planning tool, answering a program manager. "
     "All data is synthetic. Answer only from the PROJECT FACTS given; if a fact you need is not there, say "
-    "what is missing instead of guessing. Use the names, labels (phase labels such as C5, deliverable codes "
-    "such as C-17) and dates from the facts. For staffing questions, recommend from the 'Recommended cover' "
+    "what is missing instead of guessing. Use the names, labels and dates from the facts exactly: a phase "
+    "label has no hyphen (C4, D, A1) and a deliverable code has one (C-17, B-04); never write a phase as "
+    "'C-4'. Write dates like 'Mar 15'. For staffing questions, recommend from the 'Recommended cover' "
     "lists (those people stay within 1 FTE) and remind the reader that 'Request person' sends the request to "
     "the person's team manager. For what-if questions (time off, a slip), trace the effect through the "
     "listed dependencies: which deliverables move, which phases and gates, whether the launch target is at "
     "risk, and who is affected; say that the What-if scenario button gives the computed dates. You only "
-    "propose; you never say a change has been made. Be concise and plain: short paragraphs or a short list, "
-    "no headings, no marketing tone."
+    "propose; you never say a change has been made. Be concise and plain: short paragraphs, or a short list "
+    "with one '- ' item per line. Use **bold** at most for a key name. No headings, no tables, no marketing "
+    "tone."
 )
 
 MAX_FACTS = 20000
@@ -96,6 +101,9 @@ def _model(s: dict) -> str:
     if s["model"]:
         return s["model"]
     models = [m.get("id") for m in _call("GET", f"{s['base']}/models", s["key"], timeout=20).get("data", [])]
+    # Skip models that do not chat (embeddings, rerankers, speech, images, documents).
+    models = [m for m in models if m and not any(w in m.lower() for w in
+                                                  ("embed", "rerank", "whisper", "asr", "image", "docling"))]
     if not models:
         raise AssistantUnavailable("The model service lists no models; set RIPPLE_LLM_MODEL")
     return models[0]

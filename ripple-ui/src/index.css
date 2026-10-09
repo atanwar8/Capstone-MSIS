@@ -4946,3 +4946,9 @@ fieldset:disabled textarea {
 .assistant-status.on i {
   background: #4fcb96;
 }
+/* A model answer: paragraphs and lists spaced like the welcome message. */
+.assistant-msg p + p,
+.assistant-msg p + ul,
+.assistant-msg ul + p {
+  margin-top: 8px;
+}

@@ -158,21 +158,25 @@ export function AssistantPanel({ p, state, me }: any) {
                           variant={sent ? "secondary" : "outline"}
                           disabled={!!sent}
                           title={sent ? undefined : `Sends a staffing request to ${manager}`}
-                          onClick={() => {
-                            requestStaffing({
-                              projectId: p.id,
-                              projectName: p.name,
-                              personId: c.person.id,
-                              personName: c.person.name,
-                              teamId: c.teamId,
-                              forId: o.person.id,
-                              forName: o.person.name,
-                              from: o.week,
-                              to: friday,
-                              hours: c.hours,
-                              requestedBy: me?.name || "The program manager",
-                            });
-                            toast.success(`Request sent to ${manager}: ${c.person.name}, ${c.hours}h in the week of ${M.fmt(o.week)}`);
+                          onClick={async () => {
+                            try {
+                              await requestStaffing({
+                                projectId: p.id,
+                                projectName: p.name,
+                                personId: c.person.id,
+                                personName: c.person.name,
+                                teamId: c.teamId,
+                                forId: o.person.id,
+                                forName: o.person.name,
+                                from: o.week,
+                                to: friday,
+                                hours: c.hours,
+                                requestedBy: me?.name || "The program manager",
+                              });
+                              toast.success(`Request sent to ${manager}: ${c.person.name}, ${c.hours}h in the week of ${M.fmt(o.week)}`);
+                            } catch (e: any) {
+                              toast.error(e?.message || "The request could not be sent");
+                            }
                           }}
                         >
                           {!sent ? "Request person" : sent.state === "PENDING" ? "Requested" : sent.state === "APPROVED" ? "Approved" : "Denied"}

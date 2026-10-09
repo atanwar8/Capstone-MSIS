@@ -12,17 +12,25 @@
  *    model: when the assistant is connected it can call this as a tool.
  * 2. Request: the program manager's "Request person" sends a staffing
  *    request to that person's team manager. Requests are kept in this
- *    browser (the service has no request table yet).
+ *    browser (the service has no request table yet). Connected, the request
+ *    first makes sure the person's team has a resource plan on the project
+ *    (POST /projects/{id}/plans as the program manager, who alone may ask a
+ *    team for a plan; an existing plan is returned, not duplicated).
  * 3. Approve: the team manager approves on the team manager view. The rule
  *    is checked again (the person may have been booked since), then the
- *    cover is recorded as a person-level allocation row on the project for
- *    that week (state.staffed, offline), which Team progress, Workload and
- *    the person sheet read. The original person's booking is unchanged; the
- *    program manager decides what moves.
+ *    cover is recorded for that week: offline as a person-level allocation
+ *    row (state.staffed); connected as an allocation on the team's plan
+ *    (POST /plans/{id}/allocations as the team manager; the service applies
+ *    its own rules, such as one allocation per person per project period,
+ *    and opens a new plan revision if the plan was accepted). Team progress,
+ *    Workload and the person sheet read it. The original person's booking is
+ *    unchanged; the program manager decides what moves.
  */
 import { useEffect, useState } from "react";
 import * as M from "./model";
 import { currentState, notifyChange, saveAppState } from "./timeoff";
+import { post } from "./api/client";
+import { loadWorkspace } from "./api/live";
 
 export interface Candidate {
   person: any;
@@ -104,6 +112,8 @@ export interface StaffingRequest {
   from: string;
   to: string;
   hours: number;
+  /** Connected: the team's resource plan on the project the cover goes on. */
+  planId?: string;
   requestedBy: string;
   at: string;
   state: StaffingState;
@@ -125,8 +135,16 @@ function save(list: StaffingRequest[]) {
   listeners.forEach((f) => f());
 }
 
-export function requestStaffing(r: Omit<StaffingRequest, "id" | "at" | "state">) {
-  save([{ ...r, id: "STF-" + Date.now(), at: new Date().toISOString(), state: "PENDING" }, ...listStaffing()]);
+export async function requestStaffing(r: Omit<StaffingRequest, "id" | "at" | "state" | "planId">) {
+  let planId: string | undefined;
+  if (M.LIVE) {
+    const out = await post(`/projects/${r.projectId}/plans`, {
+      team_id: M.team(r.teamId)?.sourceId || r.teamId,
+      note: `Staffing request: ${r.personName}, ${r.hours}h in the week of ${M.fmt(r.from)}, covering ${r.forName}`,
+    });
+    planId = out?.plan_id;
+  }
+  save([{ ...r, planId, id: "STF-" + Date.now(), at: new Date().toISOString(), state: "PENDING" }, ...listStaffing()]);
 }
 
 export function useStaffing(): StaffingRequest[] {
@@ -151,8 +169,10 @@ export function denyStaffing(id: string, by: string) {
 /**
  * Approves a request: checks the person still has the hours that week, then
  * puts them on the project for that week. Throws the reason when they do not.
+ * `actorId` is the team manager (connected, the service checks they manage
+ * the person).
  */
-export function approveStaffing(r: StaffingRequest, by: string) {
+export async function approveStaffing(r: StaffingRequest, by: string, actorId: string) {
   const state = currentState();
   if (!M.LIVE) M.applyEntered(state);
   const person = M.team(r.teamId)?.members.find((m: any) => m.id === r.personId) || { id: r.personId };
@@ -161,7 +181,17 @@ export function approveStaffing(r: StaffingRequest, by: string) {
     throw new Error(
       `${r.personName} now has ${Math.round(booked)}h of ${Math.round(available)}h booked that week; ${r.hours}h more would put them above 1 FTE`,
     );
-  if (!M.LIVE) {
+  if (M.LIVE) {
+    if (!r.planId) throw new Error("This request has no resource plan to add to; ask the program manager to send it again");
+    await post(`/plans/${r.planId}/allocations`, {
+      person_id: r.personId,
+      hours_per_week: r.hours,
+      from_date: r.from,
+      to_date: r.to,
+      note: `Covering ${r.forName} (staffing request)`,
+    });
+    await loadWorkspace(actorId);
+  } else {
     state.staffed = [
       ...(state.staffed || []),
       {

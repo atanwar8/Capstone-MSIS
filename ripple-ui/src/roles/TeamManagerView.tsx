@@ -182,9 +182,9 @@ export default function TeamManagerView({ session, onSignOut }: { session: Sessi
                 </Button>
                 <Button
                   size="sm"
-                  onClick={() => {
+                  onClick={async () => {
                     try {
-                      approveStaffing(r, session.name);
+                      await approveStaffing(r, session.name, session.userId);
                       toast.success(`Approved: ${r.personName} joins ${r.projectName} for the week of ${M.fmt(r.from)}`);
                     } catch (e: any) {
                       toast.error(e?.message || "The request could not be approved");

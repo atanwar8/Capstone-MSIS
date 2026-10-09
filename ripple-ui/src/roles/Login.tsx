@@ -122,7 +122,7 @@ export default function Login({
               Signing in here switches your view.
             </div>
           )}
-          <fieldset className="rv-roles two">
+          <fieldset className="rv-roles">
             <legend>I am a</legend>
             {(Object.keys(ROLE_META) as RoleKey[]).map((r) => (
               <label key={r} className={"rv-role" + (role === r ? " on" : "")}>

@@ -1,11 +1,14 @@
 /*
- * session.ts — who is signed in, and which of the two views they get.
+ * session.ts — who is signed in, and which of the three views they get.
  *
  * 7 Oct 2026: two exclusive views. The program manager signs in to the full
  * workspace (App.tsx); an employee (a member of one of the functional teams)
  * signs in to their own page (EmployeeView.tsx): their current projects and
- * the dependencies, with no budget, cost or workload. The team manager and
- * leadership views are cut.
+ * the dependencies, with no budget, cost or workload. The leadership view
+ * is cut. 9 Oct 2026: a team manager (a department head) signs in to their
+ * team's page (TeamManagerView.tsx): their people, capacity, projects and
+ * schedules, and the time-off requests sent to them. One team for now
+ * (TEAM_MANAGER_TEAMS).
  *
  * HOW: a proof-of-concept sign-in, NOT access control. The person chooses a
  * role and an account; any password is accepted (7 Oct 2026, replacing the
@@ -19,14 +22,17 @@
  */
 import * as M from "../model";
 
-// 7 Oct 2026: the program manager and the employee, each with their own view.
-export type RoleKey = "program" | "employee";
+// The program manager, the employee and the team manager, each with their own view.
+export type RoleKey = "program" | "employee" | "team";
+
+/** The teams whose manager can sign in (9 Oct 2026: Search only, for now). */
+export const TEAM_MANAGER_TEAMS = ["search"];
 
 export interface Session {
   role: RoleKey;
   /** USR-… id from the package's users table. */
   userId: string;
-  /** An employee's functional team (model.js teams), whose projects they see. */
+  /** An employee's or a team manager's functional team (model.js teams). */
   teamId?: string;
   name: string;
   title: string;
@@ -44,6 +50,11 @@ export const ROLE_META: Record<
     blurb: "All projects, their plans and budgets",
     icon: "Workflow",
   },
+  team: {
+    label: "Team manager",
+    blurb: "Your people, their time off and capacity",
+    icon: "UsersRound",
+  },
   employee: {
     label: "Employee",
     blurb: "Your projects and their dependencies",
@@ -59,6 +70,16 @@ export const ROLE_META: Record<
  * sign in.
  */
 export function accountsFor(role: RoleKey) {
+  // A team manager is the TEAM_MANAGER of one of the enabled teams (model.js
+  // people, from the package's role assignments), with that team.
+  if (role === "team")
+    return TEAM_MANAGER_TEAMS.flatMap((teamId) => {
+      const t: any = M.team(teamId),
+        mgr: any = M.people.find((p: any) =>
+          p.roles.some((r: any) => r.role === "TEAM_MANAGER" && r.teams.includes(teamId)),
+        );
+      return t && mgr ? [{ id: mgr.id, name: mgr.name, title: mgr.title, teamId, teamName: t.name }] : [];
+    });
   if (role === "employee")
     return M.teams.flatMap((t: any) =>
       t.members
@@ -91,7 +112,7 @@ export function signInAs(
 export function readSession(): Session | null {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || "null");
-    return s && (s.role === "program" || s.role === "employee") && s.userId ? s : null;
+    return s && ["program", "employee", "team"].includes(s.role) && s.userId ? s : null;
   } catch {
     return null;
   }
@@ -109,8 +130,8 @@ export function clearSession() {
   } catch {}
 }
 
-/** "#/program" → "program", "#/employee" → "employee". Anything else → null (the sign-in page). */
+/** "#/program", "#/employee", "#/team" → that role. Anything else → null (the sign-in page). */
 export function routeRole(hash = window.location.hash): RoleKey | null {
   const m = hash.replace(/^#\/?/, "").split(/[/?]/)[0];
-  return m === "program" || m === "employee" ? m : null;
+  return m === "program" || m === "employee" || m === "team" ? m : null;
 }

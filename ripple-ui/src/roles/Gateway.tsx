@@ -4,12 +4,12 @@
  *   #/            sign-in page
  *   #/program     program manager: the Ripple workspace (App.tsx)
  *   #/employee    employee: their projects and dependencies (EmployeeView.tsx)
+ *   #/team        team manager: their team's people and schedules (TeamManagerView.tsx)
  *
  * 7 Oct 2026: two exclusive views. A route for the role the session does not
- * hold opens the sign-in page with that role chosen, so an employee never
- * reaches the program manager's workspace and the other way round. The team
- * manager and leadership views are cut; their old links (#/team,
- * #/leadership) open the sign-in page.
+ * hold opens the sign-in page with that role chosen, so no role reaches
+ * another's view. The leadership view is cut; its old link opens the
+ * sign-in page.
  * `?lab` keeps opening the design lab inside the program manager workspace,
  * exactly as before.
  */
@@ -25,6 +25,7 @@ import "./roles.css";
 import { useTheme } from "../theme";
 
 const EmployeeView = lazy(() => import("./EmployeeView"));
+const TeamManagerView = lazy(() => import("./TeamManagerView"));
 
 /*
  * Connected to the Ripple service (main.tsx: Boot loads a workspace before
@@ -117,10 +118,15 @@ export default function Gateway() {
 
   if (M.LIVE && session.role !== "employee" && loadedFor !== session.userId) return <div className="rv-loading">Loading your view…</div>;
 
-  if (session.role === "employee")
+  if (session.role === "employee" || session.role === "team")
     return (
       <Suspense fallback={<div className="rv-loading">Loading your view…</div>}>
-        <EmployeeView session={session} onSignOut={signOut} />
+        {session.role === "employee" ? (
+          <EmployeeView session={session} onSignOut={signOut} />
+        ) : (
+          <TeamManagerView session={session} onSignOut={signOut} />
+        )}
+        <Toaster theme={theme} position="bottom-right" richColors closeButton />
       </Suspense>
     );
   return <App key={session.userId} personaId={session.userId} onSignOut={signOut} />;

@@ -183,7 +183,8 @@ ripple-ui/
 │   │                    client.ts (fetch with X-Ripple-Actor) · adapter.js (workspace → screen shapes)
 │   ├── roles/           the sign-in page and the employee view (7 Oct 2026: program manager and employee only):
 │   │                    Gateway.tsx (route → view) · Login.tsx · session.ts (roles and accounts; any password) ·
-│   │                    EmployeeView.tsx (an employee's projects and dependencies) · kit.tsx (top bar, profile
+│   │                    EmployeeView.tsx (an employee's projects, dependencies and time-off requests) ·
+│   │                    TeamManagerView.tsx (a department's people, schedules and requests) · kit.tsx (top bar, profile
 │   │                    card, segmented toggle) · AccountMenu.tsx · roles.css
 │   ├── model.js         M: the data the components read, derived values, offline fallbacks
 │   ├── rights.js        who may do what (mirror of the server's rules, for showing controls)

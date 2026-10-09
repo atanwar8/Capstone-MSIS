@@ -1,0 +1,325 @@
+/*
+ * TeamManagerView.tsx — what a team manager (a department head) sees after
+ * signing in (#/team, 9 Oct 2026). Exclusive: no projects to build, no
+ * dependencies, no budget; only their own team.
+ *
+ *  - Time-off requests: what the team's people asked for on the employee
+ *    view (timeoff.ts). Approving records the time off as an availability
+ *    period; denying only closes the request.
+ *  - People: each person's booked hours against their available hours for a
+ *    week (M.resourceDay, the figures the Workload tab shows, with time off
+ *    applied), the projects they are on and in which phase (M.projectStaff),
+ *    their upcoming time off, and "Edit schedule" to add time away or a
+ *    reduced week.
+ *
+ * Every schedule change is the same availability record the program
+ * manager's Workload, person sheet and People & capacity read, so it shows
+ * there too. Connected, the service records it as this manager (only the
+ * person's own manager may) and notifies the projects whose hours now clash.
+ */
+import React, { useState } from "react";
+import { toast } from "sonner";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Progress } from "@/components/ui/progress";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Head, Icon, Person } from "../App";
+import * as M from "../model";
+import { ProfileCard, RoleTopBar } from "./kit";
+import { Session } from "./session";
+import {
+  TimeOffRequest,
+  currentState,
+  periodsOf,
+  recordAvailability,
+  removeAvailability,
+  setRequestState,
+  useRequests,
+  useScheduleVersion,
+} from "../timeoff";
+
+// The reasons a manager can record (the service's AVAILABILITY.reason).
+const REASONS: [string, string][] = [
+  ["PTO", "PTO"],
+  ["LEAVE", "Leave"],
+  ["TRAINING", "Training"],
+  ["ONBOARDING", "Onboarding"],
+  ["PARTIAL_ALLOCATION", "Part-time"],
+  ["OTHER", "Other"],
+];
+const word = (r: string) => M.AVAILABILITY_WORDS[r] || r;
+const range = (a: string, b: string) => (a === b ? M.fmt(a) : `${M.fmt(a)} – ${M.fmt(b)}`);
+
+export default function TeamManagerView({ session, onSignOut }: { session: Session; onSignOut: () => void }) {
+  useScheduleVersion(); // re-read the schedules after any change in this browser
+  const state = currentState();
+  if (!M.LIVE) M.applyEntered(state);
+  const team: any = M.team(session.teamId || ""),
+    people = (team?.members || []).filter((m: any) => !m.is_unit),
+    requests = useRequests().filter((r) => r.teamId === team?.id),
+    pending = requests.filter((r) => r.state === "PENDING"),
+    decided = requests.filter((r) => r.state !== "PENDING"),
+    [week, setWeek] = useState(M.weekStart(M.SNAPSHOT)),
+    [editing, setEditing] = useState<any>(null);
+
+  const approve = async (r: TimeOffRequest) => {
+    const person = people.find((m: any) => m.id === r.personId) || { id: r.personId, name: r.personName };
+    try {
+      await recordAvailability(person, r, session.userId);
+      setRequestState(r.id, "APPROVED", session.name);
+      toast.success(`Approved: ${r.personName}, ${word(r.reason)} ${range(r.from, r.to)}`);
+    } catch (e: any) {
+      toast.error(e?.message || "The time off could not be recorded");
+    }
+  };
+  const deny = (r: TimeOffRequest) => {
+    setRequestState(r.id, "DENIED", session.name);
+    toast.success(`Denied: ${r.personName}, ${word(r.reason)} ${range(r.from, r.to)}`);
+  };
+
+  const profile = (
+    <ProfileCard
+      name={session.name}
+      title={session.title}
+      place={team ? `${team.name} · team manager` : "Team manager"}
+      tags={["Team manager"]}
+      stats={[
+        { label: "People", value: people.length },
+        { label: "Requests", value: pending.length },
+      ]}
+      onSignOut={onSignOut}
+    />
+  );
+
+  return (
+    <div className="rv-page">
+      <RoleTopBar crumbs={["Team", team?.name || "—"]} me={session} profile={profile} />
+      <main className="rv-main">
+        <header className="rv-pagehead">
+          <div>
+            <h1>{team?.name || "Team"} team</h1>
+            <p>
+              {people.length} {people.length === 1 ? "person" : "people"} · managed by {session.name}
+            </p>
+          </div>
+        </header>
+
+        <Card className="tm-card">
+          <Head
+            title="Time-off requests"
+            subtitle={pending.length ? `${pending.length} waiting for your decision` : "Nothing waiting"}
+          />
+          {pending.map((r) => (
+            <div className="tm-request" key={r.id}>
+              <Person name={r.personName} title={`${word(r.reason)} · ${range(r.from, r.to)}${r.share ? ` · ${r.share}% available` : ""}`} small />
+              <p className="tm-request-note">{r.note || "No note."}</p>
+              <div className="tm-request-actions">
+                <Button variant="outline" size="sm" onClick={() => deny(r)}>
+                  Deny
+                </Button>
+                <Button size="sm" onClick={() => approve(r)}>
+                  Approve
+                </Button>
+              </div>
+            </div>
+          ))}
+          {decided.length > 0 && (
+            <div className="tm-decided">
+              <h4>Decided</h4>
+              {decided.slice(0, 8).map((r) => (
+                <div key={r.id}>
+                  <span>
+                    {r.personName} · {word(r.reason)} {range(r.from, r.to)}
+                  </span>
+                  <Badge variant="secondary">{r.state === "APPROVED" ? "Approved" : "Denied"}</Badge>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+
+        <Card className="tm-card">
+          <Head title="People" subtitle="Booked hours against available hours, projects and time off">
+            <div className="week-picker">
+              <Button variant="outline" size="icon" aria-label="Previous week" onClick={() => setWeek(M.addDays(week, -7))}>
+                <Icon name="ChevronLeft" />
+              </Button>
+              <span>
+                {M.fmt(week)} – {M.fmt(M.addDays(week, 6))}
+              </span>
+              <Button variant="outline" size="icon" aria-label="Next week" onClick={() => setWeek(M.addDays(week, 7))}>
+                <Icon name="ChevronRight" />
+              </Button>
+            </div>
+          </Head>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Person</TableHead>
+                <TableHead className="tm-capacity">This week</TableHead>
+                <TableHead>Projects</TableHead>
+                <TableHead>Time off</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {people.map((m: any) => {
+                const days = Array.from({ length: 7 }, (_, i) => M.addDays(week, i)).filter((d) => M.isWorkday(team.id, d)),
+                  sums = days.reduce(
+                    (acc, d) => {
+                      const x = M.resourceDay(m, d, state);
+                      return { cap: acc.cap + x.capacity, hrs: acc.hrs + x.hours };
+                    },
+                    { cap: 0, hrs: 0 },
+                  ),
+                  // Away all week with hours still booked is a clash, shown as such.
+                  away0 = !sums.cap,
+                  load = sums.cap ? Math.round((sums.hrs / sums.cap) * 100) : 0,
+                  projects = state.projects.flatMap((p: any) => {
+                    const s = (M.projectStaff(p)[team.id] || []).find((x: any) => x.person.id === m.id);
+                    return s ? [{ name: p.name, phase: s.phase?.label, when: s.when }] : [];
+                  }),
+                  away = periodsOf(m.id).filter((a: any) => a.to >= M.SNAPSHOT);
+                return (
+                  <TableRow key={m.id}>
+                    <TableCell>
+                      <Person name={m.name} title={m.title} small />
+                    </TableCell>
+                    <TableCell>
+                      <div className="progress-label">
+                        <strong>
+                          {Math.round(sums.hrs)}h of {Math.round(sums.cap)}h
+                        </strong>
+                        <small className={load > 100 || (away0 && sums.hrs) ? "amber" : ""}>
+                          {away0 ? (sums.hrs ? `Away · ${Math.round(sums.hrs)}h booked` : "Away") : `${load}%`}
+                        </small>
+                      </div>
+                      <Progress value={away0 ? (sums.hrs ? 100 : 0) : Math.min(100, load)} className={load > 100 || (away0 && sums.hrs) ? "warn-progress" : ""} />
+                    </TableCell>
+                    <TableCell>
+                      {projects.length ? (
+                        <span className="tm-list">
+                          {projects.map((x) => (
+                            <span key={x.name}>
+                              {x.name}
+                              {x.phase ? ` · ${x.phase}` : ""}
+                              {x.when === "done" ? " · finished" : x.when === "next" ? " · upcoming" : ""}
+                            </span>
+                          ))}
+                        </span>
+                      ) : (
+                        <span className="muted">None</span>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      {away.length ? (
+                        <span className="tm-list">
+                          {away.map((a: any, i: number) => (
+                            <span key={a.id || i}>
+                              {word(a.reason)} · {range(a.from, a.to)}
+                              {a.fraction ? ` · ${Math.round(a.fraction * 100)}% available` : ""}
+                              {!M.LIVE && a.entered && a.id && (
+                                <button className="tm-remove" aria-label="Remove this period" title="Remove" onClick={() => removeAvailability(a.id)}>
+                                  <Icon name="X" size={12} />
+                                </button>
+                              )}
+                            </span>
+                          ))}
+                        </span>
+                      ) : (
+                        <span className="muted">None planned</span>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <Button variant="outline" size="sm" onClick={() => setEditing(m)}>
+                        Edit schedule
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </Card>
+      </main>
+      <ScheduleDialog person={editing} actorId={session.userId} onClose={() => setEditing(null)} />
+    </div>
+  );
+}
+
+function ScheduleDialog({ person, actorId, onClose }: any) {
+  const [from, setFrom] = useState(""),
+    [to, setTo] = useState(""),
+    [reason, setReason] = useState("PTO"),
+    [share, setShare] = useState(0),
+    [saving, setSaving] = useState(false);
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await recordAvailability(person, { from, to, reason, share }, actorId);
+      toast.success(`${word(reason)} recorded for ${person.name}, ${range(from, to)}`);
+      setFrom("");
+      setTo("");
+      onClose();
+    } catch (err: any) {
+      toast.error(err?.message || "The period could not be recorded");
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <Dialog open={!!person} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="tm-dialog">
+        <DialogHeader>
+          <DialogTitle>Edit schedule{person ? `: ${person.name}` : ""}</DialogTitle>
+          <DialogDescription>Add time away or a reduced week. Booked hours that clash stay visible as a conflict.</DialogDescription>
+        </DialogHeader>
+        <form className="sheet-body tm-form" onSubmit={save}>
+          <div className="form-grid">
+            <label>
+              From
+              <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+            </label>
+            <label>
+              To
+              <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+            </label>
+            <label>
+              Reason
+              <Select
+                value={reason}
+                onValueChange={(v) => {
+                  setReason(v);
+                  setShare(v === "PARTIAL_ALLOCATION" || v === "ONBOARDING" ? 50 : 0);
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {REASONS.map(([v, l]) => (
+                    <SelectItem key={v} value={v}>
+                      {l}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </label>
+            <label>
+              Share of the week available (%)
+              <Input type="number" min="0" max="100" step="5" value={share} onChange={(e) => setShare(Number(e.target.value))} />
+            </label>
+          </div>
+          <Button type="submit" disabled={saving}>
+            Save
+          </Button>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

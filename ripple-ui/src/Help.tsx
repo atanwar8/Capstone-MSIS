@@ -99,7 +99,11 @@ export function HelpDialog({ open, onOpenChange }: { open: boolean; onOpenChange
               keys act on a phase selected with Tab.
             </p>
           </section>
-          <p className="help-note">Employees sign in to a separate view with their team's projects, timelines and dependencies.</p>
+          <p className="help-note">
+            Employees sign in to a separate view with their team's projects, timelines and dependencies, and ask
+            for time off there. Team managers sign in to their team's page: they approve or deny those requests and
+            edit their people's schedules, which shows here in Workload, the person sheet and People &amp; capacity.
+          </p>
         </div>
       </DialogContent>
     </Dialog>

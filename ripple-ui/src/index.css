@@ -4757,3 +4757,83 @@ fieldset:disabled textarea {
   font-size: 10.5px;
   color: var(--muted-foreground);
 }
+
+/* 9 Oct 2026: the team manager view (roles/TeamManagerView.tsx) and the
+   employee's time-off card. Request rows: the person and dates, the note,
+   then Deny / Approve; decided requests as a short list with a badge. */
+.tm-card,
+.employee-timeoff {
+  margin-bottom: 20px;
+}
+.tm-request {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: center;
+  padding: 12px 21px;
+  border-top: 1px solid var(--border);
+}
+.tm-request-note {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.tm-request-actions {
+  display: flex;
+  gap: 8px;
+}
+.tm-decided {
+  padding: 8px 21px 18px;
+}
+.tm-decided h4 {
+  margin: 6px 0 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+.tm-decided > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+}
+.tm-capacity {
+  width: 24%;
+}
+.tm-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+}
+.tm-list > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tm-remove {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  color: var(--muted-foreground);
+}
+.tm-remove:hover {
+  color: var(--foreground);
+  background: var(--accent);
+}
+.tm-form,
+.employee-timeoff-form {
+  padding: 4px 0 0;
+}
+.employee-timeoff-form {
+  padding: 0 21px 18px;
+}
+@media (max-width: 760px) {
+  .tm-request {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

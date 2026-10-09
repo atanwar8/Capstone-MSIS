@@ -3,7 +3,8 @@
  *
  * 7 Oct 2026: employees get their own, exclusive view:
  * their current projects, each project's timeline and its dependencies,
- * nothing else. No budget, cost,
+ * nothing else. 9 Oct 2026: and a time-off request to their team manager
+ * (timeoff.ts), with the state of the requests they sent. No budget, cost,
  * rates, workload or decisions appear here, and none of the program
  * manager's workspace (App.tsx) is reachable from it (Gateway.tsx routes each
  * role to its own view only). Everything is read-only.
@@ -30,6 +31,11 @@ import { ProjectTile } from "../Workspace";
 import * as M from "../model";
 import { ProfileCard, RoleTopBar, Segmented } from "./kit";
 import { Session } from "./session";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { REASONS, addRequest, useRequests } from "../timeoff";
 
 export default function EmployeeView({ session, onSignOut }: { session: Session; onSignOut: () => void }) {
   // The projects as the workspace holds them: the service's when connected,
@@ -108,6 +114,7 @@ export default function EmployeeView({ session, onSignOut }: { session: Session;
             )}
           </>
         )}
+        {team && <TimeOffCard session={session} team={team} />}
       </main>
     </div>
   );
@@ -195,6 +202,84 @@ function Dependencies({ p, team, scope, setScope }: any) {
           ])}
         </TableBody>
       </Table>
+    </Card>
+  );
+}
+
+/*
+ * 9 Oct 2026: asking for time off. The request goes to the team's manager,
+ * who approves or denies it on the team manager view; an approved request
+ * becomes time off on the employee's schedule (timeoff.ts).
+ */
+function TimeOffCard({ session, team }: any) {
+  const mine = useRequests().filter((r) => r.personId === session.userId),
+    [from, setFrom] = useState(""),
+    [to, setTo] = useState(""),
+    [reason, setReason] = useState("PTO"),
+    [note, setNote] = useState("");
+  const send = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!from || !to || to < from) {
+      toast.error("Choose a start and an end on or after it.");
+      return;
+    }
+    addRequest({ personId: session.userId, personName: session.name, teamId: team.id, from, to, reason, share: 0, note: note.trim() });
+    toast.success(`Request sent to ${team.manager}`);
+    setFrom("");
+    setTo("");
+    setNote("");
+  };
+  const word = (r: string) => M.AVAILABILITY_WORDS[r] || r;
+  return (
+    <Card className="employee-timeoff">
+      <Head title="Time off" subtitle={`Requests go to ${team.manager}, your team manager`} />
+      <form className="sheet-body employee-timeoff-form" onSubmit={send}>
+        <div className="form-grid">
+          <label>
+            From
+            <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+          </label>
+          <label>
+            To
+            <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+          </label>
+          <label>
+            Reason
+            <Select value={reason} onValueChange={setReason}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {REASONS.map(([v, l]) => (
+                  <SelectItem key={v} value={v}>
+                    {l}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </label>
+          <label>
+            Note (optional)
+            <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Anything your manager should know" />
+          </label>
+        </div>
+        <Button type="submit">Request time off</Button>
+      </form>
+      {mine.length > 0 && (
+        <div className="tm-decided">
+          <h4>Your requests</h4>
+          {mine.map((r) => (
+            <div key={r.id}>
+              <span>
+                {word(r.reason)} · {r.from === r.to ? M.fmt(r.from) : `${M.fmt(r.from)} – ${M.fmt(r.to)}`}
+              </span>
+              <Badge variant="secondary">
+                {r.state === "PENDING" ? "Waiting" : r.state === "APPROVED" ? "Approved" : "Denied"}
+              </Badge>
+            </div>
+          ))}
+        </div>
+      )}
     </Card>
   );
 }

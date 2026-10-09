@@ -9,14 +9,14 @@
  * them goes above 1 FTE), each with "Request person", which sends a staffing
  * request to that person's team manager; and how a request is approved.
  */
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Head, Icon, Person } from "./App";
 import * as M from "./model";
 import { toast } from "sonner";
-import { AssistantMessage, askAssistant, overAllocated } from "./assistant";
+import { AssistantMessage, AssistantStatus, askAssistant, assistantStatus, overAllocated } from "./assistant";
 import { recommendCover, requestStaffing, useStaffing } from "./staffing";
 
 export function AssistantPanel({ p, state, me }: any) {
@@ -37,7 +37,12 @@ export function AssistantPanel({ p, state, me }: any) {
     [messages, setMessages] = useState<AssistantMessage[]>([]),
     [draft, setDraft] = useState(""),
     [busy, setBusy] = useState(false),
-    requests = useStaffing().filter((r) => r.projectId === p.id);
+    requests = useStaffing().filter((r) => r.projectId === p.id),
+    [status, setStatus] = useState<AssistantStatus>({ configured: false, connected: false, model: null, problem: null });
+  // Whether the service has a model configured (backend/.env); offline, never.
+  useEffect(() => {
+    assistantStatus().then(setStatus);
+  }, []);
 
   const send = async (question: string) => {
     const q = question.trim();
@@ -46,7 +51,7 @@ export function AssistantPanel({ p, state, me }: any) {
     const history = [...messages, { role: "user" as const, text: q }];
     setMessages(history);
     setDraft("");
-    const reply = await askAssistant(p.id, q, messages);
+    const reply = await askAssistant(p, state, q, messages);
     setMessages([...history, { role: "assistant", text: reply.text }]);
     setBusy(false);
   };
@@ -54,18 +59,25 @@ export function AssistantPanel({ p, state, me }: any) {
   return (
     <div className="assistant-layout">
       <Card className="assistant-chat">
-        <Head title="Assistant" subtitle="Not connected yet. Questions and answers will be about this project.">
-          <span className="assistant-status">
+        <Head
+          title="Assistant"
+          subtitle={
+            status.connected
+              ? `Answers about ${p.name} from its people, hours, phases and dependencies.`
+              : status.problem || "Checking the connection…"
+          }
+        >
+          <span className={"assistant-status" + (status.connected ? " on" : "")}>
             <i />
-            Not connected
+            {status.connected ? `Connected${status.model ? ` · ${status.model}` : ""}` : "Not connected"}
           </span>
         </Head>
         <div className="assistant-thread" aria-live="polite">
           <div className="assistant-msg assistant">
-            <p>When it is connected, the assistant will:</p>
+            <p>Ask me about {p.name}, for example:</p>
             <ul>
-              <li>suggest people for work when someone on {p.name} is booked above 1 FTE, as a request their team manager approves;</li>
-              <li>answer what-if questions, such as time off or a slipped deliverable, with the deliverables, phases and dates that move.</li>
+              <li>who could take the extra hours of someone booked above 1 FTE (the list on the right has the recommendations);</li>
+              <li>what happens if someone takes time off or a deliverable slips: the deliverables, phases and dates that move.</li>
             </ul>
           </div>
           {messages.map((m, i) => (

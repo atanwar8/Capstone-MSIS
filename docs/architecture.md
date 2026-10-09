@@ -150,7 +150,7 @@ backend/
 │   └── services/        one module per rule; each opens with the rule it implements
 ├── migrations/          Alembic (one initial migration)
 ├── seeds/               the three overlay files above
-└── tests/               107 tests, one file per rule group (test_docs.py keeps the API reference current), each test on a fresh seeded copy
+└── tests/               114 tests, one file per rule group (test_docs.py keeps the API reference current), each test on a fresh seeded copy
 ```
 
 | Rule | Service module(s) |

@@ -4942,3 +4942,7 @@ fieldset:disabled textarea {
   font-size: 12px;
   color: var(--muted-foreground);
 }
+/* The assistant's status dot is green once a model is configured. */
+.assistant-status.on i {
+  background: #4fcb96;
+}

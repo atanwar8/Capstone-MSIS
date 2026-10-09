@@ -17,6 +17,7 @@ from ..services import (admin, approvals, capacity as capacity_svc, checkins, ev
 from ..services.cost import project_cost
 from ..services.data import Data
 from ..services.rights import Actor, Forbidden, can
+from ..services import assistant as assistant_svc
 from .deps import get_actor, write
 from . import schemas as S
 
@@ -343,3 +344,24 @@ def post_cost_item(project_id: str, body: S.CostItemIn, actor: Actor = Depends(g
 def delete_cost_item(cost_item_id: str, actor: Actor = Depends(get_actor), session: Session = Depends(get_session)):
     write(session, admin.remove_cost_item, session, fresh(session), actor, cost_item_id)
     return {"removed": cost_item_id}
+
+
+# -- the project assistant (9 Oct 2026) ------------------------------------------------
+@router.get("/assistant/status", tags=["assistant"])
+def get_assistant_status(actor: Actor = Depends(get_actor)):
+    """Whether a model service is configured (backend/.env); never returns the key."""
+    return assistant_svc.status()
+
+
+@router.post("/assistant", tags=["assistant"])
+def post_assistant(body: S.AssistantIn, actor: Actor = Depends(get_actor), session: Session = Depends(get_session)):
+    """A program manager's question about a project, answered by the configured model
+    from the facts the app sends. Proposes only (D12): nothing is written."""
+    if not can(actor, "request_plan"):
+        raise HTTPException(status_code=403, detail="The project assistant is for the program manager")
+    if body.project_id not in Data(session).projects:
+        raise HTTPException(status_code=404, detail=f"No project {body.project_id}")
+    try:
+        return assistant_svc.ask(body.question, body.facts, [t.model_dump() for t in body.history])
+    except assistant_svc.AssistantUnavailable as e:
+        raise HTTPException(status_code=503, detail=str(e))

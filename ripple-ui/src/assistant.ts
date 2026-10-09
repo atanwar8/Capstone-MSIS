@@ -1,7 +1,10 @@
 /*
- * assistant.ts — the project assistant's contract (9 Oct 2026). Not connected
- * yet: askAssistant answers that it is not connected, and nothing here calls
- * a language model. This file is where the model plugs in.
+ * assistant.ts — the project assistant (9 Oct 2026). Connected to the Ripple
+ * service, a question goes to POST /api/assistant with a summary of the
+ * project's facts (projectFacts below); the service passes both to the
+ * configured model (backend services/assistant.py: REALLMS, IU's Open WebUI,
+ * through its OpenAI-compatible endpoint; the key stays in backend/.env).
+ * The offline build has no service, so it answers that it is not connected.
  *
  * What the assistant is for (program manager, a project's Assistant tab):
  *  1. Staffing. When someone on the project is booked above 1 FTE
@@ -15,14 +18,15 @@
  *     the downstream effects: which deliverables slip, which phases and gates
  *     move, whether the launch date moves, and who is affected.
  *
- * How to connect it:
+ * How it is connected (and what comes next):
  *  - The model call goes through the backend (a new route such as
  *    POST /api/assistant), never from the browser, so the API key stays on
  *    the server and the service's permission rules (D06) decide what the
  *    model may read for the person asking.
- *  - The model answers through tools, so every figure comes from Ripple's
- *    own rules rather than the model's guess. The tools map to code that
- *    exists today:
+ *  - Today the app computes the facts and sends them with the question
+ *    (projectFacts); the model explains them. Next, the model can call tools
+ *    so a what-if is computed rather than reasoned through. The tools map to
+ *    code that exists today:
  *      project_summary(projectId)          the Overview's figures (model.js)
  *      over_allocated(projectId, weeks)    overAllocated() below
  *      available_people(team, from, to)    M.resourceDay over a team's members
@@ -39,6 +43,8 @@
  *    screens (golden rule D12, the assistant boundary).
  */
 import * as M from "./model";
+import { api, post } from "./api/client";
+import { recommendCover } from "./staffing";
 
 export interface AssistantMessage {
   role: "user" | "assistant";
@@ -50,14 +56,90 @@ export interface AssistantReply {
   text: string;
 }
 
-/** Asks the assistant about a project. Not connected yet. */
-export async function askAssistant(_projectId: string, _question: string, _history: AssistantMessage[]): Promise<AssistantReply> {
-  return {
-    connected: false,
-    text:
-      "The assistant is not connected yet, so this question was not answered. Once it is, it will reply here using this project's people, hours and timeline.",
-  };
+export interface AssistantStatus {
+  configured: boolean;
+  /** The service accepted the key and listed its models. */
+  connected: boolean;
+  model: string | null;
+  problem: string | null;
 }
+
+/** Whether the service has a model configured (connected build only). */
+export async function assistantStatus(): Promise<AssistantStatus> {
+  if (!M.LIVE)
+    return { configured: false, connected: false, model: null, problem: "This offline demo has no Ripple service; run the app with the backend." };
+  try {
+    return await api("GET", "/assistant/status");
+  } catch (e: any) {
+    return { configured: false, connected: false, model: null, problem: e?.message || "The Ripple service did not answer." };
+  }
+}
+
+/** Asks the assistant about a project, with the facts the app computed. */
+export async function askAssistant(p: any, state: any, question: string, history: AssistantMessage[]): Promise<AssistantReply> {
+  if (!M.LIVE)
+    return {
+      connected: false,
+      text: "The assistant needs the Ripple service, which this offline demo does not run. Run the app with the backend to ask it questions.",
+    };
+  try {
+    const out = await post("/assistant", { project_id: p.id, question, facts: projectFacts(p, state), history });
+    return { connected: true, text: out.text };
+  } catch (e: any) {
+    return { connected: false, text: e?.message || "The assistant could not answer." };
+  }
+}
+
+/*
+ * The project's facts as plain text for the model: dates, phases, each team's
+ * progress and people, who is above 1 FTE with the recommended cover,
+ * dependencies (the at-risk and blocked ones in full), and upcoming time off.
+ * Everything comes from the app's own rules; the model only explains it.
+ */
+export function projectFacts(p: any, state: any): string {
+  if (!M.LIVE) M.applyEntered(state);
+  const d = p.data,
+    cs = d.commitments.filter((c: any) => c.state !== "CANCELLED"),
+    byId = Object.fromEntries(cs.map((c: any) => [c.id, c])),
+    st = (c: any) => M.status(c, d).level,
+    f = M.launchForecast(p),
+    lines: string[] = [];
+  lines.push(`Project: ${p.name} (${p.subtitle || ""}). Snapshot date ${M.SNAPSHOT}. Start ${p.start}, target ${p.target}${f ? `, computed launch forecast ${f.date}` : ""}.`);
+  lines.push(`Deliverables: ${cs.filter(M.done).length} of ${cs.length} complete; ${cs.filter((c: any) => st(c) === "blocked").length} blocked, ${cs.filter((c: any) => st(c) === "at_risk").length} at risk.`);
+  lines.push("", "Phases (same letter = run in parallel):");
+  for (const ph of d.phases || []) lines.push(`- ${ph.label} ${ph.name}: ${ph.planned_start} to ${ph.planned_end}`);
+  lines.push("", "Teams and people on the project (phase now, deliverable, status):");
+  const staff = projectStaff(p);
+  for (const id of p.teamIds) {
+    const t = M.team(id),
+      people = staff[id] || [];
+    lines.push(`- ${t?.name} (manager ${t?.manager}), health ${M.teamHealth(id, d)}${people.length ? "" : ", nobody staffed"}`);
+    for (const s of people)
+      lines.push(`  - ${s.person.name}, ${s.person.title}: ${s.when === "now" ? "now" : s.when === "next" ? `from ${s.from}` : `finished ${s.to}`} on ${s.phase?.label || "?"}${s.commitment ? `, ${s.commitment.label} ${s.commitment.name} (${st(s.commitment)})` : ""}`);
+  }
+  const over = overAllocated(p, state);
+  lines.push("", "Over 1 FTE in the next 8 weeks:" + (over.length ? "" : " nobody"));
+  for (const o of over) {
+    lines.push(`- ${o.person.name} (${o.teamName}), week of ${o.week}: ${o.booked}h booked, ${o.available}h available${o.weeksOver > 1 ? `, ${o.weeksOver} weeks over` : ""}`);
+    const cover = recommendCover(o.person, o.teamId, o.week, o.booked - o.available, state);
+    lines.push(`  Recommended cover (stays within 1 FTE): ${cover.map((c) => `${c.person.name} (${c.teamName}${c.relation ? ", " + c.relation.toLowerCase() : ""}, ${c.available - c.booked}h free, takes ${c.hours}h)`).join("; ") || "nobody with enough free hours"}`);
+  }
+  lines.push("", "Dependencies (upstream -> downstream; status of each end):");
+  for (const dep of d.dependencies || []) {
+    const a = byId[dep.predecessor],
+      b = byId[dep.successor];
+    if (!a || !b) continue;
+    lines.push(`- ${a.label} ${a.name} [${a.owner_team_name}, ${st(a)}, ends ${a.latest_update?.forecast || a.planned_end}] -> ${b.label} ${b.name} [${b.owner_team_name}, ${st(b)}, starts ${b.planned_start}]`);
+  }
+  const away: string[] = [];
+  for (const id of p.teamIds)
+    for (const m of M.team(id)?.members || [])
+      for (const a of m.availability || [])
+        if (a.to >= M.SNAPSHOT) away.push(`- ${m.name}: ${M.AVAILABILITY_WORDS[a.reason] || a.reason} ${a.from} to ${a.to}${a.fraction ? ` (${Math.round(a.fraction * 100)}% available)` : ""}`);
+  lines.push("", "Upcoming time off:" + (away.length ? "" : " none recorded"), ...away);
+  return lines.join("\n");
+}
+const projectStaff = (p: any) => M.projectStaff(p) as Record<string, any[]>;
 
 export interface OverAllocation {
   person: any;

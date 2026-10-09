@@ -240,3 +240,7 @@ export function useScheduleVersion() {
 
 /** The saved app state, for a view outside the program manager's workspace. */
 export const currentState = readState;
+/** Saves the app state (offline) and tells every view in this browser. */
+export const saveAppState = writeState;
+/** Re-renders views that use useScheduleVersion or useRequests. */
+export const notifyChange = notify;

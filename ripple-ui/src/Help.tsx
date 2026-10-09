@@ -34,7 +34,7 @@ const TABS: [string, string][] = [
   ["Timeline", "Phases on a calendar; phases that run in parallel share a letter (C1, C2). Click a phase to see its teams; drag a phase to move it or its edge to resize it. A phase clicked in Team progress opens here, outlined."],
   ["Dependencies", "Which deliverables wait on which, as a table or a map of teams."],
   ["Budget revision", "Ask leadership for a higher or lower budget, with a preview of the email. No email is sent yet."],
-  ["Assistant", "Not connected yet. Will suggest people when someone is booked above 1 FTE (their team manager approves) and answer what-if questions such as time off. Lists who is over 1 FTE now."],
+  ["Assistant", "Lists who is booked above 1 FTE and recommends people with free hours to take the extra work; \"Request person\" sends a staffing request to that person's team manager. The conversation (what-if questions such as time off) is not connected yet."],
   ["Export", "Downloads the open project as a JSON file."],
   ["What-if scenario", "Move a deliverable's date and see what else moves before you apply it."],
 ];

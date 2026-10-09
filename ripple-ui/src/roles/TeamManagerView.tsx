@@ -41,6 +41,7 @@ import {
   useRequests,
   useScheduleVersion,
 } from "../timeoff";
+import { approveStaffing, denyStaffing, useStaffing } from "../staffing";
 
 // The reasons a manager can record (the service's AVAILABILITY.reason).
 const REASONS: [string, string][] = [
@@ -63,6 +64,11 @@ export default function TeamManagerView({ session, onSignOut }: { session: Sessi
     requests = useRequests().filter((r) => r.teamId === team?.id),
     pending = requests.filter((r) => r.state === "PENDING"),
     decided = requests.filter((r) => r.state !== "PENDING"),
+    // Staffing requests from the program manager's Assistant tab for this
+    // team's people (staffing.ts).
+    staffing = useStaffing().filter((r) => r.teamId === team?.id),
+    staffingOpen = staffing.filter((r) => r.state === "PENDING"),
+    staffingDone = staffing.filter((r) => r.state !== "PENDING"),
     [week, setWeek] = useState(M.weekStart(M.SNAPSHOT)),
     [editing, setEditing] = useState<any>(null);
 
@@ -143,16 +149,72 @@ export default function TeamManagerView({ session, onSignOut }: { session: Sessi
         </Card>
 
         {/*
-          Staffing requests: where the program manager's assistant will send
-          a proposal to put one of this team's people on a project (Assistant
-          tab, assistant.ts). Not connected yet, so the list is empty.
+          Staffing requests: the program manager asks for one of this team's
+          people to take hours from someone above 1 FTE (Assistant tab,
+          staffing.ts). Approving checks the person still stays within 1 FTE
+          that week, then puts them on the project for that week.
         */}
         <Card className="tm-card">
-          <Head title="Staffing requests" subtitle="Nothing waiting" />
-          <p className="tm-empty">
-            When the program manager's assistant proposes one of your people for a project, the request appears here to
-            approve or deny. Once approved, the person joins that project team.
-          </p>
+          <Head
+            title="Staffing requests"
+            subtitle={staffingOpen.length ? `${staffingOpen.length} waiting for your decision` : "Nothing waiting"}
+          />
+          {staffingOpen.map((r) => (
+            <div className="tm-request" key={r.id}>
+              <Person
+                name={r.personName}
+                title={`${r.projectName} · ${r.hours}h in the week of ${M.fmt(r.from)}`}
+                small
+              />
+              <p className="tm-request-note">
+                Covering {r.forName}, who is above 1 FTE that week. Requested by {r.requestedBy}.
+              </p>
+              <div className="tm-request-actions">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    denyStaffing(r.id, session.name);
+                    toast.success(`Denied: ${r.personName} for ${r.projectName}`);
+                  }}
+                >
+                  Deny
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    try {
+                      approveStaffing(r, session.name);
+                      toast.success(`Approved: ${r.personName} joins ${r.projectName} for the week of ${M.fmt(r.from)}`);
+                    } catch (e: any) {
+                      toast.error(e?.message || "The request could not be approved");
+                    }
+                  }}
+                >
+                  Approve
+                </Button>
+              </div>
+            </div>
+          ))}
+          {!staffing.length && (
+            <p className="tm-empty">
+              When the program manager asks for one of your people to take extra hours on a project, the request
+              appears here to approve or deny.
+            </p>
+          )}
+          {staffingDone.length > 0 && (
+            <div className="tm-decided">
+              <h4>Decided</h4>
+              {staffingDone.slice(0, 8).map((r) => (
+                <div key={r.id}>
+                  <span>
+                    {r.personName} · {r.projectName} · {r.hours}h, week of {M.fmt(r.from)}
+                  </span>
+                  <Badge variant="secondary">{r.state === "APPROVED" ? "Approved" : "Denied"}</Badge>
+                </div>
+              ))}
+            </div>
+          )}
         </Card>
 
         <Card className="tm-card">

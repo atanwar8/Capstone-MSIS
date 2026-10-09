@@ -139,9 +139,9 @@ export default function Login({
           <div className="rv-field">
             <div className="rv-field-row">
               <span className="rv-label" id="account-label">
-                {role === "employee" ? "Your name" : "Account"}
+                {role === "employee" ? "Your name" : role === "team" ? "Your team" : "Account"}
               </span>
-              {role === "employee" && (
+              {role !== "program" && (
                 <span className="rv-search-mini">
                   <SearchIcon size={13} />
                   <input aria-label="Filter people" placeholder="Filter" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -149,7 +149,7 @@ export default function Login({
               )}
             </div>
             <div
-              className={"rv-accounts" + (role === "employee" ? " scroll" : "")}
+              className={"rv-accounts" + (role !== "program" ? " scroll" : "")}
               role="radiogroup"
               aria-labelledby="account-label"
             >

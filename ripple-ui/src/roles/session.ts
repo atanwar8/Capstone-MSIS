@@ -7,8 +7,7 @@
  * the dependencies, with no budget, cost or workload. The leadership view
  * is cut. 9 Oct 2026: a team manager (a department head) signs in to their
  * team's page (TeamManagerView.tsx): their people, capacity, projects and
- * schedules, and the time-off requests sent to them. One team for now
- * (TEAM_MANAGER_TEAMS).
+ * schedules, and the time-off and staffing requests sent to them.
  *
  * HOW: a proof-of-concept sign-in, NOT access control. The person chooses a
  * role and an account; any password is accepted (7 Oct 2026, replacing the
@@ -25,8 +24,11 @@ import * as M from "../model";
 // The program manager, the employee and the team manager, each with their own view.
 export type RoleKey = "program" | "employee" | "team";
 
-/** The teams whose manager can sign in (9 Oct 2026: Search only, for now). */
-export const TEAM_MANAGER_TEAMS = ["search"];
+/*
+ * 9 Oct 2026: every team's manager can sign in (a staffing request goes to
+ * the manager of the person asked for, on any team). A manager of two
+ * teams (Search and Merchandising share one) has one account per team.
+ */
 
 export interface Session {
   role: RoleKey;
@@ -72,13 +74,16 @@ export const ROLE_META: Record<
 export function accountsFor(role: RoleKey) {
   // A team manager is the TEAM_MANAGER of one of the enabled teams (model.js
   // people, from the package's role assignments), with that team.
+  // Search is listed first: the demo's sample time-off requests are for
+  // Search, so the default account has something waiting.
   if (role === "team")
-    return TEAM_MANAGER_TEAMS.flatMap((teamId) => {
-      const t: any = M.team(teamId),
-        mgr: any = M.people.find((p: any) =>
-          p.roles.some((r: any) => r.role === "TEAM_MANAGER" && r.teams.includes(teamId)),
-        );
-      return t && mgr ? [{ id: mgr.id, name: mgr.name, title: mgr.title, teamId, teamName: t.name }] : [];
+    return [...M.teams].sort((a: any, b: any) => (b.id === "search" ? 1 : 0) - (a.id === "search" ? 1 : 0)).flatMap((t: any) => {
+      const mgr: any = M.people.find((p: any) =>
+        p.roles.some((r: any) => r.role === "TEAM_MANAGER" && r.teams.includes(t.id)),
+      );
+      // The account id names the team too, so a manager of two teams has
+      // two distinct accounts; userId is the person who signs in.
+      return mgr ? [{ id: `${mgr.id}@${t.id}`, userId: mgr.id, name: mgr.name, title: mgr.title, teamId: t.id, teamName: t.name }] : [];
     });
   if (role === "employee")
     return M.teams.flatMap((t: any) =>
@@ -100,7 +105,7 @@ export function signInAs(
     ok: true,
     session: {
       role,
-      userId: person.id,
+      userId: person.userId || person.id,
       ...(person.teamId ? { teamId: person.teamId } : {}),
       name: person.name,
       title: person.title,

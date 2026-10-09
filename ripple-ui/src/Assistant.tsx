@@ -4,8 +4,10 @@
  * yet, so a question gets a plain "not connected" reply.
  *
  * Left: the conversation, with example questions. Right: who on this project
- * is booked above 1 FTE (computed now, assistant.ts overAllocated; the
- * trigger for a staffing suggestion) and how a suggestion is approved.
+ * is booked above 1 FTE (assistant.ts overAllocated) with the people
+ * recommended to take the extra hours (staffing.ts recommendCover: none of
+ * them goes above 1 FTE), each with "Request person", which sends a staffing
+ * request to that person's team manager; and how a request is approved.
  */
 import React, { useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
@@ -13,9 +15,11 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Head, Icon, Person } from "./App";
 import * as M from "./model";
+import { toast } from "sonner";
 import { AssistantMessage, askAssistant, overAllocated } from "./assistant";
+import { recommendCover, requestStaffing, useStaffing } from "./staffing";
 
-export function AssistantPanel({ p, state }: any) {
+export function AssistantPanel({ p, state, me }: any) {
   const over = useMemo(() => overAllocated(p, state), [p, state]),
     first = over[0],
     // A person for the time-off example who is working, not over 1 FTE.
@@ -32,7 +36,8 @@ export function AssistantPanel({ p, state }: any) {
     ],
     [messages, setMessages] = useState<AssistantMessage[]>([]),
     [draft, setDraft] = useState(""),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    requests = useStaffing().filter((r) => r.projectId === p.id);
 
   const send = async (question: string) => {
     const q = question.trim();
@@ -109,31 +114,86 @@ export function AssistantPanel({ p, state }: any) {
             title="Over 1 FTE"
             subtitle={over.length ? `${over.length} on this project, next 8 weeks` : "Nobody on this project in the next 8 weeks"}
           />
-          {over.map((o) => (
-            <div className="assistant-over" key={o.person.id}>
-              <Person name={o.person.name} title={o.teamName} small />
-              <div className="assistant-over-figures">
-                <strong className="amber">
-                  {o.booked}h booked · {o.available ? `${o.available}h available` : "away"}
-                </strong>
-                <small>
-                  Week of {M.fmt(o.week)}
-                  {o.weeksOver > 1 ? ` · ${o.weeksOver} weeks over` : ""}
-                </small>
+          {over.map((o) => {
+            const friday = M.addDays(o.week, 4),
+              cover = recommendCover(o.person, o.teamId, o.week, o.booked - o.available, state),
+              approved = requests.filter((r) => r.forId === o.person.id && r.from === o.week && r.state === "APPROVED");
+            return (
+              <div className="assistant-over" key={o.person.id}>
+                <div className="assistant-over-head">
+                  <Person name={o.person.name} title={o.teamName} small />
+                  <div className="assistant-over-figures">
+                    <strong className="amber">
+                      {o.booked}h booked · {o.available ? `${o.available}h available` : "away"}
+                    </strong>
+                    <small>
+                      Week of {M.fmt(o.week)}
+                      {o.weeksOver > 1 ? ` · ${o.weeksOver} weeks over` : ""}
+                    </small>
+                  </div>
+                </div>
+                {approved.map((r) => (
+                  <p className="assistant-approved" key={r.id}>
+                    <Icon name="CircleCheck" size={14} />
+                    {r.personName} approved for {r.hours}h that week by {r.decidedBy}
+                  </p>
+                ))}
+                <h4>Recommended to take the extra hours</h4>
+                {cover.length ? (
+                  cover.map((c) => {
+                    const sent = requests.find((r) => r.personId === c.person.id && r.forId === o.person.id && r.from === o.week),
+                      manager = M.team(c.teamId)?.manager;
+                    return (
+                      <div className="assistant-candidate" key={c.person.id}>
+                        <Person
+                          name={c.person.name}
+                          title={`${c.person.title} · ${c.teamName}${c.relation ? ` · ${c.relation.toLowerCase()}` : ""}`}
+                          small
+                        />
+                        <small className="assistant-candidate-hours">
+                          {c.available - c.booked}h free that week · takes {c.hours}h
+                        </small>
+                        <Button
+                          size="sm"
+                          variant={sent ? "secondary" : "outline"}
+                          disabled={!!sent}
+                          title={sent ? undefined : `Sends a staffing request to ${manager}`}
+                          onClick={() => {
+                            requestStaffing({
+                              projectId: p.id,
+                              projectName: p.name,
+                              personId: c.person.id,
+                              personName: c.person.name,
+                              teamId: c.teamId,
+                              forId: o.person.id,
+                              forName: o.person.name,
+                              from: o.week,
+                              to: friday,
+                              hours: c.hours,
+                              requestedBy: me?.name || "The program manager",
+                            });
+                            toast.success(`Request sent to ${manager}: ${c.person.name}, ${c.hours}h in the week of ${M.fmt(o.week)}`);
+                          }}
+                        >
+                          {!sent ? "Request person" : sent.state === "PENDING" ? "Requested" : sent.state === "APPROVED" ? "Approved" : "Denied"}
+                        </Button>
+                      </div>
+                    );
+                  })
+                ) : (
+                  <p className="assistant-none">Nobody has enough free hours that week without going above 1 FTE.</p>
+                )}
               </div>
-              <Button size="sm" variant="outline" disabled title="Available once the assistant is connected">
-                Suggest cover
-              </Button>
-            </div>
-          ))}
+            );
+          })}
           {!over.length && <div className="empty-inline">Everyone's booked hours fit their available hours.</div>}
         </Card>
         <Card>
-          <Head title="How a staffing suggestion is approved" />
+          <Head title="How a staffing request works" />
           <ol className="assistant-steps">
-            <li>The assistant proposes a person from a team with spare hours for the work above 1 FTE.</li>
-            <li>That person's team manager approves or denies it under Staffing requests on their team page.</li>
-            <li>Once approved, the person joins the project team and their hours show in Workload.</li>
+            <li>Recommended people have enough free hours that week to take the extra work without going above 1 FTE themselves.</li>
+            <li>"Request person" sends a staffing request to that person's team manager, under Staffing requests on their team page.</li>
+            <li>Once approved, the person joins the project team for that week and their hours show in Team progress and Workload.</li>
           </ol>
         </Card>
       </div>

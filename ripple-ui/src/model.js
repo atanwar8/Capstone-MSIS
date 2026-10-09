@@ -266,7 +266,7 @@ export function projectStaff(p) {
   // Person-level allocation rows (a project planned in Ripple, such as the
   // sample "Search refresh"), for people with no assignment on this project.
   const assigned = new Set(Object.keys(byPerson));
-  for (const r of ALLOCATIONS)
+  for (const r of [...ALLOCATIONS, ...STAFFED])
     if (r.project_id === p.id && r.person_id && !assigned.has(r.person_id))
       (byPerson[r.person_id] ||= []).push({ from: r.from, to: r.to, commitmentId: null });
   const out = {};
@@ -491,6 +491,8 @@ export function initial() {
         people: s.people || [],
         availability: s.availability || [],
         changeLog: s.changeLog || [],
+        // 9 Oct 2026: cover approved through a staffing request (staffing.ts).
+        staffed: s.staffed || [],
       };
   } catch {}
   return {
@@ -509,6 +511,7 @@ export function initial() {
     people: [],
     availability: [],
     changeLog: [],
+    staffed: [],
   };
 }
 /*
@@ -538,6 +541,7 @@ export function applyEntered(state) {
   // records: the workspace already carries them in teams[].members, and the
   // seeded lists above are the offline bundle's, so nothing is laid over.
   if (LIVE) return;
+  STAFFED = state?.staffed || [];
   const people = state?.people || [],
     avail = state?.availability || [],
     key = JSON.stringify([people, avail]);
@@ -644,9 +648,18 @@ export function teamHealth(id, data) {
 // Offline, the sample project's person-level rows sit beside the launch's.
 export let ALLOCATIONS = [...allocations.rows, ...projectBStatic.allocations];
 export function allocationRows(state) {
-  if (!state) return ALLOCATIONS;
-  return mergeRows(ALLOCATIONS, stateRows(state.projects, state.allocations));
+  if (!state) return [...ALLOCATIONS, ...STAFFED];
+  // 9 Oct 2026: cover a team manager approved (staffing.ts) is a person-level
+  // row too, so it counts in Workload, capacity and the person sheet.
+  return mergeRows(ALLOCATIONS, stateRows(state.projects, state.allocations), state.staffed || []);
 }
+/*
+ * 9 Oct 2026: the approved cover rows of the state the screens are drawing
+ * (state.staffed, staffing.ts), set by applyEntered so readers that take no
+ * state (projectStaff) see them too. Offline only; connected, the service's
+ * workspace is the record.
+ */
+let STAFFED = [];
 /*
  * A person's capacity and allocated hours on one day. `state` is optional:
  * with it, the hours include the projects built in Ripple (PLAN rows);

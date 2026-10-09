@@ -1950,7 +1950,7 @@ export default function App({
                 9 Oct 2026: the Assistant tab, the interface for the AI
                 assistant (Assistant.tsx, assistant.ts); not connected yet.
               */}
-              {view === "assistant" && <AssistantPanel p={p} state={state} />}
+              {view === "assistant" && <AssistantPanel p={p} state={state} me={me} />}
             </>
           )}
           <footer className="workspace-footer">

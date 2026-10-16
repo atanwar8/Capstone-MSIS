@@ -5292,3 +5292,124 @@ fieldset:disabled textarea {
 .worklogs .workload-person [data-slot="table-cell"]:first-child {
   padding-left: 40px;
 }
+
+/* Dependencies (16 Oct 2026): collapsible waiting-team groups with a summary,
+   a flow connector between the two ends, and handoff states as pills. */
+.dep-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.dep-group-head .team-toggle {
+  gap: 9px;
+  font-size: 12.5px;
+  color: var(--foreground);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.dep-group-head .team-toggle strong {
+  font-weight: 600;
+}
+.dep-group-head .muted {
+  font-size: 11.5px;
+}
+.dep-team-avatar {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--secondary);
+  font-size: 10px;
+  font-weight: 600;
+}
+.dep-group-stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 11.5px;
+  color: var(--muted-foreground);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.dep-agreed {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.dep-table .dep-group,
+.dep-table .dep-group:hover {
+  background: var(--g-1d);
+}
+:root[data-theme="light"] .dep-table .dep-group,
+:root[data-theme="light"] .dep-table .dep-group:hover {
+  background: #fafafa;
+}
+.dep-flow-head {
+  text-align: center;
+}
+.dep-flow-head .text-action {
+  font-size: 11px;
+  font-weight: 400;
+}
+.dep-flow {
+  display: inline-flex;
+  align-items: center;
+  color: var(--muted-foreground);
+  width: 64px;
+}
+.dep-flow > i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--g-73);
+  flex-shrink: 0;
+}
+.dep-flow.at_risk > i {
+  background: #efa520;
+}
+.dep-flow.blocked > i {
+  background: #fa4758;
+}
+.dep-flow.done > i {
+  background: var(--g-c9);
+}
+.dep-flow > span {
+  flex: 1;
+  height: 0;
+  border-top: 1.5px dashed currentColor;
+  opacity: 0.55;
+  margin: 0 -3px 0 4px;
+}
+.dep-flow.agreed > span {
+  border-top-style: solid;
+  opacity: 0.8;
+}
+.dep-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--muted-foreground);
+}
+.handoff-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--secondary);
+  color: var(--foreground);
+  white-space: nowrap;
+}
+.handoff-pill.ok {
+  color: var(--t-4fcb96);
+  background: color-mix(in srgb, var(--t-4fcb96) 13%, transparent);
+}
+.dep-table .dep-group ~ tr:not(.dep-group) [data-slot="table-cell"]:first-child {
+  padding-left: 44px;
+}

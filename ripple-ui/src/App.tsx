@@ -16,7 +16,9 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  CalendarClock,
   ChevronsDownUp,
+  Handshake,
   ChevronsUpDown,
   Circle,
   CircleCheck,
@@ -81,7 +83,9 @@ const Icons = {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  CalendarClock,
   ChevronsDownUp,
+  Handshake,
   ChevronsUpDown,
   Circle,
   CircleCheck,
@@ -476,6 +480,8 @@ export default function App({
     // filtered the table to (null = every team).
     [depView, setDepView] = useState("table"),
     [depTeam, setDepTeam] = useState<string | null>(null),
+    // 16 Oct 2026: Dependencies groups (one per waiting team) start collapsed.
+    [openDepGroups, setOpenDepGroups] = useState<string[]>([]),
     // P15/P17: the person whose sheet is open, and the week it reads, so a
     // Workload row opens the week on screen and an org node opens the
     // snapshot week.
@@ -1886,11 +1892,19 @@ export default function App({
                       }}
                     />
                   ) : (
-                  <Table>
+                  <Table className="dep-table">
                     <TableHeader>
                       <TableRow>
                         <TableHead>Upstream deliverable</TableHead>
-                        <TableHead />
+                        <TableHead className="dep-flow-head">
+                          <button
+                            className="text-action"
+                            onClick={() => setOpenDepGroups(openDepGroups.length ? [] : depGroups.map(([id]) => id))}
+                          >
+                            <Icon name={openDepGroups.length ? "ChevronsDownUp" : "ChevronsUpDown"} size={13} />
+                            {openDepGroups.length ? "Collapse all" : "Expand all"}
+                          </button>
+                        </TableHead>
                         <TableHead>Downstream deliverable</TableHead>
                         <TableHead>Relationship</TableHead>
                         <TableHead>Handoff</TableHead>
@@ -1902,13 +1916,60 @@ export default function App({
                         5"), then that team's dependency rows, unchanged. The
                         header uses the sheet-eyebrow grey; no new colour.
                       */}
-                      {depGroups.flatMap(([teamId, teamName, deps]) => [
-                        <TableRow key={"group-" + teamId} className="group-row">
+                      {/*
+                        16 Oct 2026 (product owner's notes): each waiting team is
+                        a collapsible group, closed until selected, with a summary
+                        of its links (how many upstreams are blocked or at risk,
+                        how many handoffs are agreed). Filtering from the map
+                        opens that team's group.
+                      */}
+                      {depGroups.flatMap(([teamId, teamName, deps]) => {
+                        const open = openDepGroups.includes(teamId) || !!depTeam,
+                          toggle = () =>
+                            setOpenDepGroups(open ? openDepGroups.filter((x) => x !== teamId) : [...openDepGroups, teamId]),
+                          ups = deps.map((d) => cs.find((c) => c.id === d.predecessor)).filter(Boolean),
+                          upBlocked = ups.filter((c) => M.status(c, p.data).level === "blocked").length,
+                          upRisk = ups.filter((c) => M.status(c, p.data).level === "at_risk").length,
+                          agreed = deps.filter((d) => /AGREED|ACCEPTED|DELIVERED|RECEIVED/.test(M.latestHandoff(p.data, d.id)?.state || "")).length;
+                        return [
+                        <TableRow key={"group-" + teamId} className={"group-row dep-group clickable" + (open ? " open" : "")} onClick={toggle}>
                           <TableCell colSpan={5}>
-                            {teamName} · waits on {deps.length}
+                            <div className="dep-group-head">
+                              <button
+                                className="team-toggle"
+                                aria-expanded={open}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  toggle();
+                                }}
+                              >
+                                <Icon name="ChevronRight" size={14} className="disclosure" />
+                                <span className="dep-team-avatar">{teamName.slice(0, 1)}</span>
+                                <strong>{teamName}</strong>
+                                <span className="muted">waits on {deps.length}</span>
+                              </button>
+                              <span className="dep-group-stats">
+                                {upBlocked > 0 && (
+                                  <span className="metric-flag blocked">
+                                    <i />
+                                    {upBlocked} blocked
+                                  </span>
+                                )}
+                                {upRisk > 0 && (
+                                  <span className="metric-flag at_risk">
+                                    <i />
+                                    {upRisk} at risk
+                                  </span>
+                                )}
+                                <span className="dep-agreed">
+                                  <Icon name="Handshake" size={13} />
+                                  {agreed} of {deps.length} agreed
+                                </span>
+                              </span>
+                            </div>
                           </TableCell>
                         </TableRow>,
-                        ...deps.map((d) => {
+                        ...(open ? deps : []).map((d) => {
                         const a = cs.find((c) => c.id === d.predecessor),
                           b = cs.find((c) => c.id === d.successor),
                           h = M.latestHandoff(p.data, d.id);
@@ -1939,7 +2000,24 @@ export default function App({
                               </span>
                             </TableCell>
                             <TableCell>
-                              <Icon name="ArrowRight" size={16} />
+                              {/*
+                                16 Oct 2026: the plain arrow becomes a flow
+                                connector: the dot takes the upstream's status
+                                colour, the line is solid once the handoff is
+                                agreed and dashed while it is not.
+                              */}
+                              <span
+                                className={
+                                  "dep-flow " +
+                                  (a ? M.status(a, p.data).level : "") +
+                                  (/AGREED|ACCEPTED|DELIVERED|RECEIVED/.test(h?.state || "") ? " agreed" : "")
+                                }
+                                aria-hidden="true"
+                              >
+                                <i />
+                                <span />
+                                <Icon name="ChevronRight" size={13} />
+                              </span>
                             </TableCell>
                             <TableCell>
                               <span className="dep-end">
@@ -1953,11 +2031,10 @@ export default function App({
                               </span>
                             </TableCell>
                             <TableCell>
-                              <Badge variant="secondary">
-                                {d.schedule_bearing
-                                  ? "Schedule"
-                                  : "Informational"}
-                              </Badge>
+                              <span className="dep-kind">
+                                <Icon name={d.schedule_bearing ? "CalendarClock" : "Info"} size={13} />
+                                {d.schedule_bearing ? "Schedule" : "Informational"}
+                              </span>
                             </TableCell>
                             <TableCell>
                               {/*
@@ -1979,8 +2056,13 @@ export default function App({
                                   Review required
                                   <Icon name="ChevronDown" size={13} />
                                 </button>
+                              ) : h?.state ? (
+                                <span className={"handoff-pill" + (/AGREED|ACCEPTED|DELIVERED|RECEIVED/.test(h.state) ? " ok" : "")}>
+                                  {/AGREED|ACCEPTED|DELIVERED|RECEIVED/.test(h.state) && <Icon name="Check" size={12} />}
+                                  {h.state.charAt(0) + h.state.slice(1).toLowerCase().replaceAll("_", " ")}
+                                </span>
                               ) : (
-                                h?.state?.replaceAll("_", " ") || "—"
+                                <span className="muted">No handoff yet</span>
                               )}
                             </TableCell>
                           </TableRow>
@@ -1999,7 +2081,8 @@ export default function App({
                           </React.Fragment>
                         );
                         }),
-                      ])}
+                      ];
+                      })}
                     </TableBody>
                   </Table>
                   )}

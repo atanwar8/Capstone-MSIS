@@ -2646,6 +2646,83 @@ function GateSignoffs({ ms, p, state, me, update }: any) {
     </div>
   );
 }
+/*
+ * 16 Oct 2026 (product owner's note: the checkpoint cards were "very
+ * cluttered"): the shared checkpoints as one quiet list, in date order, in the
+ * manner of the Kibo UI Gantt sidebar. A row reads date, name, computed status
+ * (M.gateStatus, never stored, I-13), a sign-off meter (M.gateSignoffs) and
+ * how many criteria are met; a "Today" rule separates passed from upcoming.
+ * Opening a row shows what the cards showed before, unchanged: the sign-off
+ * panel (with Sign for the approver previewing, P8) and the criteria.
+ */
+function CheckpointList({ p, state, me, update }: any) {
+  const [open, setOpen] = useState<string | null>(null);
+  const gates = [...p.data.milestones].sort((a, b) => String(a.planned_date).localeCompare(String(b.planned_date))),
+    firstUpcoming = gates.findIndex((g) => g.planned_date >= M.SNAPSHOT);
+  return (
+    <div className="checkpoints" role="list">
+      {gates.map((g, i) => {
+        const so = M.gateSignoffs(g, state),
+          level = M.gateStatus(g, p.data).level,
+          criteria = g.criteria || [],
+          met = criteria.filter((c) => c.state === "MET").length,
+          isOpen = open === g.id,
+          passed = g.state === "PASSED";
+        return (
+          <React.Fragment key={g.id}>
+            {i === firstUpcoming && (
+              <div className="checkpoint-today" role="presentation">
+                <span>Today · {M.fmt(M.SNAPSHOT)}</span>
+              </div>
+            )}
+            <div role="listitem" className={"checkpoint" + (isOpen ? " open" : "") + (passed ? " passed" : "")}>
+              <button className="checkpoint-row" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : g.id)}>
+                <Icon name="ChevronRight" size={14} className="disclosure" />
+                <span className={"checkpoint-mark " + level}>
+                  <Icon name={passed ? "Check" : "Flag"} size={11} />
+                </span>
+                <span className="checkpoint-date">{M.fmt(g.planned_date)}</span>
+                <strong className="checkpoint-name">{g.name}</strong>
+                <Status value={level} />
+                <span className="checkpoint-meta checkpoint-signed">
+                  {so.total > 0 ? (
+                    <>
+                      <span className="mini-meter" aria-hidden="true">
+                        <i style={{ width: `${(so.signed / so.total) * 100}%` }} />
+                      </span>
+                      {so.signed}/{so.total} signed
+                    </>
+                  ) : (
+                    "No sign-off"
+                  )}
+                </span>
+                <span className="checkpoint-meta">
+                  {met}/{criteria.length} criteria
+                </span>
+              </button>
+              {isOpen && (
+                <div className="checkpoint-detail">
+                  <GateSignoffs ms={g} p={p} state={state} me={me} update={update} />
+                  {criteria.length > 0 && (
+                    <div className="checkpoint-criteria">
+                      <span className="checkpoint-label">Criteria</span>
+                      {criteria.map((ac, k) => (
+                        <p key={ac.id || k}>
+                          <Icon name={ac.state === "MET" ? "CircleCheck" : "Circle"} size={13} />
+                          {ac.text}
+                        </p>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </React.Fragment>
+        );
+      })}
+    </div>
+  );
+}
 function Timeline({ p, state, update, me, highlight, onClearHighlight }: any) {
   return (
     <Card className="timeline-card">
@@ -2660,48 +2737,7 @@ function Timeline({ p, state, update, me, highlight, onClearHighlight }: any) {
         title="Shared checkpoints"
         subtitle="Formal criteria for moving into the next stage"
       />
-      <div className="milestone-grid">
-        {p.data.milestones.map((g) => (
-          <div key={g.id}>
-            <Icon
-              name={g.state === "PASSED" ? "CircleCheck" : "Flag"}
-              size={18}
-            />
-            <small>{M.fmt(g.planned_date)}</small>
-            <strong>{g.name}</strong>
-            <Status value={M.gateStatus(g, p.data).level} />
-            {/*
-              P8 (wireframe build, 18 Sep 2026): who must sign this gate and
-              who has. The required signers are the GATE_APPROVER role
-              assignments PKG-0002 records against the milestone (one per
-              accountable team; G4 needs three, G2C two, most gates one), and
-              a signer's state is the outcome of their own GATE_OUTCOME
-              approval, or pending when they have not recorded one
-              (M.gateSignoffs). Construction is the design-lab pick F03 A:
-              Linear property rows inside the card, team and person on the
-              left, state word and date at the right, so "who has not signed"
-              is readable without opening anything. A contract that changed
-              without the receiver re-agreeing is shown as a separate
-              "Blocked by" line, because a handoff is not an approval (17 Sep
-              evaluation, screen 5). Computed on every render (I-13); no
-              sponsor approval is implied by any synthetic row.
-            */}
-            <GateSignoffs ms={g} p={p} state={state} me={me} update={update} />
-            <details className="gate-criteria">
-              <summary>View criteria ({g.criteria?.length || 0})</summary>
-              {g.criteria?.map((ac, i) => (
-                <p key={ac.id || i}>
-                  <Icon
-                    name={ac.state === "MET" ? "CircleCheck" : "Circle"}
-                    size={12}
-                  />
-                  {ac.text}
-                </p>
-              ))}
-            </details>
-          </div>
-        ))}
-      </div>
+      <CheckpointList p={p} state={state} me={me} update={update} />
     </Card>
   );
 }

@@ -5413,3 +5413,159 @@ fieldset:disabled textarea {
 .dep-table .dep-group ~ tr:not(.dep-group) [data-slot="table-cell"]:first-child {
   padding-left: 44px;
 }
+
+/* Shared checkpoints as a list (16 Oct 2026), Kibo Gantt sidebar manner:
+   one row per gate, date order, a Today rule, details on open. */
+.checkpoints {
+  margin: 0 21px 21px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.checkpoint + .checkpoint,
+.checkpoint-today + .checkpoint {
+  border-top: 1px solid var(--border);
+}
+.checkpoint-row {
+  display: grid;
+  grid-template-columns: 14px 22px 58px minmax(0, 1fr) 96px 112px 76px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 16px;
+  text-align: left;
+  font-size: 12.5px;
+}
+.checkpoint-row:hover,
+.checkpoint.open .checkpoint-row {
+  background: var(--accent);
+}
+.checkpoint.passed .checkpoint-name,
+.checkpoint.passed .checkpoint-date {
+  color: var(--muted-foreground);
+}
+.checkpoint-mark {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--secondary);
+  color: var(--muted-foreground);
+}
+.checkpoint.passed .checkpoint-mark {
+  background: var(--foreground);
+  color: var(--background);
+}
+.checkpoint-mark.at_risk {
+  color: #efa520;
+}
+.checkpoint-mark.blocked {
+  color: #fa4758;
+}
+.checkpoint-date {
+  font-size: 11.5px;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+.checkpoint-name {
+  font-weight: 500;
+  color: var(--foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.checkpoint-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 11.5px;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.checkpoint-signed {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.mini-meter {
+  width: 36px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--secondary);
+  overflow: hidden;
+}
+.mini-meter i {
+  display: block;
+  height: 100%;
+  background: var(--foreground);
+  border-radius: inherit;
+}
+.checkpoint-today {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 26px;
+  padding: 0 16px;
+  border-top: 1px solid var(--border);
+}
+.checkpoint-today::after {
+  content: "";
+  flex: 1;
+  border-top: 1px dashed var(--g-73);
+}
+.checkpoint-today span {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  font-size: 10px;
+  color: var(--muted-foreground);
+}
+.checkpoint-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  padding: 6px 16px 18px 76px;
+  background: var(--accent);
+}
+.checkpoint-detail .gate-signoffs {
+  margin: 0;
+}
+.checkpoint-label {
+  display: block;
+  font-size: 11px;
+  color: var(--muted-foreground);
+  margin: 10px 0 8px;
+}
+.checkpoint-criteria p {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 12px;
+  line-height: 1.5;
+  margin-bottom: 6px;
+  color: var(--foreground);
+}
+.checkpoint-criteria svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: var(--muted-foreground);
+}
+@media (max-width: 760px) {
+  .checkpoint-row {
+    grid-template-columns: 14px 22px minmax(0, 1fr) auto;
+  }
+  .checkpoint-row .status {
+    justify-self: end;
+  }
+  .checkpoint-date,
+  .checkpoint-meta {
+    display: none;
+  }
+  .checkpoint-detail {
+    grid-template-columns: 1fr;
+    padding-left: 16px;
+  }
+}

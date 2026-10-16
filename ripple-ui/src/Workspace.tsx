@@ -45,9 +45,14 @@ const fmtYear = (d: string) => (d ? `${M.fmt(d)}, ${d.slice(0, 4)}` : "Not set")
 
 /*
  * One project tile, shared by the program manager's workspace and the
- * employee's "My projects": the name, one count, the estimated completion and
- * a footer saying what a click does. `selected` marks the tile whose detail
- * is shown below it (the employee view).
+ * employee's "My projects". 16 Oct 2026 (product owner: "make this look
+ * cleaner"): in the headline cards' style. The name with the forecast badge
+ * (On target / Nd late, M.launchForecast), the delivery progress (the
+ * Overview's figure: the average of M.pct over live deliverables) with its
+ * bar, the blocked and at-risk counts (M.status, computed, I-13), then the
+ * count and the completion date side by side, and a footer saying what a
+ * click does. `selected` marks the tile whose detail is shown below it (the
+ * employee view).
  */
 export function ProjectTile({ p, count, footer, selected, onClick }: {
   p: any;
@@ -56,7 +61,14 @@ export function ProjectTile({ p, count, footer, selected, onClick }: {
   selected?: boolean;
   onClick: () => void;
 }) {
-  const done = estimatedCompletion(p);
+  const done = estimatedCompletion(p),
+    forecast = M.launchForecast(p),
+    live = (p.data?.commitments || []).filter((c: any) => c.state !== "CANCELLED"),
+    progress = Math.round(live.reduce((n: number, c: any) => n + M.pct(c), 0) / Math.max(1, live.length)),
+    complete = live.filter(M.done).length,
+    levels = live.map((c: any) => M.status(c, p.data).level),
+    blocked = levels.filter((l: string) => l === "blocked").length,
+    atRisk = levels.filter((l: string) => l === "at_risk").length;
   return (
     <button
       className={"project-tile" + (selected ? " on" : "")}
@@ -64,16 +76,59 @@ export function ProjectTile({ p, count, footer, selected, onClick }: {
       onClick={onClick}
     >
       <Card>
-        <h3>{p.name}</h3>
-        <div className="project-tile-facts">
+        <div className="pt-head">
+          <span className="metric-icon">
+            <Icon name="FolderKanban" size={15} />
+          </span>
+          <h3>{p.name}</h3>
+          {forecast && (
+            <span className={"metric-badge " + (forecast.days > 0 ? "danger" : "ok")}>
+              {forecast.days === 0 ? "On target" : forecast.days > 0 ? `${forecast.days}d late` : `${-forecast.days}d early`}
+            </span>
+          )}
+        </div>
+        <div className="pt-progress">
+          <strong>{progress}%</strong>
+          <span>
+            {complete} of {live.length} deliverables complete
+          </span>
+        </div>
+        <div className="pt-bar" aria-hidden="true">
+          <i style={{ width: `${progress}%` }} />
+        </div>
+        <div className="pt-flags">
+          {blocked || atRisk ? (
+            <>
+              {blocked > 0 && (
+                <span className="metric-flag blocked">
+                  <i />
+                  {blocked} blocked
+                </span>
+              )}
+              {atRisk > 0 && (
+                <span className="metric-flag at_risk">
+                  <i />
+                  {atRisk} at risk
+                </span>
+              )}
+            </>
+          ) : (
+            <span>None flagged</span>
+          )}
+        </div>
+        <div className="pt-facts">
           <div>
-            <Icon name={count.icon} size={15} />
-            <span>{count.label}</span>
+            <span>
+              <Icon name={count.icon} size={13} />
+              {count.label}
+            </span>
             <strong>{count.value}</strong>
           </div>
           <div>
-            <Icon name="CalendarCheck" size={15} />
-            <span>{done.computed ? "Estimated completion" : "Target completion"}</span>
+            <span>
+              <Icon name="CalendarCheck" size={13} />
+              {done.computed ? "Est. completion" : "Target"}
+            </span>
             <strong>{fmtYear(done.date)}</strong>
           </div>
         </div>

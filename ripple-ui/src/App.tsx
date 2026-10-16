@@ -30,6 +30,7 @@ import {
   FileUp,
   Ellipsis,
   FileCheck2,
+  FolderKanban,
   Flag,
   KeyRound,
   GitBranch,
@@ -97,6 +98,7 @@ const Icons = {
   FileUp,
   Ellipsis,
   FileCheck2,
+  FolderKanban,
   Flag,
   GitBranch,
   GitPullRequest,
@@ -294,12 +296,30 @@ export function Icon({ name, size = 18, ...props }: any) {
   const C = Icons[name] || Icons.Circle;
   return <C size={size} strokeWidth={1.65} {...props} />;
 }
-export function Person({ name, title, small = false }: any) {
+/*
+ * 16 Oct 2026 (product owner: "this is the icon I want everywhere"): a team is
+ * drawn with its own sidebar icon (model.js team.icon), never its initial, so
+ * Search looks the same in the sidebar, Team progress, Workload, Dependencies
+ * and the map.
+ */
+export function TeamIcon({ id, size = 15, className = "" }: any) {
+  return (
+    <span className={"team-icon " + className} aria-hidden="true">
+      <Icon name={M.team(id)?.icon || "UsersRound"} size={size} />
+    </span>
+  );
+}
+// `teamId` draws the team's icon in place of the initials (a team row).
+export function Person({ name, title, small = false, teamId }: any) {
   return (
     <div className="person">
-      <Avatar className={small ? "avatar small" : "avatar"}>
-        <AvatarFallback>{M.initials(name || "?")}</AvatarFallback>
-      </Avatar>
+      {teamId != null ? (
+        <TeamIcon id={teamId} size={small ? 13 : 15} className={small ? "avatar small" : "avatar"} />
+      ) : (
+        <Avatar className={small ? "avatar small" : "avatar"}>
+          <AvatarFallback>{M.initials(name || "?")}</AvatarFallback>
+        </Avatar>
+      )}
       <span>
         <strong>{name}</strong>
         {title && <small>{title}</small>}
@@ -1417,7 +1437,7 @@ export default function App({
                         <span className="team-summary">
                           <span className="team-stack" aria-hidden="true">
                             {p.teamIds.slice(0, 4).map((id) => (
-                              <span key={id}>{String(M.team(id)?.name || "?").slice(0, 1)}</span>
+                              <TeamIcon key={id} id={id} size={11} />
                             ))}
                           </span>
                           <span>
@@ -1530,6 +1550,7 @@ export default function App({
                                   <Icon name="ChevronRight" size={14} className="disclosure" />
                                   <Person
                                     name={t.name}
+                                    teamId={id}
                                     title={`${t.manager} · ${people.length} ${people.length === 1 ? "person" : "people"} on this project`}
                                   />
                                 </button>
@@ -1966,7 +1987,7 @@ export default function App({
                                 }}
                               >
                                 <Icon name="ChevronRight" size={14} className="disclosure" />
-                                <span className="dep-team-avatar">{teamName.slice(0, 1)}</span>
+                                <TeamIcon id={teamId} size={13} className="dep-team-avatar" />
                                 <strong>{teamName}</strong>
                                 <span className="muted">waits on {deps.length}</span>
                               </button>
@@ -1984,7 +2005,6 @@ export default function App({
                                   </span>
                                 )}
                                 <span className="dep-agreed">
-                                  <Icon name="Handshake" size={13} />
                                   {agreed} of {deps.length} agreed
                                 </span>
                               </span>
@@ -2360,7 +2380,7 @@ function Workload({ p, state, showTeam, me, openPerson }: any) {
             }}
           >
             <Icon name="ChevronRight" size={14} className="disclosure" />
-            <Person name={g.team.name} title={`${g.members.length} ${g.members.length === 1 ? "person" : "people"} · ${g.team.manager}`} />
+            <Person name={g.team.name} teamId={g.team.id} title={`${g.members.length} ${g.members.length === 1 ? "person" : "people"} · ${g.team.manager}`} />
           </button>
         </TableCell>
         {g.day.map((x, i) => (

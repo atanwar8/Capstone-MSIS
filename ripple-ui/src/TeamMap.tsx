@@ -53,6 +53,7 @@ import "@xyflow/react/dist/style.css";
 import { RotateCcw } from "lucide-react";
 import * as M from "./model";
 import { useTheme } from "./theme";
+import { TeamIcon } from "./App";
 
 const HEALTH_COLOUR: Record<string, string> = { blocked: "#fa4758", at_risk: "#efa520", done: "#c9c9c9", on_plan: "#737373" };
 const storeKey = (projectId: string) => `ripple.map.v1.${projectId}`;
@@ -72,15 +73,16 @@ function writeLayout(projectId: string, layout: Record<string, { x: number; y: n
   }
 }
 
-type TeamData = { name: string; health: string; hub: boolean; links: number };
+type TeamData = { id: string; name: string; health: string; hub: boolean; links: number };
 // One team on the canvas: its health colours the border and the dot (the
 // sidebar's roll-up, M.teamHealth); a hub (most cross-team links) is bolder.
 function TeamNode({ data }: NodeProps<Node<TeamData>>) {
   return (
     <div className={"flow-team " + data.health + (data.hub ? " hub" : "")}>
       <Handle type="target" position={Position.Top} className="flow-handle" isConnectable={false} />
-      <i style={{ background: HEALTH_COLOUR[data.health] || HEALTH_COLOUR.on_plan }} />
+      <TeamIcon id={data.id} size={13} />
       <span>{data.name}</span>
+      <i style={{ background: HEALTH_COLOUR[data.health] || HEALTH_COLOUR.on_plan }} />
       <small>{data.links}</small>
       <Handle type="source" position={Position.Bottom} className="flow-handle" isConnectable={false} />
     </div>
@@ -162,6 +164,7 @@ function TeamFlow({ p, onTeam }: any) {
           type: "team",
           position: layout[id] || computed[id],
           data: {
+            id,
             name: String(M.team(id)?.name || id),
             health: view.health[id] || "on_plan",
             hub: view.hubs.includes(id),

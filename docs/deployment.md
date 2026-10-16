@@ -1,6 +1,8 @@
 # Deployment: Vercel + Supabase
 
 How Ripple runs in the cloud, set up on 15 Oct 2026 (branch `codex/cloud-launch`).
+Live at **https://msis-capstone.vercel.app** (production follows `codex/cloud-launch` until the
+pull request merges; then switch Settings → Environments → Production → Branch Tracking to `main`).
 Locally nothing changes: SQLite, `uvicorn` and `npm run dev`, as in
 [`development.md`](development.md).
 

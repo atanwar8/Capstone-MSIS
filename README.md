@@ -4,7 +4,7 @@ Ripple is a proof of concept for the **IU Kelley MSIS Capstone (S546, Fall 2026)
 
 > **All data is synthetic.** No real people, teams, systems, dates or metrics appear anywhere, and nothing here is sponsor-approved. The sign-in page chooses who is acting in the demo (any password works); it is not authentication.
 
-**Live demo:** deployed on Vercel as `msis-capstone` (see [`docs/deployment.md`](docs/deployment.md) for the address and how it is set up).
+**Live demo:** https://msis-capstone.vercel.app (Vercel project `msis-capstone`, database on Supabase; how it is set up: [`docs/deployment.md`](docs/deployment.md)).
 
 ## How it fits together
 

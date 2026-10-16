@@ -10,8 +10,8 @@ from one rule, so the two can never drift apart:
           tint; the base tokens are main's index.css :root (frozen palette, D1).
   Light — the same scale mirrored, Apple/Vercel style: the page is #f5f5f7,
           surfaces up to #1d become white cards, hairlines (#1e–#40) become
-          #f0f0f0–#d8d8d8, brighter greys invert (255 - level), so text stays
-          dark and in proportion. Tinted text keeps its hue, darkened until it
+          #f0f0f0–#d8d8d8, and text greys are pulled toward the #1d ink
+          (#1d + (255 - level) / 2), so text reads black, not grey. Tinted text keeps its hue, darkened until it
           reaches 4.5:1 on white (WCAG AA); status dots keep their own colours.
 
 The token list is read from the current theme.css, so a token added there by
@@ -40,7 +40,12 @@ def light_level(v):
         return 0xf5 if v <= 0x0b else 0xff if v >= 0x17 else round(0xf5 + (v - 0x0b) * 10 / 12)
     if v <= 0x40:                                   # hairlines and raised fills
         return round(0xf0 - (v - 0x1d) * 0x18 / 0x23)
-    return 255 - v                                  # text and icons invert
+    # Text and icons (16 Oct 2026, product owner: "in light mode the texts are
+    # gray … the text should be black"): instead of a plain mirror (a #999
+    # secondary text becoming #666), every text grey is pulled toward the
+    # near-black ink, so main text reads near-black and the softest text stays
+    # above 4.5:1 on white.
+    return round(0x1d + (0xff - v) * 0.5)
 
 hx = lambda v: f"#{v:02x}{v:02x}{v:02x}"
 
@@ -51,7 +56,7 @@ def light_tint(rgb):
     while True:
         rr, gg, bb = colorsys.hls_to_rgb(h, l, s)
         out = "#" + "".join(f"{round(c * 255):02x}" for c in (rr, gg, bb))
-        if contrast(out, "#ffffff") >= 4.6 or l <= 0.05:
+        if contrast(out, "#ffffff") >= 4.85 or l <= 0.05:
             return out
         l -= 0.01
 
@@ -74,17 +79,20 @@ base_dark = {"--background": "#0b0b0b", "--foreground": "#ededed", "--card": "#1
              "--surface-glass": "rgba(23, 23, 23, 0.92)", "--surface-glass-2": "rgba(18, 18, 18, 0.9)"}
 base_light = {"--background": "#f5f5f7", "--foreground": "#1d1d1f", "--card": "#ffffff", "--popover": "#ffffff",
               "--primary": "#1d1d1f", "--primary-foreground": "#ffffff", "--secondary": "#f0f0f2", "--muted": "#f0f0f2",
-              "--muted-foreground": "#6e6e73", "--accent": "#ececee", "--border": "#e5e5e7", "--outline": "#e5e5e7",
+              "--muted-foreground": "#48484c", "--accent": "#ececee", "--border": "#e5e5e7", "--outline": "#e5e5e7",
               "--color-ring": "#86868b",
               "--surface-glass": "rgba(255, 255, 255, 0.88)", "--surface-glass-2": "rgba(245, 245, 247, 0.88)"}
 rv_dark = {"--s0": "#101010", "--s1": "#141414", "--s2": "#1a1a1a", "--s3": "#202020", "--ln": "#262626",
            "--ln2": "#333333", "--mut": "#979797", "--dim": "#6a6a6a", "--fg": "#ededed"}
 rv_light = {"--s0": "#f5f5f7", "--s1": "#fafafa", "--s2": "#ffffff", "--s3": "#ececee", "--ln": "#e5e5e7",
-            "--ln2": "#d2d2d7", "--mut": "#6e6e73", "--dim": "#86868b", "--fg": "#1d1d1f"}
+            "--ln2": "#d2d2d7", "--mut": "#48484c", "--dim": "#636366", "--fg": "#1d1d1f"}
 block = lambda d: "\n".join(f"  {k}: {v};" for k, v in d.items())
 
-checks = [("muted text on card, dark", "#979797", "#171717"), ("muted text on card, light", "#6e6e73", "#ffffff"),
-          ("body text, light", "#1d1d1f", "#ffffff"), ("muted text on page, light", "#6e6e73", "#f5f5f7")]
+checks = [("muted text on card, dark", "#979797", "#171717"), ("muted text on card, light", "#48484c", "#ffffff"),
+          ("body text, light", "#1d1d1f", "#ffffff"), ("muted text on page, light", "#48484c", "#f5f5f7"),
+          ("softest text grey (--g-66) light", hx(light_level(0x66)), "#ffffff"),
+          ("secondary text (--g-99) light", hx(light_level(0x99)), "#ffffff"),
+          ("main text (--g-ee) light", hx(light_level(0xee)), "#ffffff")]
 checks += [(f"--t-{t} light on white", light_tint(t), "#ffffff") for t in t_tokens]
 report = "\n".join(f" *   {n}: {a} on {b} = {contrast(a, b):.1f}:1" for n, a, b in checks)
 
@@ -96,7 +104,8 @@ out = f"""/*
  * neutral greys with no tint). The warm tint added on 9 Oct is removed at the product owner's
  * request ("take it back to that same black color").
  * Light mirrors the same scale in neutral Apple/Vercel-style values: a #f5f5f7 page, white
- * cards, #e5e5e7 hairlines, #1d1d1f text. Status colours (amber #efa520, red #fa4758, on-track
+ * cards, #e5e5e7 hairlines, #1d1d1f text; every text grey is pulled toward that ink (16 Oct),
+ * so light-mode text reads black, not grey. Status colours (amber #efa520, red #fa4758, on-track
  * #737373, done #c9c9c9) are the same dots in both themes; tinted text is darkened in light to
  * keep 4.5:1. Measured contrast:
 {report}

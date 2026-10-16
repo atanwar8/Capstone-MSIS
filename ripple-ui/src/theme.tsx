@@ -54,12 +54,12 @@ export function useTheme(): Theme {
  * by the same rule tools/gen-theme.py writes into theme.css (16 Oct 2026): in
  * dark the grey is exactly its original value (no tint); in light, surfaces up
  * to #1d become the page and white cards, hairlines up to #40 become light
- * greys, and brighter greys invert. The on-track status grey #737373 keeps its
+ * greys, and text greys are pulled toward the near-black ink. The on-track status grey #737373 keeps its
  * value in both themes.
  */
 const hex = (v: number) => "#" + Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0").repeat(3);
 const lightLevel = (v: number) =>
-  v <= 0x1d ? (v <= 0x0b ? 0xf5 : v >= 0x17 ? 0xff : 0xf5 + ((v - 0x0b) * 10) / 12) : v <= 0x40 ? 0xf0 - ((v - 0x1d) * 0x18) / 0x23 : 255 - v;
+  v <= 0x1d ? (v <= 0x0b ? 0xf5 : v >= 0x17 ? 0xff : 0xf5 + ((v - 0x0b) * 10) / 12) : v <= 0x40 ? 0xf0 - ((v - 0x1d) * 0x18) / 0x23 : 0x1d + (0xff - v) * 0.5;
 export function grey(code: string, t: Theme): string {
   const h = code.replace("#", ""),
     v = parseInt(h.length === 3 ? h[0] + h[0] : h.slice(0, 2), 16);

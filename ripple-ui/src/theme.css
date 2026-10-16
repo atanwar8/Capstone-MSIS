@@ -6,23 +6,27 @@
  * neutral greys with no tint). The warm tint added on 9 Oct is removed at the product owner's
  * request ("take it back to that same black color").
  * Light mirrors the same scale in neutral Apple/Vercel-style values: a #f5f5f7 page, white
- * cards, #e5e5e7 hairlines, #1d1d1f text. Status colours (amber #efa520, red #fa4758, on-track
+ * cards, #e5e5e7 hairlines, #1d1d1f text; every text grey is pulled toward that ink (16 Oct),
+ * so light-mode text reads black, not grey. Status colours (amber #efa520, red #fa4758, on-track
  * #737373, done #c9c9c9) are the same dots in both themes; tinted text is darkened in light to
  * keep 4.5:1. Measured contrast:
  *   muted text on card, dark: #979797 on #171717 = 6.1:1
- *   muted text on card, light: #6e6e73 on #ffffff = 5.1:1
+ *   muted text on card, light: #48484c on #ffffff = 9.1:1
  *   body text, light: #1d1d1f on #ffffff = 16.8:1
- *   muted text on page, light: #6e6e73 on #f5f5f7 = 4.7:1
- *   --t-4fcb96 light on white: #238159 on #ffffff = 4.8:1
- *   --t-56cf9b light on white: #22835a on #ffffff = 4.7:1
- *   --t-72d8b0 light on white: #21815b on #ffffff = 4.8:1
- *   --t-b9aeff light on white: #6e57ff on #ffffff = 4.7:1
- *   --t-e8ad42 light on white: #9b6a0f on #ffffff = 4.7:1
- *   --t-efa520 light on white: #9c6707 on #ffffff = 4.8:1
- *   --t-f2b653 light on white: #9f6608 on #ffffff = 4.8:1
- *   --t-f37b84 light on white: #e91020 on #ffffff = 4.6:1
- *   --t-f4c46c light on white: #9b6708 on #ffffff = 4.8:1
- *   --t-fa4758 light on white: #ea0117 on #ffffff = 4.7:1
+ *   muted text on page, light: #48484c on #f5f5f7 = 8.4:1
+ *   softest text grey (--g-66) light: #6a6a6a on #ffffff = 5.4:1
+ *   secondary text (--g-99) light: #505050 on #ffffff = 8.1:1
+ *   main text (--g-ee) light: #262626 on #ffffff = 15.1:1
+ *   --t-4fcb96 light on white: #227d56 on #ffffff = 5.1:1
+ *   --t-56cf9b light on white: #217f57 on #ffffff = 5.0:1
+ *   --t-72d8b0 light on white: #207d58 on #ffffff = 5.1:1
+ *   --t-b9aeff light on white: #6a52ff on #ffffff = 4.9:1
+ *   --t-e8ad42 light on white: #97660f on #ffffff = 5.0:1
+ *   --t-efa520 light on white: #986407 on #ffffff = 5.0:1
+ *   --t-f2b653 light on white: #9a6308 on #ffffff = 5.0:1
+ *   --t-f37b84 light on white: #e00f1f on #ffffff = 4.9:1
+ *   --t-f4c46c light on white: #976408 on #ffffff = 5.1:1
+ *   --t-fa4758 light on white: #df0116 on #ffffff = 5.1:1
  *
  * The theme is chosen with the sun / moon button (theme.tsx), kept in the browser; dark is the
  * default. A new rule uses these tokens (var(--g-2b), var(--t-efa520)), never a literal grey,
@@ -187,7 +191,7 @@
   --primary-foreground: #ffffff;
   --secondary: #f0f0f2;
   --muted: #f0f0f2;
-  --muted-foreground: #6e6e73;
+  --muted-foreground: #48484c;
   --accent: #ececee;
   --border: #e5e5e7;
   --outline: #e5e5e7;
@@ -232,100 +236,100 @@
   --g-35: #e0e0e0;
   --g-39: #dddddd;
   --g-3a: #dcdcdc;
-  --g-41: #bebebe;
-  --g-44: #bbbbbb;
-  --g-45: #bababa;
-  --g-46: #b9b9b9;
-  --g-47: #b8b8b8;
-  --g-4a: #b5b5b5;
-  --g-4d: #b2b2b2;
-  --g-51: #aeaeae;
-  --g-55: #aaaaaa;
-  --g-5a: #a5a5a5;
-  --g-5e: #a1a1a1;
-  --g-62: #9d9d9d;
-  --g-66: #999999;
-  --g-6a: #959595;
-  --g-6f: #909090;
-  --g-70: #8f8f8f;
-  --g-73: #8c8c8c;
-  --g-77: #888888;
-  --g-79: #868686;
-  --g-7a: #858585;
-  --g-7f: #808080;
-  --g-81: #7e7e7e;
-  --g-82: #7d7d7d;
-  --g-83: #7c7c7c;
-  --g-85: #7a7a7a;
-  --g-88: #777777;
-  --g-8b: #747474;
-  --g-8c: #737373;
-  --g-8d: #727272;
-  --g-8f: #707070;
-  --g-91: #6e6e6e;
-  --g-92: #6d6d6d;
-  --g-93: #6c6c6c;
-  --g-99: #666666;
-  --g-9a: #656565;
-  --g-9b: #646464;
-  --g-9f: #606060;
-  --g-a3: #5c5c5c;
-  --g-a5: #5a5a5a;
-  --g-a8: #575757;
-  --g-aa: #555555;
-  --g-ab: #545454;
-  --g-ac: #535353;
-  --g-ad: #525252;
-  --g-b0: #4f4f4f;
-  --g-b3: #4c4c4c;
-  --g-b6: #494949;
-  --g-b8: #474747;
-  --g-ba: #454545;
-  --g-bb: #444444;
-  --g-bc: #434343;
-  --g-bd: #424242;
-  --g-bf: #404040;
-  --g-c0: #3f3f3f;
-  --g-c8: #373737;
-  --g-c9: #363636;
-  --g-c9-30: #36363630;
-  --g-c9-60: #36363660;
-  --g-cf: #303030;
-  --g-d0: #2f2f2f;
-  --g-d2: #2d2d2d;
-  --g-d5: #2a2a2a;
-  --g-d6: #292929;
-  --g-d8: #272727;
-  --g-dd: #222222;
-  --g-e0: #1f1f1f;
-  --g-e2: #1d1d1d;
-  --g-e4: #1b1b1b;
-  --g-e5: #1a1a1a;
-  --g-e6: #191919;
-  --g-e8: #171717;
-  --g-ec: #131313;
-  --g-ed: #121212;
-  --g-ee: #111111;
-  --g-f0: #0f0f0f;
-  --g-f2: #0d0d0d;
-  --g-f3: #0c0c0c;
-  --g-f4: #0b0b0b;
-  --g-f5: #0a0a0a;
-  --g-f6: #090909;
-  --g-ff: #000000;
-  --g-ff-02: #00000002;
-  --g-ff-05: #00000005;
-  --g-ff-1a: #0000001a;
-  --t-4fcb96: #238159;
-  --t-56cf9b: #22835a;
-  --t-72d8b0: #21815b;
-  --t-b9aeff: #6e57ff;
-  --t-e8ad42: #9b6a0f;
-  --t-efa520: #9c6707;
-  --t-f2b653: #9f6608;
-  --t-f37b84: #e91020;
-  --t-f4c46c: #9b6708;
-  --t-fa4758: #ea0117;
+  --g-41: #7c7c7c;
+  --g-44: #7a7a7a;
+  --g-45: #7a7a7a;
+  --g-46: #7a7a7a;
+  --g-47: #797979;
+  --g-4a: #787878;
+  --g-4d: #767676;
+  --g-51: #747474;
+  --g-55: #727272;
+  --g-5a: #707070;
+  --g-5e: #6e6e6e;
+  --g-62: #6c6c6c;
+  --g-66: #6a6a6a;
+  --g-6a: #686868;
+  --g-6f: #656565;
+  --g-70: #646464;
+  --g-73: #636363;
+  --g-77: #616161;
+  --g-79: #606060;
+  --g-7a: #606060;
+  --g-7f: #5d5d5d;
+  --g-81: #5c5c5c;
+  --g-82: #5c5c5c;
+  --g-83: #5b5b5b;
+  --g-85: #5a5a5a;
+  --g-88: #585858;
+  --g-8b: #575757;
+  --g-8c: #565656;
+  --g-8d: #565656;
+  --g-8f: #555555;
+  --g-91: #545454;
+  --g-92: #545454;
+  --g-93: #535353;
+  --g-99: #505050;
+  --g-9a: #505050;
+  --g-9b: #4f4f4f;
+  --g-9f: #4d4d4d;
+  --g-a3: #4b4b4b;
+  --g-a5: #4a4a4a;
+  --g-a8: #484848;
+  --g-aa: #484848;
+  --g-ab: #474747;
+  --g-ac: #464646;
+  --g-ad: #464646;
+  --g-b0: #444444;
+  --g-b3: #434343;
+  --g-b6: #424242;
+  --g-b8: #404040;
+  --g-ba: #404040;
+  --g-bb: #3f3f3f;
+  --g-bc: #3e3e3e;
+  --g-bd: #3e3e3e;
+  --g-bf: #3d3d3d;
+  --g-c0: #3c3c3c;
+  --g-c8: #383838;
+  --g-c9: #383838;
+  --g-c9-30: #38383830;
+  --g-c9-60: #38383860;
+  --g-cf: #353535;
+  --g-d0: #343434;
+  --g-d2: #343434;
+  --g-d5: #323232;
+  --g-d6: #323232;
+  --g-d8: #303030;
+  --g-dd: #2e2e2e;
+  --g-e0: #2c2c2c;
+  --g-e2: #2c2c2c;
+  --g-e4: #2a2a2a;
+  --g-e5: #2a2a2a;
+  --g-e6: #2a2a2a;
+  --g-e8: #282828;
+  --g-ec: #262626;
+  --g-ed: #262626;
+  --g-ee: #262626;
+  --g-f0: #242424;
+  --g-f2: #242424;
+  --g-f3: #232323;
+  --g-f4: #222222;
+  --g-f5: #222222;
+  --g-f6: #222222;
+  --g-ff: #1d1d1d;
+  --g-ff-02: #1d1d1d02;
+  --g-ff-05: #1d1d1d05;
+  --g-ff-1a: #1d1d1d1a;
+  --t-4fcb96: #227d56;
+  --t-56cf9b: #217f57;
+  --t-72d8b0: #207d58;
+  --t-b9aeff: #6a52ff;
+  --t-e8ad42: #97660f;
+  --t-efa520: #986407;
+  --t-f2b653: #9a6308;
+  --t-f37b84: #e00f1f;
+  --t-f4c46c: #976408;
+  --t-fa4758: #df0116;
 }
 /* The sign-in page's and the role views' own tokens (roles.css); :root raises the selector
    above roles.css, which loads later. */
@@ -347,8 +351,8 @@
   --s3: #ececee;
   --ln: #e5e5e7;
   --ln2: #d2d2d7;
-  --mut: #6e6e73;
-  --dim: #86868b;
+  --mut: #48484c;
+  --dim: #636366;
   --fg: #1d1d1f;
 }
 

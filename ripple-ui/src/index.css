@@ -5784,3 +5784,151 @@ fieldset:disabled textarea {
     max-height: 360px;
   }
 }
+
+/* Third round of notes (16 Oct 2026). */
+/* Teams are drawn with their sidebar icon: a rounded square (people stay
+   round with initials), so a team and a person never look alike. */
+.team-icon {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: var(--foreground);
+}
+.team-icon.avatar {
+  border-radius: 9px;
+  background: var(--secondary);
+}
+.team-icon.avatar.small {
+  border-radius: 7px;
+}
+.team-stack .team-icon {
+  border-radius: 6px;
+}
+.flow-team .team-icon {
+  color: var(--muted-foreground);
+}
+/* Note 1: dependency rows had too little room. */
+.dep-table [data-slot="table-cell"] {
+  padding-top: 15px;
+  padding-bottom: 15px;
+}
+.dep-table .dep-group [data-slot="table-cell"] {
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+/* Note 10: the Assistant chat stands as tall as the column beside it, ending
+   level with "How a staffing request works"; a long conversation scrolls
+   inside the chat. Size containment lets the side column set the height. */
+.assistant-layout {
+  align-items: stretch;
+}
+.assistant-layout > .assistant-chat {
+  contain: size;
+  min-height: 560px;
+  overflow-y: auto;
+}
+.assistant-chat .assistant-thread {
+  min-height: 0;
+  overflow-y: auto;
+}
+@media (max-width: 1100px) {
+  .assistant-layout > .assistant-chat {
+    contain: none;
+  }
+}
+/* Note 11: project tiles in the headline cards' style (16 Oct 2026). */
+.project-tiles {
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+}
+.project-tile > [data-slot="card"] {
+  padding: 18px !important;
+}
+.pt-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.project-tile .pt-head h3 {
+  flex: 1;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--foreground);
+  line-height: 1.3;
+}
+.pt-progress {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 18px;
+}
+.pt-progress strong {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.4px;
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+.pt-progress span {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.pt-bar {
+  height: 4px;
+  margin-top: 10px;
+  border-radius: 999px;
+  background: var(--secondary);
+  overflow: hidden;
+}
+.pt-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--foreground);
+}
+.pt-flags {
+  display: flex;
+  gap: 14px;
+  min-height: 18px;
+  margin-top: 10px;
+  font-size: 11.5px;
+  color: var(--muted-foreground);
+}
+.pt-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.pt-facts > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 12px 0 0;
+}
+.pt-facts > div + div {
+  padding-left: 16px;
+  border-left: 1px solid var(--border);
+}
+.pt-facts span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+.pt-facts strong {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+.project-tile .project-tile-open {
+  margin-top: 16px;
+  font-size: 11.5px;
+  color: var(--foreground);
+}
+/* The notification count read white on amber (2.1:1); dark ink on the same
+   amber reads 9:1 in both themes. */
+.bell-count {
+  color: #161616;
+}

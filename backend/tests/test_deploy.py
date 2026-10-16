@@ -1,0 +1,40 @@
+"""The Vercel deployment (15 Oct 2026): the function's dependencies match the
+backend's pins, the entry point exposes the same FastAPI app, and a Supabase-style
+database address is accepted as given."""
+import importlib
+import pathlib
+import runpy
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+
+
+def pins(path: pathlib.Path) -> dict:
+    out = {}
+    for line in path.read_text().splitlines():
+        if line and not line.startswith("#") and "==" in line:
+            name, version = line.split("==")
+            out[name.lower().replace("_", "-")] = version
+    return out
+
+
+def test_vercel_requirements_match_the_backends_pins():
+    backend, function = pins(ROOT / "backend" / "requirements.txt"), pins(ROOT / "api" / "requirements.txt")
+    assert function, "api/requirements.txt lists nothing"
+    for name, version in function.items():
+        assert backend.get(name) == version, f"{name}: api/ pins {version}, backend/ pins {backend.get(name)}"
+    for needed in ("fastapi", "sqlalchemy", "pydantic", "psycopg", "psycopg-binary"):
+        assert needed in function
+
+
+def test_the_vercel_entry_point_serves_the_backend_app():
+    from app.main import app
+    assert runpy.run_path(str(ROOT / "api" / "index.py"))["app"] is app
+
+
+def test_a_supabase_address_gets_the_psycopg_driver(monkeypatch):
+    from app import config
+    for given in ("postgres://u:p@db.example:6543/postgres", "postgresql://u:p@db.example:6543/postgres"):
+        monkeypatch.setenv("RIPPLE_DATABASE_URL", given)
+        assert importlib.reload(config).DATABASE_URL == "postgresql+psycopg://u:p@db.example:6543/postgres"
+    monkeypatch.undo()                 # the test database's address again, for later tests
+    importlib.reload(config)

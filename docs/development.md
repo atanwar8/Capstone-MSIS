@@ -7,12 +7,12 @@ with Python 3.12.4 and Node 25.1.
 
 ## 1. First-time setup
 
-Prerequisites: Python 3.12, Node.js 20.19+ or 22.12+ with npm, git, and
-optionally the GitHub CLI (`gh`) for pull requests.
+Prerequisites: Python 3.12 (macOS: `brew install python@3.12`), Node.js 20.19+ or 22.12+ with npm, git, and
+optionally the GitHub CLI (`gh`) for pull requests and Docker for the Postgres tests.
 
 ```sh
 cd backend
-python3 -m venv .venv && source .venv/bin/activate
+python3.12 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python -m app.cli reset          # builds backend/var/ripple.db from the data package and seeds
 ```
@@ -57,7 +57,7 @@ server is started without `--reload`.
 ## 3. Checks before every commit
 
 ```sh
-cd backend && python -m pytest -q                 # 114 passed
+cd backend && python -m pytest -q                 # 123 passed (Postgres too: docs/deployment.md)
 cd ripple-ui && npm test                          # 103 checks: 17 + 23 + 33 + 14 + 10 + 6
 cd ripple-ui && npx tsc --noEmit                  # no output
 cd ripple-ui && npm run build                     # "built in …"
@@ -262,3 +262,6 @@ widths × personas in one run (`docs/ui-review/tools/README.md`).
 | Port 8000 is in use | Two APIs (your demo and a capture one) | Stop one; both UIs forward to :8000 |
 | `gh pr create` fails with a GraphQL error or 502 | GitHub-side failure | Check `gh pr list --head <branch>` before retrying: the pull request may exist already |
 | A preview in the what-if shows old dependencies after a data change | The local database predates the amendment | Back up and `python -m app.cli reset`, restart the API |
+| `pip install` fails: "No matching distribution found for annotated-types==0.8.0", or `pydantic_core` will not build | The virtual environment uses Python 3.9 (macOS's built-in `python3`) or 3.14 | Recreate it with `python3.12 -m venv .venv` |
+| The app is a blank page: "does not provide an export named AssistantPanel" | Two files differing only in letter case (`Assistant.tsx`, `assistant.ts`) on a case-insensitive disk | Fixed on 15 Oct (`assistant-client.ts`); never give two source files names that differ only in case |
+| The deployed `/api/…` answers 500 at once | `RIPPLE_DATABASE_URL` is missing in Vercel, or the database was never seeded | `docs/deployment.md`, First-time setup |

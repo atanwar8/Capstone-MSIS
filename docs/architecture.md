@@ -10,7 +10,7 @@ this file is wrong.
 | Part | Folder | What it is | Authoritative for |
 |---|---|---|---|
 | Data package | `ripple-data-foundation-v0.3/` | The synthetic golden baseline (PKG-0003): one product launch run by fourteen teams, as JSON, CSVs and a verified SQLite build, with the model and foundation documents | What the launch contains: teams, people, deliverables, dependencies, gates, history, provenance |
-| Backend | `backend/` | FastAPI + SQLAlchemy 2 + SQLite + Alembic. Imports the package, holds the rules (golden rules D01–D12), answers the screens | Every calculation, every right, every write |
+| Backend | `backend/` | FastAPI + SQLAlchemy 2 + Alembic, over SQLite locally and Supabase Postgres in the cloud. Imports the package, holds the rules (golden rules D01–D12), answers the screens | Every calculation, every right, every write |
 | Frontend | `ripple-ui/` | React 19 + Vite 8 + Tailwind v4 + shadcn/ui. The screens | Presentation only: in connected mode it computes no business rule |
 
 `ripple-data-foundation-v0.2/` is the earlier ten-team package, kept unchanged
@@ -105,6 +105,29 @@ which only appear when connected). The offline build exists for design work
 and for `docs/ui-review/tools/capture.mjs`; new behaviour is built for the
 connected mode first.
 
+## In the cloud (15 Oct 2026)
+
+The same code runs on Vercel and Supabase; nothing in the rules or screens
+changes. Vercel serves `ripple-ui/dist` as static files and runs `api/index.py`,
+which imports `backend/app/main.py`, as one Python function for every `/api/…`
+request (`vercel.json`). The function reads `RIPPLE_DATABASE_URL`, a Supabase
+Postgres address through its transaction pooler; `backend/app/db.py` opens a
+connection per request (no pool, no prepared statements) because each function
+instance is short-lived. Supabase's own REST API is closed (Row Level Security
+on, no policies), so the backend stays the only way in and its rights (D06)
+still decide everything. The Assistant tab sends a visitor's own model settings
+in `X-Ripple-LLM-*` headers; the backend checks the address and uses them for
+that call only. Setup, secrets and resetting the data: [`deployment.md`](deployment.md).
+
+```mermaid
+flowchart LR
+  B["Browser"] --> V["Vercel: ripple-ui/dist + Web Analytics"]
+  B -->|"/api/…"| F["Vercel function api/index.py → backend app"]
+  F -->|"RIPPLE_DATABASE_URL (pooler :6543)"| S[("Supabase Postgres<br/>MSIS Capstone")]
+  F -->|"visitor's key, HTTPS, public host only"| L["OpenAI-compatible model"]
+  G["GitHub push"] --> V
+```
+
 ## Rights and redaction
 
 - **The server decides** (`backend/app/services/rights.py`, D06). A right comes
@@ -150,7 +173,7 @@ backend/
 │   └── services/        one module per rule; each opens with the rule it implements
 ├── migrations/          Alembic (one initial migration)
 ├── seeds/               the three overlay files above
-└── tests/               114 tests, one file per rule group (test_docs.py keeps the API reference current), each test on a fresh seeded copy
+└── tests/               123 tests (SQLite; Postgres with RIPPLE_TEST_POSTGRES_URL), one file per rule group (test_docs.py keeps the API reference current), each test on a fresh seeded copy
 ```
 
 | Rule | Service module(s) |

@@ -1,6 +1,6 @@
 # Ripple backend
 
-A local FastAPI service over SQLite, built with SQLAlchemy and Alembic, for the Ripple proof of concept. Every rule it applies comes from the golden rules D01–D12 in [`docs/backend-w4-w5/decisions.md`](../docs/backend-w4-w5/decisions.md), approved on 28 September 2026. **All data is synthetic.** Nothing here describes a real company, team, person, system, date or figure.
+A FastAPI service built with SQLAlchemy and Alembic for the Ripple proof of concept: over SQLite on your machine, over Supabase Postgres in the cloud ([`docs/deployment.md`](../docs/deployment.md)). Every rule it applies comes from the golden rules D01–D12 in [`docs/backend-w4-w5/decisions.md`](../docs/backend-w4-w5/decisions.md), approved on 28 September 2026. **All data is synthetic.** Nothing here describes a real company, team, person, system, date or figure.
 
 The persona switcher is a synthetic demo convenience, not sign-in. The acting person travels in the `X-Ripple-Actor` header, and the server checks every right itself (D06, D11).
 
@@ -9,7 +9,7 @@ The persona switcher is a synthetic demo convenience, not sign-in. The acting pe
 Python 3.12 is needed. Run these from `backend/`:
 
 ```sh
-python3 -m venv .venv && source .venv/bin/activate
+python3.12 -m venv .venv && source .venv/bin/activate   # 3.9 and 3.14 cannot install the pinned packages
 pip install -r requirements.txt
 python -m app.cli reset          # create var/ripple.db, migrate, seed (deletes the local database first)
 uvicorn app.main:app --reload --port 8000
@@ -26,7 +26,7 @@ python -m app.cli dictionary     # the data dictionary, generated from the model
 python -m app.cli api-docs       # the API reference, generated from the app (docs/api-reference.md; a test checks it is current)
 ```
 
-Environment variables change where things are. `RIPPLE_DATABASE_URL` sets the database file, with a default of `backend/var/ripple.db`. `RIPPLE_DATA_PACKAGE` sets the package to import, with a default of PKG-0003. `RIPPLE_DEMO_MODE=1` turns on the persona header and is on by default. Database files are never committed (D10).
+Environment variables change where things are. `RIPPLE_DATABASE_URL` sets the database, with a default of the SQLite file `backend/var/ripple.db`; a `postgres://` or `postgresql://` address (Supabase's) is used through psycopg, and `python -m app.cli seed` with it fills an empty Postgres database. `RIPPLE_TEST_POSTGRES_URL` runs the tests on a throwaway Postgres server instead of SQLite. The assistant reads `RIPPLE_LLM_BASE_URL`, `RIPPLE_LLM_API_KEY` and `RIPPLE_LLM_MODEL` (`backend/.env`, see `.env.example`), all optional: a visitor's own key, sent from the Assistant tab in `X-Ripple-LLM-*` headers, always wins and is never stored. `RIPPLE_DATA_PACKAGE` sets the package to import, with a default of PKG-0003. `RIPPLE_DEMO_MODE=1` turns on the persona header and is on by default. Database files are never committed (D10).
 
 The frontend's development server forwards `/api` to port 8000. See `ripple-ui/README.md`.
 

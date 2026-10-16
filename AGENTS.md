@@ -5,13 +5,13 @@ repository: Claude Code (which loads it through `CLAUDE.md`), Codex and other
 agents (which read `AGENTS.md` directly), and people. Keep it true: when a
 convention, command or count changes, change it here in the same pull request.
 
-Ripple is a React proof of concept with a local FastAPI backend for the IU Kelley MSIS Capstone (S546, Fall 2026) with its industry sponsor: cross-team launch decision support at the level of **team commitments**, above tasks and tickets. The app lives in `ripple-ui/` (React 19, Vite 8, Tailwind v4, shadcn/ui new-york, Radix, Lucide, Recharts). The data package lives in `ripple-data-foundation-v0.3/` (golden synthetic baseline with fourteen teams, the model, foundation docs); `ripple-data-foundation-v0.2/` is the earlier ten-team version, kept unchanged as history. The backend lives in `backend/` (FastAPI, SQLAlchemy, SQLite, Alembic) and is built to the golden rules below.
+Ripple is a React proof of concept with a local FastAPI backend for the IU Kelley MSIS Capstone (S546, Fall 2026) with its industry sponsor: cross-team launch decision support at the level of **team commitments**, above tasks and tickets. The app lives in `ripple-ui/` (React 19, Vite 8, Tailwind v4, shadcn/ui new-york, Radix, Lucide, Recharts). The data package lives in `ripple-data-foundation-v0.3/` (golden synthetic baseline with fourteen teams, the model, foundation docs); `ripple-data-foundation-v0.2/` is the earlier ten-team version, kept unchanged as history. The backend lives in `backend/` (FastAPI, SQLAlchemy, Alembic; SQLite locally, Supabase Postgres in the cloud) and is built to the golden rules below. The cloud deployment (Vercel for the app and the API, Supabase for the database) is described in [`docs/deployment.md`](docs/deployment.md).
 
 **All data is synthetic.** Nothing in this repo describes the sponsor's real teams, people, systems, dates or metrics, and nothing you write may imply otherwise. Names of sponsors do not go into code, data or docs.
 
 ## Start here
 
-- New to the project: read [`docs/handoff.md`](docs/handoff.md) (state, history, open items), then [`docs/architecture.md`](docs/architecture.md) (how the three parts fit) and [`docs/development.md`](docs/development.md) (how to run, test and change things).
+- New to the project: read [`docs/handoff.md`](docs/handoff.md) (state, history, open items), then [`docs/architecture.md`](docs/architecture.md) (how the three parts fit), [`docs/development.md`](docs/development.md) (how to run, test and change things) and [`docs/deployment.md`](docs/deployment.md) (Vercel, Supabase, the assistant's keys).
 - Looking for a document: [`docs/README.md`](docs/README.md) indexes every one and says which are authoritative and which are history.
 - An unfamiliar ID (D01, R-12, h38, AM-32, P2, C-25.4, USR-016 …): [`docs/glossary.md`](docs/glossary.md).
 
@@ -44,10 +44,11 @@ Ripple is a React proof of concept with a local FastAPI backend for the IU Kelle
 
 ```sh
 cd backend
-python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
+python3.12 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
 python -m app.cli reset     # local SQLite database from the data package and seeds (backend/var, never committed)
 uvicorn app.main:app --port 8000
-python -m pytest -q         # 114 rule, API and documentation tests (see backend/README.md)
+python -m pytest -q         # 123 rule, API, assistant, deployment and documentation tests (see backend/README.md)
+RIPPLE_TEST_POSTGRES_URL=postgresql+psycopg://postgres:pw@127.0.0.1:55432/postgres python -m pytest -q   # the same on a throwaway Postgres (docs/deployment.md)
 python -m app.cli dictionary > ../docs/backend-w4-w5/data-dictionary.md   # after a model change
 ```
 
@@ -70,7 +71,9 @@ python3 verification/verify_semantics.py    # expected: 67 PASS · 0 FAIL · 2 W
 python3 scripts/build_manifest.py
 ```
 
-After any data-package change, rebuild the local database (`python -m app.cli reset`) and restart the API.
+After any data-package change, rebuild the local database (`python -m app.cli reset`) and restart the API, and reseed the cloud database (`docs/deployment.md`, Resetting the cloud data).
+
+Cloud: every push to GitHub deploys to Vercel (project `msis-capstone`; `vercel.json`, `api/index.py`). Secrets (`RIPPLE_DATABASE_URL`, any `RIPPLE_LLM_*`) live in Vercel's environment variables and `backend/.env`, never in Git. `api/requirements.txt` must keep the same pins as `backend/requirements.txt` (`backend/tests/test_deploy.py` checks). `npm run dev` shows the Agentation toolbar (development only; `ripple-ui/src/main.tsx`).
 
 Screenshots: `docs/ui-review/tools/capture.mjs` captures the offline build across views, widths and personas (see `docs/ui-review/tools/README.md`). A/B screenshots of the connected app follow the method in `docs/development.md` (variant in a git worktree on :5176, a throwaway database, the same person and steps on both sides).
 

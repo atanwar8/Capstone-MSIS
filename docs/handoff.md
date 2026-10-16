@@ -1,7 +1,7 @@
 # Handoff: where Ripple stands and how to pick it up
 
 For a teammate (and their AI agent) taking over development. Written 30 Sep
-2026 at the head of `codex/handoff-docs`, updated 1 Oct for the role views.
+2026 at the head of `codex/handoff-docs`, updated 1 Oct for the role views and 15 Oct for the cloud deployment.
 Facts here are checked against the
 code, `git log` and the pull requests; when you change something this file
 describes, update it in the same pull request.
@@ -44,10 +44,11 @@ fit.
 |---|---|
 | `main` | PRs #10–#13 merged 30 Sep: data package PKG-0003, backend, connected UI, rounds 6–7, file import, this documentation |
 | `codex/role-views-polish` (Aryan) | Sign-in page, team manager and leadership views, the Deliverables board; merged with `main` on 1 Oct, connected to the service where it has an endpoint (`role-views/README.md`), rounds 8 to 10 of their UI review applied (round 10 the visual polish of 2 Oct), rounds 11 and 12 built on Aneesh's delegation of 2 Oct, for his review of their pairs; not yet in a pull request |
-| Backend | 49 endpoints, 114 tests passing |
+| Backend | 49 endpoints, 123 tests passing on SQLite and on Postgres |
 | Frontend | 103 checks passing, type check clean, build clean; connected mode is the default |
 | Data package | PKG-0003 through AM-34; verifiers 66 PASS / 0 FAIL and 67 PASS / 0 FAIL / 2 WARN |
-| Automated checks on GitHub | None configured; every check runs locally |
+| Cloud (15 Oct, `codex/cloud-launch`) | Supabase project MSIS Capstone created; Vercel config, Postgres support, bring-your-own-key assistant and Vercel Analytics built; seeding Supabase and creating the Vercel project wait on two dashboard steps (`deployment.md`) |
+| Automated checks on GitHub | None configured; every check runs locally (Vercel builds every push once the project exists) |
 
 ## 4. History
 
@@ -66,6 +67,8 @@ fit.
 | 1 Oct | Aryan's role views (29 Sep) merged with `main` and connected to the service; their UI review begins: round 8 (Ripple's language on Aryan's screens) and round 9 (the team manager's questions) built and picked | [`role-views/README.md`](role-views/README.md), [`ui-review/rounds/r8`](ui-review/rounds/r8/README.md), [`r9`](ui-review/rounds/r9/README.md) |
 | 2 Oct | Round 10 of the role views (the reporting structure, the person profile and the forms) proposed from marked pictures, picked (RV11–RV14) and built; rounds 11 (the board) and 12 (leadership, sign-in) built with the recommended picks on Aneesh's delegation | `DECISIONS.md`, [`ui-review/rounds/r10`](ui-review/rounds/r10/README.md), [`r11`](ui-review/rounds/r11/README.md), [`r12`](ui-review/rounds/r12/README.md) |
 | 7 Oct | Branch `Sergey`: two exclusive views. Program manager: a workspace hub of project tiles, the Budget revision tab (email preview, nothing sent yet) and an empty Assistant tab; Deliverables tab, Action queue and Activity tab removed; Inbox renamed Attention items. Employee: their team's projects and dependencies only. Team manager and leadership views removed; any password accepted. Not yet approved (structure changes need the UI decision owner's yes, AGENTS.md) | [`ripple-ui/README.md`](../ripple-ui/README.md) |
+
+| 15 Oct | Branch `codex/cloud-launch` (from `Sergey`): runs on Supabase Postgres as well as SQLite, deploys to Vercel (app + API), Vercel Analytics, the Assistant takes a visitor's own API key, Agentation in development; README and docs reorganised. Proposed for Aneesh in a pull request | [`deployment.md`](deployment.md), `backend-w4-w5/decisions.md` (Cloud deployment) |
 
 ## 5. Open items and known limits
 
@@ -90,8 +93,10 @@ fit.
 **Known limits (by design for the proof of concept)**
 
 - No authentication: the `X-Ripple-Actor` header is a persona switcher (D11).
-  Do not deploy it where anyone else can reach it.
-- SQLite, one file per environment, and one whole-database snapshot per
+  The public deployment (15 Oct) is therefore a demonstration on synthetic
+  data: anyone with the link can act as any persona. Reset it by reseeding
+  (`deployment.md`).
+- SQLite locally (Postgres in the cloud) and one whole-database snapshot per
   request: right for hundreds of rows, not for production.
 - The offline design build computes schedules with calendar-day
   approximations (`public/ripple.logic.js`); the connected app uses the
@@ -107,7 +112,8 @@ fit.
 |---|---|---|
 | `main` | GitHub | The pull-request target; everything merged |
 | `codex/role-views-polish` | GitHub | Aryan's role views, merged with `main` on 1 Oct; not yet in a pull request |
-| `Sergey` | GitHub | From `codex/role-views-polish` (7 Oct): program manager and employee views only (section 4, 7 Oct) |
+| `Sergey` | GitHub | From `codex/role-views-polish` (7–9 Oct): program manager, team manager and employee views, the Assistant (section 4, 7 Oct) |
+| `codex/cloud-launch` | GitHub | From `Sergey` (15 Oct): the cloud deployment and bring-your-own-key assistant; the pull request to `main` and Vercel's production branch until it merges |
 | `codex/open-items-30sep`, `codex/handoff-docs`, `codex/w4-w5-data-foundation`, `Aneesh-branch`, `ui-improvements`, `Annesh-proposed-changes-development`, `docs/ab-round-records`, `ab/r2-h06` | GitHub | Merged; kept as history |
 | `ab/r1-*` … `ab/r7-*`, `ab/r6-design`, `docs/round-r1` … `docs/round-r5` | Aneesh's machine only | A/B variants and round records; the accepted content is in `main` and every pick is in `DECISIONS.md` |
 | `codex/three-view-previews`, `erd-v2/allocations`, `preview/all-rounds` | GitHub only | Not reviewed in this handoff |

@@ -20,6 +20,7 @@ Start with [`handoff.md`](handoff.md) if you are new.
 | [`handoff.md`](handoff.md) | State, history, open items, known limits, branches, first day | Current |
 | [`architecture.md`](architecture.md) | How the data package, backend and frontend fit; data flow; rights; module maps | Current |
 | [`development.md`](development.md) | Setup, running, checks, how to change each part, A/B method, PR flow, troubleshooting | Current |
+| [`deployment.md`](deployment.md) | The cloud: Vercel (app + API), Supabase (database), secrets, resetting the data, the assistant's keys | Current |
 | [`glossary.md`](glossary.md) | Every ID scheme and domain word, with where each is defined | Current |
 | [`api-reference.md`](api-reference.md) | All endpoints with parameters, bodies and the service each calls | Generated (`python -m app.cli api-docs`) |
 

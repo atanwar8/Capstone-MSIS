@@ -1,0 +1,93 @@
+# Deployment: Vercel + Supabase
+
+How Ripple runs in the cloud, set up on 15 Oct 2026 (branch `codex/cloud-launch`).
+Locally nothing changes: SQLite, `uvicorn` and `npm run dev`, as in
+[`development.md`](development.md).
+
+```
+ Browser ──► Vercel project "msis-capstone"
+              ├─ /            static React app (ripple-ui/dist), Web Analytics
+              └─ /api/*  ──►  Python function api/index.py = the FastAPI app (backend/)
+                                   │  RIPPLE_DATABASE_URL (Vercel env var, never committed)
+                                   ▼
+                              Supabase project "MSIS Capstone" (Postgres 17, us-east-1)
+                                   seeded by `python -m app.cli seed`, the same rows as SQLite
+
+ Assistant tab ──► /api/assistant ──► the visitor's own model service (their key, their choice)
+```
+
+| Piece | Where | Notes |
+|---|---|---|
+| Frontend | Vercel, `ripple-ui/dist` | Built by `vercel.json` (`npm ci && npm run build` in `ripple-ui/`). Calls `/api` on its own origin, so no CORS. Vercel Web Analytics counts page views (`@vercel/analytics`, `src/main.tsx`). |
+| Backend | Vercel Python function `api/index.py` | Imports `backend/app/main.py` unchanged: same routes, same server-side rights (D06). Dependencies in `api/requirements.txt`, kept equal to `backend/requirements.txt` by `backend/tests/test_deploy.py`. Region `iad1`, next to the database. |
+| Database | Supabase project **MSIS Capstone** (ref `zbjbaalmrlwjeynwjtwf`, org "atanwar", free plan) | Postgres through Supabase's transaction pooler (port 6543). `backend/app/db.py` uses no pool of its own and no prepared statements, which the pooler needs. Row Level Security is on for every table with no policies, so Supabase's public REST API returns nothing; only the backend (the `postgres` role) reads and writes. |
+| Assistant | The visitor's browser tab | No server key is needed: a visitor enters their own OpenAI-compatible address, model and key under **Model settings** (OpenRouter's free models, REALLMS, or another service). See *The assistant's keys* below. |
+| GitHub | `atanwar8/Capstone-MSIS` | Vercel deploys every push: `codex/cloud-launch` (production until it merges), every other branch as a preview, then `main` once the pull request is merged. |
+
+## Environment variables (Vercel → msis-capstone → Settings → Environment Variables)
+
+| Name | Value | Needed |
+|---|---|---|
+| `RIPPLE_DATABASE_URL` | Supabase → Connect → **Transaction pooler** URI (`postgresql://postgres.zbjbaalmrlwjeynwjtwf:…@aws-…pooler.supabase.com:6543/postgres`). `postgres://` and `postgresql://` are accepted as given (`backend/app/config.py`). | Yes, Production and Preview |
+| `RIPPLE_LLM_BASE_URL`, `RIPPLE_LLM_API_KEY`, `RIPPLE_LLM_MODEL` | A model service the deployment pays for itself | No. Without them each visitor brings their own key |
+
+Never commit any of these. Locally they go in `backend/.env` (git-ignored; `backend/.env.example` is the template).
+
+## First-time setup (done once)
+
+1. **Supabase.** Project created (MSIS Capstone, us-east-1). In the dashboard:
+   Project Settings → Database → *Reset database password* (generate one), then
+   Connect → Transaction pooler → copy the URI with that password.
+2. **Seed the database** from a developer machine:
+   ```sh
+   cd backend && source .venv/bin/activate
+   RIPPLE_DATABASE_URL='<the pooler URI>' python -m app.cli seed
+   ```
+   This runs the Alembic migration and loads the data package: 3640 rows in 45
+   tables, identical to the local SQLite database. Then turn on RLS for every
+   table (SQL editor, or the Supabase MCP):
+   ```sql
+   do $$ declare t text; begin
+     for t in select tablename from pg_tables where schemaname = 'public' loop
+       execute format('alter table public.%I enable row level security', t);
+     end loop;
+   end $$;
+   ```
+3. **Vercel.** Add New → Project → import `atanwar8/Capstone-MSIS`, name it
+   `msis-capstone`. Leave the framework and commands as detected (they come
+   from `vercel.json`). Add `RIPPLE_DATABASE_URL`, deploy. Then Settings → Git →
+   Production Branch = `codex/cloud-launch` until the pull request merges (then
+   `main`), and Analytics → Enable.
+4. **Check.** `https://<deployment>/api/health` answers `{"ok": true, "projects": 2, "synthetic": true, …}`; the
+   sign-in page loads; signing in as Maya Thompson shows both projects.
+
+## Resetting the cloud data
+
+The demo sign-in is not authentication (D11), so anyone with the link can
+make changes. To put the data back to the baseline, empty the database and seed again:
+
+```sh
+# In the Supabase SQL editor: drop schema public cascade; create schema public;
+#   grant usage on schema public to postgres, anon, authenticated, service_role;
+RIPPLE_DATABASE_URL='<the pooler URI>' python -m app.cli seed     # then the RLS block above
+```
+
+## The assistant's keys
+
+A visitor's settings are kept in that browser tab only (`sessionStorage`) and
+sent with each assistant request as `X-Ripple-LLM-Base`, `X-Ripple-LLM-Model`
+and `X-Ripple-LLM-Key`. The backend uses them for that one call and never
+stores, logs or returns the key (`backend/app/services/assistant.py`). It
+accepts only an HTTPS address that resolves to a public host and follows no
+redirects, so a visitor cannot aim the server at its own network. REALLMS
+(IU) may answer only from the IU network; OpenRouter's free models work from
+anywhere with a free key.
+
+## Checks before a deploy
+
+```sh
+cd backend && python -m pytest -q                               # SQLite
+docker run -d --name ripple-pg -e POSTGRES_PASSWORD=pw -p 55432:5432 postgres:17-alpine
+RIPPLE_TEST_POSTGRES_URL=postgresql+psycopg://postgres:pw@127.0.0.1:55432/postgres python -m pytest -q
+cd ../ripple-ui && npx tsc --noEmit && npm test && npm run build
+```

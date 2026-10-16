@@ -1438,6 +1438,14 @@ export default function App({
                           <Icon name={openTeams.length ? "ChevronsDownUp" : "ChevronsUpDown"} size={14} />
                           {openTeams.length ? "Collapse all" : "Expand all"}
                         </button>
+                        {/*
+                          16 Oct 2026: the chips count teams by their rolled-up
+                          health (M.teamHealth): a team is Complete only when
+                          every one of its deliverables is, so the launch can
+                          have 14 complete deliverables and 0 complete teams.
+                          The "Teams" label and the tooltips say so.
+                        */}
+                        <span className="chip-label">Teams</span>
                         <ToggleGroup
                           type="multiple"
                           size="sm"
@@ -1447,8 +1455,19 @@ export default function App({
                           className="status-filter"
                         >
                           {HEALTH_ORDER.map((h) => (
-                            <ToggleGroupItem key={h} value={h} aria-label={`${labels[h]}: ${healthCounts[h] || 0} teams`}>
-                              <i className={"sf-dot " + h + (h === "blocked" && healthCounts[h] ? " live" : "")} />
+                            <ToggleGroupItem
+                              key={h}
+                              value={h}
+                              aria-label={`${labels[h]}: ${healthCounts[h] || 0} teams`}
+                              title={
+                                h === "done"
+                                  ? "Teams whose every deliverable is complete"
+                                  : h === "on_plan"
+                                    ? "Teams with nothing blocked or at risk"
+                                    : `Teams with at least one deliverable ${labels[h].toLowerCase()}`
+                              }
+                            >
+                              <i className={"sf-dot " + h} />
                               <span>{labels[h]}</span>
                               <span className="sf-count">{healthCounts[h] || 0}</span>
                             </ToggleGroupItem>
@@ -1652,7 +1671,10 @@ export default function App({
                         </span>
                       </div>
                     </Head>
-                    <DeliveryPaceChart p={p} height={260} />
+                    {/* 16 Oct 2026: the chart fills the card, so Delivery pace and the budget card stand the same height. */}
+                    <div className="chart-fill">
+                      <DeliveryPaceChart p={p} height="100%" />
+                    </div>
                     <div className="card-foot">
                       <span>Schedule forecast, not actual throughput</span>
                       <span>{active.length} deliverables</span>

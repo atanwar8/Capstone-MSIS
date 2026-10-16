@@ -5197,30 +5197,6 @@ fieldset:disabled textarea {
   background: transparent;
   box-shadow: inset 0 0 0 1.5px currentColor;
 }
-.sf-dot.live::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: currentColor;
-  animation: sf-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
-}
-[data-state="off"] > .sf-dot.live::after {
-  display: none;
-}
-@keyframes sf-ping {
-  75%,
-  100% {
-    transform: scale(2.4);
-    opacity: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .sf-dot.live::after {
-    animation: none;
-    display: none;
-  }
-}
 .sf-count {
   min-width: 18px;
   height: 18px;
@@ -5731,5 +5707,80 @@ fieldset:disabled textarea {
   .flow-hint,
   .flow-minimap {
     display: none;
+  }
+}
+
+
+/* Revisions of 16 Oct 2026 (second round of notes). */
+/* Note 1: the headline cards' detail line had too little room. */
+.metric {
+  gap: 0;
+}
+.metric-value {
+  margin-top: 12px;
+}
+.metric .metric-detail {
+  margin-top: 8px;
+  line-height: 1.45;
+}
+.metric-bar[data-slot="progress"] {
+  margin-top: 10px;
+}
+/* Notes 3–4: the chips say they count teams. */
+.chip-label {
+  font-size: 11px;
+  color: var(--muted-foreground);
+  flex-shrink: 0;
+}
+.readiness-tools .chip-label {
+  margin-right: -6px;
+}
+/* Note 5: Delivery pace and the budget card share the row's height; the chart
+   grows into the extra room instead of leaving it empty. */
+.dashboard-grid {
+  align-items: stretch;
+}
+.dashboard-grid > .delivery-chart {
+  display: flex;
+  flex-direction: column;
+}
+.chart-fill {
+  flex: 1;
+  min-height: 260px;
+  position: relative;
+}
+.chart-fill > .recharts-responsive-container {
+  position: absolute;
+  inset: 0;
+}
+/* Note 6: the request form and the email preview stand the same height; a
+   long email scrolls inside the preview instead of stretching the page.
+   Size containment lets the form alone set the row's height. */
+.budget-request {
+  align-items: stretch;
+}
+.budget-request > :last-child {
+  contain: size;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.budget-request > :last-child .email-preview {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.budget-request > :last-child .email-preview-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+@media (max-width: 1200px) {
+  .budget-request > :last-child {
+    contain: none;
+  }
+  .budget-request > :last-child .email-preview-body {
+    max-height: 360px;
   }
 }

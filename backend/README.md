@@ -24,6 +24,7 @@ python -m app.cli migrate        # schema only
 python -m app.cli report         # the import report: hashes, row counts, transformations, warnings
 python -m app.cli dictionary     # the data dictionary, generated from the model (docs/backend-w4-w5/data-dictionary.md)
 python -m app.cli api-docs       # the API reference, generated from the app (docs/api-reference.md; a test checks it is current)
+python -m app.cli reset-cloud    # put the LIVE Supabase database back to the baseline (asks first; docs/runbooks/reset-supabase.md)
 ```
 
 Environment variables change where things are. `RIPPLE_DATABASE_URL` sets the database, with a default of the SQLite file `backend/var/ripple.db`; a `postgres://` or `postgresql://` address (Supabase's) is used through psycopg, and `python -m app.cli seed` with it fills an empty Postgres database. `RIPPLE_TEST_POSTGRES_URL` runs the tests on a throwaway Postgres server instead of SQLite. The assistant reads `RIPPLE_LLM_BASE_URL`, `RIPPLE_LLM_API_KEY` and `RIPPLE_LLM_MODEL` (`backend/.env`, see `.env.example`), all optional: a visitor's own key, sent from the Assistant tab in `X-Ripple-LLM-*` headers, always wins and is never stored. `RIPPLE_DATA_PACKAGE` sets the package to import, with a default of PKG-0003. `RIPPLE_DEMO_MODE=1` turns on the persona header and is on by default. Database files are never committed (D10).

@@ -38,3 +38,33 @@ def test_a_supabase_address_gets_the_psycopg_driver(monkeypatch):
         assert importlib.reload(config).DATABASE_URL == "postgresql+psycopg://u:p@db.example:6543/postgres"
     monkeypatch.undo()                 # the test database's address again, for later tests
     importlib.reload(config)
+
+
+# -- reset-cloud (15 Oct 2026): the safety checks; the reset itself needs a real Postgres ----
+def test_reset_cloud_refuses_anything_but_postgres(monkeypatch):
+    import pytest
+    from app import cloud
+    monkeypatch.setenv("RIPPLE_CLOUD_DATABASE_URL", "sqlite:///var/ripple.db")
+    with pytest.raises(SystemExit, match="only resets a Postgres"):
+        cloud.cloud_url()
+
+
+def test_reset_cloud_without_an_address_explains_where_to_put_it(monkeypatch, tmp_path):
+    import pytest
+    from app import cloud, config
+    for name in cloud.ENV_NAMES:
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(config, "BACKEND_DIR", tmp_path)          # no backend/.env there
+    with pytest.raises(SystemExit, match="RIPPLE_CLOUD_DATABASE_URL"):
+        cloud.cloud_url()
+
+
+def test_reset_cloud_reads_backend_env_and_never_prints_the_password(monkeypatch, tmp_path):
+    from app import cloud, config
+    for name in cloud.ENV_NAMES:
+        monkeypatch.delenv(name, raising=False)
+    (tmp_path / ".env").write_text("# comment\nRIPPLE_CLOUD_DATABASE_URL=postgresql://u.ref:s3cretPW@pool.example:6543/postgres\n")
+    monkeypatch.setattr(config, "BACKEND_DIR", tmp_path)
+    url = cloud.cloud_url()
+    assert url == "postgresql+psycopg://u.ref:s3cretPW@pool.example:6543/postgres"
+    assert "s3cretPW" not in cloud.mask(url) and cloud.mask(url).endswith("@pool.example:6543/postgres")

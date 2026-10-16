@@ -113,4 +113,4 @@ Capstone-MSIS/
 
 ## Status
 
-Capstone proof of concept, 15 Oct 2026. The demo sign-in is not authentication, so the public deployment is a demonstration on synthetic data only (resetting it: [`docs/deployment.md`](docs/deployment.md#resetting-the-cloud-data)). See [`docs/handoff.md`](docs/handoff.md) for what is open.
+Capstone proof of concept, 15 Oct 2026. The demo sign-in is not authentication, so the public deployment is a demonstration on synthetic data only (to put the live data back to the original: [`docs/runbooks/reset-supabase.md`](docs/runbooks/reset-supabase.md), or `/reset-supabase` in Claude Code). See [`docs/handoff.md`](docs/handoff.md) for what is open.

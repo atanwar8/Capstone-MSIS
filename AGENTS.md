@@ -73,6 +73,8 @@ python3 scripts/build_manifest.py
 
 After any data-package change, rebuild the local database (`python -m app.cli reset`) and restart the API, and reseed the cloud database (`docs/deployment.md`, Resetting the cloud data).
 
+**Resetting the live data:** when anyone asks to reset Supabase or the live site's data, follow [`docs/runbooks/reset-supabase.md`](docs/runbooks/reset-supabase.md) (`python -m app.cli reset-cloud`; ask first, never print the password). Claude Code: `/reset-supabase`.
+
 Cloud: every push to GitHub deploys to Vercel (project `msis-capstone`; `vercel.json`, `api/index.py`). Secrets (`RIPPLE_DATABASE_URL`, any `RIPPLE_LLM_*`) live in Vercel's environment variables and `backend/.env`, never in Git. `api/requirements.txt` must keep the same pins as `backend/requirements.txt` (`backend/tests/test_deploy.py` checks). `npm run dev` shows the Agentation toolbar (development only; `ripple-ui/src/main.tsx`).
 
 Screenshots: `docs/ui-review/tools/capture.mjs` captures the offline build across views, widths and personas (see `docs/ui-review/tools/README.md`). A/B screenshots of the connected app follow the method in `docs/development.md` (variant in a git worktree on :5176, a throwaway database, the same person and steps on both sides).

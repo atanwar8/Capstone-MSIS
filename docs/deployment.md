@@ -45,6 +45,8 @@ Never commit any of these. Locally they go in `backend/.env` (git-ignored; `back
    cd backend && source .venv/bin/activate
    RIPPLE_DATABASE_URL='<the pooler URI>' python -m app.cli seed
    ```
+   (Or put the URI in `backend/.env` as `RIPPLE_CLOUD_DATABASE_URL` and run
+   `python -m app.cli reset-cloud`, which also does the RLS step below.)
    This runs the Alembic migration and loads the data package: 3640 rows in 45
    tables, identical to the local SQLite database. Then turn on RLS for every
    table (SQL editor, or the Supabase MCP):
@@ -65,14 +67,10 @@ Never commit any of these. Locally they go in `backend/.env` (git-ignored; `back
 
 ## Resetting the cloud data
 
-The demo sign-in is not authentication (D11), so anyone with the link can
-make changes. To put the data back to the baseline, empty the database and seed again:
-
-```sh
-# In the Supabase SQL editor: drop schema public cascade; create schema public;
-#   grant usage on schema public to postgres, anon, authenticated, service_role;
-RIPPLE_DATABASE_URL='<the pooler URI>' python -m app.cli seed     # then the RLS block above
-```
+Every edit made on the live site is kept in Supabase. To put the database back
+to the baseline: `python -m app.cli reset-cloud` from `backend/` (about 30 s),
+with `RIPPLE_CLOUD_DATABASE_URL` in `backend/.env`. Full steps, rules for agents
+and what is not reset: [`runbooks/reset-supabase.md`](runbooks/reset-supabase.md).
 
 ## The assistant's keys
 

@@ -7,6 +7,7 @@ Local commands (run from backend/ with the virtual environment active):
     python -m app.cli report       # print the import report of the current database
     python -m app.cli dictionary   # print the data dictionary (tables, columns, keys) as Markdown
     python -m app.cli api-docs     # print the API reference (every endpoint) as Markdown
+    python -m app.cli reset-cloud  # put the CLOUD (Supabase) database back to the baseline (app/cloud.py)
 
 `reset` is the only destructive command and only touches the SQLite file named
 by RIPPLE_DATABASE_URL (default backend/var/ripple.db). Database files are never
@@ -178,11 +179,13 @@ def api_docs() -> str:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="python -m app.cli", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=["migrate", "seed", "reset", "report", "dictionary", "api-docs"])
+    ap.add_argument("command", choices=["migrate", "seed", "reset", "report", "dictionary", "api-docs", "reset-cloud"])
+    ap.add_argument("--yes", action="store_true", help="reset-cloud: do not ask for confirmation")
     args = ap.parse_args(argv)
     if args.command == "migrate":
         migrate()
-        print("Schema is up to date:", config.DATABASE_URL)
+        from .cloud import mask
+        print("Schema is up to date:", mask(config.DATABASE_URL))
     elif args.command in ("seed", "reset"):
         report = reset() if args.command == "reset" else seed_database()
         if report.get("skipped"):
@@ -198,6 +201,21 @@ def main(argv=None) -> int:
         print(dictionary())
     elif args.command == "api-docs":
         sys.stdout.write(api_docs())
+    elif args.command == "reset-cloud":
+        from . import cloud
+        url = cloud.cloud_url()
+        print("This deletes every change made on the live site and restores the baseline in", cloud.mask(url))
+        if not args.yes:
+            try:
+                answer = input("Type RESET to continue: ").strip()
+            except EOFError:                     # no keyboard (a script or an agent without --yes)
+                answer = ""
+            if answer != "RESET":
+                print("Nothing changed. (Run with --yes to skip this question.)")
+                return 1
+        summary = cloud.reset_cloud(url)
+        print(json.dumps(summary, indent=2))
+        return 0 if summary["ok"] else 2
     return 0
 
 

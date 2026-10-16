@@ -105,7 +105,8 @@ Capstone-MSIS/
 2. [`docs/architecture.md`](docs/architecture.md) — how the three parts fit.
 3. [`docs/development.md`](docs/development.md) — running, testing and changing things.
 4. [`docs/deployment.md`](docs/deployment.md) — Vercel, Supabase and the assistant's keys.
-5. [`AGENTS.md`](AGENTS.md) — the rules every change follows. [`docs/README.md`](docs/README.md) indexes every document.
+5. [`AGENTS.md`](AGENTS.md) — the rules every change follows.
+6. [`docs/readme/ripple-readme.pdf`](docs/readme/ripple-readme.pdf) — this README as a structured, printable engineering guide (source: `ripple-readme.tex`). [`docs/README.md`](docs/README.md) indexes every document.
 
 ## For developers: Agentation
 

@@ -5932,3 +5932,14 @@ fieldset:disabled textarea {
 .bell-count {
   color: #161616;
 }
+/* The team icon sat at the top of its square: `.person > span` (the name
+   block's rule) also matched the icon span and set it to display: block.
+   This restores the centring for a team's icon wherever a Person shows it. */
+.person > .team-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.person > .team-icon svg {
+  display: block;
+}

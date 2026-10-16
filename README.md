@@ -76,8 +76,8 @@ The key stays in your browser tab and is sent only with your questions. Ripple n
 
 | Where | Command | Expect |
 |---|---|---|
-| `backend/` | `python -m pytest -q` | 123 passed |
-| `backend/` (Postgres) | `RIPPLE_TEST_POSTGRES_URL=… python -m pytest -q` ([how](docs/deployment.md#checks-before-a-deploy)) | 123 passed |
+| `backend/` | `python -m pytest -q` | 126 passed |
+| `backend/` (Postgres) | `RIPPLE_TEST_POSTGRES_URL=… python -m pytest -q` ([how](docs/deployment.md#checks-before-a-deploy)) | 126 passed |
 | `ripple-ui/` | `npx tsc --noEmit`, `npm test`, `npm run build` | clean, 103 checks, built |
 
 ## Repository layout
@@ -90,7 +90,7 @@ Capstone-MSIS/
 ├── backend/                       FastAPI + SQLAlchemy + Alembic: every rule, right and write
 │   ├── app/                       api/ (routes, schemas) · services/ (one module per golden rule) · seed · cli
 │   ├── migrations/ · seeds/       the schema; overlays loaded with the data package
-│   └── tests/                     123 tests (SQLite, and Postgres on request)
+│   └── tests/                     126 tests (SQLite, and Postgres on request)
 ├── ripple-ui/                     React app: src/ (screens, roles/, api/), tests/, tools/, archive/ (old builds)
 ├── ripple-data-foundation-v0.3/   the synthetic data package (fourteen teams), model docs, verifiers
 ├── ripple-data-foundation-v0.2/   the ten-team package of 11 Sep (history, never edited)

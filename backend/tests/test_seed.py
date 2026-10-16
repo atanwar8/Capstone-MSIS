@@ -13,7 +13,10 @@ def test_seed_counts_and_integrity(session):
     assert session.scalar(select(func.count()).select_from(m.Deliverable)) == 50       # 40 launch + 10 Project B
     assert session.scalar(select(func.count()).select_from(m.Handoff)) == 19           # 17 + 2
     assert session.scalar(select(func.count()).select_from(m.ChangeLog)) >= 489 + 26
-    assert not session.execute(text("PRAGMA foreign_key_check")).fetchall()
+    # SQLite checks foreign keys only when asked; Postgres refuses a broken key
+    # at insert time, so a seed that loaded there has already passed this check.
+    if session.bind.dialect.name == "sqlite":
+        assert not session.execute(text("PRAGMA foreign_key_check")).fetchall()
 
 
 def test_every_package_row_is_imported(session):

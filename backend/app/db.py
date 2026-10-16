@@ -14,6 +14,14 @@ def make_engine(url: str | None = None) -> Engine:
     url = url or config.DATABASE_URL
     if url.startswith("sqlite:///"):
         pathlib.Path(url.removeprefix("sqlite:///")).parent.mkdir(parents=True, exist_ok=True)
+    if url.startswith("postgresql"):
+        # Postgres (15 Oct 2026): the cloud deployment runs as Vercel functions
+        # against Supabase. Each function instance is short-lived, so connections
+        # are not pooled here (NullPool) but by Supabase's pooler (Supavisor); in
+        # its transaction mode (port 6543) a connection is shared between clients
+        # between transactions, so psycopg must not prepare statements on it.
+        from sqlalchemy.pool import NullPool
+        return create_engine(url, future=True, poolclass=NullPool, connect_args={"prepare_threshold": None})
     engine = create_engine(url, future=True, connect_args={"check_same_thread": False} if url.startswith("sqlite") else {})
     if url.startswith("sqlite"):
         @event.listens_for(engine, "connect")

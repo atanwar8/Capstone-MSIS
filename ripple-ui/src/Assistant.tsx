@@ -1,7 +1,13 @@
 /*
  * Assistant.tsx — a project's Assistant tab (9 Oct 2026). The interface for
- * the AI assistant described in assistant.ts; the model is not connected
- * yet, so a question gets a plain "not connected" reply.
+ * the AI assistant described in assistant-client.ts; questions go to the
+ * backend (POST /api/assistant), which calls an OpenAI-compatible model.
+ *
+ * Model settings (15 Oct 2026, bring your own key): "Model settings" in the
+ * header opens a small form (provider, address, model, API key). What a visitor
+ * enters is kept in this browser tab only and sent with each question; "Forget
+ * key" removes it. With no key entered, the deployment's own key is used if it
+ * has one.
  *
  * Left: the conversation, with example questions. Right: who on this project
  * is booked above 1 FTE (assistant.ts overAllocated) with the people
@@ -13,10 +19,22 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Head, Icon, Person } from "./App";
 import * as M from "./model";
 import { toast } from "sonner";
-import { AssistantMessage, AssistantStatus, askAssistant, assistantStatus, overAllocated } from "./assistant-client";
+import {
+  AssistantMessage,
+  AssistantStatus,
+  ModelSettings,
+  PROVIDERS,
+  askAssistant,
+  assistantStatus,
+  overAllocated,
+  readModelSettings,
+  saveModelSettings,
+} from "./assistant-client";
 import { recommendCover, requestStaffing, useStaffing } from "./staffing";
 
 export function AssistantPanel({ p, state, me }: any) {
@@ -38,10 +56,23 @@ export function AssistantPanel({ p, state, me }: any) {
     [draft, setDraft] = useState(""),
     [busy, setBusy] = useState(false),
     requests = useStaffing().filter((r) => r.projectId === p.id),
-    [status, setStatus] = useState<AssistantStatus>({ configured: false, connected: false, model: null, problem: null });
-  // Whether the service has a model configured (backend/.env); offline, never.
+    [status, setStatus] = useState<AssistantStatus>({ configured: false, connected: false, model: null, problem: null }),
+    [checking, setChecking] = useState(true),
+    [settingsOpen, setSettingsOpen] = useState(false);
+  // Whether a model answers, with this tab's key or the deployment's; offline, never.
+  const check = async () => {
+    setChecking(true);
+    const s = await assistantStatus();
+    setStatus(s);
+    setChecking(false);
+    return s;
+  };
   useEffect(() => {
-    assistantStatus().then(setStatus);
+    check().then((s) => {
+      // No key works yet (none entered, or it was refused): open the settings so
+      // the visitor sees where to enter or correct one.
+      if (M.LIVE && !s.connected) setSettingsOpen(true);
+    });
   }, []);
 
   const send = async (question: string) => {
@@ -67,11 +98,35 @@ export function AssistantPanel({ p, state, me }: any) {
               : status.problem || "Checking the connection…"
           }
         >
-          <span className={"assistant-status" + (status.connected ? " on" : "")}>
-            <i />
-            {status.connected ? `Connected${status.model ? ` · ${status.model}` : ""}` : "Not connected"}
-          </span>
+          <div className="assistant-head-tools">
+            <span className={"assistant-status" + (status.connected ? " on" : "")}>
+              <i />
+              {checking
+                ? "Checking…"
+                : status.connected
+                  ? `Connected${status.model ? ` · ${status.model}` : ""}${status.source === "visitor" ? " · your key" : ""}`
+                  : "Not connected"}
+            </span>
+            {M.LIVE && (
+              <button className="text-action" aria-expanded={settingsOpen} onClick={() => setSettingsOpen(!settingsOpen)}>
+                <Icon name="KeyRound" size={14} />
+                Model settings
+              </button>
+            )}
+          </div>
         </Head>
+        {settingsOpen && (
+          <ModelSettingsForm
+            onSaved={async () => {
+              const s = await check();
+              if (s.connected) {
+                toast.success(`Connected${s.model ? ` to ${s.model}` : ""}`);
+                setSettingsOpen(false);
+              }
+            }}
+            onForget={() => check()}
+          />
+        )}
         <div className="assistant-thread" aria-live="polite">
           <div className="assistant-msg assistant">
             <p>Ask me about {p.name}, for example:</p>
@@ -214,6 +269,121 @@ export function AssistantPanel({ p, state, me }: any) {
         </Card>
       </div>
     </div>
+  );
+}
+
+/*
+ * The visitor's own model settings. Choosing a provider fills its address and
+ * a default model; both stay editable. The key field is a password field and
+ * the key is never shown again once saved (only "a key is saved for this tab").
+ * "Save and connect" stores the settings for this tab and re-checks the
+ * connection; the result (connected, or the reason it is not) shows in the
+ * header. "Forget key" removes them.
+ */
+function ModelSettingsForm({ onSaved, onForget }: { onSaved: () => void; onForget: () => void }) {
+  const saved = readModelSettings(),
+    // The saved key is never put back into the form: the field stays empty
+    // and says a key is saved; leaving it empty keeps that key.
+    [form, setForm] = useState<ModelSettings>(
+      saved ? { ...saved, key: "" } : { provider: PROVIDERS[0].id, base: PROVIDERS[0].base, model: PROVIDERS[0].model, key: "" },
+    ),
+    provider = PROVIDERS.find((x) => x.id === form.provider) || PROVIDERS[PROVIDERS.length - 1],
+    [hasSaved, setHasSaved] = useState(!!saved);
+  return (
+    <form
+      className="assistant-settings"
+      onSubmit={(e) => {
+        e.preventDefault();
+        saveModelSettings({ ...form, key: form.key.trim() || readModelSettings()?.key || "" });
+        setForm({ ...form, key: "" });
+        setHasSaved(true);
+        onSaved();
+      }}
+    >
+      <div className="form-grid">
+        <label>
+          Provider
+          <Select
+            value={form.provider}
+            onValueChange={(id) => {
+              const x = PROVIDERS.find((y) => y.id === id)!;
+              setForm({ ...form, provider: id, base: x.base, model: x.model });
+            }}
+          >
+            <SelectTrigger aria-label="Model provider">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {PROVIDERS.map((x) => (
+                <SelectItem key={x.id} value={x.id}>
+                  {x.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </label>
+        <label>
+          Model
+          <Input
+            placeholder="The service's model id"
+            value={form.model}
+            onChange={(e) => setForm({ ...form, model: e.target.value })}
+          />
+        </label>
+      </div>
+      <label>
+        Address (OpenAI-compatible API)
+        <Input
+          placeholder="https://…/v1"
+          value={form.base}
+          onChange={(e) => setForm({ ...form, base: e.target.value })}
+        />
+      </label>
+      <label>
+        API key
+        <Input
+          type="password"
+          autoComplete="off"
+          placeholder={hasSaved && !form.key ? "A key is saved for this tab" : "Paste your API key"}
+          value={form.key}
+          onChange={(e) => setForm({ ...form, key: e.target.value })}
+        />
+      </label>
+      <p className="permission-note tight">
+        <Icon name="ShieldCheck" size={14} />
+        <span>
+          {provider.keyHelp}{" "}
+          {provider.keyUrl && (
+            <>
+              <a href={provider.keyUrl} target="_blank" rel="noreferrer">
+                Get a key
+              </a>
+              .{" "}
+            </>
+          )}
+          Your key stays in this browser tab and is sent only with your questions; Ripple never stores it. Closing the tab forgets it.
+        </span>
+      </p>
+      <div className="assistant-settings-actions">
+        <Button type="submit" size="sm" disabled={(!form.key.trim() && !hasSaved) || !form.base.trim()}>
+          Save and connect
+        </Button>
+        {hasSaved && (
+          <button
+            type="button"
+            className="text-action"
+            onClick={() => {
+              saveModelSettings(null);
+              setHasSaved(false);
+              setForm({ ...form, key: "" });
+              onForget();
+            }}
+          >
+            Forget key
+          </button>
+        )}
+      </div>
+    </form>
   );
 }
 

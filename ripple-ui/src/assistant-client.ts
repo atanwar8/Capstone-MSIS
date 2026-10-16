@@ -1,5 +1,5 @@
 /*
- * assistant.ts — the project assistant (9 Oct 2026). Connected to the Ripple
+ * assistant-client.ts — the project assistant (9 Oct 2026). Connected to the Ripple
  * service, a question goes to POST /api/assistant with a summary of the
  * project's facts (projectFacts below); the service passes both to the
  * configured model (backend services/assistant.py: REALLMS, IU's Open WebUI,
@@ -38,12 +38,19 @@
  *                                          person's team manager (a new service
  *                                          table; nothing is assigned until the
  *                                          manager approves)
+ *  - Bring your own key (15 Oct 2026, for the public deployment): a visitor
+ *    enters their own OpenAI-compatible address, model and API key under
+ *    "Model settings" (readModelSettings / saveModelSettings below). They are
+ *    kept in this browser tab only (sessionStorage: gone when the tab closes,
+ *    never in localStorage, the database or the server's logs) and sent with
+ *    each assistant request as X-Ripple-LLM-* headers. The backend uses them
+ *    for that call only and checks the address first (services/assistant.py).
  *  - The assistant only proposes. Applying a forecast, recording time off or
  *    adding someone to a project stays a person's decision in the existing
  *    screens (golden rule D12, the assistant boundary).
  */
 import * as M from "./model";
-import { api, post } from "./api/client";
+import { api } from "./api/client";
 import { recommendCover } from "./staffing";
 
 export interface AssistantMessage {
@@ -62,14 +69,80 @@ export interface AssistantStatus {
   connected: boolean;
   model: string | null;
   problem: string | null;
+  /** Whose key: "visitor" (entered in this tab) or "server" (the deployment's). */
+  source?: "visitor" | "server";
 }
 
-/** Whether the service has a model configured (connected build only). */
+/** A visitor's own model settings (bring your own key). */
+export interface ModelSettings {
+  provider: string;
+  base: string;
+  model: string;
+  key: string;
+}
+
+/*
+ * Ready-made OpenAI-compatible providers. REALLMS is IU's service (an IU key;
+ * it may only answer from the IU network). OpenRouter offers free models to
+ * anyone with a free account; its free list changes, so the model stays
+ * editable (https://openrouter.ai/models?q=free).
+ */
+export const PROVIDERS: { id: string; name: string; base: string; model: string; keyHelp: string; keyUrl?: string }[] = [
+  {
+    id: "openrouter",
+    name: "OpenRouter (free models)",
+    base: "https://openrouter.ai/api/v1",
+    model: "google/gemma-4-31b-it:free",
+    keyHelp: "A free OpenRouter key starts with sk-or-.",
+    keyUrl: "https://openrouter.ai/keys",
+  },
+  {
+    id: "reallms",
+    name: "REALLMS (IU)",
+    base: "https://reallms.rescloud.iu.edu/direct/v1",
+    model: "gpt-oss-120b",
+    keyHelp: "An IU REALLMS API key (sk- and 22 characters). REALLMS may only answer from the IU network.",
+  },
+  { id: "custom", name: "Other OpenAI-compatible service", base: "", model: "", keyHelp: "The service's API key." },
+];
+
+const SETTINGS_KEY = "ripple.assistant.model";
+
+export function readModelSettings(): ModelSettings | null {
+  try {
+    const raw = sessionStorage.getItem(SETTINGS_KEY);
+    const s = raw ? JSON.parse(raw) : null;
+    return s && s.key ? s : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveModelSettings(s: ModelSettings | null) {
+  try {
+    if (s && s.key.trim()) sessionStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
+    else sessionStorage.removeItem(SETTINGS_KEY);
+  } catch {
+    /* Private windows can refuse storage; the settings then last until reload. */
+  }
+  memory = s && s.key.trim() ? s : null;
+}
+
+// Kept in memory as well, for browsers that refuse sessionStorage.
+let memory: ModelSettings | null = null;
+
+function modelHeaders(): Record<string, string> {
+  const s = readModelSettings() || memory;
+  if (!s) return {};
+  return { "X-Ripple-LLM-Base": s.base.trim(), "X-Ripple-LLM-Model": s.model.trim(), "X-Ripple-LLM-Key": s.key.trim() };
+}
+
+/** Whether a model answers: with the visitor's key if one is entered, else the server's. */
 export async function assistantStatus(): Promise<AssistantStatus> {
   if (!M.LIVE)
     return { configured: false, connected: false, model: null, problem: "This offline demo has no Ripple service; run the app with the backend." };
   try {
-    return await api("GET", "/assistant/status");
+    return await api("GET", "/assistant/status", undefined, modelHeaders());
   } catch (e: any) {
     return { configured: false, connected: false, model: null, problem: e?.message || "The Ripple service did not answer." };
   }
@@ -83,7 +156,7 @@ export async function askAssistant(p: any, state: any, question: string, history
       text: "The assistant needs the Ripple service, which this offline demo does not run. Run the app with the backend to ask it questions.",
     };
   try {
-    const out = await post("/assistant", { project_id: p.id, question, facts: projectFacts(p, state), history });
+    const out = await api("POST", "/assistant", { project_id: p.id, question, facts: projectFacts(p, state), history }, modelHeaders());
     return { connected: true, text: out.text };
   } catch (e: any) {
     return { connected: false, text: e?.message || "The assistant could not answer." };

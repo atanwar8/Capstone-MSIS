@@ -28,6 +28,7 @@ import {
   Ellipsis,
   FileCheck2,
   Flag,
+  KeyRound,
   GitBranch,
   GitPullRequest,
   Image,
@@ -64,6 +65,7 @@ import {
   X,
 } from "lucide-react";
 const Icons = {
+  KeyRound,
   Activity,
   ArrowDownRight,
   ArrowRight,

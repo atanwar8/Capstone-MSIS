@@ -316,9 +316,9 @@ h53: check (apply false) or create (apply true) the teams in a file, all or noth
 
 ### `GET /api/assistant/status`
 
-Whether a model service is configured (backend/.env); never returns the key.
+Whether a model service is reachable with the visitor's key (headers) or the server's (backend/.env); never returns the key.
 
-- Calls `services/assistant_svc.py` `status`: Configured (settings present) and connected (the service accepted the key and listed its models). Never returns the key.
+- Calls `services/assistant_svc.py` `status`: Configured (settings present) and connected (the service accepted the key and listed its models). `source` says whose key: "visitor" (sent by this browser) or "server" (backend/.env or the deployment's settings). Never returns the key.
 
 ### `POST /api/assistant`
 

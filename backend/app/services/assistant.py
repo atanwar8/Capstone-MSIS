@@ -16,12 +16,27 @@ never committed; the key never reaches the browser):
                           9 Oct 2026 (clear and fast on the project questions); if empty,
                           the first chat model listed
 No new dependency: the call uses the standard library.
+
+Bring your own key (15 Oct 2026, for the public deployment): a visitor can enter
+their own OpenAI-compatible address, model and API key in the Assistant tab. The
+browser keeps them for that tab only (sessionStorage) and sends them with each
+request in headers (X-Ripple-LLM-Base, -Model, -Key); this service uses them for
+that one call and never stores, logs or returns the key. A visitor's key always
+wins over the server's. Because a visitor names the address the server will
+call, the address is checked first (_check_base): HTTPS only, a public host only
+(no loopback, private, link-local or reserved address, so the server cannot be
+pointed at its own network), and redirects are never followed. Plain HTTP to
+localhost is allowed only on a developer's machine (not on Vercel), for a local
+stand-in model server.
 """
 from __future__ import annotations
 
+import ipaddress
 import json
 import os
+import socket
 import urllib.error
+import urllib.parse
 import urllib.request
 
 from .. import config
@@ -45,8 +60,54 @@ MAX_FACTS = 20000
 MAX_TURNS = 8
 
 
+DEFAULT_BASE = "https://reallms.rescloud.iu.edu/direct/v1"
+
+
 class AssistantUnavailable(Exception):
     """The assistant is not configured, or the model service refused or failed."""
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """A redirect could send the call (and the key) to an address that was never
+    checked, so none is followed; an OpenAI-compatible API does not redirect."""
+
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+_opener = urllib.request.build_opener(_NoRedirect)
+
+
+def _check_base(url: str) -> str:
+    """The visitor's model address, refused unless it is HTTPS to a public host."""
+    url = (url or "").strip().rstrip("/")
+    parts = urllib.parse.urlsplit(url)
+    host = parts.hostname or ""
+    local_dev = host in ("localhost", "127.0.0.1") and not os.environ.get("VERCEL")
+    if parts.scheme != "https" and not (parts.scheme == "http" and local_dev):
+        raise AssistantUnavailable("The model address must start with https://")
+    if not host or parts.username or parts.password:
+        raise AssistantUnavailable("The model address is not a valid web address")
+    if local_dev:
+        return url
+    try:
+        addresses = {info[4][0] for info in socket.getaddrinfo(host, parts.port or 443)}
+    except OSError:
+        raise AssistantUnavailable(f"The model address could not be found ({host})")
+    for a in addresses:
+        ip = ipaddress.ip_address(a.split("%")[0])
+        if not ip.is_global:
+            raise AssistantUnavailable("The model address must be a public service, not a private network address")
+    return url
+
+
+def visitor_settings(base: str | None, model: str | None, key: str | None) -> dict | None:
+    """The settings a visitor sent with the request, or None to use the server's.
+    With a key but no address, the server's address (or REALLMS) is used."""
+    if not (key or "").strip():
+        return None
+    base = (base or "").strip() or _settings()["base"] or DEFAULT_BASE
+    return {"base": _check_base(base), "key": key.strip(), "model": (model or "").strip(), "source": "visitor"}
 
 
 def _settings() -> dict:
@@ -60,47 +121,55 @@ def _settings() -> dict:
                 env[k.strip()] = v.strip()
     get = lambda k: os.environ.get(k) or env.get(k, "")  # noqa: E731
     return {"base": get("RIPPLE_LLM_BASE_URL").rstrip("/"), "key": get("RIPPLE_LLM_API_KEY"),
-            "model": get("RIPPLE_LLM_MODEL")}
+            "model": get("RIPPLE_LLM_MODEL"), "source": "server"}
 
 
 def _call(method: str, url: str, key: str, body: dict | None = None, timeout: int = 90) -> dict:
     req = urllib.request.Request(url, method=method, data=json.dumps(body).encode() if body is not None else None,
                                  headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with _opener.open(req, timeout=timeout) as r:
             return json.load(r)
     except urllib.error.HTTPError as e:
         detail = e.read()[:300].decode(errors="replace")
         if e.code in (401, 403):
-            raise AssistantUnavailable("The model service refused the API key; create a new API key and put it in "
-                                       "backend/.env as RIPPLE_LLM_API_KEY") from e
+            raise AssistantUnavailable("The model service refused the API key; check the key (and that it belongs "
+                                       "to this address), or create a new one") from e
+        if 300 <= e.code < 400:
+            raise AssistantUnavailable("The model address redirects elsewhere; use the service's API address") from e
         raise AssistantUnavailable(f"The model service answered {e.code}: {detail}") from e
     except (urllib.error.URLError, TimeoutError, OSError) as e:
         raise AssistantUnavailable(f"The model service could not be reached ({getattr(e, 'reason', e)}); "
-                                   "check the address and the network (IU VPN)") from e
+                                   "check the address and the network (REALLMS may need the IU network)") from e
 
 
-def status() -> dict:
+def status(override: dict | None = None) -> dict:
     """Configured (settings present) and connected (the service accepted the key
-    and listed its models). Never returns the key."""
-    s = _settings()
+    and listed its models). `source` says whose key: "visitor" (sent by this
+    browser) or "server" (backend/.env or the deployment's settings). Never
+    returns the key."""
+    s = override or _settings()
     out = {"configured": bool(s["base"] and s["key"]), "connected": False, "model": s["model"] or None,
-           "base_url": s["base"] or None, "problem": None}
+           "base_url": s["base"] or None, "problem": None, "source": s.get("source", "server")}
     if not out["configured"]:
-        out["problem"] = "Not configured: set RIPPLE_LLM_BASE_URL and RIPPLE_LLM_API_KEY in backend/.env"
+        out["problem"] = "Not connected: enter an API key under Model settings to ask questions"
         return out
     try:
-        out["model"] = _model(s)
+        # Always list the models, even when one is named: that is what proves the
+        # key is accepted (a named model alone would report a wrong key as connected).
+        out["model"] = _model(s, verify=True)
         out["connected"] = True
     except AssistantUnavailable as e:
         out["problem"] = str(e)
     return out
 
 
-def _model(s: dict) -> str:
-    if s["model"]:
+def _model(s: dict, verify: bool = False) -> str:
+    if s["model"] and not verify:
         return s["model"]
     models = [m.get("id") for m in _call("GET", f"{s['base']}/models", s["key"], timeout=20).get("data", [])]
+    if s["model"]:
+        return s["model"]
     # Skip models that do not chat (embeddings, rerankers, speech, images, documents).
     models = [m for m in models if m and not any(w in m.lower() for w in
                                                   ("embed", "rerank", "whisper", "asr", "image", "docling"))]
@@ -109,11 +178,11 @@ def _model(s: dict) -> str:
     return models[0]
 
 
-def ask(question: str, facts: str, history: list[dict]) -> dict:
-    s = _settings()
+def ask(question: str, facts: str, history: list[dict], override: dict | None = None) -> dict:
+    s = override or _settings()
     if not (s["base"] and s["key"]):
-        raise AssistantUnavailable("The assistant is not configured: set RIPPLE_LLM_BASE_URL and RIPPLE_LLM_API_KEY "
-                                   "in backend/.env")
+        raise AssistantUnavailable("The assistant is not configured: enter an API key under Model settings "
+                                   "(or set RIPPLE_LLM_BASE_URL and RIPPLE_LLM_API_KEY on the server)")
     model = _model(s)
     messages = [{"role": "system", "content": SYSTEM},
                 {"role": "system", "content": "PROJECT FACTS\n" + facts[:MAX_FACTS]}]

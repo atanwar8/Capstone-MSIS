@@ -1601,7 +1601,8 @@ button {
   white-space: nowrap;
 }
 .sheet-body label,
-.builder-settings label {
+.builder-settings label,
+.assistant-settings label {
   display: block;
   color: var(--g-ac);
   font-size: 11px;
@@ -1611,7 +1612,9 @@ button {
 .sheet-body label > input,
 .sheet-body label > textarea,
 .sheet-body label > [data-slot="select-trigger"],
-.builder-settings label > input {
+.builder-settings label > input,
+.assistant-settings label > input,
+.assistant-settings label > [data-slot="select-trigger"] {
   margin-top: 8px;
 }
 .form-grid {
@@ -4945,6 +4948,48 @@ fieldset:disabled textarea {
 /* The assistant's status dot is green once a model is configured. */
 .assistant-status.on i {
   background: #4fcb96;
+}
+/* Model settings (15 Oct 2026): the visitor's own key, under the chat's header;
+   labels and inputs as in the sheets' forms. */
+.assistant-head-tools {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.assistant-head-tools .text-action {
+  font-size: 11px;
+}
+.assistant-settings {
+  margin: 0 21px 16px;
+  padding: 16px 16px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.assistant-settings label {
+  margin-bottom: 14px;
+}
+.assistant-settings label > [data-slot="select-trigger"] {
+  width: 100%;
+}
+.assistant-settings .permission-note {
+  margin-top: 0;
+}
+.assistant-settings .permission-note a {
+  color: var(--g-d5);
+  text-decoration: underline;
+}
+.assistant-settings-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 14px;
+}
+@media (max-width: 640px) {
+  .assistant-settings .form-grid {
+    grid-template-columns: 1fr;
+  }
 }
 /* A model answer: paragraphs and lists spaced like the welcome message. */
 .assistant-msg p + p,

@@ -1,0 +1,997 @@
+================================================================================
+RIPPLE - HOW TO USE
+================================================================================
+A 101 guide: what Ripple is, how to install and run it, and how to use every
+screen, for each of the three sign-ins (program manager, team manager,
+employee). Technical details are in the appendices at the end.
+
+Branch: Sergey   ·   Last updated: 16 Oct 2026   ·   All data is synthetic.
+
+--------------------------------------------------------------------------------
+HOW TO FIND THINGS IN THIS FILE (Ctrl+F)
+--------------------------------------------------------------------------------
+Every section has a tag in square brackets, such as [2.4] or [PM-6]. Search
+for the tag from the contents list below to jump straight to that section.
+You can also search for the name of a screen, tab or button exactly as it
+appears in the app, for example "Budget revision", "Request person",
+"Edit schedule" or "What-if scenario".
+
+Tag prefixes:  [1]-[9] general   [PM-..] program manager   [TM-..] team
+manager   [EM-..] employee   [APP-..] appendices
+
+
+================================================================================
+CONTENTS
+================================================================================
+[1]      What Ripple is
+[2]      Install and run
+  [2.1]    What you need (dependencies)
+  [2.2]    Get the code
+  [2.3]    Option A - run the app without the backend (offline)
+  [2.4]    Option B - run the full app with the backend
+  [2.5]    Connect the AI assistant (REALLMS)
+  [2.6]    Every day after setup
+  [2.7]    Reset the demo data
+  [2.8]    Stop everything
+  [2.9]    Run the tests
+  [2.10]   Build and host the frontend and backend
+  [2.11]   Troubleshooting
+[3]      Signing in, switching and signing out
+[PM]     HOW TO USE IF YOU ARE A PROGRAM MANAGER
+  [PM-1]   The screen layout (sidebar, top bar, theme, help)
+  [PM-2]   All projects
+  [PM-3]   A project's header (cards, Export, What-if scenario)
+  [PM-4]   Overview tab (Team progress, Delivery pace, budget card)
+  [PM-5]   Workload tab
+  [PM-6]   Timeline tab
+  [PM-7]   Dependencies tab
+  [PM-8]   Budget revision tab
+  [PM-9]   Assistant tab (AI assistant, over 1 FTE, Request person)
+  [PM-10]  What-if scenario
+  [PM-11]  People & capacity
+  [PM-12]  Attention items
+  [PM-13]  Build new project
+  [PM-14]  Team sheet
+  [PM-15]  Person sheet
+  [PM-16]  Search (Ctrl K)
+  [PM-17]  Export, account menu, Reset demo changes
+[TM]     HOW TO USE IF YOU ARE A TEAM MANAGER
+  [TM-1]   Your page
+  [TM-2]   Time-off requests
+  [TM-3]   Staffing requests
+  [TM-4]   People table and the week picker
+  [TM-5]   Edit schedule
+  [TM-6]   What your decisions change elsewhere
+[EM]     HOW TO USE IF YOU ARE AN EMPLOYEE
+  [EM-1]   My projects
+  [EM-2]   Timeline (read-only)
+  [EM-3]   Dependencies
+  [EM-4]   Requesting time off
+[4]      Keyboard shortcuts
+[5]      Terms and labels
+[6]      What is not real yet (limits)
+[APP-A]  How it was built
+[APP-B]  The stack
+[APP-C]  Repository map
+[APP-D]  Data and the rules behind it
+[APP-E]  Configuration reference (settings, ports, browser storage)
+[APP-F]  Backend API
+
+
+================================================================================
+[1] WHAT RIPPLE IS
+================================================================================
+Ripple is a launch-planning tool for work that spans many teams. It answers:
+which teams are on track, who is working on what and in which phase, what
+depends on what, whether the launch date still holds, and what happens if
+someone is away or a date slips.
+
+It is a proof of concept for the IU Kelley MSIS Capstone (Fall 2026). Every
+team, person, date and figure in it is synthetic: none of it describes a real
+company, sponsor or person.
+
+Three sign-ins, each with its own screens:
+  - Program manager: every project, the planning tabs, the AI assistant,
+    budget revision requests, staffing requests.
+  - Team manager (a department head): their team's people, capacity,
+    projects and schedules; approves time off and staffing requests.
+  - Employee: their team's projects, timelines and dependencies; asks for
+    time off.
+
+Two sample projects are included:
+  - Product launch: 14 teams, 41 people, 39 deliverables (Jan-May 2027).
+  - Search refresh: 8 teams, 9 people, 10 deliverables (Mar-Jun 2027).
+
+"Today" in the demo is the snapshot date, 5 March 2027. Statuses, forecasts
+and capacity are worked out as of that date.
+
+
+================================================================================
+[2] INSTALL AND RUN
+================================================================================
+Ripple has two parts:
+  - the frontend (folder ripple-ui/): the app you open in the browser;
+  - the backend (folder backend/): the server and database it talks to.
+
+You can run the frontend on its own with its built-in sample data (Option A)
+or run both together (Option B). Option B is needed for the AI assistant and
+for changes that are saved in a database.
+
+--------------------------------------------------------------------------------
+[2.1] WHAT YOU NEED (DEPENDENCIES)
+--------------------------------------------------------------------------------
+For both options:
+  - Git
+  - Node.js 22 or newer, with npm (the frontend uses Vite 8, which needs
+    Node 20.19+ or 22.12+)
+
+For Option B (with the backend) also:
+  - Python 3.12. The backend's pinned packages (pydantic-core in particular)
+    do NOT install on Python 3.14. If your system Python is newer, use "uv"
+    (below), which downloads Python 3.12 just for this project.
+  - uv (recommended; installs Python 3.12 and the packages quickly)
+
+Install them:
+  Arch Linux:    sudo pacman -S git nodejs npm uv
+  macOS:         brew install git node uv
+  Ubuntu/Debian: sudo apt install git nodejs npm   (then install uv with:
+                 curl -LsSf https://astral.sh/uv/install.sh | sh)
+                 Check "node -v" shows 22 or newer; if not, install Node 22
+                 from nodejs.org or with nvm.
+  Windows:       winget install Git.Git OpenJS.NodeJS.LTS astral-sh.uv
+
+The frontend's own packages (React, Vite, Tailwind ...) and the backend's
+(FastAPI, SQLAlchemy ...) are installed by the steps below; you do not
+install them by hand. Full lists: ripple-ui/package.json and
+backend/requirements.txt.
+
+--------------------------------------------------------------------------------
+[2.2] GET THE CODE
+--------------------------------------------------------------------------------
+  git clone https://github.com/atanwar8/Capstone-MSIS.git
+  cd Capstone-MSIS
+  git checkout Sergey
+
+--------------------------------------------------------------------------------
+[2.3] OPTION A - RUN THE APP WITHOUT THE BACKEND (OFFLINE)
+--------------------------------------------------------------------------------
+One terminal:
+  cd ripple-ui
+  npm ci                                     (first time only)
+  VITE_RIPPLE_API=off npx vite --port 5175
+
+Windows PowerShell, last line instead:
+  $env:VITE_RIPPLE_API="off"; npx vite --port 5175
+
+Open http://127.0.0.1:5175 in your browser.
+
+Offline, everything works except the AI assistant's chat. Changes are kept in
+your browser only (localStorage), not in a database.
+
+--------------------------------------------------------------------------------
+[2.4] OPTION B - RUN THE FULL APP WITH THE BACKEND
+--------------------------------------------------------------------------------
+You need TWO terminals, both left open. Do not type the app commands into the
+backend's terminal, and do not press Ctrl+C in it: that stops the backend.
+
+Terminal 1 - the backend:
+  cd Capstone-MSIS/backend
+  uv venv --python 3.12 .venv                (first time only)
+  source .venv/bin/activate                  (Windows: .venv\Scripts\activate)
+  uv pip install -r requirements.txt         (first time only)
+  python -m app.cli reset                    (first time; see [2.7])
+  uvicorn app.main:app --port 8000
+
+  Wait for: "Uvicorn running on http://127.0.0.1:8000". Leave it running.
+
+  Without uv (only if your python3 is version 3.12):
+  python3 -m venv .venv && source .venv/bin/activate
+  pip install -r requirements.txt
+
+Terminal 2 - the app:
+  cd Capstone-MSIS/ripple-ui
+  npm ci                                     (first time only)
+  npm run dev
+
+Open http://127.0.0.1:5174 in your browser. The app forwards its requests to
+the backend on port 8000.
+
+--------------------------------------------------------------------------------
+[2.5] CONNECT THE AI ASSISTANT (REALLMS)
+--------------------------------------------------------------------------------
+The assistant uses REALLMS, Indiana University's language-model service, for
+the chat on the Assistant tab [PM-9]. The rest of the Assistant tab (over 1
+FTE, recommended cover, Request person) works without it.
+
+1. Get a REALLMS API key from IU (it looks like "sk-" followed by 22
+   characters). Keep it private: never paste it into chat, email or code.
+2. In backend/, copy the example settings file, only if backend/.env does
+   not exist yet (copying over it would erase a key already there):
+     cp -n .env.example .env
+3. Open backend/.env and fill in the key:
+     RIPPLE_LLM_BASE_URL=https://reallms.rescloud.iu.edu/direct/v1
+     RIPPLE_LLM_API_KEY=<your key>
+     RIPPLE_LLM_MODEL=gpt-oss-120b
+4. Restart the backend (Ctrl+C in terminal 1, then the uvicorn line again).
+5. Open a project's Assistant tab. The status reads
+   "Connected · gpt-oss-120b" when REALLMS accepts the key.
+
+Notes:
+  - Use the address above (the API, at /direct/v1), not the chat website's
+    /api address: the chat site does not accept these keys.
+  - backend/.env is git-ignored: the key is never committed or sent to the
+    browser. Each person who runs the backend needs their own key.
+  - If REALLMS cannot be reached off campus, connect to IU's VPN.
+  - Any service that offers an OpenAI-compatible chat API works the same way:
+    put its address, key and model name in the same three settings.
+
+--------------------------------------------------------------------------------
+[2.6] EVERY DAY AFTER SETUP
+--------------------------------------------------------------------------------
+Terminal 1:
+  cd Capstone-MSIS/backend && source .venv/bin/activate && uvicorn app.main:app --port 8000
+Terminal 2:
+  cd Capstone-MSIS/ripple-ui && npm run dev
+Browser: http://127.0.0.1:5174
+
+After pulling new changes (git pull), run "npm ci" in ripple-ui/ and
+"uv pip install -r requirements.txt" in backend/ again if those files changed.
+
+--------------------------------------------------------------------------------
+[2.7] RESET THE DEMO DATA
+--------------------------------------------------------------------------------
+With the backend: stop it (Ctrl+C), then in backend/ with .venv active:
+  python -m app.cli reset
+and start it again. This rebuilds the local database (backend/var/) from the
+synthetic data package and wipes every change made in the app.
+
+Offline: open the account menu (your name, top right) and choose
+"Reset demo changes", or clear the site's data in your browser.
+
+Time-off and staffing requests are kept in the browser in both modes: clear
+the site's data in your browser to remove them.
+
+--------------------------------------------------------------------------------
+[2.8] STOP EVERYTHING
+--------------------------------------------------------------------------------
+Press Ctrl+C in each terminal.
+
+--------------------------------------------------------------------------------
+[2.9] RUN THE TESTS
+--------------------------------------------------------------------------------
+Frontend (in ripple-ui/):
+  npx tsc --noEmit        type check
+  npm test                103 checks in 6 suites (scheduling and visibility,
+                          allocation, rights, search, CSV, phase labels)
+  npm run build           production build into ripple-ui/dist/
+
+Backend (in backend/, .venv active):
+  python -m pytest -q     114 tests (rules, API, documentation, assistant)
+  The assistant tests use a stand-in service; they never call REALLMS.
+
+--------------------------------------------------------------------------------
+[2.10] BUILD AND HOST THE FRONTEND AND BACKEND
+--------------------------------------------------------------------------------
+Frontend, production build:
+  cd ripple-ui
+  npm run build           writes ripple-ui/dist/ (git-ignored)
+  npm run preview         serves dist/ on http://127.0.0.1:5174 and forwards
+                          /api to the backend on port 8000
+
+Frontend only, as a static site (no backend; any static host such as GitHub
+Pages, Netlify or a plain web server):
+  cd ripple-ui
+  VITE_RIPPLE_API=off npx vite build --base ./ --outDir ../ripple-static
+  Upload the contents of ripple-static/ (index.html, assets/, the two .js
+  files and favicon.svg). "--base ./" makes every path relative, so the site
+  works from any folder. This is how the shared demo page was made.
+
+Backend:
+  cd backend && source .venv/bin/activate
+  uvicorn app.main:app --host 0.0.0.0 --port 8000
+  It keeps its data in backend/var/ripple.db (SQLite). To serve the built
+  frontend and the backend under one address, put a web server (for example
+  nginx or Caddy) in front: serve ripple-ui/dist/ as files and forward /api/
+  to port 8000.
+
+IMPORTANT before hosting anywhere others can reach:
+  - Sign-in is a demonstration, not security. Any password works, and the
+    backend trusts the X-Ripple-Actor header to say who is acting
+    (RIPPLE_DEMO_MODE=1). Host it only on a private network or behind
+    access control, and only with synthetic data.
+  - Keep backend/.env on the server; never put the API key in the frontend.
+
+--------------------------------------------------------------------------------
+[2.11] TROUBLESHOOTING
+--------------------------------------------------------------------------------
+"http proxy error ... ECONNREFUSED 127.0.0.1:8000" in the app's terminal
+  The backend is not running. Start it in terminal 1 [2.4] and reload the
+  browser.
+
+"bash: .venv/bin/activate: No such file or directory" / "uvicorn: command
+not found"
+  You are not in the backend/ folder, or the environment is not active:
+  cd Capstone-MSIS/backend && source .venv/bin/activate
+
+The backend stopped after typing in its terminal
+  Ctrl+C stops it. Start it again; use a second terminal for the app.
+
+"Building wheel for pydantic_core ... failed" / mentions Python 3.14
+  Your Python is too new for the pinned packages. Create the environment
+  with Python 3.12: uv venv --python 3.12 .venv
+
+"Port 5174 (or 8000) is already in use"
+  Another copy is running. Stop it (Ctrl+C in its terminal) or use another
+  port: npx vite --port 5176 (the app) / uvicorn ... --port 8001 (the
+  backend; then the app's forwarding in ripple-ui/vite.config.ts must match).
+
+The page shows "The workspace could not be loaded" with a Retry button
+  The app is in connected mode but cannot reach the backend. Start the
+  backend, then press Retry.
+
+Assistant tab says "Not connected"
+  Its message gives the reason:
+  - "not configured": backend/.env is missing a setting [2.5];
+  - "refused the API key": the key is wrong or expired, or the address is
+    the chat site's /api instead of /direct/v1;
+  - "could not be reached": network; try IU's VPN.
+  Restart the backend after editing backend/.env.
+  In the offline build the assistant always says it needs the backend.
+
+Something looks stuck or wrong offline
+  Account menu > "Reset demo changes", or clear the site's data in your
+  browser.
+
+Signing in returns you to the sign-in page
+  You opened a link for another role (each role has its own view). Pick the
+  role on the sign-in page.
+
+
+================================================================================
+[3] SIGNING IN, SWITCHING AND SIGNING OUT
+================================================================================
+The sign-in page asks three things:
+  1. "I am a": Program manager, Team manager or Employee.
+  2. Account:
+     - Program manager: Maya Thompson.
+     - Team manager: one account per team ("Your team"). A manager of two
+       teams has two accounts, for example Grace Kim · Experience and
+       Grace Kim · Platform. Search is listed first.
+     - Employee: "Your name"; type in Filter to find a person by name, title
+       or team (for example "Sam Whitfield").
+  3. Password: any password works (it is a demonstration, not security).
+
+Press "Sign in". Each role sees only its own screens; a link to another
+role's view opens the sign-in page.
+
+To switch: account menu (your name, top right) > "Sign out", then sign in as
+someone else. The sign-in page also has the light/dark switch (sun or moon,
+top of the form).
+
+The right half of the sign-in page shows the launch's open risks and gates.
+
+
+================================================================================
+[PM] HOW TO USE IF YOU ARE A PROGRAM MANAGER
+================================================================================
+
+--------------------------------------------------------------------------------
+[PM-1] THE SCREEN LAYOUT
+--------------------------------------------------------------------------------
+Left sidebar:
+  - Search workspace (Ctrl K / Cmd K): find a project or team [PM-16].
+  - All projects: the project tiles [PM-2].
+  - Build new project [PM-13].
+  - People & capacity [PM-11].
+  - Attention items, with a count of delivery signals [PM-12].
+  - PROJECTS: open a project directly. The + also starts a new project.
+  - TEAMS: the 14 teams, each with a status dot (red blocked, amber at risk)
+    and its head count. Click a team to open its team sheet [PM-14].
+  - "How to use this tool" (bottom left): the in-app help with every page,
+    tab and keyboard shortcut.
+  - Collapse sidebar: the panel button beside "Ripple" hides the sidebar;
+    the panel button at the top left brings it back. The choice is
+    remembered in your browser. On a phone the sidebar slides in instead.
+
+Top bar:
+  - Where you are (Workspace > page).
+  - Sun / moon button: switch between dark and light mode (remembered).
+  - "Synthetic demo data": a reminder that nothing is real.
+  - Search (magnifier) and the notifications bell (opens Attention items).
+  - Your name: the account menu [PM-17].
+
+--------------------------------------------------------------------------------
+[PM-2] ALL PROJECTS
+--------------------------------------------------------------------------------
+The page you land on after signing in. Each project is a tile showing:
+  - People staffed: the people with work on the project.
+  - Estimated completion: the computed launch forecast, or the target date
+    ("Target completion") when no forecast can be computed.
+Click a tile ("Open project") to open the project. "Build new project"
+(top right) starts a new one.
+
+--------------------------------------------------------------------------------
+[PM-3] A PROJECT'S HEADER
+--------------------------------------------------------------------------------
+At the top of every project tab:
+  - The project name. Click it (the arrow) to switch to another project.
+  - Export: downloads the project as a JSON file.
+  - What-if scenario: move a deliverable's date and see what else moves
+    [PM-10].
+  - Three cards on the right:
+      Launch target: the target date, and under it the computed forecast
+        ("on target", or how many days late or early).
+      Delivery progress: percent complete, with "N of M complete · N
+        blocked · N at risk" and a bar.
+      Project owner.
+  - Six tabs: Overview, Workload, Timeline, Dependencies, Budget revision,
+    Assistant. Keys 1-6 switch between them.
+
+--------------------------------------------------------------------------------
+[PM-4] OVERVIEW TAB
+--------------------------------------------------------------------------------
+Team progress (the main table)
+  - One shaded row per team: name, manager, how many people are on the
+    project, Progress (percent and "N complete"), Status, and Phase.
+  - Under each team, its people on this project: what they are working on
+    ("Working on", "Up next" or "Last worked on" a deliverable), its status,
+    and their phase with dates ("Now · until Mar 12", "Starts Mar 22",
+    "Finished Jan 15").
+  - Phase column: the phase most of the team is on now (or the next one,
+    or the last one finished).
+  - Status filter (top right of the card): Blocked, At risk, On track,
+    Complete, each with a count. Click to hide or show teams with that
+    status. If you hide them all, "Show all teams" brings them back.
+  - Click a team row: opens the team sheet [PM-14].
+  - Click a person row: opens the person sheet [PM-15].
+  - Click a phase name (underlined, for example "C5 · Discovery
+    readiness"): opens the Timeline with that phase outlined and its teams
+    listed below it, until you move the mouse.
+  - Card foot: "What changed since <date>" opens the check-in summary
+    (signals raised, gates, changes since the last check-in), which you can
+    copy.
+
+Delivery pace
+  - Cumulative deliverables, planned against forecast, over the project.
+
+Budget / Resource plan card
+  - Offline: "Resource plan", an indicative labour estimate.
+  - With the backend: "Budget", the forecast against the approved budget
+    and whether it is under, at or over; you can add cost lines here.
+  - Next checkpoint, Participating teams, Project dependencies.
+  - "Review allocations" opens the Workload tab.
+
+Search refresh only (with the backend): its teams' resource plans appear
+below, where teams' hours are requested, entered and accepted.
+
+--------------------------------------------------------------------------------
+[PM-5] WORKLOAD TAB
+--------------------------------------------------------------------------------
+Each person's planned hours, day by day, for one week.
+  - Team filter: All teams, or one team.
+  - Week picker (arrows): move a week back or forward.
+  - Each day shows hours and a state: Assigned, Away (time off), Off (not a
+    working day). A row's total shows hours against available hours and
+    flags "over capacity".
+  - Click a person: opens their person sheet for that week [PM-15].
+Time off and staffing approved by team managers appear here [TM-6].
+
+--------------------------------------------------------------------------------
+[PM-6] TIMELINE TAB
+--------------------------------------------------------------------------------
+The project's phases on a calendar. Each card shows the phase label and
+name (for example "C5 Discovery readiness"), its dates and status,
+deliverables complete, teams, and a forecast if it runs late.
+  - Drag the background to pan. Zoom with - and +; "Fit to screen";
+    "Today" scrolls to the snapshot date (the violet line).
+  - Click a phase card: its teams appear below the board as lanes, one per
+    deliverable, with planned dates, forecast and status.
+  - Drag a card to move it; drag its left or right edge to change its
+    dates. Keyboard: Tab to a card, Left/Right arrow moves it a day,
+    Shift+Left/Right changes its end date, Enter shows its teams.
+  - Board changes are a planning layout: they do not change reported
+    forecasts. "Reset layout" undoes them.
+  - Shared checkpoints (below): each gate, its date, status and sign-offs.
+
+Phase labels: phases that run at the same time share a letter (C1, C2 ...
+C5); a phase on its own is just its letter (A, B, D ...). See [5].
+
+--------------------------------------------------------------------------------
+[PM-7] DEPENDENCIES TAB
+--------------------------------------------------------------------------------
+Which deliverables wait on which.
+  - Table / Map switch (top right).
+  - Table: grouped by the team that waits ("Search · waits on 5"). Each row:
+    the upstream deliverable, an arrow, the downstream deliverable (each
+    with its team and status), the Relationship (Schedule: the downstream
+    cannot start until the upstream is done; Informational) and the
+    Handoff.
+  - "Review required" in the Handoff column: the contract between the two
+    teams changed and is not yet agreed. Click to open the change under the
+    row; you can notify the receiving team from there.
+  - Map: teams arranged by how deep they sit in the chain of handoffs; the
+    border colour is the team's health. Click a team to filter the table to
+    that team's dependencies.
+
+--------------------------------------------------------------------------------
+[PM-8] BUDGET REVISION TAB
+--------------------------------------------------------------------------------
+Ask leadership for a higher or lower budget for the project.
+  1. The current budget is shown (approved budget with the backend,
+     otherwise the current forecast cost).
+  2. Enter the "Requested budget (new total, USD)". The change appears
+     under it (for example "+$40,000 increase from the current forecast").
+  3. Enter a Reason.
+  4. "Email preview" on the right shows exactly what leadership receives.
+  5. "Send request". It is listed under "Sent this session".
+No email is actually sent yet; see [6].
+
+--------------------------------------------------------------------------------
+[PM-9] ASSISTANT TAB
+--------------------------------------------------------------------------------
+Left: the AI assistant (chat)
+  - Status, top right: "Connected · gpt-oss-120b" or "Not connected" with
+    the reason. Setup: [2.5].
+  - Ask in the box ("Ask about this project's people, hours or timeline")
+    and press Send or Enter (Shift+Enter for a new line), or click one of
+    the example questions, such as:
+      "Who could take some of Xenia Popov's work in the week of Mar 15?"
+      "What happens if Sam Whitfield takes two weeks of PTO from Mar 15?"
+      "Which phase is most likely to delay the launch, and why?"
+  - The assistant answers from facts the app works out: dates, phases,
+    teams and people, who is over 1 FTE and the recommended cover,
+    dependencies and time off. It only suggests; it never changes
+    anything. Answers can differ between runs. For computed dates, use
+    What-if scenario [PM-10].
+
+Right: Over 1 FTE (works without the AI)
+  - Everyone on the project booked above their available hours in the next
+    8 weeks, with the busiest week ("20h booked · away, Week of Mar 15").
+  - "Recommended to take the extra hours": up to three people who have
+    enough free hours that week to take the work without going above 1 FTE
+    themselves. Same team first, then the sister team (for example
+    Experience for Platform), then others; most free hours first.
+  - "Request person": sends a staffing request to that person's team
+    manager [TM-3]. The button then shows Requested, Approved or Denied.
+  - Once approved: "<name> approved for <hours>h that week by <manager>"
+    appears under the person who was over, and the new person shows in
+    Team progress and Workload. The original person's own booking is not
+    changed; moving their work is your decision.
+  - "How a staffing request works" explains the three steps.
+
+--------------------------------------------------------------------------------
+[PM-10] WHAT-IF SCENARIO
+--------------------------------------------------------------------------------
+Button in the project header. A panel opens: "Move a delivery date".
+  1. Choose the deliverable and a proposed forecast date.
+  2. Preview impact: the panel shows the launch forecast, the connected
+     changes (other deliverables that move), the downstream impact and the
+     launch guardrail (target, schedule buffer and internal limit).
+  3. Resource option: add hours per week for some weeks and see the
+     estimated cost.
+  4. "Apply this date" / "Apply forecast" applies the new forecast (program
+     manager only). Past the internal limit it asks you to confirm and give
+     a reason ("Apply anyway").
+Nothing changes until you apply.
+
+--------------------------------------------------------------------------------
+[PM-11] PEOPLE & CAPACITY
+--------------------------------------------------------------------------------
+One card per team: weekly allocation (percent and "Nh of Nh"), the number of
+members, and "View team" (opens the team sheet [PM-14]).
+With the backend, also: "New team" (create a team and choose its manager)
+and "Import teams" (from a CSV file; "Download a template" shows the
+columns; nothing is added until every row is valid).
+
+--------------------------------------------------------------------------------
+[PM-12] ATTENTION ITEMS
+--------------------------------------------------------------------------------
+A status view of what needs attention in the open project.
+Notifications
+  - Each notification: what happened, who raised it and when, and who
+    received it. Hover over (or focus) the recipient count ("4 recipients ·
+    you") to see the routing rule (why each person received it).
+  - "Recipient" filter: only those sent to you, or any.
+  - Acknowledge / Dispute: answer a notification sent to you, with an
+    optional note ("Add a note"). The note is kept with your answer.
+Needs attention
+  - Cards for blockers, escalations, disputes, changed contracts, gates,
+    risks and acknowledgements. "Filter by type" narrows them.
+  - A changed-contract card expands to show the change, and you can notify
+    the receiving team.
+
+--------------------------------------------------------------------------------
+[PM-13] BUILD NEW PROJECT
+--------------------------------------------------------------------------------
+  1. Project name and Launch target date.
+  2. Add teams: choose a team and press Add team, or drag a team from the
+     sidebar onto the canvas. "Use launch template" adds a typical set;
+     "How the current project works" shows the launch's team map.
+  3. Connect teams: drag from a dot on a team's edge to another team to say
+     "this team hands off to that team". Esc cancels a connection in
+     progress; a connection that would make a loop is refused.
+  4. Resource plan: each team's people and weekly hours, rolled up.
+  5. Create project. The new project appears in All projects. With the
+     backend, the teams' managers then fill in their plans on the project's
+     Overview, and you accept each plan there.
+
+--------------------------------------------------------------------------------
+[PM-14] TEAM SHEET
+--------------------------------------------------------------------------------
+Opens from a team in the sidebar, a team row in Team progress, or View team.
+  - Team structure: the org chart (leadership and direct reports). Click a
+    person to open their person sheet. "Search people in <team>" finds
+    someone.
+  - Capacity & allocation: available capacity and the team's allocation to
+    the project. Only the team's manager enters hours.
+  - Team deliverables: each deliverable with its forecast, percent complete
+    and status.
+  - Owes and is owed: what the team waits on from other teams, and what it
+    owes them, with status ("Review required" when a contract changed).
+  - Current projects.
+
+--------------------------------------------------------------------------------
+[PM-15] PERSON SHEET
+--------------------------------------------------------------------------------
+Opens from a person in Team progress, Workload or a team's org chart.
+  - The week's capacity and state (assigned, free, away), with the week's
+    days.
+  - Where the hours go: each project and deliverable, its hours and, for
+    the program manager, the indicative cost.
+  - Time off recorded for them.
+  - Offer this person's time: offers hours or asks for cover for leave.
+    Only the person's own team manager uses these; both ask the program
+    manager and move nobody on their own.
+
+--------------------------------------------------------------------------------
+[PM-16] SEARCH (CTRL K)
+--------------------------------------------------------------------------------
+Ctrl K (Cmd K on a Mac) or "Search workspace" opens search. Type a project or
+team name; Enter opens it.
+
+--------------------------------------------------------------------------------
+[PM-17] EXPORT, ACCOUNT MENU, RESET DEMO CHANGES
+--------------------------------------------------------------------------------
+  - Export (project header): the project as a JSON file.
+  - Account menu (your name, top right): your profile and counts, "Reset
+    demo changes" (offline: restores the sample data in this browser; with
+    the backend it clears your layout, see [2.7] for the data), and
+    "Sign out".
+
+
+================================================================================
+[TM] HOW TO USE IF YOU ARE A TEAM MANAGER
+================================================================================
+Sign in as Team manager and choose your team [3]. Your page shows only your
+own team: no projects to build, no budget, no dependencies.
+
+--------------------------------------------------------------------------------
+[TM-1] YOUR PAGE
+--------------------------------------------------------------------------------
+From the top:
+  - Your team's name, its head count and its manager.
+  - Time-off requests [TM-2].
+  - Staffing requests [TM-3].
+  - People [TM-4], with Edit schedule [TM-5].
+Top bar: the sun/moon theme switch, "Synthetic demo data", and your name
+(account menu with Sign out).
+
+--------------------------------------------------------------------------------
+[TM-2] TIME-OFF REQUESTS
+--------------------------------------------------------------------------------
+Requests your people sent from the employee view [EM-4]. Each shows the
+person, the reason (PTO, Leave, Training, Other), the dates, the share of the
+week they stay available (if any) and their note.
+  - Approve: records the time off on their schedule. If they already have
+    time off overlapping those dates, the app says so and the request stays
+    waiting; remove or change the existing period first.
+  - Deny: closes the request; their schedule does not change.
+Decided requests are listed under "Decided" (Approved / Denied); the
+employee sees the same answer on their page.
+The demo starts with two waiting requests for the Search team.
+
+--------------------------------------------------------------------------------
+[TM-3] STAFFING REQUESTS
+--------------------------------------------------------------------------------
+Requests from the program manager to put one of your people on a project for
+a week, to cover someone who is over 1 FTE [PM-9]. Each shows the person, the
+project, the hours and the week, and who they would cover.
+  - Approve: checks again that your person still has the free hours that
+    week (they must stay within 1 FTE); if so, they join the project team
+    for that week. With the backend, they are added to your team's resource
+    plan on the project (the program manager may need to accept the new
+    plan revision on the project's Overview).
+  - Deny: closes the request.
+If your person no longer has the hours, the app explains and the request
+stays waiting.
+
+--------------------------------------------------------------------------------
+[TM-4] PEOPLE TABLE AND THE WEEK PICKER
+--------------------------------------------------------------------------------
+One row per person in your team:
+  - This week: booked hours against available hours, a percentage and a
+    bar. Amber means over 1 FTE. "Away · Nh booked" means they are off but
+    still have hours booked: a clash to resolve.
+  - Projects: each project they work on, with the phase and whether it is
+    upcoming or finished.
+  - Time off: their upcoming periods (reason, dates, share available).
+    Offline, the x beside a period you entered removes it.
+  - Edit schedule [TM-5].
+Week picker (arrows, top right of the card): look at any week; capacity
+reflects time off in that week.
+
+--------------------------------------------------------------------------------
+[TM-5] EDIT SCHEDULE
+--------------------------------------------------------------------------------
+Record time away or a reduced week for one person, without a request:
+  1. Edit schedule on their row.
+  2. From and To dates.
+  3. Reason: PTO, Leave, Training, Onboarding, Part-time, Other.
+  4. Share of the week available (%): 0 means fully away; Part-time and
+     Onboarding start at 50.
+  5. Save.
+A period that overlaps an existing one is refused, with the reason. Hours
+already booked in that period stay visible as a conflict.
+
+--------------------------------------------------------------------------------
+[TM-6] WHAT YOUR DECISIONS CHANGE ELSEWHERE
+--------------------------------------------------------------------------------
+  - Approved time off and schedule edits: the program manager's Workload
+    shows the person as Away (with any booked hours flagged over capacity),
+    their person sheet lists the time off, People & capacity and Team
+    progress use the reduced capacity, and the Assistant's over 1 FTE list
+    picks up new clashes. With the backend, the service also notifies the
+    projects whose booked hours now clash.
+  - Approved staffing: the person appears under your team in the project's
+    Team progress and in Workload for that week; the program manager's
+    Assistant tab shows the approval.
+
+
+================================================================================
+[EM] HOW TO USE IF YOU ARE AN EMPLOYEE
+================================================================================
+Sign in as Employee and pick your name [3]. You see your team's projects,
+timelines and dependencies, and you can ask for time off. You do not see
+budgets or costs, and nothing on these screens can be edited.
+
+--------------------------------------------------------------------------------
+[EM-1] MY PROJECTS
+--------------------------------------------------------------------------------
+One tile per project your team works on, with "Your team's deliverables" and
+the estimated completion. Click a tile to show its timeline and dependencies
+below ("Showing timeline and dependencies below").
+
+--------------------------------------------------------------------------------
+[EM-2] TIMELINE (READ-ONLY)
+--------------------------------------------------------------------------------
+The project's phases on a calendar, as the program manager sees them [PM-6],
+without moving or resizing. Drag to pan, zoom, "Today", and click a phase to
+see its teams below.
+
+--------------------------------------------------------------------------------
+[EM-3] DEPENDENCIES
+--------------------------------------------------------------------------------
+  - "Your team is waiting on": deliverables your team needs from others.
+  - "Waiting on your team": deliverables others need from your team.
+  - Switch "My team" / "All in project" to add every other dependency.
+Each side shows the deliverable, its code, team and status, and whether the
+link is Schedule or Informational.
+
+--------------------------------------------------------------------------------
+[EM-4] REQUESTING TIME OFF
+--------------------------------------------------------------------------------
+The Time off card at the bottom of your page:
+  1. From and To dates.
+  2. Reason: PTO, Leave, Training, Other.
+  3. Note (optional): anything your manager should know.
+  4. Request time off. It goes to your team manager (named on the card).
+"Your requests" lists each one as Waiting, Approved or Denied.
+
+
+================================================================================
+[4] KEYBOARD SHORTCUTS
+================================================================================
+  Ctrl K (Cmd K)          Search projects and teams (program manager)
+  1 - 6                   Switch a project's tabs (Overview ... Assistant)
+  Esc                     Close a dialog or panel; cancel a connection on
+                          the Build new project canvas
+  Enter                   Timeline: show the teams of the selected phase
+  Left / Right arrow      Timeline: move the selected phase by a day
+  Shift + Left / Right    Timeline: change the selected phase's end date
+  Enter (Assistant box)   Send the question; Shift+Enter for a new line
+The number and timeline keys work when the cursor is not in a text field;
+timeline keys act on a phase selected with Tab.
+
+
+================================================================================
+[5] TERMS AND LABELS
+================================================================================
+Statuses (worked out from the data each time, never typed in):
+  On track     no problem found
+  At risk      (amber) the forecast is late or something it depends on is
+  Blocked      (red) it cannot proceed until something else is resolved
+  Complete     done
+  Cancelled    no longer part of the project
+Phase labels: a letter per stage, in date order. Phases that overlap in time
+  share a letter and are numbered by start date (C1, C2 ... C5); a phase on
+  its own is just its letter (A, B, D). Phase labels have no hyphen.
+Deliverable codes: C-17 (launch), B-04 (Search refresh); with a hyphen.
+Gates / checkpoints: G0, G1, G2A ...: formal criteria for moving to the
+  next stage, signed off by named approvers.
+1 FTE: one full-time person's available hours in a week (40, less time off
+  and non-working days). "Over 1 FTE" = booked hours above available hours.
+Snapshot date: 5 Mar 2027, the demo's "today".
+Sister team: two teams split from one department share a manager (Search
+  and Merchandising; Experience and Platform; Security and Compliance; Q&A
+  and Release).
+Synthetic: invented for the demo. No real company, sponsor or person.
+
+
+================================================================================
+[6] WHAT IS NOT REAL YET (LIMITS)
+================================================================================
+  - Sign-in is a demonstration: any password works; it is not security.
+  - Budget revision does not send an email; it shows what would be sent.
+  - Time-off and staffing requests are kept in the browser (both modes):
+    the backend has no table for requests yet. The time off and staffing an
+    approval creates are real backend records when the backend runs.
+  - With the backend, time off cannot be deleted (the service has no
+    delete for it); offline, periods entered in the app can be removed.
+  - The employee view hides budgets and costs in the browser; the backend
+    has no employee role yet.
+  - The assistant explains facts the app works out; it does not compute
+    new schedules itself (What-if scenario does). Its answers can vary.
+  - The assistant needs the backend and a REALLMS key; the offline build
+    and the shared demo page cannot use it.
+  - Only the program manager's view has the full planning screens; there
+    is no leadership view.
+
+
+================================================================================
+[APP-A] HOW IT WAS BUILT
+================================================================================
+  - Origin: a React proof of concept for the IU Kelley MSIS Capstone (S546,
+    Fall 2026), with a synthetic data foundation and, later, a FastAPI
+    backend built to the team's golden rules D01-D12
+    (docs/backend-w4-w5/decisions.md).
+  - Earlier rounds (Sept 2026): the UI was refined in A/B rounds, each change
+    judged side by side (docs/ui-review/DECISIONS.md); the original three
+    role views were program manager, team manager and leadership.
+  - Branch Sergey (7-16 Oct 2026), built with Claude Code (an AI coding
+    assistant), commit by commit with tests and headless-browser checks:
+      - program manager as the main view; leadership view removed;
+        Deliverables board, Action queue, Activity tab and the deliverable
+        detail sheet removed;
+      - All projects page; Budget revision tab; employee view; any-password
+        sign-in;
+      - Team progress (people under each team, Phase column, status
+        filter); phase labels by stage (A, B, C1-C5 ...); phase links to the
+        timeline;
+      - second sample project (Search refresh), exported from the backend's
+        own seed (ripple-ui/tools/export-project-b.py);
+      - warm dark and light themes with outlined cards; help dialog;
+        collapsible sidebar;
+      - team manager view (time off, schedules, staffing requests);
+      - Assistant tab: over 1 FTE with recommended cover and Request person,
+        and the AI assistant through REALLMS.
+  - Every commit's message lists what changed and how it was checked:
+    git log codex/role-views-polish..Sergey
+
+================================================================================
+[APP-B] THE STACK
+================================================================================
+Frontend (ripple-ui/)
+  React 19, TypeScript (strict off), Vite 8, Tailwind CSS v4, shadcn/ui
+  (new-york style) on Radix UI, Lucide icons, Recharts (charts), cmdk
+  (search), sonner (notifications), Inter font. Tests are plain Node scripts
+  (no test framework). State: React state plus browser localStorage offline;
+  the backend's workspace when connected.
+Backend (backend/)
+  Python 3.12, FastAPI, Pydantic 2, SQLAlchemy 2, SQLite, Alembic, Uvicorn;
+  pytest and httpx for tests. The assistant's model call uses only the
+  Python standard library (no extra dependency).
+AI assistant
+  REALLMS (Indiana University's on-premises LLM service; Open WebUI for chat,
+  LiteLLM for the API, vLLM serving the models), through its
+  OpenAI-compatible chat completions API. Model: gpt-oss-120b (chosen after
+  comparing gpt-oss-120b, gemma-4-31B-it and glm-5.2 on project questions).
+Data
+  A synthetic data package (ripple-data-foundation-v0.3, package PKG-0003):
+  14 teams, people, deliverables, dependencies, gates and history, with
+  verification scripts.
+
+================================================================================
+[APP-C] REPOSITORY MAP
+================================================================================
+  HOW TO USE.txt            this file
+  AGENTS.md / CLAUDE.md     rules for contributors and AI agents
+  ripple-ui/                the frontend
+    src/App.tsx             program manager workspace (pages and tabs)
+    src/Workspace.tsx       All projects tiles; Budget revision
+    src/Assistant.tsx       Assistant tab; src/assistant.ts its logic
+    src/staffing.ts         recommended cover and staffing requests
+    src/timeoff.ts          time-off requests and schedule writes
+    src/phases.js           phase labels by stage
+    src/TimelineBoard.tsx   the timeline
+    src/Panels.tsx          team sheet, What-if scenario
+    src/PersonSheet.tsx     person sheet
+    src/Help.tsx            in-app help
+    src/theme.css / theme.tsx   dark and light themes
+    src/model.js            data and derived figures
+    src/roles/              sign-in, routing (Gateway.tsx), employee and team
+                            manager views
+    src/data/               offline sample data
+    tests/                  the 103 frontend checks
+    tools/                  data tools (allocations, project B export)
+  backend/                  the server
+    app/api/                endpoints (routes.py), request bodies, actor
+    app/services/           the rules (plans, scenarios, capacity,
+                            assistant ...)
+    seeds/                  backend seed data (including project B)
+    tests/                  the 114 backend tests
+    .env.example            assistant settings template (.env is private)
+  ripple-data-foundation-v0.3/   the synthetic data package
+  docs/                     architecture, development, decisions, API
+                            reference, reviews (docs/README.md indexes them)
+
+================================================================================
+[APP-D] DATA AND THE RULES BEHIND IT
+================================================================================
+  - All data is synthetic; sponsor and team-member names are kept out of
+    code and data, and a test checks the seeds against a hashed list.
+  - Status is computed live from the data and never stored (invariant I-13);
+    the tests check that no data file stores a status.
+  - The backend enforces who may do what (D06): for example only a team's
+    manager records its people's availability or plans, only the program
+    manager asks a team for a plan or applies a forecast.
+  - Golden rules D01-D12 cover calendars and holidays, capacity and
+    allocation, rates and budget, ramp-up, people and teams, permissions,
+    scenarios, gates and handoffs, lifecycle and health, migration, entry
+    and integration, and the assistant boundary (the assistant only
+    proposes). Details: docs/backend-w4-w5/decisions.md.
+
+================================================================================
+[APP-E] CONFIGURATION REFERENCE
+================================================================================
+Ports
+  5174   the app with the backend (npm run dev, npm run preview)
+  5175   the app offline (VITE_RIPPLE_API=off npx vite --port 5175)
+  8000   the backend (uvicorn)
+Frontend setting
+  VITE_RIPPLE_API=off       run offline on the bundled data
+Backend settings (environment or backend/.env)
+  RIPPLE_LLM_BASE_URL       https://reallms.rescloud.iu.edu/direct/v1
+  RIPPLE_LLM_API_KEY        your REALLMS API key (private)
+  RIPPLE_LLM_MODEL          gpt-oss-120b (or another chat model)
+  RIPPLE_DATABASE_URL       default sqlite:///backend/var/ripple.db
+  RIPPLE_DEMO_MODE          1 (the X-Ripple-Actor demo sign-in)
+Browser storage (localStorage; clear the site's data to reset)
+  ripple.session.v1         who is signed in
+  ripple.react.v4           offline app state (projects, schedules, cover)
+  ripple.timeoff.v1         time-off requests
+  ripple.staffing.v1        staffing requests
+  ripple.theme              dark or light
+  ripple.nav.collapsed      sidebar collapsed
+
+================================================================================
+[APP-F] BACKEND API
+================================================================================
+Every endpoint (except /api/health and /api/personas) needs the
+X-Ripple-Actor header naming who is acting (the demo sign-in sets it).
+Full list with bodies and rules: docs/api-reference.md (generated by
+"python -m app.cli api-docs"), and http://127.0.0.1:8000/docs while the
+backend runs.
+Used by the features in this guide, among others:
+  GET  /api/workspace                      everything the signed-in person
+                                           may see
+  POST /api/people/{id}/availability       time off / schedule edits
+  POST /api/projects/{id}/plans            a team's plan on a project
+  POST /api/plans/{id}/allocations         a person's hours on a plan
+  POST /api/projects/{id}/scenarios/preview   What-if impact
+  GET  /api/assistant/status               is the assistant connected
+  POST /api/assistant                      ask the assistant (program
+                                           manager only; writes nothing)
+
+================================================================================
+END
+================================================================================

@@ -17,11 +17,88 @@
  * sidebar dot uses. Clicking a node hands the team back to the Dependencies
  * table, which filters to it — the map is a way in, not a working surface
  * (17 Sep evaluation, screen 6). Everything is computed at render (I-13).
+ *
+ * 16 Oct 2026 (product owner: "this map should actually be movable … the
+ * arrows also move around it"): rebuilt on React Flow (@xyflow/react, pinned
+ * 12.11.6). The layered layout above is now only the starting arrangement.
+ * The canvas pans by dragging the background, zooms with a pinch, ⌘/Ctrl +
+ * scroll or the + / − buttons, and Fit brings every team back into view; a
+ * minimap shows where you are. Teams can be dragged and their arrows follow.
+ * A moved layout is a per-browser convenience (localStorage, one key per
+ * project); "Reset layout" returns to the computed arrangement. Plain scroll
+ * still scrolls the page, so the map never traps it. A click on a team (not
+ * a drag) still filters the table to that team.
  */
-import React, { useMemo } from "react";
-import * as M from "./model";
 
-export function TeamMap({ p, onTeam }: any) {
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Background,
+  BackgroundVariant,
+  Controls,
+  ControlButton,
+  Handle,
+  MarkerType,
+  MiniMap,
+  Panel,
+  Position,
+  ReactFlow,
+  ReactFlowProvider,
+  useNodesState,
+  useReactFlow,
+  type Edge,
+  type Node,
+  type NodeProps,
+} from "@xyflow/react";
+import "@xyflow/react/dist/style.css";
+import { RotateCcw } from "lucide-react";
+import * as M from "./model";
+import { useTheme } from "./theme";
+
+const HEALTH_COLOUR: Record<string, string> = { blocked: "#fa4758", at_risk: "#efa520", done: "#c9c9c9", on_plan: "#737373" };
+const storeKey = (projectId: string) => `ripple.map.v1.${projectId}`;
+function readLayout(projectId: string): Record<string, { x: number; y: number }> {
+  try {
+    return JSON.parse(localStorage.getItem(storeKey(projectId)) || "{}") || {};
+  } catch {
+    return {};
+  }
+}
+function writeLayout(projectId: string, layout: Record<string, { x: number; y: number }> | null) {
+  try {
+    if (layout) localStorage.setItem(storeKey(projectId), JSON.stringify(layout));
+    else localStorage.removeItem(storeKey(projectId));
+  } catch {
+    /* private windows can refuse storage; the layout then lasts until reload */
+  }
+}
+
+type TeamData = { name: string; health: string; hub: boolean; links: number };
+// One team on the canvas: its health colours the border and the dot (the
+// sidebar's roll-up, M.teamHealth); a hub (most cross-team links) is bolder.
+function TeamNode({ data }: NodeProps<Node<TeamData>>) {
+  return (
+    <div className={"flow-team " + data.health + (data.hub ? " hub" : "")}>
+      <Handle type="target" position={Position.Top} className="flow-handle" isConnectable={false} />
+      <i style={{ background: HEALTH_COLOUR[data.health] || HEALTH_COLOUR.on_plan }} />
+      <span>{data.name}</span>
+      <small>{data.links}</small>
+      <Handle type="source" position={Position.Bottom} className="flow-handle" isConnectable={false} />
+    </div>
+  );
+}
+const nodeTypes = { team: TeamNode };
+
+export function TeamMap(props: any) {
+  return (
+    <ReactFlowProvider>
+      <TeamFlow {...props} />
+    </ReactFlowProvider>
+  );
+}
+
+function TeamFlow({ p, onTeam }: any) {
+  const theme = useTheme(),
+    { fitView } = useReactFlow();
   const view = useMemo(() => {
     const ct = (window as any).RippleLogic.connectTeams(p.data, p.teamIds),
       pairs: Record<string, any> = {};
@@ -66,83 +143,118 @@ export function TeamMap({ p, onTeam }: any) {
       degree,
     };
   }, [p.data, p.teamIds]);
-  const nw = (id) => Math.max(76, String(M.team(id)?.name || "").length * 6.2 + 18);
+  // The computed arrangement: the layered rows above, spread for a canvas.
+  const computed = useMemo(
+    () =>
+      Object.fromEntries(
+        view.ids.map((id) => {
+          const [x, y] = view.pos[id] || [0, 0];
+          return [id, { x: x * 1.35 - 70, y: y * 1.55 }];
+        }),
+      ),
+    [view],
+  );
+  const build = useCallback(
+    (layout: Record<string, { x: number; y: number }>) =>
+      view.ids.map(
+        (id): Node<TeamData> => ({
+          id,
+          type: "team",
+          position: layout[id] || computed[id],
+          data: {
+            name: String(M.team(id)?.name || id),
+            health: view.health[id] || "on_plan",
+            hub: view.hubs.includes(id),
+            links: view.degree[id] || 0,
+          },
+          ariaLabel: `${M.team(id)?.name}, ${view.degree[id] || 0} cross-team dependencies. Click to filter the table to this team; drag to move.`,
+        }),
+      ),
+    [view, computed],
+  );
+  const [nodes, setNodes, onNodesChange] = useNodesState<Node<TeamData>>(build(readLayout(p.id)));
+  const [moved, setMoved] = useState(() => Object.keys(readLayout(p.id)).length > 0);
+  useEffect(() => {
+    setNodes(build(readLayout(p.id)));
+    setMoved(Object.keys(readLayout(p.id)).length > 0);
+  }, [p.id, build, setNodes]);
+  const edges = useMemo(
+    () =>
+      view.links.map(
+        (l): Edge => ({
+          id: l.from + ">" + l.to,
+          source: l.from,
+          target: l.to,
+          type: "default",
+          className: "flow-edge" + (l.unagreed ? " unagreed" : ""),
+          style: { strokeWidth: Math.min(4, 0.8 + l.n) },
+          markerEnd: { type: MarkerType.ArrowClosed, width: 14, height: 14, color: l.unagreed ? "#efa520" : "var(--muted-foreground)" },
+          ariaLabel: `${M.team(l.from)?.name} to ${M.team(l.to)?.name}: ${l.n} dependenc${l.n === 1 ? "y" : "ies"}${l.unagreed ? ", contract not re-agreed" : ""}`,
+        }),
+      ),
+    [view],
+  );
+  // A drag must not count as a click (which filters the table).
+  const dragged = useRef(false);
+  const resetLayout = () => {
+    writeLayout(p.id, null);
+    setNodes(build({}));
+    setMoved(false);
+    requestAnimationFrame(() => fitView({ padding: 0.15, duration: 300 }));
+  };
   return (
     <>
-      <div className="team-map">
-        <svg viewBox={`0 0 ${view.W} ${view.H}`} role="img" aria-label="Teams by handoff depth">
-          <defs>
-            <marker
-              id="map-arrow"
-              markerWidth="8"
-              markerHeight="8"
-              refX="7"
-              refY="4"
-              orient="auto"
-              markerUnits="userSpaceOnUse"
-            >
-              <path d="M1,1 L7,4 L1,7" fill="none" stroke="#8f8f8f" strokeWidth="1.2" />
-            </marker>
-          </defs>
-          {view.links.map((l) => {
-            const [x1, y1] = view.pos[l.from] || [],
-              [x2, y2] = view.pos[l.to] || [];
-            if (x1 == null || x2 == null) return null;
-            const down = y2 > y1;
-            return (
-              <path
-                key={l.from + l.to}
-                className={"map-edge" + (l.unagreed ? " unagreed" : "")}
-                d={`M${x1},${y1 + (down ? 13 : -13)} C${x1},${(y1 + y2) / 2} ${x2},${(y1 + y2) / 2} ${x2},${y2 + (down ? -13 : 13)}`}
-                strokeWidth={Math.min(4, 0.8 + l.n)}
-                markerEnd="url(#map-arrow)"
-              >
-                <title>
-                  {M.team(l.from)?.name} → {M.team(l.to)?.name} · {l.n} dependenc
-                  {l.n === 1 ? "y" : "ies"}
-                  {l.unagreed ? " · contract not re-agreed" : ""}
-                </title>
-              </path>
-            );
-          })}
-          {view.ids.map((id) => {
-            const [x, y] = view.pos[id] || [];
-            if (x == null) return null;
-            const w = nw(id);
-            return (
-              <g
-                key={id}
-                className="map-node"
-                transform={`translate(${x - w / 2},${y - 13})`}
-                onClick={() => onTeam(id)}
-                role="button"
-                tabIndex={0}
-                aria-label={`${M.team(id)?.name}, ${view.degree[id] || 0} cross-team dependencies. Filter the table to this team.`}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    onTeam(id);
-                  }
-                }}
-              >
-                <rect
-                  width={w}
-                  height="26"
-                  rx="7"
-                  className={
-                    "map-box " + (view.hubs.includes(id) ? "hub " : "") + view.health[id]
-                  }
-                />
-                <text x={w / 2} y="17" textAnchor="middle">
-                  {M.team(id)?.name}
-                </text>
-              </g>
-            );
-          })}
-        </svg>
+      <div className="team-flow">
+        <ReactFlow
+          nodes={nodes}
+          edges={edges}
+          nodeTypes={nodeTypes}
+          onNodesChange={onNodesChange}
+          colorMode={theme}
+          fitView
+          fitViewOptions={{ padding: 0.15 }}
+          minZoom={0.3}
+          maxZoom={2.5}
+          zoomOnScroll={false}
+          zoomOnPinch
+          panOnDrag
+          nodesConnectable={false}
+          elementsSelectable
+          proOptions={{ hideAttribution: true }}
+          onNodeDragStart={() => {
+            dragged.current = true;
+          }}
+          onNodeDragStop={(_, node) => {
+            const layout = { ...readLayout(p.id), [node.id]: node.position };
+            writeLayout(p.id, layout);
+            setMoved(true);
+            setTimeout(() => (dragged.current = false), 0);
+          }}
+          onNodeClick={(_, node) => {
+            if (!dragged.current) onTeam(node.id);
+          }}
+        >
+          <Background variant={BackgroundVariant.Dots} gap={18} size={1} className="flow-bg" />
+          <Controls showInteractive={false} position="bottom-left" className="flow-controls">
+            <ControlButton onClick={resetLayout} title="Reset layout" aria-label="Reset layout" disabled={!moved}>
+              <RotateCcw size={14} />
+            </ControlButton>
+          </Controls>
+          <MiniMap
+            pannable
+            zoomable
+            className="flow-minimap"
+            nodeColor={(n: any) => HEALTH_COLOUR[n.data?.health] || HEALTH_COLOUR.on_plan}
+            nodeBorderRadius={6}
+            ariaLabel="Map overview"
+          />
+          <Panel position="top-right" className="flow-hint">
+            Drag to move · pinch or ⌘ + scroll to zoom · drag a team to rearrange
+          </Panel>
+        </ReactFlow>
       </div>
       <div className="map-legend">
-        <span>Rows: how deep a team sits in the handoff chain</span>
+        <span>Start: rows by how deep a team sits in the handoff chain</span>
         <span>
           <i className="thick" />
           more dependencies
@@ -151,7 +263,7 @@ export function TeamMap({ p, onTeam }: any) {
           <i className="unagreed" />
           contract not re-agreed
         </span>
-        <span>Node border: computed team health · click a team to filter the table</span>
+        <span>Dot: computed team health · number: cross-team links · click a team to filter the table</span>
       </div>
     </>
   );

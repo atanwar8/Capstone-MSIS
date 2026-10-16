@@ -12,6 +12,7 @@
   "dependencies": {
     "@fontsource/inter": "latest",
     "@vercel/analytics": "2.0.1",
+    "@xyflow/react": "12.11.6",
     "class-variance-authority": "latest",
     "clsx": "latest",
     "cmdk": "^1.1.1",

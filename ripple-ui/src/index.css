@@ -5603,3 +5603,133 @@ fieldset:disabled textarea {
     display: none;
   }
 }
+
+/* The movable team map (16 Oct 2026, React Flow). React Flow's own colours
+   are replaced with the theme tokens so the map matches both themes. */
+.team-flow {
+  height: 540px;
+  margin: 0 21px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--card);
+}
+.team-flow .react-flow {
+  --xy-background-color: var(--card);
+  --xy-node-boxshadow-selected: 0 0 0 1.5px var(--foreground);
+  --xy-minimap-background-color: var(--background);
+  --xy-minimap-mask-background-color: color-mix(in srgb, var(--background) 70%, transparent);
+  --xy-controls-button-background-color: var(--popover);
+  --xy-controls-button-background-color-hover: var(--accent);
+  --xy-controls-button-color: var(--foreground);
+  --xy-controls-button-color-hover: var(--foreground);
+  --xy-controls-button-border-color: var(--border);
+  --xy-controls-box-shadow: none;
+  background: var(--card);
+}
+.team-flow .flow-bg {
+  --xy-background-pattern-color: var(--g-33);
+}
+.flow-team {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 11px 7px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--popover);
+  color: var(--foreground);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: grab;
+  transition: border-color 0.15s ease;
+}
+.flow-team:active {
+  cursor: grabbing;
+}
+.flow-team i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.flow-team small {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--secondary);
+  color: var(--muted-foreground);
+  font-size: 10px;
+  display: inline-grid;
+  place-items: center;
+  font-variant-numeric: tabular-nums;
+}
+.flow-team.hub {
+  font-weight: 600;
+  border-color: var(--g-55);
+}
+.flow-team.at_risk {
+  border-color: color-mix(in srgb, #efa520 60%, var(--border));
+}
+.flow-team.blocked {
+  border-color: color-mix(in srgb, #fa4758 65%, var(--border));
+}
+.react-flow__node:hover .flow-team,
+.react-flow__node:focus-visible .flow-team {
+  border-color: var(--foreground);
+}
+.flow-handle {
+  opacity: 0;
+  width: 6px;
+  height: 6px;
+  min-width: 0;
+  min-height: 0;
+  border: 0;
+  pointer-events: none;
+}
+.team-flow .flow-edge .react-flow__edge-path {
+  stroke: var(--muted-foreground);
+  opacity: 0.75;
+}
+.team-flow .flow-edge.unagreed .react-flow__edge-path {
+  stroke: #efa520;
+  stroke-dasharray: 5 4;
+  opacity: 1;
+}
+.team-flow .flow-edge:hover .react-flow__edge-path,
+.team-flow .flow-edge.selected .react-flow__edge-path {
+  opacity: 1;
+  stroke: var(--foreground);
+}
+.flow-controls button {
+  width: 30px;
+  height: 30px;
+}
+.flow-controls button:disabled {
+  opacity: 0.4;
+}
+.flow-minimap {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.flow-hint {
+  font-size: 10.5px;
+  color: var(--muted-foreground);
+  background: color-mix(in srgb, var(--card) 85%, transparent);
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+}
+@media (max-width: 760px) {
+  .team-flow {
+    height: 420px;
+    margin: 0 12px;
+  }
+  .flow-hint,
+  .flow-minimap {
+    display: none;
+  }
+}

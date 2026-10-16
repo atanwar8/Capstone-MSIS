@@ -16,6 +16,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronsDownUp,
   ChevronsUpDown,
   Circle,
   CircleCheck,
@@ -80,6 +81,7 @@ const Icons = {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronsDownUp,
   ChevronsUpDown,
   Circle,
   CircleCheck,
@@ -392,20 +394,28 @@ export function Head({ title, subtitle, children }: any) {
     </div>
   );
 }
-function Metric({ label, value, detail, icon, extra }: any) {
+/*
+ * 16 Oct 2026 (UI polish): a headline card in the dashboard style the product
+ * owner chose (studio-admin, Apple): a small icon tile and the label, the value
+ * with an optional badge beside it (tone: ok, warn, danger), then one short
+ * detail line and an optional full-width extra (the progress bar). The long
+ * "Computed forecast … · on target" sentence became value + badge + detail.
+ */
+function Metric({ label, value, detail, icon, extra, badge, tone }: any) {
   return (
     <Card className="metric">
       <div className="metric-label">
+        <span className="metric-icon">
+          <Icon name={icon} size={14} />
+        </span>
         <span>{label}</span>
-        <Icon name={icon} />
       </div>
-      <strong>{value}</strong>
-      {(detail || extra) && (
-        <div className="metric-detail">
-          <span>{detail}</span>
-          {extra}
-        </div>
-      )}
+      <div className="metric-value">
+        <strong>{value}</strong>
+        {badge && <span className={"metric-badge " + (tone || "")}>{badge}</span>}
+      </div>
+      {detail && <div className="metric-detail">{detail}</div>}
+      {extra}
     </Card>
   );
 }
@@ -472,7 +482,9 @@ export default function App({
     [personSheet, setPersonSheet] = useState<any>(null),
     // 7 Oct 2026: which team statuses the Team readiness table shows; every
     // status is on until the program manager switches one off.
-    [readyFilter, setReadyFilter] = useState<string[]>(HEALTH_ORDER);
+    [readyFilter, setReadyFilter] = useState<string[]>(HEALTH_ORDER),
+    // 16 Oct 2026: Team progress shows teams collapsed; a team opens to its people.
+    [openTeams, setOpenTeams] = useState<string[]>([]);
   /*
    * Role views (29 Sep 2026): people and time off a team manager entered
    * (state.people, state.availability) are laid over the roster before any
@@ -1262,7 +1274,7 @@ export default function App({
                 <div className="heading-copy">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <button className="title-button">
+                      <button className="title-button" title={p.description || undefined}>
                         <h1>{p.name}</h1>
                         <Icon name="ChevronDown" size={20} />
                       </button>
@@ -1278,7 +1290,7 @@ export default function App({
                       ))}
                     </DropdownMenuContent>
                   </DropdownMenu>
-                  {p.description && <p>{p.description}</p>}
+                  {/* 16 Oct 2026: the description paragraph is removed (product owner: "remove and make it look cleaner"); it is the title's tooltip. */}
                   <div className="heading-actions">
                     <Button variant="outline" onClick={exportData}>
                       <Icon name="Download" />
@@ -1310,7 +1322,9 @@ export default function App({
                   <Metric
                     label="Launch target"
                     value={M.fmt(p.target) + ", " + p.target.slice(0, 4)}
-                    detail={launchForecastLine}
+                    badge={forecast ? (forecast.days === 0 ? "On target" : forecast.days > 0 ? `${forecast.days}d late` : `${-forecast.days}d early`) : null}
+                    tone={forecast ? (forecast.days > 0 ? "danger" : "ok") : ""}
+                    detail={forecast ? `Forecast ${M.fmt(forecast.date)}` : launchForecastLine}
                     icon="CalendarDays"
                   />
                   {/*
@@ -1327,24 +1341,31 @@ export default function App({
                   <Metric
                     label="Delivery progress"
                     value={`${progress}%`}
+                    badge={`${complete} / ${active.length}`}
                     detail={
-                      signalCounts.blocked || signalCounts.at_risk
-                        ? `${complete} of ${active.length} complete · ${[
-                            signalCounts.blocked && `${signalCounts.blocked} blocked`,
-                            signalCounts.at_risk && `${signalCounts.at_risk} at risk`,
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")}`
-                        : `${complete} of ${active.length} complete · none flagged`
+                      signalCounts.blocked || signalCounts.at_risk ? (
+                        <span className="metric-flags">
+                          {signalCounts.blocked > 0 && (
+                            <span className="metric-flag blocked">
+                              <i />
+                              {signalCounts.blocked} blocked
+                            </span>
+                          )}
+                          {signalCounts.at_risk > 0 && (
+                            <span className="metric-flag at_risk">
+                              <i />
+                              {signalCounts.at_risk} at risk
+                            </span>
+                          )}
+                        </span>
+                      ) : (
+                        "None flagged"
+                      )
                     }
                     icon="ChartNoAxesCombined"
-                    extra={
-                      <span className="mini-progress">
-                        <Progress value={progress} />
-                      </span>
-                    }
+                    extra={<Progress className="metric-bar" value={progress} />}
                   />
-                  <Metric label="Project owner" value={p.owner} icon="UserRound" />
+                  <Metric label="Project owner" value={p.owner} detail="Program manager" icon="UserRound" />
                 </div>
               </div>
               <div className="view-bar">
@@ -1376,25 +1397,58 @@ export default function App({
                       toggles in the head hide or show teams by computed
                       health; every status is on by default.
                     */}
+                    {/*
+                      16 Oct 2026 (product owner's notes): the sentence under the
+                      title becomes a compact summary of how many teams are on
+                      the project (and how many people), the status toggles
+                      become Kibo-style status chips (dot, label, count; the
+                      blocked dot pulses while something is blocked), and teams
+                      start collapsed with Expand all beside the chips.
+                    */}
                     <Head
                       title="Team progress"
-                      subtitle={`${p.teamIds.length} teams · delivery health and who is working on what`}
+                      subtitle={
+                        <span className="team-summary">
+                          <span className="team-stack" aria-hidden="true">
+                            {p.teamIds.slice(0, 4).map((id) => (
+                              <span key={id}>{String(M.team(id)?.name || "?").slice(0, 1)}</span>
+                            ))}
+                          </span>
+                          <span>
+                            <b>{p.teamIds.length}</b> teams active
+                          </span>
+                          <span className="dot-sep" />
+                          <span>
+                            <b>{Object.values(staff).reduce((n: number, l: any) => n + l.length, 0) as number}</b> people staffed
+                          </span>
+                        </span>
+                      }
                     >
-                      <ToggleGroup
-                        type="multiple"
-                        variant="outline"
-                        size="sm"
-                        value={readyFilter}
-                        onValueChange={setReadyFilter}
-                        aria-label="Show teams by status"
-                      >
-                        {HEALTH_ORDER.map((h) => (
-                          <ToggleGroupItem key={h} value={h} className="gap-1.5 px-2.5 text-[11.5px]">
-                            <Status value={h} />
-                            <span className="muted">{healthCounts[h] || 0}</span>
-                          </ToggleGroupItem>
-                        ))}
-                      </ToggleGroup>
+                      <div className="readiness-tools">
+                        <button
+                          className="text-action"
+                          onClick={() => setOpenTeams(openTeams.length ? [] : shownTeams.map((r) => r.id))}
+                        >
+                          <Icon name={openTeams.length ? "ChevronsDownUp" : "ChevronsUpDown"} size={14} />
+                          {openTeams.length ? "Collapse all" : "Expand all"}
+                        </button>
+                        <ToggleGroup
+                          type="multiple"
+                          size="sm"
+                          value={readyFilter}
+                          onValueChange={setReadyFilter}
+                          aria-label="Show teams by status"
+                          className="status-filter"
+                        >
+                          {HEALTH_ORDER.map((h) => (
+                            <ToggleGroupItem key={h} value={h} aria-label={`${labels[h]}: ${healthCounts[h] || 0} teams`}>
+                              <i className={"sf-dot " + h + (h === "blocked" && healthCounts[h] ? " live" : "")} />
+                              <span>{labels[h]}</span>
+                              <span className="sf-count">{healthCounts[h] || 0}</span>
+                            </ToggleGroupItem>
+                          ))}
+                        </ToggleGroup>
+                      </div>
                     </Head>
                     <Table>
                       <TableHeader>
@@ -1430,17 +1484,25 @@ export default function App({
                             ),
                             people = staff[id] || [],
                             tp = teamPhase(people);
+                          const open = openTeams.includes(id),
+                            toggle = () => setOpenTeams(open ? openTeams.filter((x) => x !== id) : [...openTeams, id]);
                           return [
                             <TableRow
                               key={id}
-                              onClick={() => showTeam(id)}
-                              className="clickable readiness-team"
+                              onClick={toggle}
+                              className={"clickable readiness-team" + (open ? " open" : "")}
                             >
                               <TableCell>
                                 <button
-                                  className="team-cell"
-                                  onClick={() => showTeam(id)}
+                                  className="team-cell team-toggle"
+                                  aria-expanded={open}
+                                  aria-label={`${open ? "Hide" : "Show"} ${t.name}'s people`}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    toggle();
+                                  }}
                                 >
+                                  <Icon name="ChevronRight" size={14} className="disclosure" />
                                   <Person
                                     name={t.name}
                                     title={`${t.manager} · ${people.length} ${people.length === 1 ? "person" : "people"} on this project`}
@@ -1479,7 +1541,17 @@ export default function App({
                                 )}
                               </TableCell>
                               <TableCell>
-                                <Icon name="ChevronRight" size={15} />
+                                <button
+                                  className="row-open"
+                                  aria-label={`Open ${t.name}`}
+                                  title={`Open ${t.name}`}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    showTeam(id);
+                                  }}
+                                >
+                                  <Icon name="ArrowUpRight" size={15} />
+                                </button>
                               </TableCell>
                             </TableRow>,
                             /*
@@ -1488,7 +1560,7 @@ export default function App({
                               its computed status and its phase. A row opens
                               the person sheet, as a Workload row does.
                             */
-                            ...people.map((s) => (
+                            ...(open ? people : []).map((s) => (
                               <TableRow
                                 key={id + ":" + s.person.id}
                                 onClick={() => setPersonSheet({ person: s.person })}

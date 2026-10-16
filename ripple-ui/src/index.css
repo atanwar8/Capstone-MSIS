@@ -4997,3 +4997,280 @@ fieldset:disabled textarea {
 .assistant-msg ul + p {
   margin-top: 8px;
 }
+
+/* =========================================================================
+   16 Oct 2026 — UI polish from the product owner's Agentation notes.
+   References: Apple HIG (color, lists-and-tables, disclosure), the studio-admin
+   shadcn dashboard (headline cards), Kibo UI Status and Gantt (status chips,
+   grouped rows). Colours come only from the theme tokens (theme.css) and the
+   frozen status colours, so every rule works in dark and light.
+   ========================================================================= */
+
+/* Headline cards: icon tile + label, value + badge, one short line. */
+.metric {
+  padding: 16px !important;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.metric-label {
+  margin-bottom: 0;
+  justify-content: flex-start;
+  gap: 9px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.metric-icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: var(--secondary);
+  color: var(--foreground);
+  flex-shrink: 0;
+}
+.metric-label .metric-icon svg {
+  color: inherit;
+}
+.metric-value {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.metric-value > strong {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.4px;
+  white-space: nowrap;
+  color: var(--foreground);
+}
+.metric-badge {
+  font-size: 10.5px;
+  font-weight: 500;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--secondary);
+  color: var(--foreground);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.metric-badge.ok {
+  color: var(--t-4fcb96);
+  background: color-mix(in srgb, var(--t-4fcb96) 14%, transparent);
+}
+.metric-badge.danger {
+  color: var(--t-fa4758);
+  background: color-mix(in srgb, #fa4758 14%, transparent);
+}
+.metric .metric-detail {
+  margin-top: 0;
+  min-height: 0;
+  font-size: 11.5px;
+  color: var(--muted-foreground);
+}
+.metric-flags {
+  display: inline-flex;
+  gap: 12px;
+}
+.metric-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.metric-flag i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.metric-flag.blocked i {
+  background: #fa4758;
+}
+.metric-flag.at_risk i {
+  background: #efa520;
+}
+.metric-bar[data-slot="progress"] {
+  height: 4px;
+}
+
+/* Team progress: the team-count summary under the title. */
+.team-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.team-summary b {
+  color: var(--foreground);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.team-stack {
+  display: inline-flex;
+}
+.team-stack span {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 9px;
+  font-weight: 600;
+  background: var(--secondary);
+  color: var(--foreground);
+  border: 2px solid var(--card);
+  margin-left: -6px;
+}
+.team-stack span:first-child {
+  margin-left: 0;
+}
+.dot-sep {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--muted-foreground);
+  opacity: 0.6;
+}
+
+/* Status chips (Kibo UI Status): dot, label, count; off = hollow dot. */
+.readiness-tools {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.readiness-tools .text-action {
+  font-size: 11.5px;
+}
+.status-filter[data-slot="toggle-group"] {
+  gap: 6px;
+  background: transparent;
+}
+.status-filter [data-slot="toggle-group-item"] {
+  height: 28px;
+  padding: 0 6px 0 10px;
+  gap: 7px;
+  border-radius: 999px !important;
+  border: 1px solid var(--border) !important;
+  background: transparent;
+  font-size: 11.5px;
+  font-weight: 450;
+  color: var(--muted-foreground);
+  box-shadow: none;
+}
+.status-filter [data-slot="toggle-group-item"]:hover {
+  background: var(--accent);
+  color: var(--foreground);
+}
+.status-filter [data-slot="toggle-group-item"][data-state="on"] {
+  background: var(--secondary);
+  color: var(--foreground);
+}
+.sf-dot {
+  position: relative;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--g-73);
+  color: var(--g-73);
+  flex-shrink: 0;
+}
+.sf-dot.at_risk {
+  background: #efa520;
+  color: #efa520;
+}
+.sf-dot.blocked {
+  background: #fa4758;
+  color: #fa4758;
+}
+.sf-dot.done {
+  background: var(--g-c9);
+  color: var(--g-c9);
+}
+[data-state="off"] > .sf-dot {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+.sf-dot.live::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: currentColor;
+  animation: sf-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+[data-state="off"] > .sf-dot.live::after {
+  display: none;
+}
+@keyframes sf-ping {
+  75%,
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sf-dot.live::after {
+    animation: none;
+    display: none;
+  }
+}
+.sf-count {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--foreground);
+  font-size: 10.5px;
+  display: inline-grid;
+  place-items: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Collapsible team rows: a disclosure chevron opens the team's people; the
+   arrow at the end opens the team sheet. The table no longer scrolls inside
+   its card, so the page has one scrollbar. */
+.readiness [data-slot="table-container"] {
+  max-height: none;
+}
+.team-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.disclosure {
+  color: var(--muted-foreground);
+  transition: transform 0.18s ease;
+  flex-shrink: 0;
+}
+.open > td .disclosure,
+.open > .disclosure,
+[aria-expanded="true"] > .disclosure {
+  transform: rotate(90deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .disclosure {
+    transition: none;
+  }
+}
+.row-open {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  color: var(--muted-foreground);
+}
+.row-open:hover,
+.row-open:focus-visible {
+  background: var(--accent);
+  color: var(--foreground);
+}
+.readiness .readiness-person [data-slot="table-cell"]:first-child {
+  padding-left: 64px;
+}

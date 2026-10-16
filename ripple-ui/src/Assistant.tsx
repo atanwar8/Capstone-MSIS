@@ -16,7 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Head, Icon, Person } from "./App";
 import * as M from "./model";
 import { toast } from "sonner";
-import { AssistantMessage, AssistantStatus, askAssistant, assistantStatus, overAllocated } from "./assistant";
+import { AssistantMessage, AssistantStatus, askAssistant, assistantStatus, overAllocated } from "./assistant-client";
 import { recommendCover, requestStaffing, useStaffing } from "./staffing";
 
 export function AssistantPanel({ p, state, me }: any) {

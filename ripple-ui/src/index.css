@@ -5274,3 +5274,21 @@ fieldset:disabled textarea {
 .readiness .readiness-person [data-slot="table-cell"]:first-child {
   padding-left: 64px;
 }
+
+/* Workload grouped by team (16 Oct 2026): a team summary row, its people
+   indented under it when open. The team row reads a step off the card, like
+   Team progress. */
+.worklogs .workload-team,
+.worklogs .workload-team:hover {
+  background: var(--g-1d);
+}
+:root[data-theme="light"] .worklogs .workload-team,
+:root[data-theme="light"] .worklogs .workload-team:hover {
+  background: #fafafa;
+}
+.worklogs .team-day strong {
+  font-weight: 600;
+}
+.worklogs .workload-person [data-slot="table-cell"]:first-child {
+  padding-left: 40px;
+}

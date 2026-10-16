@@ -2199,11 +2199,86 @@ function Workload({ p, state, showTeam, me, openPerson }: any) {
     (s, r) => s + dates.reduce((sum, d) => sum + value(r, d), 0),
     0,
   );
+  /*
+   * 16 Oct 2026 (product owner's note): the grid is grouped by team. Each team
+   * gets one summary row (its hours per day against the team's capacity that
+   * day, the week's total and how many people are over capacity); its people
+   * show only when the team is opened. Teams with someone over capacity come
+   * first, then by hours; inside a team, people over capacity first. Picking a
+   * team in the filter opens it. Same figures as before (M.resourceDay), only
+   * summed per team; nothing is stored.
+   */
+  const [openTeams, setOpenTeams] = useState<string[]>(() => (selected !== "all" ? [String(selected)] : []));
+  useEffect(() => {
+    if (selected !== "all") setOpenTeams([String(selected)]);
+  }, [selected]);
+  const capOf = (r, d) => (workday(r, d) ? M.resourceDay(r, d).capacity : 0);
+  const groups = M.teams
+    .filter((t) => p.teamIds.includes(t.id) && (selected === "all" || t.id === selected))
+    .map((t) => {
+      const members = list
+        .filter((r) => r.functionalTeam.id === t.id)
+        .map((r) => {
+          const sum = dates.reduce((n, d) => n + value(r, d), 0),
+            cap = dates.reduce((n, d) => n + capOf(r, d), 0);
+          return { r, sum, cap, over: sum > cap + 0.5 };
+        })
+        .sort((a, b) => Number(b.over) - Number(a.over) || b.sum - a.sum);
+      const day = dates.map((d) => ({
+        hours: members.reduce((n, m) => n + value(m.r, d), 0),
+        cap: members.reduce((n, m) => n + capOf(m.r, d), 0),
+      }));
+      return {
+        team: t,
+        members,
+        day,
+        sum: members.reduce((n, m) => n + m.sum, 0),
+        cap: members.reduce((n, m) => n + m.cap, 0),
+        over: members.filter((m) => m.over).length,
+      };
+    })
+    .sort((a, b) => b.over - a.over || b.sum - a.sum);
+  const teamRow = (g) => {
+    const id = String(g.team.id),
+      open = openTeams.includes(id),
+      toggle = () => setOpenTeams(open ? openTeams.filter((x) => x !== id) : [...openTeams, id]);
+    return (
+      <TableRow key={"team-" + g.team.id} className={"clickable workload-team" + (open ? " open" : "")} onClick={toggle}>
+        <TableCell>
+          <button
+            className="team-cell team-toggle"
+            aria-expanded={open}
+            aria-label={`${open ? "Hide" : "Show"} ${g.team.name}'s people`}
+            onClick={(e) => {
+              e.stopPropagation();
+              toggle();
+            }}
+          >
+            <Icon name="ChevronRight" size={14} className="disclosure" />
+            <Person name={g.team.name} title={`${g.members.length} ${g.members.length === 1 ? "person" : "people"} · ${g.team.manager}`} />
+          </button>
+        </TableCell>
+        {g.day.map((x, i) => (
+          <TableCell key={dates[i]} className={"day-cell team-day" + (!x.cap ? " off" : "")}>
+            <strong className={x.hours > x.cap + 0.5 ? "amber" : undefined}>{x.hours ? `${Number(x.hours.toFixed(1))}h` : "–"}</strong>
+            <Progress value={x.cap ? Math.min(100, (x.hours / x.cap) * 100) : 0} />
+            <small>{x.cap ? `of ${Number(x.cap.toFixed(1))}h` : "Off"}</small>
+          </TableCell>
+        ))}
+        <TableCell className="right">
+          <strong className={g.over ? "amber" : undefined}>{Number(g.sum.toFixed(1))}h</strong>
+          <small className={"block " + (g.over ? "amber" : "muted")}>
+            {g.cap ? Math.round((g.sum / g.cap) * 100) : 0}% of {Math.round(g.cap)}h{g.over ? ` · ${g.over} over` : ""}
+          </small>
+        </TableCell>
+      </TableRow>
+    );
+  };
   return (
     <Card className="worklogs">
       <Head
         title="Workload"
-        subtitle={`${total.toLocaleString(undefined, { maximumFractionDigits: 1 })}h planned · Workspace allocations for these teams`}
+        subtitle={`${groups.length} ${groups.length === 1 ? "team" : "teams"} · ${total.toLocaleString(undefined, { maximumFractionDigits: 1 })}h planned this week`}
       >
         <div className="table-tools">
           <Select value={selected} onValueChange={setSelected}>
@@ -2258,11 +2333,9 @@ function Workload({ p, state, showTeam, me, openPerson }: any) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {[...list]
-            .sort((a, b) =>
-              dates.reduce((s, d) => s + value(b, d) - value(a, d), 0),
-            )
-            .map((r) => {
+          {groups.flatMap((g) => [
+            teamRow(g),
+            ...(openTeams.includes(String(g.team.id)) ? g.members : []).map(({ r }) => {
               const sum = dates.reduce((s, d) => s + value(r, d), 0),
                 cap = dates.reduce(
                   (s, d) =>
@@ -2270,7 +2343,7 @@ function Workload({ p, state, showTeam, me, openPerson }: any) {
                   0,
                 );
               return (
-                <TableRow key={r.id}>
+                <TableRow key={r.id} className="workload-person">
                   <TableCell>
                     {/*
                       P15 (wireframe build, 18 Sep 2026): the row opens the
@@ -2357,9 +2430,11 @@ function Workload({ p, state, showTeam, me, openPerson }: any) {
                               ? away
                                 ? "Away"
                                 : `${Math.round(av.fraction * 100)}%`
-                              : h
-                                ? "Assigned"
-                                : "Available"}
+                              : h > 8.5
+                                ? "Over"
+                                : h
+                                  ? "\u00a0"
+                                  : "Available"}
                         </small>
                       </TableCell>
                     );
@@ -2373,7 +2448,8 @@ function Workload({ p, state, showTeam, me, openPerson }: any) {
                   </TableCell>
                 </TableRow>
               );
-            })}
+            }),
+          ])}
         </TableBody>
       </Table>
       <div className="card-foot">

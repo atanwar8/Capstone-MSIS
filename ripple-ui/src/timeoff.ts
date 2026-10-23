@@ -47,44 +47,16 @@ export const REASONS: [string, string][] = [
   ["OTHER", "Other"],
 ];
 
-// v2 (23 Oct 2026): a new key, so every browser drops the requests decided in
-// rehearsals and starts again from the one sample request below.
-const KEY = "ripple.timeoff.v2";
+// v3 (23 Oct 2026): a new key, so every browser drops the requests made in
+// rehearsals, including the v2 sample request, and starts with none. The demo
+// begins blank: the employee sends the request live, the team manager approves
+// it, and the approval writes the time off to the service, which flags the
+// clashing hours and raises "… is away with hours planned".
+const KEY = "ripple.timeoff.v3";
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((f) => f());
 
-/*
- * The demo's starting point (23 Oct 2026): exactly one request waiting, from
- * the Search team's engineer (the member who is not the team's manager; Umar
- * Sheikh in the baseline) for PTO 12–16 April, over hours already planned on
- * Search refresh. The demo shows it waiting in the employee view, the team
- * manager approves it, and the approval writes the time off to the service,
- * which flags the clashing hours and raises "… is away with hours planned".
- * Nothing is decided yet, so no history shows until the demo makes some.
- */
-function seed(): TimeOffRequest[] {
-  const team = M.team("search"),
-    people = (team?.members || []).filter((m: any) => !m.is_unit),
-    engineer = people.find((m: any) => m.name !== team?.manager) || people[0];
-  if (!engineer) return [];
-  return [
-    {
-      id: "TOR-SEED-1",
-      personId: engineer.id,
-      personName: engineer.name,
-      teamId: "search",
-      from: "2027-04-12",
-      to: "2027-04-16",
-      reason: "PTO",
-      share: 0,
-      note: "Family trip, booked last year.",
-      at: "2027-03-04T10:00:00Z",
-      state: "PENDING",
-    },
-  ];
-}
-
-/** Forgets every request in this browser; the next read starts from the sample. */
+/** Forgets every request in this browser; the next read starts empty. */
 export function clearRequests() {
   try {
     localStorage.removeItem(KEY);
@@ -94,13 +66,9 @@ export function clearRequests() {
 
 export function listRequests(): TimeOffRequest[] {
   try {
-    const saved = localStorage.getItem(KEY);
-    if (saved) return JSON.parse(saved);
-    const first = seed();
-    localStorage.setItem(KEY, JSON.stringify(first));
-    return first;
+    return JSON.parse(localStorage.getItem(KEY) || "[]");
   } catch {
-    return seed();
+    return [];
   }
 }
 

@@ -2250,7 +2250,7 @@ export default function App({
             <DialogTitle>Reset this demo?</DialogTitle>
             <DialogDescription>
               {M.LIVE
-                ? "This clears what is kept in this browser: the layout, time-off requests and staffing requests, back to the one sample request. The records themselves live in the Ripple service; to restore them, run python -m app.cli reset-cloud in backend/ (docs/runbooks/reset-supabase.md)."
+                ? "This clears what is kept in this browser: the layout, time-off requests and staffing requests, so none are left. The records themselves live in the Ripple service; to restore them, run python -m app.cli reset-cloud in backend/ (docs/runbooks/reset-supabase.md)."
                 : "This removes projects and changes saved in this browser and restores the original launch data."}
             </DialogDescription>
           </DialogHeader>
@@ -2262,7 +2262,7 @@ export default function App({
               onClick={() => {
                 // 23 Oct 2026: time-off and staffing requests are kept in this
                 // browser in both builds (timeoff.ts, staffing.ts), so a reset
-                // before a demo clears them too and the one sample request returns.
+                // before a demo clears them too and the demo starts with no requests.
                 clearRequests();
                 clearStaffing();
                 if (M.LIVE) {

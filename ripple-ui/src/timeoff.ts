@@ -47,49 +47,49 @@ export const REASONS: [string, string][] = [
   ["OTHER", "Other"],
 ];
 
-const KEY = "ripple.timeoff.v1";
+// v2 (23 Oct 2026): a new key, so every browser drops the requests decided in
+// rehearsals and starts again from the one sample request below.
+const KEY = "ripple.timeoff.v2";
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((f) => f());
 
 /*
- * Two sample requests for the Search team, so the team manager view has
- * something waiting in a fresh browser: the team's first member asks for
- * PTO over hours already booked on Search refresh (approving it shows the
- * clash downstream), the second for two days of training.
+ * The demo's starting point (23 Oct 2026): exactly one request waiting, from
+ * the Search team's engineer (the member who is not the team's manager; Umar
+ * Sheikh in the baseline) for PTO 12–16 April, over hours already planned on
+ * Search refresh. The demo shows it waiting in the employee view, the team
+ * manager approves it, and the approval writes the time off to the service,
+ * which flags the clashing hours and raises "… is away with hours planned".
+ * Nothing is decided yet, so no history shows until the demo makes some.
  */
 function seed(): TimeOffRequest[] {
-  const people = (M.team("search")?.members || []).filter((m: any) => !m.is_unit),
-    at = "2027-03-04T10:00:00Z";
-  const out: TimeOffRequest[] = [];
-  if (people[0])
-    out.push({
+  const team = M.team("search"),
+    people = (team?.members || []).filter((m: any) => !m.is_unit),
+    engineer = people.find((m: any) => m.name !== team?.manager) || people[0];
+  if (!engineer) return [];
+  return [
+    {
       id: "TOR-SEED-1",
-      personId: people[0].id,
-      personName: people[0].name,
+      personId: engineer.id,
+      personName: engineer.name,
       teamId: "search",
       from: "2027-04-12",
       to: "2027-04-16",
       reason: "PTO",
       share: 0,
       note: "Family trip, booked last year.",
-      at,
+      at: "2027-03-04T10:00:00Z",
       state: "PENDING",
-    });
-  if (people[1])
-    out.push({
-      id: "TOR-SEED-2",
-      personId: people[1].id,
-      personName: people[1].name,
-      teamId: "search",
-      from: "2027-03-25",
-      to: "2027-03-26",
-      reason: "TRAINING",
-      share: 0,
-      note: "Search relevance course.",
-      at,
-      state: "PENDING",
-    });
-  return out;
+    },
+  ];
+}
+
+/** Forgets every request in this browser; the next read starts from the sample. */
+export function clearRequests() {
+  try {
+    localStorage.removeItem(KEY);
+  } catch {}
+  notify();
 }
 
 export function listRequests(): TimeOffRequest[] {

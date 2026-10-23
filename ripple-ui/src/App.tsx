@@ -214,6 +214,8 @@ import { TeamMap } from "./TeamMap";
 import { PersonSheet } from "./PersonSheet";
 import { BudgetRequest, WorkspaceHub } from "./Workspace";
 import { HelpDialog } from "./Help";
+import { clearRequests } from "./timeoff";
+import { clearStaffing } from "./staffing";
 import { AssistantPanel } from "./Assistant";
 import { ThemeToggle, grey, useTheme } from "./theme";
 const labels = {
@@ -2248,7 +2250,7 @@ export default function App({
             <DialogTitle>Reset this demo?</DialogTitle>
             <DialogDescription>
               {M.LIVE
-                ? "The demo data lives in the Ripple service. This clears the layout saved in this browser; to restore the data itself, run python -m app.cli reset in backend/."
+                ? "This clears what is kept in this browser: the layout, time-off requests and staffing requests, back to the one sample request. The records themselves live in the Ripple service; to restore them, run python -m app.cli reset-cloud in backend/ (docs/runbooks/reset-supabase.md)."
                 : "This removes projects and changes saved in this browser and restores the original launch data."}
             </DialogDescription>
           </DialogHeader>
@@ -2258,6 +2260,11 @@ export default function App({
             </Button>
             <Button
               onClick={() => {
+                // 23 Oct 2026: time-off and staffing requests are kept in this
+                // browser in both builds (timeoff.ts, staffing.ts), so a reset
+                // before a demo clears them too and the one sample request returns.
+                clearRequests();
+                clearStaffing();
                 if (M.LIVE) {
                   try {
                     localStorage.removeItem("ripple.api.v1");
@@ -2265,7 +2272,7 @@ export default function App({
                   setState((s) => ({ ...M.initial(), personaId: s.personaId, timeline: {}, draft: null, planNote: "" }));
                   setReset(false);
                   setPage("projects");
-                  toast.success("Layout cleared");
+                  toast.success("Layout and requests cleared");
                   return;
                 }
                 localStorage.removeItem("ripple.react.v4");

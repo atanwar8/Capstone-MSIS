@@ -44,7 +44,9 @@ export interface Candidate {
   relation: string;
 }
 
-const KEY = "ripple.staffing.v1";
+// v2 (23 Oct 2026): a new key, so staffing requests sent in rehearsals are gone
+// and every "Request person" button starts unsent.
+const KEY = "ripple.staffing.v2";
 const listeners = new Set<() => void>();
 
 const weekDays = (teamId: string, monday: string) =>
@@ -119,6 +121,14 @@ export interface StaffingRequest {
   state: StaffingState;
   decidedBy?: string;
   decidedAt?: string;
+}
+
+/** Forgets every staffing request in this browser. */
+export function clearStaffing() {
+  try {
+    localStorage.removeItem(KEY);
+  } catch {}
+  listeners.forEach((f) => f());
 }
 
 export function listStaffing(): StaffingRequest[] {

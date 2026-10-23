@@ -33,6 +33,19 @@
       ],
       "cwd": "ripple-ui",
       "port": 5175
+    },
+    {
+      "name": "promo-studio",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "remotion",
+        "studio",
+        "--port",
+        "3100",
+        "--no-open"
+      ],
+      "cwd": "promo-video",
+      "port": 3100
     }
   ]
 }

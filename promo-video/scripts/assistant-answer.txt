@@ -1,0 +1,8 @@
+Umar Sheikh is away the week of Apr 12 with **30h booked** on Search refresh (B-04 Facet and synonym refresh).
+
+Three people can take those hours without going above 1 FTE:
+- **Rahul Menon** (Search, same team): 30h free that week, takes all 30h
+- Aisha Rahman (Product Category): 40h free, takes 30h
+- Ben Carter (Product Category): 40h free, takes 30h
+
+Rahul is the closest fit: same team, same deliverable. Use **Request person** on the right to send the request.

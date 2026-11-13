@@ -12,6 +12,7 @@
     }
   },
   "rewrites": [{ "source": "/api/(.*)", "destination": "/api/index" }],
+  "crons": [{ "path": "/api/health", "schedule": "0 12 * * *" }],
   "headers": [
     {
       "source": "/assets/(.*)",

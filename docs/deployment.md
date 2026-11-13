@@ -72,6 +72,18 @@ to the baseline: `python -m app.cli reset-cloud` from `backend/` (about 30 s),
 with `RIPPLE_CLOUD_DATABASE_URL` in `backend/.env`. Full steps, rules for agents
 and what is not reset: [`runbooks/reset-supabase.md`](runbooks/reset-supabase.md).
 
+## When the database is paused
+
+A free Supabase project is paused after about a week without activity. The
+site still loads, but every request to the service fails and
+`/api/health` answers 500 after a long wait (seen on 13 Nov 2026). To bring it
+back: Supabase dashboard → project MSIS Capstone → Restore (a few
+minutes); the data is kept as it was. Since 13 Nov 2026 `vercel.json` carries a
+daily job (`crons`: `/api/health` at 12:00 UTC) that reads the database once a
+day so the project stays active; it runs on the production deployment only.
+Before any live demonstration, open `/api/health` and check it answers
+`{"ok": true, …}`.
+
 ## The assistant's keys
 
 A visitor's settings are kept in that browser tab only (`sessionStorage`) and

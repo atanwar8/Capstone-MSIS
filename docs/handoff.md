@@ -45,7 +45,7 @@ fit.
 | `main` | PRs #10–#13 merged 30 Sep: data package PKG-0003, backend, connected UI, rounds 6–7, file import, this documentation |
 | `codex/role-views-polish` (Aryan) | Sign-in page, team manager and leadership views, the Deliverables board; merged with `main` on 1 Oct, connected to the service where it has an endpoint (`role-views/README.md`), rounds 8 to 10 of their UI review applied (round 10 the visual polish of 2 Oct), rounds 11 and 12 built on Aneesh's delegation of 2 Oct, for his review of their pairs; not yet in a pull request |
 | Backend | 49 endpoints, 126 tests passing on SQLite and on Postgres |
-| Frontend | 103 checks passing, type check clean, build clean; connected mode is the default |
+| Frontend | 109 checks passing, type check clean, build clean; connected mode is the default |
 | Data package | PKG-0003 through AM-34; verifiers 66 PASS / 0 FAIL and 67 PASS / 0 FAIL / 2 WARN |
 | Cloud (15 Oct, `codex/cloud-launch`) | Supabase project MSIS Capstone created; Vercel config, Postgres support, bring-your-own-key assistant and Vercel Analytics built; seeding Supabase and creating the Vercel project wait on two dashboard steps (`deployment.md`) |
 | Automated checks on GitHub | None configured; every check runs locally (Vercel builds every push once the project exists) |
@@ -69,6 +69,7 @@ fit.
 | 7 Oct | Branch `Sergey`: two exclusive views. Program manager: a workspace hub of project tiles, the Budget revision tab (email preview, nothing sent yet) and an empty Assistant tab; Deliverables tab, Action queue and Activity tab removed; Inbox renamed Attention items. Employee: their team's projects and dependencies only. Team manager and leadership views removed; any password accepted. Not yet approved (structure changes need the UI decision owner's yes, AGENTS.md) | [`ripple-ui/README.md`](../ripple-ui/README.md) |
 
 | 15 Oct | Branch `codex/cloud-launch` (from `Sergey`): runs on Supabase Postgres as well as SQLite, deploys to Vercel (app + API), Vercel Analytics, the Assistant takes a visitor's own API key, Agentation in development; README and docs reorganised. Proposed for Aneesh in a pull request | [`deployment.md`](deployment.md), `backend-w4-w5/decisions.md` (Cloud deployment) |
+| 13 Nov | A project built on the canvas opened as “53d late”: every deliverable took its whole phase as its window while the handoffs ran them in series. Planned windows now follow the handoffs (`ripple-ui/src/layout.js`, six checks), so a new project is forecast on its target. The cloud database had been paused for inactivity; restored, and a daily job in `vercel.json` now keeps it active | [`deployment.md`](deployment.md) (When the database is paused), `ripple-ui/src/layout.js` |
 
 ## 5. Open items and known limits
 

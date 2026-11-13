@@ -226,7 +226,7 @@ ripple-ui/
 │   ├── data/            the offline build's bundled synthetic data
 │   ├── components/ui/   shadcn/ui components
 │   └── index.css        all app styles (palette in :root is frozen)
-├── tests/               103 checks (node, no framework)
+├── tests/               109 checks (node, no framework)
 ├── tools/               scripts that derive src/data/allocations.json and ripple.history.json
 └── archive/             earlier builds, kept for history (not loaded)
 ```

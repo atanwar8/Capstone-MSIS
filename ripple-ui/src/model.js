@@ -9,6 +9,8 @@ import projectBStatic from "./data/project_b.json";
 // 7 Oct 2026: phases are labelled by workstream stage (A, B, C1, C2 …) from
 // their dates; see phases.js.
 import { relabelPhases } from "./phases.js";
+// 13 Nov 2026: a new project's planned windows follow its handoffs; see layout.js.
+import { layOutByDependency } from "./layout.js";
 /*
  * Stage 3 (golden rule D11): the data below is the static bundle by default
  * (VITE_RIPPLE_API=off, the offline design build) and is replaced by the
@@ -1038,6 +1040,35 @@ export function createProject(draft, me, plans) {
       lag_days: 0,
       state: "PROPOSED",
     });
+  /*
+   * 13 Nov 2026: the planned windows follow the handoffs (layout.js). Until
+   * now every deliverable took the whole of its phase as its window while the
+   * dependencies above ran them one after another, so the service (D01:
+   * each deliverable keeps its working days and starts after the work it
+   * waits for) forecast a new project weeks past the target it was created
+   * with: "53d late" on the hub tile, the Overview and the employee's My
+   * projects before anyone had done anything. Each deliverable now gets the
+   * weekdays of its own level in the chain, so a plan nobody has touched yet
+   * is forecast on its target. The phase a deliverable belongs to is the one
+   * it finishes in (so no phase is forecast past its own window by work that
+   * merely began in it), and its first forecast is its own planned end.
+   */
+  const windows = layOutByDependency(commitments.map((c) => c.id), dependencies, start, target);
+  for (const c of commitments) {
+    const w = windows[c.id],
+      phase = phases.find((p) => p.planned_start <= w.end && p.planned_end >= w.end) || phases.at(-1);
+    c.planned_start = w.start;
+    c.planned_end = w.end;
+    c.phase_id = phase.id;
+    c.phase_label = phase.label;
+    c.latest_update.forecast = w.end;
+  }
+  // The readiness gate waits for the delivery teams' work (its feeders); if
+  // the chain puts that work after the usual review date, the gate moves with
+  // it rather than being planned before the work it checks.
+  const ready = commitments
+    .filter((c) => c.feeds_milestones.includes("NEW-READY"))
+    .reduce((latest, c) => (c.planned_end > latest ? c.planned_end : latest), review);
   // P18: the hours the team managers stated on the canvas become the new
   // project's allocations, so budget() and the capacity cards read them.
   const allocations = {},
@@ -1089,7 +1120,7 @@ export function createProject(draft, me, plans) {
           label: "G1",
           name: "Team readiness",
           kind: "GATE",
-          planned_date: review,
+          planned_date: ready,
           state: "PENDING",
           criteria: [],
         },

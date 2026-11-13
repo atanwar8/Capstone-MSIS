@@ -58,7 +58,7 @@ server is started without `--reload`.
 
 ```sh
 cd backend && python -m pytest -q                 # 126 passed (Postgres too: docs/deployment.md)
-cd ripple-ui && npm test                          # 103 checks: 17 + 23 + 33 + 14 + 10 + 6
+cd ripple-ui && npm test                          # 109 checks: 17 + 23 + 33 + 14 + 10 + 6 + 6
 cd ripple-ui && npx tsc --noEmit                  # no output
 cd ripple-ui && npm run build                     # "built in …"
 ```

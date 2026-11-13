@@ -78,7 +78,7 @@ The key stays in your browser tab and is sent only with your questions. Ripple n
 |---|---|---|
 | `backend/` | `python -m pytest -q` | 126 passed |
 | `backend/` (Postgres) | `RIPPLE_TEST_POSTGRES_URL=… python -m pytest -q` ([how](docs/deployment.md#checks-before-a-deploy)) | 126 passed |
-| `ripple-ui/` | `npx tsc --noEmit`, `npm test`, `npm run build` | clean, 103 checks, built |
+| `ripple-ui/` | `npx tsc --noEmit`, `npm test`, `npm run build` | clean, 109 checks, built |
 
 ## Repository layout
 

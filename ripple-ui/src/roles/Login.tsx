@@ -157,11 +157,19 @@ export default function Login({
                     value={q}
                     onChange={(e) => {
                       const v = e.target.value,
+                        needle = v.trim().toLowerCase(),
                         left = accountsFor(role).filter((p: any) =>
-                          [p.name, p.title, p.teamName].join(" ").toLowerCase().includes(v.trim().toLowerCase()),
-                        );
+                          [p.name, p.title, p.teamName].join(" ").toLowerCase().includes(needle),
+                        ),
+                        // A team or a name that matches beats a job title that
+                        // does: "Platform" picks Grace Kim · Platform, not the
+                        // Experience row whose title also says "Platform".
+                        best =
+                          left.find((p: any) => String(p.teamName || "").toLowerCase().includes(needle)) ||
+                          left.find((p: any) => String(p.name).toLowerCase().includes(needle)) ||
+                          left[0];
                       setQ(v);
-                      if (left.length && !left.some((p: any) => p.id === account)) setAccount(left[0].id);
+                      if (best && (needle ? true : !left.some((p: any) => p.id === account))) setAccount(best.id);
                     }}
                   />
                 </span>

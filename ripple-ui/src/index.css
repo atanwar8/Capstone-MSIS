@@ -4571,43 +4571,6 @@ fieldset:disabled textarea {
 .heading-copy .heading-actions {
   margin-top: 14px;
 }
-/* h80 (round 13): the Overview's one-sentence briefing under the title. */
-.heading-brief {
-  max-width: 560px;
-  margin-top: 8px;
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--g-88);
-}
-.heading-brief b {
-  font-weight: 500;
-  color: var(--g-dd);
-}
-.heading-brief b.blocked {
-  color: var(--t-fa4758);
-}
-.heading-brief b.late {
-  color: var(--t-efa520);
-}
-.brief-link {
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  color: var(--g-dd);
-  text-decoration: underline;
-  text-decoration-color: var(--g-44);
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-.brief-link:hover {
-  text-decoration-color: currentColor;
-}
-.brief-link:focus-visible {
-  outline: 2px solid var(--g-88);
-  outline-offset: 2px;
-  border-radius: 2px;
-}
 .header-metrics {
   display: grid;
   grid-template-columns: repeat(3, minmax(170px, 215px));

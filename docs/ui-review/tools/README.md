@@ -49,3 +49,14 @@ Views: `overview workload deliverables timeline dependencies activity builder ca
 ## Role views (1 Oct 2026)
 
 `role-views/`: the scripts used for the scope check of Aryan's role views and for their A/B rounds (sign in through the page, capture every screen, draw numbered boxes around the regions a proposal changes, exercise the connected saves). See `role-views/README.md` and `docs/role-views/PLAN.md`.
+
+## Rehearsing the PHP patch demo (`rehearse-demo.mjs`, round 13)
+
+Runs every step of [`../../demo/php-patch-demo.md`](../../demo/php-patch-demo.md) against a **local** build on a freshly reset database, prints PASS/FAIL per check, and saves a screenshot per step. Never point it at the live site: it changes the data.
+
+```sh
+cd backend && python -m app.cli reset            # then restart the API
+cd ../ripple-ui
+node ../docs/ui-review/tools/rehearse-demo.mjs --base http://127.0.0.1:5174 --out /tmp/demo
+# add --chrome <path to a Chromium> if Playwright's own browser is not downloaded
+```

@@ -1,0 +1,105 @@
+[
+  {
+    "name": "Baseline: Attention items shows 9",
+    "ok": true,
+    "saw": "9"
+  },
+  {
+    "name": "Overview briefing: (none on this variant)",
+    "ok": true,
+    "note": true
+  },
+  {
+    "name": "Team progress reasons shown: 0",
+    "ok": true,
+    "note": true
+  },
+  {
+    "name": "Map caption on Platform: (none on this variant)",
+    "ok": true,
+    "note": true
+  },
+  {
+    "name": "Builder: Q&A has 2 upstream handoffs",
+    "ok": true,
+    "saw": "2 upstream · 0 downstream"
+  },
+  {
+    "name": "Patch project opens on target",
+    "ok": true,
+    "saw": "Launch target | Apr 5, 2027 | On target | Forecast Apr 5"
+  },
+  {
+    "name": "Sign-in: Filter \"Bruno\" + Enter signs in as Bruno Almeida",
+    "ok": false,
+    "saw": "Your profile: Aisha Rahman"
+  },
+  {
+    "name": "recovered: clicked Bruno's row explicitly (old route)",
+    "ok": true,
+    "note": true
+  },
+  {
+    "name": "Employee: request sent to Grace Kim",
+    "ok": true
+  },
+  {
+    "name": "Team manager on her Experience row sees Bruno's (Platform) request",
+    "ok": false
+  },
+  {
+    "name": "recovered: signed in again on the Platform row (Your profile: Rahul Menon)",
+    "ok": true,
+    "note": true
+  },
+  {
+    "name": "recovered: clicked Grace Kim · Platform explicitly",
+    "ok": true,
+    "note": true
+  },
+  {
+    "name": "Team manager: Bruno's time off approved",
+    "ok": true
+  },
+  {
+    "name": "Team manager: Zoe recorded away Mar 8 – Mar 19",
+    "ok": true
+  },
+  {
+    "name": "Attention items after sign-in shows Zoe's clash at once: no",
+    "ok": true,
+    "note": true
+  },
+  {
+    "name": "recovered: opened Product launch first, then Attention items (old route)",
+    "ok": true,
+    "note": true
+  },
+  {
+    "name": "Zoe's clash is listed for Product launch",
+    "ok": true
+  },
+  {
+    "name": "Clash detail: other 2027-03-08 to 2027-03-19: 10 working days with planned hours; the hours stay planned until a manager revises them · Grace Kim · Mar 5",
+    "ok": true,
+    "note": true
+  },
+  {
+    "name": "Assistant: cover requested from Amara Diallo",
+    "ok": true
+  },
+  {
+    "name": "What-if C-21 → Apr 2: go-live Apr 30",
+    "ok": true,
+    "saw": "Connected changes 5 Launch forecast Apr 30 Previously Apr 23"
+  },
+  {
+    "name": "What-if C-21 → Mar 26: go-live holds Apr 23",
+    "ok": true,
+    "saw": "Connected changes 2 Launch forecast Apr 23 Previously Apr 23"
+  },
+  {
+    "name": "Apply: 3 forecasts moved",
+    "ok": true
+  }
+]

@@ -301,3 +301,18 @@ Built on `codex/ui-polish` from Aryan's Agentation notes, with the Apple HIG ski
 | Timeline | Shared checkpoints as one list (date, gate, status, sign-off meter, criteria) with a Today divider | `5f03424` |
 | Phones | Team progress head stacks; chips scroll sideways | `44ea065` |
 | Team map | **Structure change, approved by Aryan:** rebuilt on React Flow (`@xyflow/react` 12.11.6, a new dependency) so the map pans, zooms and lets teams be dragged with their arrows following; layout remembered per browser, Reset layout. Map suggestions 3 (focus a team) and 4 (meaningful edges) are open. | see `git log` |
+
+### Round 13 — the ripple made visible, and a demo that cannot trip (19 Nov 2026; product owner: Aryan)
+
+Built on `codex/ripple-clarity` from `codex/ui-polish` (`eb4e453`), one commit per item; record, screenshots and the A/B checks in `rounds/r13/README.md`; the demo steps in `../demo/php-patch-demo.md`. Item h84 (sidebars for the team manager and employee views) is a structure change Aryan asked for on 19 Nov.
+
+| Item | Change | Pick | Commit |
+|---|---|---|---|
+| h79 | A Blocked / At-risk team says why under its status | awaiting Aryan | `2ad4219` |
+| h80 | The Overview opens on a one-sentence briefing with the ripple behind a block | awaiting Aryan | `3308f39` |
+| h81 | The What-if shows the ripple as a trace, with a one-sentence answer | awaiting Aryan | `1de14ea` |
+| h82 | Pointing at a team on the map lights up its ripple downstream | awaiting Aryan | `74a547b` |
+| h83 | A manager of two teams sees every request addressed to them | awaiting Aryan | `9475055` |
+| h84 | Sidebars for the team manager and employee views, one section at a time | awaiting Aryan (requested) | `16889bd` |
+| h85 | Attention items says which project it shows and switches in place | awaiting Aryan | `c06e206` |
+| fixes | Newest What-if preview wins; sign-in Filter selects the person it leaves; away-with-hours notification in plain words (D12) | awaiting Aryan | `f5a89d6`, `553ccd5`, `cbaf990`, `e4549a1` |

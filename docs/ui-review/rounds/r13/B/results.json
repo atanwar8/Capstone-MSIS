@@ -1,0 +1,90 @@
+[
+  {
+    "name": "Baseline: Attention items shows 9",
+    "ok": true,
+    "saw": "9"
+  },
+  {
+    "name": "Overview briefing: Go-live is on target for Apr 23. Search is blocked, waiting on Product Data's C-05 (12 days late), and 5 teams are at risk. See 9 open signals",
+    "ok": true,
+    "note": true
+  },
+  {
+    "name": "Team progress reasons shown: 6",
+    "ok": true,
+    "note": true
+  },
+  {
+    "name": "Map caption on Platform: If Platform slips, 3 teams feel it: 1 Reliability, Experience, Security",
+    "ok": true,
+    "note": true
+  },
+  {
+    "name": "Builder: Q&A has 2 upstream handoffs",
+    "ok": true,
+    "saw": "2 upstream · 0 downstream"
+  },
+  {
+    "name": "Patch project opens on target",
+    "ok": true,
+    "saw": "Launch target | Apr 5, 2027 | On target | Forecast Apr 5"
+  },
+  {
+    "name": "Sign-in: Filter \"Bruno\" + Enter signs in as Bruno Almeida",
+    "ok": true,
+    "saw": "Your profile: Bruno Almeida"
+  },
+  {
+    "name": "Employee: request sent to Grace Kim",
+    "ok": true
+  },
+  {
+    "name": "Team manager on her Experience row sees Bruno's (Platform) request",
+    "ok": true
+  },
+  {
+    "name": "Team manager: Bruno's time off approved",
+    "ok": true
+  },
+  {
+    "name": "Team manager: Zoe recorded away Mar 8 – Mar 19",
+    "ok": true
+  },
+  {
+    "name": "Attention items after sign-in shows Zoe's clash at once: no",
+    "ok": true,
+    "note": true
+  },
+  {
+    "name": "used the project switch on Attention items",
+    "ok": true,
+    "note": true
+  },
+  {
+    "name": "Zoe's clash is listed for Product launch",
+    "ok": true
+  },
+  {
+    "name": "Clash detail: Away Mar 8 – Mar 19: 10 working days still have hours planned on this project; they stay planned until a manager revises them · Grace Kim · ",
+    "ok": true,
+    "note": true
+  },
+  {
+    "name": "Assistant: cover requested from Amara Diallo",
+    "ok": true
+  },
+  {
+    "name": "What-if C-21 → Apr 2: go-live Apr 30",
+    "ok": true,
+    "saw": "Connected changes 5 Launch forecast Apr 30 Previously Apr 23"
+  },
+  {
+    "name": "What-if C-21 → Mar 26: go-live holds Apr 23",
+    "ok": true,
+    "saw": "Connected changes 2 Launch forecast Apr 23 Previously Apr 23"
+  },
+  {
+    "name": "Apply: 3 forecasts moved",
+    "ok": true
+  }
+]

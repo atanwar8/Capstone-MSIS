@@ -115,6 +115,8 @@ fit.
 | `codex/role-views-polish` | GitHub | Aryan's role views, merged with `main` on 1 Oct; not yet in a pull request |
 | `Sergey` | GitHub | From `codex/role-views-polish` (7–9 Oct): program manager, team manager and employee views, the Assistant (section 4, 7 Oct) |
 | `codex/cloud-launch` | GitHub | From `Sergey` (15 Oct): the cloud deployment and bring-your-own-key assistant; the pull request to `main` and Vercel's production branch until it merges |
+| `codex/ui-polish` | GitHub | Aryan's UI polish (16 Oct onward); the same commit as `codex/cloud-launch` on 19 Nov, so it is what the live site runs |
+| `codex/ripple-clarity` | Local (19 Nov) | Round 13 from `codex/ui-polish`: the ripple made visible (h79–h85), sidebars for the team manager and employee views, and the demo fixes; picks awaiting Aryan (`ui-review/rounds/r13/README.md`) |
 | `codex/open-items-30sep`, `codex/handoff-docs`, `codex/w4-w5-data-foundation`, `Aneesh-branch`, `ui-improvements`, `Annesh-proposed-changes-development`, `docs/ab-round-records`, `ab/r2-h06` | GitHub | Merged; kept as history |
 | `ab/r1-*` … `ab/r7-*`, `ab/r6-design`, `docs/round-r1` … `docs/round-r5` | Aneesh's machine only | A/B variants and round records; the accepted content is in `main` and every pick is in `DECISIONS.md` |
 | `codex/three-view-previews`, `erd-v2/allocations`, `preview/all-rounds` | GitHub only | Not reviewed in this handoff |

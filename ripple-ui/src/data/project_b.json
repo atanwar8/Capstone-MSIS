@@ -2,103 +2,103 @@
  "allocations": [
   {
    "allocation_id": "ALC-B01",
-   "from": "2027-03-08",
+   "from": "2026-11-23",
    "hours_per_week": 20.0,
    "person_id": "RS-0002",
    "project_id": "PRJ-0002",
    "source": "ENTERED",
    "team_id": "category",
-   "to": "2027-03-19"
+   "to": "2026-12-04"
   },
   {
    "allocation_id": "ALC-B02",
-   "from": "2027-03-22",
+   "from": "2026-12-07",
    "hours_per_week": 15.0,
    "person_id": "RS-0003",
    "project_id": "PRJ-0002",
    "source": "ENTERED",
    "team_id": "category",
-   "to": "2027-04-16"
+   "to": "2026-12-31"
   },
   {
    "allocation_id": "ALC-B03",
-   "from": "2027-03-22",
+   "from": "2026-12-07",
    "hours_per_week": 30.0,
    "person_id": "RS-0022",
    "project_id": "PRJ-0002",
    "source": "ENTERED",
    "team_id": "merch",
-   "to": "2027-04-02"
+   "to": "2026-12-18"
   },
   {
    "allocation_id": "ALC-B04",
-   "from": "2027-04-05",
+   "from": "2026-12-21",
    "hours_per_week": 30.0,
    "person_id": "RS-0021",
    "project_id": "PRJ-0002",
    "source": "ENTERED",
    "team_id": "search",
-   "to": "2027-04-30"
+   "to": "2027-01-15"
   },
   {
    "allocation_id": "ALC-B05",
-   "from": "2027-04-12",
+   "from": "2026-12-28",
    "hours_per_week": 10.0,
    "person_id": "RS-0019",
    "project_id": "PRJ-0002",
    "source": "ENTERED",
    "team_id": "search",
-   "to": "2027-04-30"
+   "to": "2027-01-15"
   },
   {
    "allocation_id": "ALC-B06",
-   "from": "2027-03-08",
+   "from": "2026-11-23",
    "hours_per_week": 20.0,
    "person_id": "RS-0023",
    "project_id": "PRJ-0002",
    "source": "ENTERED",
    "team_id": "experience",
-   "to": "2027-04-16"
+   "to": "2026-12-31"
   },
   {
    "allocation_id": "ALC-B07",
-   "from": "2027-03-15",
+   "from": "2026-11-30",
    "hours_per_week": 20.0,
    "person_id": "RS-0024",
    "project_id": "PRJ-0002",
    "source": "ENTERED",
    "team_id": "platform",
-   "to": "2027-04-16"
+   "to": "2026-12-31"
   },
   {
    "allocation_id": "ALC-B08",
-   "from": "2027-03-22",
+   "from": "2026-12-07",
    "hours_per_week": 20.0,
    "person_id": "RS-0030",
    "project_id": "PRJ-0002",
    "source": "ENTERED",
    "team_id": "platform",
-   "to": "2027-04-23"
+   "to": "2027-01-08"
   },
   {
    "allocation_id": "ALC-B10",
-   "from": "2027-04-12",
+   "from": "2026-12-28",
    "hours_per_week": 20.0,
    "person_id": "RS-CU01",
    "project_id": "PRJ-0002",
    "source": "ENTERED",
    "team_id": "content",
-   "to": "2027-04-30"
+   "to": "2027-01-15"
   },
   {
    "allocation_id": "ALC-B11",
-   "from": "2027-05-10",
+   "from": "2027-01-25",
    "hours_per_week": 40.0,
    "person_id": "RS-0033",
    "project_id": "PRJ-0002",
    "source": "ENTERED",
    "team_id": "qa",
-   "to": "2027-06-11"
+   "to": "2027-02-26"
   }
  ],
  "meta": {
@@ -114,7 +114,7 @@
      "amount": 0,
      "approver": "RA-0002",
      "approver_person_id": "USR-002",
-     "as_of": "2027-03-02T16:00:00",
+     "as_of": "2026-11-17T16:00:00",
      "corrects": null,
      "id": "APR-B01",
      "kind": "BUDGET_APPROVAL",
@@ -159,8 +159,8 @@
      ],
      "forecast": {
       "driver": null,
-      "end": "2027-03-19",
-      "start": "2027-03-08"
+      "end": "2026-12-04",
+      "start": "2026-11-23"
      },
      "id": "DLV-0001",
      "impediment_ids": [],
@@ -173,8 +173,8 @@
      "parent_id": null,
      "phase_id": "PH-B1",
      "phase_label": "B1",
-     "planned_end": "2027-03-19",
-     "planned_start": "2027-03-08",
+     "planned_end": "2026-12-04",
+     "planned_start": "2026-11-23",
      "source_team_id": "TM-01",
      "state": "ACCEPTED"
     },
@@ -204,8 +204,8 @@
      ],
      "forecast": {
       "driver": null,
-      "end": "2027-04-16",
-      "start": "2027-03-08"
+      "end": "2026-12-31",
+      "start": "2026-11-23"
      },
      "id": "DLV-0006",
      "impediment_ids": [],
@@ -218,8 +218,8 @@
      "parent_id": null,
      "phase_id": "PH-B2",
      "phase_label": "B2",
-     "planned_end": "2027-04-16",
-     "planned_start": "2027-03-08",
+     "planned_end": "2026-12-31",
+     "planned_start": "2026-11-23",
      "source_team_id": "TM-07",
      "state": "ACCEPTED"
     },
@@ -257,8 +257,8 @@
      ],
      "forecast": {
       "driver": null,
-      "end": "2027-04-23",
-      "start": "2027-03-15"
+      "end": "2027-01-08",
+      "start": "2026-11-30"
      },
      "id": "DLV-0005",
      "impediment_ids": [],
@@ -271,8 +271,8 @@
      "parent_id": null,
      "phase_id": "PH-B2",
      "phase_label": "B2",
-     "planned_end": "2027-04-23",
-     "planned_start": "2027-03-15",
+     "planned_end": "2027-01-08",
+     "planned_start": "2026-11-30",
      "source_team_id": "TM-12",
      "state": "ACCEPTED"
     },
@@ -294,8 +294,8 @@
      ],
      "forecast": {
       "driver": null,
-      "end": "2027-04-16",
-      "start": "2027-03-22"
+      "end": "2026-12-31",
+      "start": "2026-12-07"
      },
      "id": "DLV-0002",
      "impediment_ids": [],
@@ -308,8 +308,8 @@
      "parent_id": null,
      "phase_id": "PH-B2",
      "phase_label": "B2",
-     "planned_end": "2027-04-16",
-     "planned_start": "2027-03-22",
+     "planned_end": "2026-12-31",
+     "planned_start": "2026-12-07",
      "source_team_id": "TM-01",
      "state": "ACCEPTED"
     },
@@ -339,8 +339,8 @@
      ],
      "forecast": {
       "driver": null,
-      "end": "2027-04-02",
-      "start": "2027-03-22"
+      "end": "2026-12-18",
+      "start": "2026-12-07"
      },
      "id": "DLV-0003",
      "impediment_ids": [],
@@ -353,8 +353,8 @@
      "parent_id": null,
      "phase_id": "PH-B1",
      "phase_label": "B1",
-     "planned_end": "2027-04-02",
-     "planned_start": "2027-03-22",
+     "planned_end": "2026-12-18",
+     "planned_start": "2026-12-07",
      "source_team_id": "TM-11",
      "state": "ACCEPTED"
     },
@@ -384,8 +384,8 @@
      ],
      "forecast": {
       "driver": null,
-      "end": "2027-04-30",
-      "start": "2027-04-05"
+      "end": "2027-01-15",
+      "start": "2026-12-21"
      },
      "id": "DLV-0004",
      "impediment_ids": [],
@@ -398,8 +398,8 @@
      "parent_id": null,
      "phase_id": "PH-B2",
      "phase_label": "B2",
-     "planned_end": "2027-04-30",
-     "planned_start": "2027-04-05",
+     "planned_end": "2027-01-15",
+     "planned_start": "2026-12-21",
      "source_team_id": "TM-06",
      "state": "ACCEPTED"
     },
@@ -421,8 +421,8 @@
      ],
      "forecast": {
       "driver": null,
-      "end": "2027-04-30",
-      "start": "2027-04-12"
+      "end": "2027-01-15",
+      "start": "2026-12-28"
      },
      "id": "DLV-0007",
      "impediment_ids": [],
@@ -435,8 +435,8 @@
      "parent_id": null,
      "phase_id": "PH-B2",
      "phase_label": "B2",
-     "planned_end": "2027-04-30",
-     "planned_start": "2027-04-12",
+     "planned_end": "2027-01-15",
+     "planned_start": "2026-12-28",
      "source_team_id": "TM-03",
      "state": "ACCEPTED"
     },
@@ -466,8 +466,8 @@
      ],
      "forecast": {
       "driver": null,
-      "end": "2027-05-28",
-      "start": "2027-05-10"
+      "end": "2027-02-12",
+      "start": "2027-01-25"
      },
      "id": "DLV-0008",
      "impediment_ids": [],
@@ -480,8 +480,8 @@
      "parent_id": null,
      "phase_id": "PH-B3",
      "phase_label": "B3",
-     "planned_end": "2027-05-28",
-     "planned_start": "2027-05-10",
+     "planned_end": "2027-02-12",
+     "planned_start": "2027-01-25",
      "source_team_id": "TM-08",
      "state": "ACCEPTED"
     },
@@ -503,8 +503,8 @@
      ],
      "forecast": {
       "driver": null,
-      "end": "2027-05-28",
-      "start": "2027-05-17"
+      "end": "2027-02-12",
+      "start": "2027-02-01"
      },
      "id": "DLV-0009",
      "impediment_ids": [],
@@ -517,8 +517,8 @@
      "parent_id": null,
      "phase_id": "PH-B3",
      "phase_label": "B3",
-     "planned_end": "2027-05-28",
-     "planned_start": "2027-05-17",
+     "planned_end": "2027-02-12",
+     "planned_start": "2027-02-01",
      "source_team_id": "TM-10",
      "state": "PROPOSED"
     },
@@ -540,8 +540,8 @@
      ],
      "forecast": {
       "driver": null,
-      "end": "2027-06-11",
-      "start": "2027-06-01"
+      "end": "2027-02-26",
+      "start": "2027-02-16"
      },
      "id": "DLV-0010",
      "impediment_ids": [],
@@ -554,15 +554,15 @@
      "parent_id": null,
      "phase_id": "PH-B4",
      "phase_label": "B4",
-     "planned_end": "2027-06-11",
-     "planned_start": "2027-06-01",
+     "planned_end": "2027-02-26",
+     "planned_start": "2027-02-16",
      "source_team_id": "TM-12",
      "state": "ACCEPTED"
     }
    ],
    "constraints": [
     {
-     "date_value": "2027-06-11",
+     "date_value": "2027-02-26",
      "id": "CN-B01",
      "kind": "TARGET_DATE",
      "name": "Communicated target date",
@@ -572,7 +572,7 @@
      "visibility": "ALL"
     },
     {
-     "date_value": "2027-06-25",
+     "date_value": "2027-03-12",
      "id": "CN-B02",
      "kind": "HARD_STOP",
      "name": "Internal hard stop",
@@ -623,11 +623,11 @@
      {
       "allocation_id": "ALC-B07",
       "days": [
-       "2027-03-15",
-       "2027-03-16",
-       "2027-03-17",
-       "2027-03-18",
-       "2027-03-19"
+       "2026-11-30",
+       "2026-12-01",
+       "2026-12-02",
+       "2026-12-03",
+       "2026-12-04"
       ],
       "kind": "PTO_DEMAND",
       "note": "Planned hours fall on days the person is away; they stay in the forecast until a manager revises them",
@@ -809,7 +809,7 @@
    ],
    "handoffs": [
     {
-     "changed_on": "2027-03-04T15:00:00",
+     "changed_on": "2026-11-19T15:00:00",
      "contract_changed_unagreed": true,
      "dependency_id": "DEP-B04",
      "id": "HO-B01",
@@ -821,7 +821,7 @@
      "version_no": 1
     },
     {
-     "changed_on": "2027-03-04T15:00:00",
+     "changed_on": "2026-11-19T15:00:00",
      "contract_changed_unagreed": true,
      "dependency_id": "DEP-B04",
      "id": "HO-B02",
@@ -836,14 +836,14 @@
    "impediments": [],
    "meta": {
     "project_id": "PRJ-0002",
-    "snapshot_at": "2027-03-05T18:00:00Z",
+    "snapshot_at": "2026-11-20T18:00:00Z",
     "synthetic": true
    },
    "milestones": [
     {
      "closes_phase": true,
      "criteria": [],
-     "forecast": "2027-04-02",
+     "forecast": "2026-12-18",
      "id": "MS-B-G1",
      "kind": "GATE",
      "label": "BG1",
@@ -851,7 +851,7 @@
      "outcome": "PENDING",
      "outcome_reason": "Waiting on Priya Nair, Rahul Menon",
      "phase_id": "PH-B1",
-     "planned_date": "2027-04-02",
+     "planned_date": "2026-12-18",
      "recorded_state": "PLANNED",
      "signers": [
       {
@@ -882,7 +882,7 @@
     {
      "closes_phase": true,
      "criteria": [],
-     "forecast": "2027-05-07",
+     "forecast": "2027-01-22",
      "id": "MS-B-G2",
      "kind": "GATE",
      "label": "BG2",
@@ -890,7 +890,7 @@
      "outcome": "PENDING",
      "outcome_reason": "Waiting on Rahul Menon, Grace Kim",
      "phase_id": "PH-B2",
-     "planned_date": "2027-05-07",
+     "planned_date": "2027-01-22",
      "recorded_state": "PLANNED",
      "signers": [
       {
@@ -927,7 +927,7 @@
        "text": "QA and Security sign-off complete"
       }
      ],
-     "forecast": "2027-05-28",
+     "forecast": "2027-02-12",
      "id": "MS-B-G3",
      "kind": "GATE",
      "label": "BG3",
@@ -935,7 +935,7 @@
      "outcome": "PENDING",
      "outcome_reason": "Waiting on Tomás Herrera, Nathan Brooks",
      "phase_id": "PH-B3",
-     "planned_date": "2027-05-28",
+     "planned_date": "2027-02-12",
      "recorded_state": "PLANNED",
      "signers": [
       {
@@ -966,7 +966,7 @@
     {
      "closes_phase": true,
      "criteria": [],
-     "forecast": "2027-06-11",
+     "forecast": "2027-02-26",
      "id": "MS-B-LIVE",
      "kind": "EVENT",
      "label": "BLIVE",
@@ -974,7 +974,7 @@
      "outcome": "EVENT",
      "outcome_reason": null,
      "phase_id": "PH-B4",
-     "planned_date": "2027-06-11",
+     "planned_date": "2027-02-26",
      "recorded_state": "PLANNED",
      "signers": [],
      "state": "PLANNED"
@@ -986,32 +986,32 @@
      "label": "B1",
      "name": "Design",
      "order": 1,
-     "planned_end": "2027-04-02",
-     "planned_start": "2027-03-08"
+     "planned_end": "2026-12-18",
+     "planned_start": "2026-11-23"
     },
     {
      "id": "PH-B2",
      "label": "B2",
      "name": "Build",
      "order": 2,
-     "planned_end": "2027-05-07",
-     "planned_start": "2027-03-08"
+     "planned_end": "2027-01-22",
+     "planned_start": "2026-11-23"
     },
     {
      "id": "PH-B3",
      "label": "B3",
      "name": "Test and review",
      "order": 3,
-     "planned_end": "2027-05-28",
-     "planned_start": "2027-05-10"
+     "planned_end": "2027-02-12",
+     "planned_start": "2027-01-25"
     },
     {
      "id": "PH-B4",
      "label": "B4",
      "name": "Release",
      "order": 4,
-     "planned_end": "2027-06-11",
-     "planned_start": "2027-06-01"
+     "planned_end": "2027-02-26",
+     "planned_start": "2027-02-16"
     }
    ],
    "readiness_requirements": [],
@@ -1027,10 +1027,10 @@
   "kind": "IMPROVEMENT",
   "name": "Search refresh",
   "owner": "Maya Thompson",
-  "start": "2027-03-08",
+  "start": "2026-11-23",
   "state": "PLANNED",
   "subtitle": "Fastener category search and navigation",
-  "target": "2027-06-11",
+  "target": "2027-02-26",
   "teamIds": [
    "category",
    "search",

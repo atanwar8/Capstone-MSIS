@@ -381,20 +381,20 @@
    {
     "commitment_id": "CMT-0029",
     "field": "planned_end",
-    "from": "2027-04-16",
-    "to": "2027-04-15"
+    "from": "2027-01-01",
+    "to": "2026-12-31"
    },
    {
     "commitment_id": "CMT-0030",
     "field": "planned_end",
-    "from": "2027-04-16",
-    "to": "2027-04-15"
+    "from": "2027-01-01",
+    "to": "2026-12-31"
    },
    {
     "commitment_id": "CMT-0031",
     "field": "planned_end",
-    "from": "2027-05-07",
-    "to": "2027-05-06"
+    "from": "2027-01-22",
+    "to": "2027-01-21"
    }
   ],
   "assignments": [
@@ -402,43 +402,43 @@
     "assignment_id": "ASG-0052",
     "commitment_id": "CMT-0029",
     "field": "effective_to",
-    "from": "2027-04-16",
-    "to": "2027-04-15"
+    "from": "2027-01-01",
+    "to": "2026-12-31"
    },
    {
     "assignment_id": "ASG-0053",
     "commitment_id": "CMT-0029",
     "field": "effective_to",
-    "from": "2027-04-16",
-    "to": "2027-04-15"
+    "from": "2027-01-01",
+    "to": "2026-12-31"
    },
    {
     "assignment_id": "ASG-0054",
     "commitment_id": "CMT-0030",
     "field": "effective_to",
-    "from": "2027-04-16",
-    "to": "2027-04-15"
+    "from": "2027-01-01",
+    "to": "2026-12-31"
    },
    {
     "assignment_id": "ASG-0055",
     "commitment_id": "CMT-0030",
     "field": "effective_to",
-    "from": "2027-04-16",
-    "to": "2027-04-15"
+    "from": "2027-01-01",
+    "to": "2026-12-31"
    },
    {
     "assignment_id": "ASG-0056",
     "commitment_id": "CMT-0031",
     "field": "effective_to",
-    "from": "2027-05-07",
-    "to": "2027-05-06"
+    "from": "2027-01-22",
+    "to": "2027-01-21"
    },
    {
     "assignment_id": "ASG-0057",
     "commitment_id": "CMT-0031",
     "field": "effective_to",
-    "from": "2027-05-07",
-    "to": "2027-05-06"
+    "from": "2027-01-22",
+    "to": "2027-01-21"
    }
   ]
  },
@@ -602,8 +602,8 @@
    "status_history": 458
   },
   "after": {
-   "source_references": 33,
-   "assumptions": 40,
+   "source_references": 34,
+   "assumptions": 42,
    "programs": 1,
    "launch_initiatives": 1,
    "launch_scopes": 1,
@@ -627,10 +627,235 @@
    "assignments": 68,
    "progress_updates": 36,
    "impediments": 7,
-   "approvals": 50,
-   "record_sources": 786,
+   "approvals": 51,
+   "record_sources": 789,
    "record_assumptions": 828,
    "status_history": 513
   }
+ },
+ "calendar_shift": {
+  "amendment": "AM-35",
+  "days": -105,
+  "snapshot_at": "2026-11-20T18:00:00Z",
+  "assumptions": {
+   "added": [
+    "ASM-0041",
+    "ASM-0042"
+   ],
+   "superseded": {
+    "ASM-0001": "ASM-0041",
+    "ASM-0007": "ASM-0042"
+   }
+  },
+  "sources_added": [
+   "SRC-0034"
+  ],
+  "off_holidays": [
+   {
+    "collection": "phases",
+    "field": "planned_end",
+    "id": "PH-07",
+    "from": "2026-09-18",
+    "to": "2026-12-31"
+   },
+   {
+    "collection": "milestones",
+    "field": "planned_date",
+    "id": "MS-G4",
+    "from": "2026-09-18",
+    "to": "2026-12-31"
+   },
+   {
+    "collection": "availability_periods",
+    "field": "effective_to",
+    "id": "AV-0004",
+    "from": "2026-12-25",
+    "to": "2026-12-24"
+   },
+   {
+    "collection": "commitments",
+    "field": "planned_end",
+    "id": "CMT-0025",
+    "from": "2026-09-18",
+    "to": "2026-12-31"
+   },
+   {
+    "collection": "commitments",
+    "field": "planned_end",
+    "id": "CMT-0027",
+    "from": "2026-09-18",
+    "to": "2026-12-31"
+   },
+   {
+    "collection": "commitments",
+    "field": "planned_end",
+    "id": "CMT-0032",
+    "from": "2026-12-25",
+    "to": "2026-12-24"
+   },
+   {
+    "collection": "commitments",
+    "field": "planned_end",
+    "id": "CMT-0035",
+    "from": "2026-12-25",
+    "to": "2026-12-24"
+   },
+   {
+    "collection": "commitments",
+    "field": "planned_end",
+    "id": "CMT-0036",
+    "from": "2026-12-25",
+    "to": "2026-12-24"
+   },
+   {
+    "collection": "commitments",
+    "field": "planned_end",
+    "id": "CMT-0037",
+    "from": "2026-12-25",
+    "to": "2026-12-24"
+   },
+   {
+    "collection": "commitments",
+    "field": "planned_end",
+    "id": "CMT-0038",
+    "from": "2026-12-25",
+    "to": "2026-12-24"
+   },
+   {
+    "collection": "commitments",
+    "field": "planned_end",
+    "id": "CMT-0039",
+    "from": "2026-12-25",
+    "to": "2026-12-24"
+   },
+   {
+    "collection": "assignments",
+    "field": "effective_to",
+    "id": "ASG-0045",
+    "from": "2026-09-18",
+    "to": "2026-12-31"
+   },
+   {
+    "collection": "assignments",
+    "field": "effective_to",
+    "id": "ASG-0046",
+    "from": "2026-09-18",
+    "to": "2026-12-31"
+   },
+   {
+    "collection": "assignments",
+    "field": "effective_to",
+    "id": "ASG-0047",
+    "from": "2026-09-18",
+    "to": "2026-12-31"
+   },
+   {
+    "collection": "assignments",
+    "field": "effective_to",
+    "id": "ASG-0050",
+    "from": "2026-09-18",
+    "to": "2026-12-31"
+   },
+   {
+    "collection": "assignments",
+    "field": "effective_to",
+    "id": "ASG-0059",
+    "from": "2026-12-25",
+    "to": "2026-12-24"
+   },
+   {
+    "collection": "assignments",
+    "field": "effective_to",
+    "id": "ASG-0060",
+    "from": "2026-12-25",
+    "to": "2026-12-24"
+   },
+   {
+    "collection": "assignments",
+    "field": "effective_to",
+    "id": "ASG-0063",
+    "from": "2026-12-25",
+    "to": "2026-12-24"
+   },
+   {
+    "collection": "assignments",
+    "field": "effective_to",
+    "id": "ASG-0064",
+    "from": "2026-12-25",
+    "to": "2026-12-24"
+   },
+   {
+    "collection": "assignments",
+    "field": "effective_to",
+    "id": "ASG-0065",
+    "from": "2026-12-25",
+    "to": "2026-12-24"
+   },
+   {
+    "collection": "assignments",
+    "field": "effective_to",
+    "id": "ASG-0066",
+    "from": "2026-12-25",
+    "to": "2026-12-24"
+   },
+   {
+    "collection": "assignments",
+    "field": "effective_to",
+    "id": "ASG-0067",
+    "from": "2026-12-25",
+    "to": "2026-12-24"
+   },
+   {
+    "collection": "assignments",
+    "field": "effective_to",
+    "id": "ASG-0068",
+    "from": "2026-12-25",
+    "to": "2026-12-24"
+   },
+   {
+    "collection": "impediments",
+    "field": "target_resolution_date",
+    "id": "IMP-0001",
+    "from": "2026-11-26",
+    "to": "2026-11-25"
+   },
+   {
+    "collection": "impediments",
+    "field": "target_resolution_date",
+    "id": "IMP-0006",
+    "from": "2026-12-25",
+    "to": "2026-12-24"
+   },
+   {
+    "collection": "impediments",
+    "field": "target_resolution_date",
+    "id": "IMP-0007",
+    "from": "2026-11-26",
+    "to": "2026-11-25"
+   }
+  ],
+  "kept_rules": [
+   {
+    "commitment_id": "CMT-0032",
+    "from": 3.0,
+    "to": 2.5
+   },
+   {
+    "commitment_id": "CMT-0039",
+    "from": 5.5,
+    "to": 5.0
+   },
+   {
+    "commitment_id": "CMT-0025",
+    "field": "planned_start",
+    "from": "2026-12-07",
+    "to": "2026-12-04"
+   },
+   {
+    "approval_id": "APR-0051",
+    "kind": "PHASE_WINDOW_EXCEPTION",
+    "target": "CMT-0025"
+   }
+  ]
  }
 }

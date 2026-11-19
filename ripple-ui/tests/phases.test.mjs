@@ -17,17 +17,17 @@ const ph = (id, s, e) => ({ id, planned_start: s, planned_end: e });
 
 // 1. A phase alone is its letter; overlapping phases share a letter, numbered by start.
 {
-  const l = phaseLabels([ph("a", "2027-01-01", "2027-01-05"), ph("b", "2027-01-08", "2027-01-20"), ph("c", "2027-01-10", "2027-01-30"), ph("d", "2027-02-02", "2027-02-05")]);
+  const l = phaseLabels([ph("a", "2026-09-18", "2026-09-22"), ph("b", "2026-09-25", "2026-10-07"), ph("c", "2026-09-27", "2026-10-17"), ph("d", "2026-10-20", "2026-10-23")]);
   ok(l.a === "A" && l.b === "B1" && l.c === "B2" && l.d === "C", "A, then B1 and B2 in parallel, then C");
 }
 // 2. A chain of overlaps is one stage, even if its first and last phases do not overlap.
 {
-  const l = phaseLabels([ph("x", "2027-01-01", "2027-01-10"), ph("y", "2027-01-08", "2027-01-20"), ph("z", "2027-01-18", "2027-01-25")]);
+  const l = phaseLabels([ph("x", "2026-09-18", "2026-09-27"), ph("y", "2026-09-25", "2026-10-07"), ph("z", "2026-10-05", "2026-10-12")]);
   ok(l.x === "A1" && l.y === "A2" && l.z === "A3", "x, y and z chain into A1, A2, A3");
 }
 // 3. Order in the input does not matter; equal starts are ordered by end.
 {
-  const l = phaseLabels([ph("late", "2027-01-01", "2027-01-30"), ph("early", "2027-01-01", "2027-01-10")]);
+  const l = phaseLabels([ph("late", "2026-09-18", "2026-10-17"), ph("early", "2026-09-18", "2026-09-27")]);
   ok(l.early === "A1" && l.late === "A2", "same start: the one that ends first is A1");
 }
 // 4. The launch: L0 and L1 alone, L2-L6 in parallel, then L7, L8, L9 alone.

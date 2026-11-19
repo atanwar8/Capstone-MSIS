@@ -144,9 +144,9 @@ def run_demo(client, *, who_away=ZOE, share=0.0, payload=None, staff=True) -> di
     assert r.status_code == 200, r.text
     seen["project"] = r.json()["project_id"]
     # Employee asks; the team manager approves, which records the time off.
-    assert away(client, BRUNO, "2027-03-22", "2027-03-23", EXP_MGR, reason="PTO").status_code == 200
+    assert away(client, BRUNO, "2026-12-07", "2026-12-08", EXP_MGR, reason="PTO").status_code == 200
     # The team manager moves someone onto the patch.
-    r = away(client, who_away, "2027-03-08", "2027-03-19", EXP_MGR, fraction=share)
+    r = away(client, who_away, "2026-11-23", "2026-12-04", EXP_MGR, fraction=share)
     assert r.status_code == 200, r.text
     seen["conflict_days"] = r.json()["conflict_days"]
     notes = client.get("/api/notifications", headers=as_(PM)).json()
@@ -162,14 +162,14 @@ def run_demo(client, *, who_away=ZOE, share=0.0, payload=None, staff=True) -> di
         mgr = client.get("/api/personas").json()
         amara = next(p["user_id"] for p in mgr if any(r["role"] == "TEAM_MANAGER" and r["team_id"] == "TM-09" for r in p["roles"]))
         alloc = client.post(f"/api/plans/{plan.json()['plan_id']}/allocations", headers=as_(amara),
-                            json={"person_id": JONAS, "hours_per_week": 40, "from_date": "2027-03-08", "to_date": "2027-03-12"})
+                            json={"person_id": JONAS, "hours_per_week": 40, "from_date": "2026-11-23", "to_date": "2026-11-27"})
         assert alloc.status_code == 200, alloc.text
     c21 = deliverable(client, "C-21")["id"]
-    a, b = preview(client, c21, "2027-04-02"), preview(client, c21, "2027-03-26")
+    a, b = preview(client, c21, "2026-12-18"), preview(client, c21, "2026-12-10")
     seen["option_a"], seen["option_b"] = a["launch_after"], b["launch_after"]
     sc = client.post(f"/api/projects/{LAUNCH}/scenarios", headers=as_(PM), json={
-        "changes": [{"target_type": "deliverable", "target_id": c21, "field": "forecast_end", "value": "2027-03-26"}],
-        "question": "What if C-21 moves to Mar 26?"})
+        "changes": [{"target_type": "deliverable", "target_id": c21, "field": "forecast_end", "value": "2026-12-10"}],
+        "question": "What if C-21 moves to Dec 11?"})
     assert sc.status_code == 200, sc.text
     applied = client.post(f"/api/scenarios/{sc.json()['scenario_id']}/apply", json={}, headers=as_(PM))
     assert applied.status_code == 200, applied.text
@@ -180,9 +180,13 @@ def run_demo(client, *, who_away=ZOE, share=0.0, payload=None, staff=True) -> di
 def test_the_demo_as_scripted(client, session, db_url):
     before = counts(session)
     seen = run_demo(client)
-    assert seen["conflict_days"] == 10
-    assert seen["note"] and seen["note"]["detail"].startswith("Away Mar 8 – Mar 19: 10 working days still have hours planned")
-    assert (seen["option_a"], seen["option_b"]) == ("2027-04-30", "2027-04-23")
+    # AM-35: Zoe's absence (23 Nov – 4 Dec) holds Thanksgiving, so 9 working days clash, not 10.
+    assert seen["conflict_days"] == 9
+    assert seen["note"] and seen["note"]["detail"].startswith("Away Nov 23 – Dec 4: 9 working days still have hours planned")
+    # C-21 to 18 Dec: the test exit C-25.5 slips 7 working days across New Year's Day, so the
+    # cutover and go-live land on 18 Jan. C-21 to 10 Dec keeps the test exit off 4 Jan, the
+    # cutover's first day, so go-live holds (11 Dec would now reach it, across New Year's Day).
+    assert (seen["option_a"], seen["option_b"]) == ("2027-01-18", "2027-01-08")
     assert seen["moved"] == 3
     assert reset(db_url) == 0
     session.expire_all()
@@ -199,13 +203,13 @@ def test_the_demo_runs_twice_with_a_reset_between_and_shows_the_same(client, db_
 
 def test_the_demo_with_half_a_week_away(client):
     seen = run_demo(client, share=0.5)
-    assert seen["option_a"] == "2027-04-30" and seen["moved"] == 3
+    assert seen["option_a"] == "2027-01-18" and seen["moved"] == 3
 
 
 def test_the_demo_with_bruno_on_the_patch_instead_of_zoe(client):
     r = client.post("/api/projects", json=PAYLOADS[0]["payload"], headers=as_(PM))
     assert r.status_code == 200
-    out = away(client, BRUNO, "2027-03-08", "2027-03-19", EXP_MGR)
+    out = away(client, BRUNO, "2026-11-23", "2026-12-04", EXP_MGR)
     assert out.status_code == 200 and out.json()["conflict_days"] >= 0
 
 
@@ -215,7 +219,7 @@ FIFTH = [c for c in PAYLOADS if c["label"].startswith("PHP patch with a fifth te
 @pytest.mark.parametrize("case", FIFTH, ids=[c["label"] for c in FIFTH])
 def test_the_demo_with_a_fifth_team_on_the_patch(client, case):
     seen = run_demo(client, payload=case["payload"])
-    assert (seen["option_a"], seen["option_b"], seen["moved"]) == ("2027-04-30", "2027-04-23", 3)
+    assert (seen["option_a"], seen["option_b"], seen["moved"]) == ("2027-01-18", "2027-01-08", 3)
 
 
 def test_the_demo_without_the_staffing_step(client):
@@ -224,15 +228,15 @@ def test_the_demo_without_the_staffing_step(client):
 
 
 def test_time_off_that_overlaps_an_existing_absence_is_refused_not_broken(client):
-    assert away(client, ZOE, "2027-03-08", "2027-03-19", EXP_MGR).status_code == 200
-    again = away(client, ZOE, "2027-03-15", "2027-03-16", EXP_MGR, reason="PTO")
+    assert away(client, ZOE, "2026-11-23", "2026-12-04", EXP_MGR).status_code == 200
+    again = away(client, ZOE, "2026-11-30", "2026-12-01", EXP_MGR, reason="PTO")
     assert again.status_code == 409 and "already has" in again.json()["detail"]
 
 
 @pytest.mark.parametrize("start,end,fraction,reason", [
-    ("2027-03-19", "2027-03-08", 0.0, "OTHER"),     # end before start
-    ("2027-03-08", "2027-03-19", 1.5, "OTHER"),     # more than a full week
-    ("2027-03-08", "2027-03-19", -0.1, "OTHER"),    # negative share
+    ("2026-12-04", "2026-11-23", 0.0, "OTHER"),     # end before start
+    ("2026-11-23", "2026-12-04", 1.5, "OTHER"),     # more than a full week
+    ("2026-11-23", "2026-12-04", -0.1, "OTHER"),    # negative share
 ])
 def test_bad_time_off_is_refused_with_a_reason(client, start, end, fraction, reason):
     r = away(client, ZOE, start, end, EXP_MGR, fraction=fraction, reason=reason)
@@ -240,15 +244,15 @@ def test_bad_time_off_is_refused_with_a_reason(client, start, end, fraction, rea
 
 
 def test_an_unknown_reason_is_refused(client):
-    assert away(client, ZOE, "2027-03-08", "2027-03-09", EXP_MGR, reason="HOLIDAY").status_code == 422
+    assert away(client, ZOE, "2026-11-23", "2026-11-24", EXP_MGR, reason="HOLIDAY").status_code == 422
 
 
 def test_time_off_for_an_unknown_person_is_not_found(client):
-    assert away(client, "RS-9999", "2027-03-08", "2027-03-09", EXP_MGR).status_code == 404
+    assert away(client, "RS-9999", "2026-11-23", "2026-11-24", EXP_MGR).status_code == 404
 
 
 def test_a_single_weekend_day_records_without_a_clash(client):
-    r = away(client, ZOE, "2027-03-13", "2027-03-13", EXP_MGR, reason="PTO")
+    r = away(client, ZOE, "2026-11-28", "2026-11-28", EXP_MGR, reason="PTO")
     assert r.status_code == 200 and r.json()["conflict_days"] == 0 and r.json()["notified"] == 0
 
 
@@ -263,7 +267,7 @@ def _team_case(session, team_id):
 @pytest.mark.parametrize("team_id", TEAMS)
 def test_each_team_manager_records_time_away_for_their_people(client, session, team_id):
     person, manager = _team_case(session, team_id)
-    r = away(client, person, "2027-04-12", "2027-04-12", manager, reason="TRAINING")
+    r = away(client, person, "2026-12-28", "2026-12-28", manager, reason="TRAINING")
     assert r.status_code == 200, r.text
 
 
@@ -272,7 +276,7 @@ def test_another_teams_manager_cannot(client, session, team_id):
     person, manager = _team_case(session, team_id)
     d = Data(session)
     other = next(t for t in TEAMS if t != team_id and manager not in d.team_managers(t) and d.team_managers(t))
-    r = away(client, person, "2027-04-12", "2027-04-12", d.team_managers(other)[0], reason="TRAINING")
+    r = away(client, person, "2026-12-28", "2026-12-28", d.team_managers(other)[0], reason="TRAINING")
     assert r.status_code == 403
 
 
@@ -293,23 +297,23 @@ def test_a_what_if_on_any_open_deliverable_answers_and_writes_nothing(client, se
 
 def test_a_late_test_exit_moves_go_live_through_the_checkpoints(client):
     """19 Nov 2026 (Aryan, trying dates in the What-if): C-25 "Test exit achieved"
-    feeds only G4 Release readiness, and no deliverable waits on it. Moved to 19 May,
-    G4 moved but go-live stayed on 23 Apr. Checkpoints are now chained in their
+    feeds only G4 Release readiness, and no deliverable waits on it. Moved to 3 Feb,
+    G4 moved but go-live stayed on 8 Jan. Checkpoints are now chained in their
     planned order (services/schedule.py milestone_forecast), so G5 Go / No-go and
     go-live cannot come before release readiness."""
-    s = preview(client, deliverable(client, "C-25")["id"], "2027-05-19")
+    s = preview(client, deliverable(client, "C-25")["id"], "2027-02-03")
     gates = {g["id"]: g for g in s["gates"]}
     assert s["affected"] == []                                 # still no other deliverable moves
-    assert gates["MS-G4"]["after"] == gates["MS-G5"]["after"] == "2027-05-19"
-    assert (s["launch_before"], s["launch_after"]) == ("2027-04-23", "2027-05-19")
+    assert gates["MS-G4"]["after"] == gates["MS-G5"]["after"] == "2027-02-03"
+    assert (s["launch_before"], s["launch_after"]) == ("2027-01-08", "2027-02-03")
 
 
 def test_chaining_the_checkpoints_leaves_the_demo_and_the_baseline_as_they_were(client):
     ws = client.get("/api/workspace", headers=as_(PM)).json()
-    assert ws["project_data"][LAUNCH]["schedule"]["launch_forecast"] == "2027-04-23"
+    assert ws["project_data"][LAUNCH]["schedule"]["launch_forecast"] == "2027-01-08"
     c21 = deliverable(client, "C-21")["id"]
-    assert preview(client, c21, "2027-04-02")["launch_after"] == "2027-04-30"
-    assert preview(client, c21, "2027-03-26")["launch_after"] == "2027-04-23"
+    assert preview(client, c21, "2026-12-18")["launch_after"] == "2027-01-18"     # across New Year's Day (AM-35)
+    assert preview(client, c21, "2026-12-10")["launch_after"] == "2027-01-08"
 
 
 def _sweep_dates(end: str) -> list[str]:
@@ -320,9 +324,9 @@ def _sweep_dates(end: str) -> list[str]:
     e = dt.date.fromisoformat(end)
     rnd = random.Random(f"ripple-{end}")
     days = [e - dt.timedelta(days=10), e + dt.timedelta(days=1), e + dt.timedelta(days=7), e + dt.timedelta(days=30),
-            e + dt.timedelta(days=90), dt.date(2027, 3, 13), dt.date(2027, 5, 31), dt.date(2026, 12, 1),
+            e + dt.timedelta(days=90), dt.date(2026, 11, 28), dt.date(2026, 12, 25), dt.date(2026, 9, 1),
             dt.date(2028, 1, 3)]
-    days += [dt.date(2027, 1, 1) + dt.timedelta(days=rnd.randrange(365)) for _ in range(6)]
+    days += [dt.date(2026, 9, 18) + dt.timedelta(days=rnd.randrange(365)) for _ in range(6)]
     return sorted({d.isoformat() for d in days})
 
 
@@ -391,7 +395,7 @@ def test_after_a_reset_the_baseline_screens_are_back(client, db_url):
     ws = client.get("/api/workspace", headers=as_(PM)).json()
     assert [p["id"] for p in ws["projects"]] == [p["id"] for p in _WS["projects"]]
     assert len(ws["notifications"]) == len(_WS["notifications"])
-    assert ws["project_data"][LAUNCH]["schedule"]["launch_forecast"] == "2027-04-23"
+    assert ws["project_data"][LAUNCH]["schedule"]["launch_forecast"] == "2027-01-08"
     assert client.get("/api/health").json()["projects"] == 2
 
 

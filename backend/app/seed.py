@@ -478,8 +478,8 @@ class Seeder:
             plan_id = f"RP-{i:04d}"
             plan_of[team] = plan_id
             self.s.add(m.ResourcePlan(plan_id=plan_id, project_id=launch, team_id=team, revision=1, state="ACCEPTED",
-                                      active=True, requested_by="USR-001", requested_at=T("2027-01-11T08:00:00Z"),
-                                      entered_by=managers.get(team), entered_at=T("2027-01-11T08:00:00Z"),
+                                      active=True, requested_by="USR-001", requested_at=T("2026-09-28T08:00:00Z"),
+                                      entered_by=managers.get(team), entered_at=T("2026-09-28T08:00:00Z"),
                                       accepted_by="USR-001", accepted_at=T(g1["as_of"]), source="DERIVED_FROM_ASSIGNMENTS",
                                       note="Derived from the package's deliverable assignments; accepted at gate G1 (APR-0046)"))
         self.s.flush()

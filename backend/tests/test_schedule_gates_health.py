@@ -15,29 +15,29 @@ D = dt.date
 
 def test_release_after_memorial_day_starts_tuesday(session):
     fc = forecast(Data(session), "PRJ-0002")
-    assert fc["DLV-0010"]["start"] == D(2027, 6, 1)
+    assert fc["DLV-0010"]["start"] == D(2027, 2, 16)
 
 
 def test_two_predecessors_use_the_controlling_one_not_the_sum(session):
     d = Data(session)
-    sim = simulate(d, "PRJ-0002", {"DLV-0008": D(2027, 6, 4), "DLV-0009": D(2027, 6, 2)})
-    assert sim["after_ends"]["DLV-0010"] == "2027-06-17"           # Monday 7 Jun + 9 working days - 1
+    sim = simulate(d, "PRJ-0002", {"DLV-0008": D(2027, 2, 19), "DLV-0009": D(2027, 2, 17)})
+    assert sim["after_ends"]["DLV-0010"] == "2027-03-04"           # Monday 22 Feb + 9 working days - 1
 
 
 def test_a_late_cutover_plan_or_test_exit_reaches_the_launch(session):
     """PKG-0003 AM-32 (decision E, 29 Sep 2026) and AM-34 (30 Sep 2026): the cutover
     C-26 waits for its plan C-27 and for every test exit C-25.1..C-25.5, so either
-    slip reaches the launch forecast, while the baseline launch stays 23 Apr."""
+    slip reaches the launch forecast, while the baseline launch stays 8 Jan."""
     d = Data(session)
-    assert simulate(d, "LI-0001", {})["launch_after"] == "2027-04-23"
-    assert simulate(d, "LI-0001", {"CMT-0027": D(2027, 4, 23)})["launch_after"] == "2027-04-30"
-    sim = simulate(d, "LI-0001", {"CMT-0005": D(2027, 3, 19)})      # C-05 -> C-16 -> C-25.4 -> C-26
-    assert sim["launch_after"] == "2027-04-30"
+    assert simulate(d, "LI-0001", {})["launch_after"] == "2027-01-08"
+    assert simulate(d, "LI-0001", {"CMT-0027": D(2027, 1, 8)})["launch_after"] == "2027-01-15"
+    sim = simulate(d, "LI-0001", {"CMT-0005": D(2026, 12, 4)})      # C-05 -> C-16 -> C-25.4 -> C-26
+    assert sim["launch_after"] == "2027-01-15"
     assert {"C-25.4", "C-26"} <= {a["label"] for a in sim["affected"]}
 
 
 def test_informational_link_does_not_move_dates(session):
-    sim = simulate(Data(session), "PRJ-0002", {"DLV-0004": D(2027, 5, 21)})
+    sim = simulate(Data(session), "PRJ-0002", {"DLV-0004": D(2027, 2, 5)})
     moved = {a["id"] for a in sim["affected"]}
     assert "DLV-0006" not in moved                                  # DEP-B04 is informational
     assert "DLV-0008" in moved
@@ -51,12 +51,12 @@ def test_finished_or_cancelled_work_is_not_moved(session):
     assert fixed, "the seed has finished work with an upstream dependency"
     target = fixed[0]
     up = next(e.upstream_id for e in d.dependencies if e.downstream_id == target.deliverable_id and e.schedule_bearing)
-    sim = simulate(d, target.project_id, {up: D(2027, 6, 30)})
+    sim = simulate(d, target.project_id, {up: D(2027, 3, 17)})
     assert target.deliverable_id not in {a["id"] for a in sim["affected"]}
     # and a cancelled deliverable is never scheduled forward either
     session.get(m.Deliverable, "DLV-0010").lifecycle = "CANCELLED"
     session.flush()
-    sim = simulate(Data(session), "PRJ-0002", {"DLV-0008": D(2027, 6, 30)})
+    sim = simulate(Data(session), "PRJ-0002", {"DLV-0008": D(2027, 3, 17)})
     assert "DLV-0010" not in {a["id"] for a in sim["affected"]}
 
 

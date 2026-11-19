@@ -451,7 +451,7 @@ export function ProjectPlans({ p, me }: any) {
 }
 function ResourcePlan({ me, state, update, draft }: any) {
   const ids = draft.nodes.map((n) => n.id).filter((id) => M.team(id)),
-    roll = M.planRollup(state, ids, "2027-03-08", draft.target),
+    roll = M.planRollup(state, ids, "2026-11-23", draft.target),
     // c6-04 fix: what the team manager has typed per person, per team, before
     // Save; the saved plan (state.plans) is the fallback for each field.
     [people, setPeople] = useState<Record<string, Record<string, string>>>({});
@@ -726,7 +726,7 @@ export default function Builder({ me, onCreate, p, state, update }: any) {
       () =>
         state.draft || {
           name: "",
-          target: "2027-06-04",
+          target: "2027-02-19",
           nodes: [],
           edges: [],
           extras: [],
@@ -913,7 +913,7 @@ export default function Builder({ me, onCreate, p, state, update }: any) {
   function template() {
     setDraft({
       name: "Product launch",
-      target: "2027-06-04",
+      target: "2027-02-19",
       nodes: [
         { id: "category", x: 60, y: 235 },
         { id: "pricing", x: 365, y: 95 },

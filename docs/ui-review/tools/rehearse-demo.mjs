@@ -106,7 +106,7 @@ await page.mouse.move(5, 5);
 await nav("Build new project");
 await page.waitForTimeout(800);
 await page.getByPlaceholder("e.g. Summer assortment launch").fill("PHP security patch");
-await page.locator("label", { hasText: "Launch target" }).locator("input").fill("2027-04-05");
+await page.locator("label", { hasText: "Launch target" }).locator("input").fill("2026-12-21");
 for (const t of ["security", "platform", "experience", "qa"]) {
   await page.selectOption('select[aria-label="Team to add"]', t);
   await page.getByRole("button", { name: "Add team", exact: true }).click();
@@ -146,8 +146,8 @@ if (!/Bruno Almeida/.test(who)) {
 }
 if (await hasSidebar()) await nav("Time off");
 const form = page.locator(".employee-timeoff");
-await form.locator("label", { hasText: "From" }).locator("input").fill("2027-03-22");
-await form.locator("label", { hasText: "To" }).locator("input").fill("2027-03-23");
+await form.locator("label", { hasText: "From" }).locator("input").fill("2026-12-07");
+await form.locator("label", { hasText: "To" }).locator("input").fill("2026-12-08");
 await form.locator("label", { hasText: "Note" }).locator("input").fill("Recovery days after the weekend patch rollout");
 await form.getByRole("button", { name: "Request time off" }).click();
 await page.waitForTimeout(800);
@@ -189,13 +189,13 @@ if (await hasSidebar()) {
 await page.waitForTimeout(500);
 await page.locator("tr", { hasText: "Zoe Bennett" }).getByRole("button", { name: "Edit schedule" }).click();
 const dlg = page.getByRole("dialog");
-await dlg.locator("label", { hasText: "From" }).locator("input").fill("2027-03-08");
-await dlg.locator("label", { hasText: "To" }).locator("input").fill("2027-03-19");
+await dlg.locator("label", { hasText: "From" }).locator("input").fill("2026-11-23");
+await dlg.locator("label", { hasText: "To" }).locator("input").fill("2026-12-04");
 await dlg.getByRole("combobox").first().click();
 await page.getByRole("option", { name: "Other" }).click();
 await dlg.getByRole("button", { name: "Save" }).click();
 await page.waitForTimeout(1500);
-check("Team manager: Zoe recorded away Mar 8 – Mar 19", (await toasts()).some((t) => /Away recorded for Zoe Bennett/.test(t)));
+check("Team manager: Zoe recorded away Nov 23 – Dec 4", (await toasts()).some((t) => /Away recorded for Zoe Bennett/.test(t)));
 await snap("tm-people");
 await signOut();
 
@@ -248,20 +248,20 @@ const sheet = page.getByRole("dialog");
 await sheet.getByRole("combobox").first().click();
 await page.getByRole("option", { name: /C-21/ }).click();
 await page.waitForTimeout(500);
-await sheet.locator('input[type="date"]').fill("2027-04-02");
+await sheet.locator('input[type="date"]').fill("2026-12-18");
 await page.waitForTimeout(2000);
 const launchA = await sheet.locator(".scenario-stats").innerText();
-check("What-if C-21 → Apr 2: go-live Apr 30", /Apr 30/.test(launchA), launchA.replace(/\n/g, " "));
+check("What-if C-21 → Dec 18: go-live Jan 18", /Jan 18/.test(launchA), launchA.replace(/\n/g, " "));
 await snap("whatif-apr2");
 // The impact list under the numbers: "The ripple" on B, "Downstream impact" on A.
 await sheet.getByRole("heading", { name: /The ripple|Downstream impact/ }).scrollIntoViewIfNeeded();
 await page.waitForTimeout(300);
 await sheet.getByRole("heading", { name: /The ripple|Downstream impact/ }).evaluate((h) => h.scrollIntoView({ block: "start" }));
 await snap("whatif-apr2-impact");
-await sheet.locator('input[type="date"]').fill("2027-03-26");
+await sheet.locator('input[type="date"]').fill("2026-12-10");
 await page.waitForTimeout(2000);
 const launchB = await sheet.locator(".scenario-stats").innerText();
-check("What-if C-21 → Mar 26: go-live holds Apr 23", /Apr 23/.test(launchB.split("Launch forecast")[1] || ""), launchB.replace(/\n/g, " "));
+check("What-if C-21 → Dec 10: go-live holds Jan 8", /Jan 8/.test(launchB.split("Launch forecast")[1] || ""), launchB.replace(/\n/g, " "));
 await snap("whatif-mar26");
 await sheet.getByRole("button", { name: "Apply forecast" }).click();
 await page.waitForTimeout(2500);

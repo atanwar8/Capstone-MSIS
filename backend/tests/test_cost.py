@@ -11,10 +11,11 @@ D = dt.date
 
 def test_named_senior_and_junior_are_priced_individually(session):
     d = Data(session)
-    senior = price_hours(d, "RS-0024", "TM-12", 10, D(2027, 4, 5), D(2027, 4, 9))
-    junior = price_hours(d, "RS-0030", "TM-12", 10, D(2027, 4, 5), D(2027, 4, 9))
+    # A week without a company holiday (AM-35: the week of 21 Dec holds Christmas Day).
+    senior = price_hours(d, "RS-0024", "TM-12", 10, D(2026, 12, 14), D(2026, 12, 18))
+    junior = price_hours(d, "RS-0030", "TM-12", 10, D(2026, 12, 14), D(2026, 12, 18))
     assert senior["cents"] == Decimal(10 * 12000) and junior["cents"] == Decimal(10 * 6000)
-    mean = team_mean_rate_cents(d, "TM-12", D(2027, 4, 5))
+    mean = team_mean_rate_cents(d, "TM-12", D(2026, 12, 14))
     assert senior["cents"] + junior["cents"] != 20 * mean          # never the team's blended rate
 
 
@@ -55,4 +56,7 @@ def test_rounding_only_at_the_displayed_total():
 def test_launch_labour_equals_hours_times_named_rates(session):
     d = Data(session)
     c = project_cost(d, "LI-0001")
-    assert c["labour_estimated_part"] == 0 and c["planned_hours"] == 4518.0
+    # 4,518 h before AM-35; the calendar now holds Thanksgiving, Christmas and New Year's
+    # Day, and each of the 25 allocations whose window holds one loses its daily hours for
+    # it (8 h at 40 h a week, 4 h at 20 h): 196 h, so 4,322 h.
+    assert c["labour_estimated_part"] == 0 and c["planned_hours"] == 4322.0

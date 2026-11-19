@@ -166,7 +166,7 @@ import {
 export const clone = (x) => JSON.parse(JSON.stringify(x));
 export let SOURCE = source;
 export let ASSIGNMENTS = assignments;
-export let SNAPSHOT = "2027-03-05";
+export let SNAPSHOT = "2026-11-20";
 export const money = (n) =>
   new Intl.NumberFormat("en-US", {
     style: "currency",
@@ -405,8 +405,8 @@ export function baseline() {
     // Overview's metric cards.
     description: "",
     owner: "Maya Thompson",
-    start: "2027-01-11",
-    target: "2027-04-23",
+    start: "2026-09-28",
+    target: "2027-01-08",
     teamIds: teams.map((t) => t.id),
     isBaseline: true,
     data,
@@ -623,7 +623,7 @@ export function teamHealth(id, data) {
  * open the team, then a deliverable, to learn what the pill meant. The
  * reason was already computed: RippleLogic.commitmentStatus (offline) and the
  * server's health (connected, services/health.py) both return a `reason`
- * string such as "Forecast 2027-03-10 past planned end 2027-02-26; Feeds
+ * string such as "Forecast 2026-11-25 past planned end 2026-11-13; Feeds
  * overdue gate G2A". Nothing new is decided here; the string is only reworded.
  *
  * HOW: the reasons are joined with "; ", but a risk's own name may contain
@@ -770,7 +770,7 @@ export function personProjects(state, person, dates) {
  * project being planned so its own hours are not counted twice. Computed on
  * every call, nothing stored (I-13).
  */
-export const NEW_PROJECT_START = "2027-03-08";
+export const NEW_PROJECT_START = "2026-11-23";
 export function personLoad(state, person, excludeProjectId, window) {
   const w = window || { from: NEW_PROJECT_START, to: addDays(NEW_PROJECT_START, 13 * 7) };
   return standingLoad(

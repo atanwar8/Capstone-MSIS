@@ -90,7 +90,7 @@ const P = (roles, view) => ({ id: "x", roles, view: view || viewOf(roles), teams
 
 // 7. The data holds every role of the ERD, active at the snapshot.
 {
-  const snapshot = "2027-03-05";
+  const snapshot = "2026-11-20";
   const active = history.role_assignments.filter((a) => a.from <= snapshot && (!a.to || a.to >= snapshot));
   for (const role of ["PROGRAM_MANAGER", "PROJECT_MANAGER", "PORTFOLIO_MANAGER", "TEAM_MANAGER", "LAUNCH_SCOPE_OWNER", "CUTOVER_LEAD", "GATE_APPROVER", "LEADERSHIP"])
     ok(active.some((a) => a.role === role), `${role} has a holder in ripple.history.json`);

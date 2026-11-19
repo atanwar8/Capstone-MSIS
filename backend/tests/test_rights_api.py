@@ -12,7 +12,7 @@ def test_actor_header_is_required(client):
 def test_team_manager_payload_omits_every_restricted_value(client):
     w = client.get("/api/workspace", headers=as_(SEARCH_MGR)).json()
     text = json.dumps(w)
-    for word in ("HARD_STOP", "BUFFER_POLICY", "hourly_rate", '"amount"', '"cost"', "approved_budget", "2027-05-14"):
+    for word in ("HARD_STOP", "BUFFER_POLICY", "hourly_rate", '"amount"', '"cost"', "approved_budget", "2027-01-29"):
         assert word not in text, word
 
 
@@ -32,33 +32,33 @@ def test_cost_and_rates_endpoints_refuse_team_managers(client):
 
 def test_error_messages_do_not_leak_restricted_values(client):
     r = client.get("/api/projects/PRJ-0002/cost", headers=as_(SEARCH_MGR))
-    assert "116" not in r.text and "2027-06-25" not in r.text
+    assert "116" not in r.text and "2027-03-12" not in r.text
 
 
 def test_unrelated_manager_cannot_edit_another_teams_check_in(client):
-    body = {"done": 1, "total": 3, "forecast_end": "2027-03-26", "reason": "ON_PLAN"}
+    body = {"done": 1, "total": 3, "forecast_end": "2026-12-11", "reason": "ON_PLAN"}
     r = client.post("/api/deliverables/CMT-0017/checkins", json=body, headers=as_(CATEGORY_MGR))
     assert r.status_code == 403
 
 
 def test_manager_of_two_teams_edits_both(client):
-    body = {"person_id": "RS-0021", "hours_per_week": 5, "from_date": "2027-05-03", "to_date": "2027-05-07"}
+    body = {"person_id": "RS-0021", "hours_per_week": 5, "from_date": "2027-01-18", "to_date": "2027-01-22"}
     assert client.post("/api/plans/RP-B03/allocations", json=body, headers=as_(SEARCH_MGR)).status_code == 200
-    body = {"person_id": "RS-0022", "hours_per_week": 5, "from_date": "2027-04-12", "to_date": "2027-04-16"}
+    body = {"person_id": "RS-0022", "hours_per_week": 5, "from_date": "2026-12-28", "to_date": "2027-01-01"}
     assert client.post("/api/plans/RP-B02/allocations", json=body, headers=as_(SEARCH_MGR)).status_code == 200
 
 
 def test_project_manager_enters_forecasts_on_their_project_only(client):
-    body = {"done": 1, "total": 3, "forecast_end": "2027-03-26", "reason": "ON_PLAN"}
+    body = {"done": 1, "total": 3, "forecast_end": "2026-12-11", "reason": "ON_PLAN"}
     assert client.post("/api/deliverables/CMT-0016/checkins", json=body, headers=as_(PROJECT_MGR)).status_code == 200
-    body2 = {"done": 0, "total": 1, "forecast_end": "2027-04-30", "reason": "ON_PLAN"}
+    body2 = {"done": 0, "total": 1, "forecast_end": "2027-01-15", "reason": "ON_PLAN"}
     assert client.post("/api/deliverables/DLV-0004/checkins", json=body2, headers=as_(PROJECT_MGR)).status_code == 403
-    alloc = {"person_id": "RS-0021", "hours_per_week": 5, "from_date": "2027-05-03", "to_date": "2027-05-07"}
+    alloc = {"person_id": "RS-0021", "hours_per_week": 5, "from_date": "2027-01-18", "to_date": "2027-01-22"}
     assert client.post("/api/plans/RP-B03/allocations", json=alloc, headers=as_(PROJECT_MGR)).status_code == 403
 
 
 def test_leadership_and_portfolio_are_read_only(client):
-    body = {"done": 1, "total": 3, "forecast_end": "2027-03-26", "reason": "ON_PLAN"}
+    body = {"done": 1, "total": 3, "forecast_end": "2026-12-11", "reason": "ON_PLAN"}
     for user in (LEADER, PORTFOLIO):
         assert client.post("/api/deliverables/CMT-0017/checkins", json=body, headers=as_(user)).status_code == 403
         assert client.post("/api/projects/PRJ-0002/plans", json={"team_id": "TM-05"}, headers=as_(user)).status_code == 403

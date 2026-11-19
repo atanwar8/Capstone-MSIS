@@ -3,9 +3,9 @@
   "package_id": "PKG-0001",
   "schema_version": "ripple-logical-0.2",
   "synthetic": true,
-  "snapshot_at": "2027-03-05T18:00:00Z",
-  "generated_at": "2027-01-11T08:00:00Z",
-  "description": "Golden baseline: one synthetic product-family launch (Family F on Channel W), ten synthetic teams, snapshot as of 2027-03-05. Contains no W.W. Grainger data, team, person, system, process or metric.",
+  "snapshot_at": "2026-11-20T18:00:00Z",
+  "generated_at": "2026-09-28T08:00:00Z",
+  "description": "Golden baseline: one synthetic product-family launch (Family F on Channel W), ten synthetic teams, snapshot as of 2026-11-20. Contains no W.W. Grainger data, team, person, system, process or metric.",
   "launch_scope": {
    "family": "FAM-F",
    "channel": "CHANNEL-W"
@@ -207,80 +207,80 @@
    "label": "L0",
    "name": "Launch initiation & scope",
    "order": null,
-   "planned_start": "2027-01-11",
-   "planned_end": "2027-01-15"
+   "planned_start": "2026-09-28",
+   "planned_end": "2026-10-02"
   },
   {
    "id": "PH-01",
    "label": "L1",
    "name": "Product & readiness definition",
    "order": 1,
-   "planned_start": "2027-01-18",
-   "planned_end": "2027-01-29"
+   "planned_start": "2026-10-05",
+   "planned_end": "2026-10-16"
   },
   {
    "id": "PH-02",
    "label": "L2",
    "name": "Product-data readiness",
    "order": 2,
-   "planned_start": "2027-02-01",
-   "planned_end": "2027-02-26"
+   "planned_start": "2026-10-19",
+   "planned_end": "2026-11-13"
   },
   {
    "id": "PH-03",
    "label": "L3",
    "name": "Content & asset readiness",
    "order": 3,
-   "planned_start": "2027-02-01",
-   "planned_end": "2027-03-12"
+   "planned_start": "2026-10-19",
+   "planned_end": "2026-11-27"
   },
   {
    "id": "PH-04",
    "label": "L4",
    "name": "Commercial & availability readiness",
    "order": 4,
-   "planned_start": "2027-02-01",
-   "planned_end": "2027-02-26"
+   "planned_start": "2026-10-19",
+   "planned_end": "2026-11-13"
   },
   {
    "id": "PH-05",
    "label": "L5",
    "name": "Discovery readiness",
    "order": 5,
-   "planned_start": "2027-03-01",
-   "planned_end": "2027-03-19"
+   "planned_start": "2026-11-16",
+   "planned_end": "2026-12-04"
   },
   {
    "id": "PH-06",
    "label": "L6",
    "name": "Experience & platform change",
    "order": 6,
-   "planned_start": "2027-02-08",
-   "planned_end": "2027-03-19"
+   "planned_start": "2026-10-26",
+   "planned_end": "2026-12-04"
   },
   {
    "id": "PH-07",
    "label": "L7",
    "name": "Integrated QA & release readiness",
    "order": 7,
-   "planned_start": "2027-03-22",
-   "planned_end": "2027-04-16"
+   "planned_start": "2026-12-07",
+   "planned_end": "2026-12-31"
   },
   {
    "id": "PH-08",
    "label": "L8",
    "name": "Launch / cutover",
    "order": 8,
-   "planned_start": "2027-04-19",
-   "planned_end": "2027-04-23"
+   "planned_start": "2027-01-04",
+   "planned_end": "2027-01-08"
   },
   {
    "id": "PH-09",
    "label": "L9",
    "name": "Stabilisation",
    "order": 9,
-   "planned_start": "2027-04-26",
-   "planned_end": "2027-05-07"
+   "planned_start": "2027-01-11",
+   "planned_end": "2027-01-22"
   }
  ],
  "teams": [
@@ -356,8 +356,8 @@
       ],
       "availability": [
        {
-        "from": "2027-01-11",
-        "to": "2027-05-07",
+        "from": "2026-09-28",
+        "to": "2027-01-22",
         "fraction": 0.5,
         "reason": "PARTIAL_ALLOCATION"
        }
@@ -449,8 +449,8 @@
       ],
       "availability": [
        {
-        "from": "2027-02-15",
-        "to": "2027-02-19",
+        "from": "2026-11-02",
+        "to": "2026-11-06",
         "fraction": 0.0,
         "reason": "PTO"
        }
@@ -589,8 +589,8 @@
       ],
       "availability": [
        {
-        "from": "2027-03-15",
-        "to": "2027-03-19",
+        "from": "2026-11-30",
+        "to": "2026-12-04",
         "fraction": 0.5,
         "reason": "PARTIAL_ALLOCATION"
        }
@@ -686,8 +686,8 @@
       ],
       "availability": [
        {
-        "from": "2027-02-22",
-        "to": "2027-02-26",
+        "from": "2026-11-09",
+        "to": "2026-11-13",
         "fraction": 0.0,
         "reason": "PTO"
        }
@@ -771,8 +771,8 @@
       ],
       "availability": [
        {
-        "from": "2027-03-01",
-        "to": "2027-03-05",
+        "from": "2026-11-16",
+        "to": "2026-11-20",
         "fraction": 0.5,
         "reason": "PARTIAL_ALLOCATION"
        }
@@ -906,8 +906,8 @@
       ],
       "availability": [
        {
-        "from": "2027-02-01",
-        "to": "2027-02-12",
+        "from": "2026-10-19",
+        "to": "2026-10-30",
         "fraction": 0.5,
         "reason": "ONBOARDING"
        }
@@ -974,8 +974,8 @@
       ],
       "availability": [
        {
-        "from": "2027-03-08",
-        "to": "2027-03-19",
+        "from": "2026-11-23",
+        "to": "2026-12-04",
         "fraction": 0.0,
         "reason": "PTO"
        }
@@ -1078,8 +1078,8 @@
       ],
       "availability": [
        {
-        "from": "2027-02-22",
-        "to": "2027-02-23",
+        "from": "2026-11-09",
+        "to": "2026-11-10",
         "fraction": 0.0,
         "reason": "OTHER"
        }
@@ -1121,11 +1121,11 @@
    "label": "T8",
    "name": "Quality & Release Management",
    "capability": "Integrated QA, test exit, release plan and cutover sequence",
-   "manager": "Tom\u00e1s Herrera",
+   "manager": "Tomás Herrera",
    "manager_title": "Manager, Quality & Release",
    "org": {
     "manager": {
-     "name": "Tom\u00e1s Herrera",
+     "name": "Tomás Herrera",
      "title": "Manager, Quality & Release",
      "team_id": "TM-08"
     },
@@ -1146,8 +1146,8 @@
       ],
       "availability": [
        {
-        "from": "2027-04-05",
-        "to": "2027-04-09",
+        "from": "2026-12-21",
+        "to": "2026-12-24",
         "fraction": 0.0,
         "reason": "TRAINING"
        }
@@ -1294,8 +1294,8 @@
       ],
       "availability": [
        {
-        "from": "2027-04-26",
-        "to": "2027-05-07",
+        "from": "2027-01-11",
+        "to": "2027-01-22",
         "fraction": 0.0,
         "reason": "LEAVE"
        }
@@ -1387,8 +1387,8 @@
       ],
       "availability": [
        {
-        "from": "2027-03-29",
-        "to": "2027-04-02",
+        "from": "2026-12-14",
+        "to": "2026-12-18",
         "fraction": 0.0,
         "reason": "PTO"
        }
@@ -1450,7 +1450,7 @@
    "name": "Scope approved",
    "phase_id": "PH-00",
    "kind": "GATE",
-   "planned_date": "2027-01-15",
+   "planned_date": "2026-10-02",
    "state": "PASSED",
    "closes_phase": true,
    "criteria": [
@@ -1472,7 +1472,7 @@
    "name": "Plan committed",
    "phase_id": "PH-01",
    "kind": "GATE",
-   "planned_date": "2027-01-29",
+   "planned_date": "2026-10-16",
    "state": "PASSED",
    "closes_phase": true,
    "criteria": [
@@ -1494,7 +1494,7 @@
    "name": "Product data ready",
    "phase_id": "PH-02",
    "kind": "GATE",
-   "planned_date": "2027-02-26",
+   "planned_date": "2026-11-13",
    "state": "OPEN",
    "closes_phase": true,
    "criteria": [
@@ -1516,7 +1516,7 @@
    "name": "Content ready",
    "phase_id": "PH-03",
    "kind": "GATE",
-   "planned_date": "2027-03-12",
+   "planned_date": "2026-11-27",
    "state": "PLANNED",
    "closes_phase": true,
    "criteria": [
@@ -1538,7 +1538,7 @@
    "name": "Commercially ready",
    "phase_id": "PH-04",
    "kind": "GATE",
-   "planned_date": "2027-02-26",
+   "planned_date": "2026-11-13",
    "state": "PASSED",
    "closes_phase": true,
    "criteria": [
@@ -1565,7 +1565,7 @@
    "name": "Discoverable",
    "phase_id": "PH-05",
    "kind": "GATE",
-   "planned_date": "2027-03-19",
+   "planned_date": "2026-12-04",
    "state": "PLANNED",
    "closes_phase": true,
    "criteria": [
@@ -1587,7 +1587,7 @@
    "name": "Build complete",
    "phase_id": "PH-06",
    "kind": "GATE",
-   "planned_date": "2027-03-19",
+   "planned_date": "2026-12-04",
    "state": "PLANNED",
    "closes_phase": true,
    "criteria": [
@@ -1609,7 +1609,7 @@
    "name": "Release readiness",
    "phase_id": "PH-07",
    "kind": "GATE",
-   "planned_date": "2027-04-16",
+   "planned_date": "2026-12-31",
    "state": "PLANNED",
    "closes_phase": true,
    "criteria": [
@@ -1631,7 +1631,7 @@
    "name": "Go / No-go",
    "phase_id": "PH-08",
    "kind": "GATE",
-   "planned_date": "2027-04-21",
+   "planned_date": "2027-01-06",
    "state": "PLANNED",
    "closes_phase": false,
    "criteria": [
@@ -1653,7 +1653,7 @@
    "name": "Family F live on Channel W",
    "phase_id": "PH-08",
    "kind": "EVENT",
-   "planned_date": "2027-04-23",
+   "planned_date": "2027-01-08",
    "state": "PLANNED",
    "closes_phase": false,
    "criteria": []
@@ -1664,7 +1664,7 @@
    "name": "Launch closed",
    "phase_id": "PH-09",
    "kind": "GATE",
-   "planned_date": "2027-05-07",
+   "planned_date": "2027-01-22",
    "state": "PLANNED",
    "closes_phase": true,
    "criteria": [
@@ -1692,17 +1692,17 @@
    "owner_team_id": "TM-01",
    "owner_team_name": "Product & Category Management",
    "parent_id": null,
-   "planned_start": "2027-01-11",
-   "planned_end": "2027-01-15",
+   "planned_start": "2026-09-28",
+   "planned_end": "2026-10-02",
    "effort_value": 0.5,
    "effort_unit": "PERSON_WEEK",
    "state": "CLOSED",
    "latest_update": {
-    "as_of": "2027-01-15T17:00:00Z",
+    "as_of": "2026-10-02T17:00:00Z",
     "done": 1,
     "total": 1,
     "unit": "CHECKLIST_ITEM",
-    "forecast": "2027-01-15",
+    "forecast": "2026-10-02",
     "reason": "ON_PLAN",
     "narrative": null
    },
@@ -1785,17 +1785,17 @@
    "owner_team_id": "TM-01",
    "owner_team_name": "Product & Category Management",
    "parent_id": null,
-   "planned_start": "2027-01-11",
-   "planned_end": "2027-01-15",
+   "planned_start": "2026-09-28",
+   "planned_end": "2026-10-02",
    "effort_value": 0.5,
    "effort_unit": "PERSON_WEEK",
    "state": "CLOSED",
    "latest_update": {
-    "as_of": "2027-01-15T17:00:00Z",
+    "as_of": "2026-10-02T17:00:00Z",
     "done": 11,
     "total": 11,
     "unit": "ITEM",
-    "forecast": "2027-01-15",
+    "forecast": "2026-10-02",
     "reason": "ON_PLAN",
     "narrative": null
    },
@@ -1883,17 +1883,17 @@
    "owner_team_id": "TM-01",
    "owner_team_name": "Product & Category Management",
    "parent_id": null,
-   "planned_start": "2027-01-18",
-   "planned_end": "2027-01-29",
+   "planned_start": "2026-10-05",
+   "planned_end": "2026-10-16",
    "effort_value": 1.5,
    "effort_unit": "PERSON_WEEK",
    "state": "CLOSED",
    "latest_update": {
-    "as_of": "2027-01-29T17:00:00Z",
+    "as_of": "2026-10-16T17:00:00Z",
     "done": 1,
     "total": 1,
     "unit": "ITEM",
-    "forecast": "2027-01-29",
+    "forecast": "2026-10-16",
     "reason": "ON_PLAN",
     "narrative": null
    },
@@ -1928,17 +1928,17 @@
    "owner_team_id": "TM-02",
    "owner_team_name": "Product Data (Master Data)",
    "parent_id": null,
-   "planned_start": "2027-02-01",
-   "planned_end": "2027-02-05",
+   "planned_start": "2026-10-19",
+   "planned_end": "2026-10-23",
    "effort_value": 1.0,
    "effort_unit": "PERSON_WEEK",
    "state": "DELIVERED",
    "latest_update": {
-    "as_of": "2027-02-05T17:00:00Z",
+    "as_of": "2026-10-23T17:00:00Z",
     "done": 40,
     "total": 40,
     "unit": "ITEM",
-    "forecast": "2027-02-05",
+    "forecast": "2026-10-23",
     "reason": "ON_PLAN",
     "narrative": null
    },
@@ -1985,17 +1985,17 @@
    "owner_team_id": "TM-02",
    "owner_team_name": "Product Data (Master Data)",
    "parent_id": null,
-   "planned_start": "2027-02-08",
-   "planned_end": "2027-02-26",
+   "planned_start": "2026-10-26",
+   "planned_end": "2026-11-13",
    "effort_value": 7.0,
    "effort_unit": "PERSON_WEEK",
    "state": "IN_PROGRESS",
    "latest_update": {
-    "as_of": "2027-03-05T17:00:00Z",
+    "as_of": "2026-11-20T17:00:00Z",
     "done": 7,
     "total": 9,
     "unit": "ATTRIBUTE_GROUP",
-    "forecast": "2027-03-10",
+    "forecast": "2026-11-25",
     "reason": "EXTERNAL_INPUT_LATE",
     "narrative": "Supplier data received 3 Mar; two groups in validation"
    },
@@ -2047,17 +2047,17 @@
    "owner_team_id": "TM-02",
    "owner_team_name": "Product Data (Master Data)",
    "parent_id": null,
-   "planned_start": "2027-02-15",
-   "planned_end": "2027-02-26",
+   "planned_start": "2026-11-02",
+   "planned_end": "2026-11-13",
    "effort_value": 1.5,
    "effort_unit": "PERSON_WEEK",
    "state": "DELIVERED",
    "latest_update": {
-    "as_of": "2027-02-26T17:00:00Z",
+    "as_of": "2026-11-13T17:00:00Z",
     "done": 40,
     "total": 40,
     "unit": "ITEM",
-    "forecast": "2027-02-26",
+    "forecast": "2026-11-13",
     "reason": "ON_PLAN",
     "narrative": null
    },
@@ -2092,17 +2092,17 @@
    "owner_team_id": "TM-03",
    "owner_team_name": "Content & Digital Assets",
    "parent_id": null,
-   "planned_start": "2027-02-01",
-   "planned_end": "2027-03-05",
+   "planned_start": "2026-10-19",
+   "planned_end": "2026-11-20",
    "effort_value": 14.0,
    "effort_unit": "PERSON_WEEK",
    "state": "DELIVERED",
    "latest_update": {
-    "as_of": "2027-03-05T17:00:00Z",
+    "as_of": "2026-11-20T17:00:00Z",
     "done": 40,
     "total": 40,
     "unit": "ITEM",
-    "forecast": "2027-03-05",
+    "forecast": "2026-11-20",
     "reason": "ON_PLAN",
     "narrative": null
    },
@@ -2150,8 +2150,8 @@
    "owner_team_id": "TM-03",
    "owner_team_name": "Content & Digital Assets",
    "parent_id": null,
-   "planned_start": "2027-03-08",
-   "planned_end": "2027-03-12",
+   "planned_start": "2026-11-23",
+   "planned_end": "2026-11-27",
    "effort_value": 1.0,
    "effort_unit": "PERSON_WEEK",
    "state": "ACCEPTED",
@@ -2193,17 +2193,17 @@
    "owner_team_id": "TM-04",
    "owner_team_name": "Pricing & Commercial Rules",
    "parent_id": null,
-   "planned_start": "2027-02-01",
-   "planned_end": "2027-02-12",
+   "planned_start": "2026-10-19",
+   "planned_end": "2026-10-30",
    "effort_value": 1.5,
    "effort_unit": "PERSON_WEEK",
    "state": "CLOSED",
    "latest_update": {
-    "as_of": "2027-02-12T17:00:00Z",
+    "as_of": "2026-10-30T17:00:00Z",
     "done": 40,
     "total": 40,
     "unit": "ITEM",
-    "forecast": "2027-02-12",
+    "forecast": "2026-10-30",
     "reason": "ON_PLAN",
     "narrative": null
    },
@@ -2238,17 +2238,17 @@
    "owner_team_id": "TM-04",
    "owner_team_name": "Pricing & Commercial Rules",
    "parent_id": null,
-   "planned_start": "2027-02-15",
-   "planned_end": "2027-02-19",
+   "planned_start": "2026-11-02",
+   "planned_end": "2026-11-06",
    "effort_value": 0.5,
    "effort_unit": "PERSON_WEEK",
    "state": "DELIVERED",
    "latest_update": {
-    "as_of": "2027-02-19T17:00:00Z",
+    "as_of": "2026-11-06T17:00:00Z",
     "done": 6,
     "total": 6,
     "unit": "RULE",
-    "forecast": "2027-02-19",
+    "forecast": "2026-11-06",
     "reason": "ON_PLAN",
     "narrative": null
    },
@@ -2289,17 +2289,17 @@
    "owner_team_id": "TM-04",
    "owner_team_name": "Pricing & Commercial Rules",
    "parent_id": null,
-   "planned_start": "2027-02-22",
-   "planned_end": "2027-02-26",
+   "planned_start": "2026-11-09",
+   "planned_end": "2026-11-13",
    "effort_value": 0.5,
    "effort_unit": "PERSON_WEEK",
    "state": "DELIVERED",
    "latest_update": {
-    "as_of": "2027-02-26T17:00:00Z",
+    "as_of": "2026-11-13T17:00:00Z",
     "done": 1,
     "total": 1,
     "unit": "SERVICE",
-    "forecast": "2027-02-26",
+    "forecast": "2026-11-13",
     "reason": "ON_PLAN",
     "narrative": null
    },
@@ -2334,17 +2334,17 @@
    "owner_team_id": "TM-05",
    "owner_team_name": "Inventory & Availability",
    "parent_id": null,
-   "planned_start": "2027-02-01",
-   "planned_end": "2027-02-12",
+   "planned_start": "2026-10-19",
+   "planned_end": "2026-10-30",
    "effort_value": 2.5,
    "effort_unit": "PERSON_WEEK",
    "state": "CLOSED",
    "latest_update": {
-    "as_of": "2027-02-12T17:00:00Z",
+    "as_of": "2026-10-30T17:00:00Z",
     "done": 40,
     "total": 40,
     "unit": "ITEM",
-    "forecast": "2027-02-12",
+    "forecast": "2026-10-30",
     "reason": "ON_PLAN",
     "narrative": null
    },
@@ -2379,17 +2379,17 @@
    "owner_team_id": "TM-05",
    "owner_team_name": "Inventory & Availability",
    "parent_id": null,
-   "planned_start": "2027-02-15",
-   "planned_end": "2027-02-26",
+   "planned_start": "2026-11-02",
+   "planned_end": "2026-11-13",
    "effort_value": 1.5,
    "effort_unit": "PERSON_WEEK",
    "state": "DELIVERED",
    "latest_update": {
-    "as_of": "2027-02-26T17:00:00Z",
+    "as_of": "2026-11-13T17:00:00Z",
     "done": 40,
     "total": 40,
     "unit": "ITEM",
-    "forecast": "2027-02-26",
+    "forecast": "2026-11-13",
     "reason": "ON_PLAN",
     "narrative": null
    },
@@ -2430,8 +2430,8 @@
    "owner_team_id": "TM-05",
    "owner_team_name": "Inventory & Availability",
    "parent_id": null,
-   "planned_start": "2027-03-15",
-   "planned_end": "2027-04-02",
+   "planned_start": "2026-11-30",
+   "planned_end": "2026-12-18",
    "effort_value": 0.5,
    "effort_unit": "PERSON_WEEK",
    "state": "ACCEPTED",
@@ -2469,17 +2469,17 @@
    "owner_team_id": "TM-06",
    "owner_team_name": "Search & Merchandising",
    "parent_id": null,
-   "planned_start": "2027-03-01",
-   "planned_end": "2027-03-12",
+   "planned_start": "2026-11-16",
+   "planned_end": "2026-11-27",
    "effort_value": 1.5,
    "effort_unit": "PERSON_WEEK",
    "state": "IN_PROGRESS",
    "latest_update": {
-    "as_of": "2027-03-05T17:00:00Z",
+    "as_of": "2026-11-20T17:00:00Z",
     "done": 6,
     "total": 14,
     "unit": "CHECKLIST_ITEM",
-    "forecast": "2027-03-12",
+    "forecast": "2026-11-27",
     "reason": "DEPENDENCY_LATE",
     "narrative": "Placement on track; noting C-16/C-17 exposure to C-05 slip for the G3A gate"
    },
@@ -2514,8 +2514,8 @@
    "owner_team_id": "TM-06",
    "owner_team_name": "Search & Merchandising",
    "parent_id": null,
-   "planned_start": "2027-03-01",
-   "planned_end": "2027-03-12",
+   "planned_start": "2026-11-16",
+   "planned_end": "2026-11-27",
    "effort_value": 1.5,
    "effort_unit": "PERSON_WEEK",
    "state": "ACCEPTED",
@@ -2553,8 +2553,8 @@
    "owner_team_id": "TM-06",
    "owner_team_name": "Search & Merchandising",
    "parent_id": null,
-   "planned_start": "2027-03-08",
-   "planned_end": "2027-03-19",
+   "planned_start": "2026-11-23",
+   "planned_end": "2026-12-04",
    "effort_value": 2.5,
    "effort_unit": "PERSON_WEEK",
    "state": "ACCEPTED",
@@ -2598,8 +2598,8 @@
    "owner_team_id": "TM-06",
    "owner_team_name": "Search & Merchandising",
    "parent_id": null,
-   "planned_start": "2027-03-08",
-   "planned_end": "2027-03-19",
+   "planned_start": "2026-11-23",
+   "planned_end": "2026-12-04",
    "effort_value": 1.0,
    "effort_unit": "PERSON_WEEK",
    "state": "ACCEPTED",
@@ -2635,19 +2635,19 @@
    "owner_team_id": "TM-07",
    "owner_team_name": "Commerce Experience & Platform Engineering",
    "parent_id": null,
-   "planned_start": "2027-03-01",
-   "planned_end": "2027-03-19",
+   "planned_start": "2026-11-16",
+   "planned_end": "2026-12-04",
    "effort_value": 5.0,
    "effort_unit": "PERSON_WEEK",
    "state": "IN_PROGRESS",
    "latest_update": {
-    "as_of": "2027-03-05T17:00:00Z",
+    "as_of": "2026-11-20T17:00:00Z",
     "done": 20,
     "total": 100,
     "unit": "PERCENT",
-    "forecast": "2027-03-24",
+    "forecast": "2026-12-09",
     "reason": "CAPACITY_LOST",
-    "narrative": "Senior storefront engineer on leave 8\u201319 Mar; junior substituted at full allocation; forecast slips three working days"
+    "narrative": "Senior storefront engineer on leave 8–19 Mar; junior substituted at full allocation; forecast slips three working days"
    },
    "acceptance_criteria": [
     {
@@ -2687,17 +2687,17 @@
    "owner_team_id": "TM-07",
    "owner_team_name": "Commerce Experience & Platform Engineering",
    "parent_id": null,
-   "planned_start": "2027-03-01",
-   "planned_end": "2027-03-12",
+   "planned_start": "2026-11-16",
+   "planned_end": "2026-11-27",
    "effort_value": 3.5,
    "effort_unit": "PERSON_WEEK",
    "state": "IN_PROGRESS",
    "latest_update": {
-    "as_of": "2027-03-05T17:00:00Z",
+    "as_of": "2026-11-20T17:00:00Z",
     "done": 1,
     "total": 3,
     "unit": "SERVICE",
-    "forecast": "2027-03-12",
+    "forecast": "2026-11-27",
     "reason": "ON_PLAN",
     "narrative": null
    },
@@ -2738,17 +2738,17 @@
    "owner_team_id": "TM-07",
    "owner_team_name": "Commerce Experience & Platform Engineering",
    "parent_id": null,
-   "planned_start": "2027-02-22",
-   "planned_end": "2027-03-19",
+   "planned_start": "2026-11-09",
+   "planned_end": "2026-12-04",
    "effort_value": 5.5,
    "effort_unit": "PERSON_WEEK",
    "state": "IN_PROGRESS",
    "latest_update": {
-    "as_of": "2027-03-05T17:00:00Z",
+    "as_of": "2026-11-20T17:00:00Z",
     "done": 30,
     "total": 100,
     "unit": "PERCENT",
-    "forecast": "2027-03-19",
+    "forecast": "2026-12-04",
     "reason": "ESTIMATE_REVISED",
     "narrative": "Integration mapping larger than estimated; absorbed within window by lead pairing"
    },
@@ -2794,17 +2794,17 @@
    "owner_team_id": "TM-07",
    "owner_team_name": "Commerce Experience & Platform Engineering",
    "parent_id": null,
-   "planned_start": "2027-02-08",
-   "planned_end": "2027-02-19",
+   "planned_start": "2026-10-26",
+   "planned_end": "2026-11-06",
    "effort_value": 1.5,
    "effort_unit": "PERSON_WEEK",
    "state": "DELIVERED",
    "latest_update": {
-    "as_of": "2027-02-19T17:00:00Z",
+    "as_of": "2026-11-06T17:00:00Z",
     "done": 2,
     "total": 2,
     "unit": "ITEM",
-    "forecast": "2027-02-19",
+    "forecast": "2026-11-06",
     "reason": "ON_PLAN",
     "narrative": null
    },
@@ -2845,17 +2845,17 @@
    "owner_team_id": "TM-07",
    "owner_team_name": "Commerce Experience & Platform Engineering",
    "parent_id": null,
-   "planned_start": "2027-03-01",
-   "planned_end": "2027-03-19",
+   "planned_start": "2026-11-16",
+   "planned_end": "2026-12-04",
    "effort_value": 2.5,
    "effort_unit": "PERSON_WEEK",
    "state": "IN_PROGRESS",
    "latest_update": {
-    "as_of": "2027-03-05T17:00:00Z",
+    "as_of": "2026-11-20T17:00:00Z",
     "done": 25,
     "total": 100,
     "unit": "PERCENT",
-    "forecast": "2027-03-19",
+    "forecast": "2026-12-04",
     "reason": "OTHER",
     "narrative": "Tagging library upgrade pulled forward; no schedule effect"
    },
@@ -2896,17 +2896,17 @@
    "owner_team_id": "TM-08",
    "owner_team_name": "Quality & Release Management",
    "parent_id": null,
-   "planned_start": "2027-01-18",
-   "planned_end": "2027-01-29",
+   "planned_start": "2026-10-05",
+   "planned_end": "2026-10-16",
    "effort_value": 1.5,
    "effort_unit": "PERSON_WEEK",
    "state": "CLOSED",
    "latest_update": {
-    "as_of": "2027-01-29T17:00:00Z",
+    "as_of": "2026-10-16T17:00:00Z",
     "done": 1,
     "total": 1,
     "unit": "ITEM",
-    "forecast": "2027-01-29",
+    "forecast": "2026-10-16",
     "reason": "ON_PLAN",
     "narrative": null
    },
@@ -2989,8 +2989,8 @@
    "owner_team_id": "TM-08",
    "owner_team_name": "Quality & Release Management",
    "parent_id": null,
-   "planned_start": "2027-03-22",
-   "planned_end": "2027-04-16",
+   "planned_start": "2026-12-04",
+   "planned_end": "2026-12-31",
    "effort_value": 8.5,
    "effort_unit": "PERSON_WEEK",
    "state": "ACCEPTED",
@@ -3024,8 +3024,8 @@
    "owner_team_id": "TM-07",
    "owner_team_name": "Commerce Experience & Platform Engineering",
    "parent_id": null,
-   "planned_start": "2027-04-19",
-   "planned_end": "2027-04-23",
+   "planned_start": "2027-01-04",
+   "planned_end": "2027-01-08",
    "effort_value": 1.5,
    "effort_unit": "PERSON_WEEK",
    "state": "ACCEPTED",
@@ -3067,8 +3067,8 @@
    "owner_team_id": "TM-08",
    "owner_team_name": "Quality & Release Management",
    "parent_id": null,
-   "planned_start": "2027-04-05",
-   "planned_end": "2027-04-16",
+   "planned_start": "2026-12-21",
+   "planned_end": "2026-12-31",
    "effort_value": 1.5,
    "effort_unit": "PERSON_WEEK",
    "state": "ACCEPTED",
@@ -3153,8 +3153,8 @@
    "owner_team_id": "TM-01",
    "owner_team_name": "Product & Category Management",
    "parent_id": null,
-   "planned_start": "2027-04-26",
-   "planned_end": "2027-05-07",
+   "planned_start": "2027-01-11",
+   "planned_end": "2027-01-22",
    "effort_value": 1.0,
    "effort_unit": "PERSON_WEEK",
    "state": "ACCEPTED",
@@ -3183,8 +3183,8 @@
    "owner_team_id": "TM-09",
    "owner_team_name": "Reliability & Operations",
    "parent_id": null,
-   "planned_start": "2027-04-05",
-   "planned_end": "2027-04-16",
+   "planned_start": "2026-12-21",
+   "planned_end": "2026-12-31",
    "effort_value": 2.5,
    "effort_unit": "PERSON_WEEK",
    "state": "ACCEPTED",
@@ -3222,8 +3222,8 @@
    "owner_team_id": "TM-09",
    "owner_team_name": "Reliability & Operations",
    "parent_id": null,
-   "planned_start": "2027-03-29",
-   "planned_end": "2027-04-16",
+   "planned_start": "2026-12-14",
+   "planned_end": "2026-12-31",
    "effort_value": 4.0,
    "effort_unit": "PERSON_WEEK",
    "state": "ACCEPTED",
@@ -3259,8 +3259,8 @@
    "owner_team_id": "TM-09",
    "owner_team_name": "Reliability & Operations",
    "parent_id": null,
-   "planned_start": "2027-04-26",
-   "planned_end": "2027-05-07",
+   "planned_start": "2027-01-11",
+   "planned_end": "2027-01-22",
    "effort_value": 1.5,
    "effort_unit": "PERSON_WEEK",
    "state": "ACCEPTED",
@@ -3289,8 +3289,8 @@
    "owner_team_id": "TM-10",
    "owner_team_name": "Security & Compliance",
    "parent_id": null,
-   "planned_start": "2027-03-22",
-   "planned_end": "2027-04-09",
+   "planned_start": "2026-12-07",
+   "planned_end": "2026-12-24",
    "effort_value": 3.0,
    "effort_unit": "PERSON_WEEK",
    "state": "ACCEPTED",
@@ -3328,17 +3328,17 @@
    "owner_team_id": "TM-10",
    "owner_team_name": "Security & Compliance",
    "parent_id": null,
-   "planned_start": "2027-01-18",
-   "planned_end": "2027-01-29",
+   "planned_start": "2026-10-05",
+   "planned_end": "2026-10-16",
    "effort_value": 1.0,
    "effort_unit": "PERSON_WEEK",
    "state": "CLOSED",
    "latest_update": {
-    "as_of": "2027-01-29T17:00:00Z",
+    "as_of": "2026-10-16T17:00:00Z",
     "done": 11,
     "total": 11,
     "unit": "ITEM",
-    "forecast": "2027-01-29",
+    "forecast": "2026-10-16",
     "reason": "ON_PLAN",
     "narrative": null
    },
@@ -3379,8 +3379,8 @@
    "owner_team_id": "TM-10",
    "owner_team_name": "Security & Compliance",
    "parent_id": null,
-   "planned_start": "2027-03-22",
-   "planned_end": "2027-04-02",
+   "planned_start": "2026-12-07",
+   "planned_end": "2026-12-18",
    "effort_value": 1.0,
    "effort_unit": "PERSON_WEEK",
    "state": "ACCEPTED",
@@ -3422,8 +3422,8 @@
    "owner_team_id": "TM-03",
    "owner_team_name": "Content & Digital Assets",
    "parent_id": "CMT-0025",
-   "planned_start": "2027-03-22",
-   "planned_end": "2027-04-09",
+   "planned_start": "2026-12-07",
+   "planned_end": "2026-12-24",
    "effort_value": 1.5,
    "effort_unit": "PERSON_WEEK",
    "state": "ACCEPTED",
@@ -3459,8 +3459,8 @@
    "owner_team_id": "TM-04",
    "owner_team_name": "Pricing & Commercial Rules",
    "parent_id": "CMT-0025",
-   "planned_start": "2027-03-22",
-   "planned_end": "2027-04-09",
+   "planned_start": "2026-12-07",
+   "planned_end": "2026-12-24",
    "effort_value": 1.5,
    "effort_unit": "PERSON_WEEK",
    "state": "ACCEPTED",
@@ -3496,8 +3496,8 @@
    "owner_team_id": "TM-05",
    "owner_team_name": "Inventory & Availability",
    "parent_id": "CMT-0025",
-   "planned_start": "2027-03-22",
-   "planned_end": "2027-04-09",
+   "planned_start": "2026-12-07",
+   "planned_end": "2026-12-24",
    "effort_value": 1.5,
    "effort_unit": "PERSON_WEEK",
    "state": "ACCEPTED",
@@ -3533,8 +3533,8 @@
    "owner_team_id": "TM-06",
    "owner_team_name": "Search & Merchandising",
    "parent_id": "CMT-0025",
-   "planned_start": "2027-03-22",
-   "planned_end": "2027-04-09",
+   "planned_start": "2026-12-07",
+   "planned_end": "2026-12-24",
    "effort_value": 2.5,
    "effort_unit": "PERSON_WEEK",
    "state": "ACCEPTED",
@@ -3570,8 +3570,8 @@
    "owner_team_id": "TM-07",
    "owner_team_name": "Commerce Experience & Platform Engineering",
    "parent_id": "CMT-0025",
-   "planned_start": "2027-03-22",
-   "planned_end": "2027-04-09",
+   "planned_start": "2026-12-07",
+   "planned_end": "2026-12-24",
    "effort_value": 5.5,
    "effort_unit": "PERSON_WEEK",
    "state": "ACCEPTED",
@@ -3607,8 +3607,8 @@
    "owner_team_id": "TM-07",
    "owner_team_name": "Commerce Experience & Platform Engineering",
    "parent_id": null,
-   "planned_start": "2027-02-08",
-   "planned_end": "2027-03-05",
+   "planned_start": "2026-10-26",
+   "planned_end": "2026-11-20",
    "effort_value": null,
    "effort_unit": null,
    "state": "CANCELLED",
@@ -3636,7 +3636,7 @@
  "dependencies": [
   {
    "id": "DEP-0001",
-   "label": "C-02 \u2192 C-04",
+   "label": "C-02 → C-04",
    "predecessor": "CMT-0002",
    "successor": "CMT-0004",
    "type": "FINISH_TO_START",
@@ -3647,7 +3647,7 @@
   },
   {
    "id": "DEP-0002",
-   "label": "C-02 \u2192 C-07",
+   "label": "C-02 → C-07",
    "predecessor": "CMT-0002",
    "successor": "CMT-0007",
    "type": "FINISH_TO_START",
@@ -3658,7 +3658,7 @@
   },
   {
    "id": "DEP-0003",
-   "label": "C-02 \u2192 C-09",
+   "label": "C-02 → C-09",
    "predecessor": "CMT-0002",
    "successor": "CMT-0009",
    "type": "FINISH_TO_START",
@@ -3669,7 +3669,7 @@
   },
   {
    "id": "DEP-0004",
-   "label": "C-02 \u2192 C-12",
+   "label": "C-02 → C-12",
    "predecessor": "CMT-0002",
    "successor": "CMT-0012",
    "type": "FINISH_TO_START",
@@ -3680,7 +3680,7 @@
   },
   {
    "id": "DEP-0005",
-   "label": "C-02 \u2192 C-33a",
+   "label": "C-02 → C-33a",
    "predecessor": "CMT-0002",
    "successor": "CMT-0033",
    "type": "FINISH_TO_START",
@@ -3691,7 +3691,7 @@
   },
   {
    "id": "DEP-0006",
-   "label": "C-03 \u2192 C-23",
+   "label": "C-03 → C-23",
    "predecessor": "CMT-0003",
    "successor": "CMT-0023",
    "type": "FINISH_TO_START",
@@ -3702,7 +3702,7 @@
   },
   {
    "id": "DEP-0007",
-   "label": "C-04 \u2192 C-05",
+   "label": "C-04 → C-05",
    "predecessor": "CMT-0004",
    "successor": "CMT-0005",
    "type": "FINISH_TO_START",
@@ -3713,7 +3713,7 @@
   },
   {
    "id": "DEP-0008",
-   "label": "C-04 \u2192 C-06",
+   "label": "C-04 → C-06",
    "predecessor": "CMT-0004",
    "successor": "CMT-0006",
    "type": "FINISH_TO_START",
@@ -3724,7 +3724,7 @@
   },
   {
    "id": "DEP-0009",
-   "label": "C-05 \u2192 C-17",
+   "label": "C-05 → C-17",
    "predecessor": "CMT-0005",
    "successor": "CMT-0017",
    "type": "FINISH_TO_START",
@@ -3735,7 +3735,7 @@
   },
   {
    "id": "DEP-0010",
-   "label": "C-05 \u2192 C-16",
+   "label": "C-05 → C-16",
    "predecessor": "CMT-0005",
    "successor": "CMT-0016",
    "type": "FINISH_TO_START",
@@ -3746,7 +3746,7 @@
   },
   {
    "id": "DEP-0011",
-   "label": "C-05 \u2192 C-19",
+   "label": "C-05 → C-19",
    "predecessor": "CMT-0005",
    "successor": "CMT-0019",
    "type": "FINISH_TO_START",
@@ -3757,7 +3757,7 @@
   },
   {
    "id": "DEP-0012",
-   "label": "C-05 \u2192 C-07",
+   "label": "C-05 → C-07",
    "predecessor": "CMT-0005",
    "successor": "CMT-0007",
    "type": "FINISH_TO_START",
@@ -3768,7 +3768,7 @@
   },
   {
    "id": "DEP-0013",
-   "label": "C-06 \u2192 C-15",
+   "label": "C-06 → C-15",
    "predecessor": "CMT-0006",
    "successor": "CMT-0015",
    "type": "FINISH_TO_START",
@@ -3779,7 +3779,7 @@
   },
   {
    "id": "DEP-0014",
-   "label": "C-06 \u2192 C-16",
+   "label": "C-06 → C-16",
    "predecessor": "CMT-0006",
    "successor": "CMT-0016",
    "type": "FINISH_TO_START",
@@ -3790,7 +3790,7 @@
   },
   {
    "id": "DEP-0015",
-   "label": "C-07 \u2192 C-08",
+   "label": "C-07 → C-08",
    "predecessor": "CMT-0007",
    "successor": "CMT-0008",
    "type": "FINISH_TO_START",
@@ -3801,7 +3801,7 @@
   },
   {
    "id": "DEP-0016",
-   "label": "C-07 \u2192 C-17",
+   "label": "C-07 → C-17",
    "predecessor": "CMT-0007",
    "successor": "CMT-0017",
    "type": "FINISH_TO_START",
@@ -3812,7 +3812,7 @@
   },
   {
    "id": "DEP-0017",
-   "label": "C-07 \u2192 C-19",
+   "label": "C-07 → C-19",
    "predecessor": "CMT-0007",
    "successor": "CMT-0019",
    "type": "FINISH_TO_START",
@@ -3823,7 +3823,7 @@
   },
   {
    "id": "DEP-0018",
-   "label": "C-09 \u2192 C-10",
+   "label": "C-09 → C-10",
    "predecessor": "CMT-0009",
    "successor": "CMT-0010",
    "type": "FINISH_TO_START",
@@ -3834,7 +3834,7 @@
   },
   {
    "id": "DEP-0019",
-   "label": "C-10 \u2192 C-11",
+   "label": "C-10 → C-11",
    "predecessor": "CMT-0010",
    "successor": "CMT-0011",
    "type": "FINISH_TO_START",
@@ -3845,7 +3845,7 @@
   },
   {
    "id": "DEP-0020",
-   "label": "C-11 \u2192 C-20",
+   "label": "C-11 → C-20",
    "predecessor": "CMT-0011",
    "successor": "CMT-0020",
    "type": "FINISH_TO_START",
@@ -3856,7 +3856,7 @@
   },
   {
    "id": "DEP-0021",
-   "label": "C-12 \u2192 C-13",
+   "label": "C-12 → C-13",
    "predecessor": "CMT-0012",
    "successor": "CMT-0013",
    "type": "FINISH_TO_START",
@@ -3867,7 +3867,7 @@
   },
   {
    "id": "DEP-0022",
-   "label": "C-12 \u2192 C-20",
+   "label": "C-12 → C-20",
    "predecessor": "CMT-0012",
    "successor": "CMT-0020",
    "type": "FINISH_TO_START",
@@ -3878,7 +3878,7 @@
   },
   {
    "id": "DEP-0023",
-   "label": "C-13 \u2192 C-14",
+   "label": "C-13 → C-14",
    "predecessor": "CMT-0013",
    "successor": "CMT-0014",
    "type": "FINISH_TO_START",
@@ -3889,7 +3889,7 @@
   },
   {
    "id": "DEP-0024",
-   "label": "C-15 \u2192 C-19",
+   "label": "C-15 → C-19",
    "predecessor": "CMT-0015",
    "successor": "CMT-0019",
    "type": "FINISH_TO_START",
@@ -3900,7 +3900,7 @@
   },
   {
    "id": "DEP-0025",
-   "label": "C-22 \u2192 C-20",
+   "label": "C-22 → C-20",
    "predecessor": "CMT-0022",
    "successor": "CMT-0020",
    "type": "FINISH_TO_START",
@@ -3911,7 +3911,7 @@
   },
   {
    "id": "DEP-0026",
-   "label": "C-22 \u2192 C-21",
+   "label": "C-22 → C-21",
    "predecessor": "CMT-0022",
    "successor": "CMT-0021",
    "type": "FINISH_TO_START",
@@ -3922,7 +3922,7 @@
   },
   {
    "id": "DEP-0027",
-   "label": "C-22 \u2192 C-29",
+   "label": "C-22 → C-29",
    "predecessor": "CMT-0022",
    "successor": "CMT-0029",
    "type": "FINISH_TO_START",
@@ -3933,7 +3933,7 @@
   },
   {
    "id": "DEP-0028",
-   "label": "C-24 \u2192 C-25",
+   "label": "C-24 → C-25",
    "predecessor": "CMT-0024",
    "successor": "CMT-0025",
    "type": "FINISH_TO_START",
@@ -3944,7 +3944,7 @@
   },
   {
    "id": "DEP-0029",
-   "label": "C-16 \u2192 C-25.4",
+   "label": "C-16 → C-25.4",
    "predecessor": "CMT-0016",
    "successor": "CMT-0038",
    "type": "FINISH_TO_START",
@@ -3955,7 +3955,7 @@
   },
   {
    "id": "DEP-0030",
-   "label": "C-17 \u2192 C-25.4",
+   "label": "C-17 → C-25.4",
    "predecessor": "CMT-0017",
    "successor": "CMT-0038",
    "type": "FINISH_TO_START",
@@ -3966,7 +3966,7 @@
   },
   {
    "id": "DEP-0031",
-   "label": "C-18 \u2192 C-25.4",
+   "label": "C-18 → C-25.4",
    "predecessor": "CMT-0018",
    "successor": "CMT-0038",
    "type": "FINISH_TO_START",
@@ -3977,7 +3977,7 @@
   },
   {
    "id": "DEP-0032",
-   "label": "C-19 \u2192 C-25.5",
+   "label": "C-19 → C-25.5",
    "predecessor": "CMT-0019",
    "successor": "CMT-0039",
    "type": "FINISH_TO_START",
@@ -3988,7 +3988,7 @@
   },
   {
    "id": "DEP-0033",
-   "label": "C-20 \u2192 C-25.5",
+   "label": "C-20 → C-25.5",
    "predecessor": "CMT-0020",
    "successor": "CMT-0039",
    "type": "FINISH_TO_START",
@@ -3999,7 +3999,7 @@
   },
   {
    "id": "DEP-0034",
-   "label": "C-21 \u2192 C-25.5",
+   "label": "C-21 → C-25.5",
    "predecessor": "CMT-0021",
    "successor": "CMT-0039",
    "type": "FINISH_TO_START",
@@ -4010,7 +4010,7 @@
   },
   {
    "id": "DEP-0035",
-   "label": "C-23 \u2192 C-25.5",
+   "label": "C-23 → C-25.5",
    "predecessor": "CMT-0023",
    "successor": "CMT-0039",
    "type": "FINISH_TO_START",
@@ -4021,7 +4021,7 @@
   },
   {
    "id": "DEP-0036",
-   "label": "C-08 \u2192 C-25.1",
+   "label": "C-08 → C-25.1",
    "predecessor": "CMT-0008",
    "successor": "CMT-0035",
    "type": "FINISH_TO_START",
@@ -4032,7 +4032,7 @@
   },
   {
    "id": "DEP-0037",
-   "label": "C-11 \u2192 C-25.2",
+   "label": "C-11 → C-25.2",
    "predecessor": "CMT-0011",
    "successor": "CMT-0036",
    "type": "FINISH_TO_START",
@@ -4043,7 +4043,7 @@
   },
   {
    "id": "DEP-0038",
-   "label": "C-13 \u2192 C-25.3",
+   "label": "C-13 → C-25.3",
    "predecessor": "CMT-0013",
    "successor": "CMT-0037",
    "type": "FINISH_TO_START",
@@ -4054,7 +4054,7 @@
   },
   {
    "id": "DEP-0039",
-   "label": "C-14 \u2192 C-29",
+   "label": "C-14 → C-29",
    "predecessor": "CMT-0014",
    "successor": "CMT-0029",
    "type": "FINISH_TO_START",
@@ -4065,7 +4065,7 @@
   },
   {
    "id": "DEP-0040",
-   "label": "C-21 \u2192 C-32",
+   "label": "C-21 → C-32",
    "predecessor": "CMT-0021",
    "successor": "CMT-0032",
    "type": "FINISH_TO_START",
@@ -4076,7 +4076,7 @@
   },
   {
    "id": "DEP-0041",
-   "label": "C-19 \u2192 C-32",
+   "label": "C-19 → C-32",
    "predecessor": "CMT-0019",
    "successor": "CMT-0032",
    "type": "FINISH_TO_START",
@@ -4089,7 +4089,7 @@
  "handoffs": [
   {
    "id": "HO-0001",
-   "name": "Readiness State at C-02 \u2192 C-04",
+   "name": "Readiness State at C-02 → C-04",
    "dependency_id": "DEP-0001",
    "kind": "READINESS_STATE",
    "version_no": 1,
@@ -4100,7 +4100,7 @@
   },
   {
    "id": "HO-0002",
-   "name": "Readiness State at C-02 \u2192 C-07",
+   "name": "Readiness State at C-02 → C-07",
    "dependency_id": "DEP-0002",
    "kind": "READINESS_STATE",
    "version_no": 1,
@@ -4111,7 +4111,7 @@
   },
   {
    "id": "HO-0003",
-   "name": "Readiness State at C-02 \u2192 C-09",
+   "name": "Readiness State at C-02 → C-09",
    "dependency_id": "DEP-0003",
    "kind": "READINESS_STATE",
    "version_no": 1,
@@ -4122,7 +4122,7 @@
   },
   {
    "id": "HO-0004",
-   "name": "Readiness State at C-02 \u2192 C-12",
+   "name": "Readiness State at C-02 → C-12",
    "dependency_id": "DEP-0004",
    "kind": "READINESS_STATE",
    "version_no": 1,
@@ -4133,7 +4133,7 @@
   },
   {
    "id": "HO-0005",
-   "name": "Artifact at C-03 \u2192 C-23",
+   "name": "Artifact at C-03 → C-23",
    "dependency_id": "DEP-0006",
    "kind": "ARTIFACT",
    "version_no": 1,
@@ -4144,7 +4144,7 @@
   },
   {
    "id": "HO-0006",
-   "name": "Readiness State at C-05 \u2192 C-17",
+   "name": "Readiness State at C-05 → C-17",
    "dependency_id": "DEP-0009",
    "kind": "READINESS_STATE",
    "version_no": 1,
@@ -4155,7 +4155,7 @@
   },
   {
    "id": "HO-0007",
-   "name": "Readiness State at C-05 \u2192 C-16",
+   "name": "Readiness State at C-05 → C-16",
    "dependency_id": "DEP-0010",
    "kind": "READINESS_STATE",
    "version_no": 1,
@@ -4166,7 +4166,7 @@
   },
   {
    "id": "HO-0008",
-   "name": "Readiness State at C-07 \u2192 C-17",
+   "name": "Readiness State at C-07 → C-17",
    "dependency_id": "DEP-0016",
    "kind": "READINESS_STATE",
    "version_no": 1,
@@ -4177,7 +4177,7 @@
   },
   {
    "id": "HO-0009",
-   "name": "Readiness State at C-07 \u2192 C-19",
+   "name": "Readiness State at C-07 → C-19",
    "dependency_id": "DEP-0017",
    "kind": "READINESS_STATE",
    "version_no": 1,
@@ -4188,7 +4188,7 @@
   },
   {
    "id": "HO-0010",
-   "name": "Readiness State at C-11 \u2192 C-20",
+   "name": "Readiness State at C-11 → C-20",
    "dependency_id": "DEP-0020",
    "kind": "READINESS_STATE",
    "version_no": 1,
@@ -4199,7 +4199,7 @@
   },
   {
    "id": "HO-0011",
-   "name": "Readiness State at C-12 \u2192 C-20",
+   "name": "Readiness State at C-12 → C-20",
    "dependency_id": "DEP-0022",
    "kind": "READINESS_STATE",
    "version_no": 1,
@@ -4210,7 +4210,7 @@
   },
   {
    "id": "HO-0012",
-   "name": "Interface Contract at C-22 \u2192 C-20",
+   "name": "Interface Contract at C-22 → C-20",
    "dependency_id": "DEP-0025",
    "kind": "INTERFACE_CONTRACT",
    "version_no": 1,
@@ -4221,7 +4221,7 @@
   },
   {
    "id": "HO-0013",
-   "name": "Interface Contract at C-22 \u2192 C-21",
+   "name": "Interface Contract at C-22 → C-21",
    "dependency_id": "DEP-0026",
    "kind": "INTERFACE_CONTRACT",
    "version_no": 1,
@@ -4232,7 +4232,7 @@
   },
   {
    "id": "HO-0014",
-   "name": "Interface Contract at C-22 \u2192 C-29",
+   "name": "Interface Contract at C-22 → C-29",
    "dependency_id": "DEP-0027",
    "kind": "INTERFACE_CONTRACT",
    "version_no": 1,
@@ -4243,7 +4243,7 @@
   },
   {
    "id": "HO-0015",
-   "name": "Interface Contract v2 at C-22 \u2192 C-29",
+   "name": "Interface Contract v2 at C-22 → C-29",
    "dependency_id": "DEP-0027",
    "kind": "INTERFACE_CONTRACT",
    "version_no": 2,
@@ -4254,7 +4254,7 @@
   },
   {
    "id": "HO-0016",
-   "name": "Artifact at C-24 \u2192 C-25",
+   "name": "Artifact at C-24 → C-25",
    "dependency_id": "DEP-0028",
    "kind": "ARTIFACT",
    "version_no": 1,
@@ -4265,7 +4265,7 @@
   },
   {
    "id": "HO-0017",
-   "name": "Readiness State at C-16 \u2192 C-25.4",
+   "name": "Readiness State at C-16 → C-25.4",
    "dependency_id": "DEP-0029",
    "kind": "READINESS_STATE",
    "version_no": 1,
@@ -4276,7 +4276,7 @@
   },
   {
    "id": "HO-0018",
-   "name": "Readiness State at C-17 \u2192 C-25.4",
+   "name": "Readiness State at C-17 → C-25.4",
    "dependency_id": "DEP-0030",
    "kind": "READINESS_STATE",
    "version_no": 1,
@@ -4287,40 +4287,40 @@
   },
   {
    "id": "HO-0019",
-   "name": "Artifact at C-19 \u2192 C-25.5",
+   "name": "Artifact at C-19 → C-25.5",
    "dependency_id": "DEP-0032",
    "kind": "ARTIFACT",
    "version_no": 1,
    "previous_version_id": null,
-   "terms_summary": "Release candidate \u2014 experience change",
+   "terms_summary": "Release candidate — experience change",
    "state": "AGREED",
    "contract_changed_unagreed": false
   },
   {
    "id": "HO-0020",
-   "name": "Artifact at C-20 \u2192 C-25.5",
+   "name": "Artifact at C-20 → C-25.5",
    "dependency_id": "DEP-0033",
    "kind": "ARTIFACT",
    "version_no": 1,
    "previous_version_id": null,
-   "terms_summary": "Release candidate \u2014 service changes",
+   "terms_summary": "Release candidate — service changes",
    "state": "AGREED",
    "contract_changed_unagreed": false
   },
   {
    "id": "HO-0021",
-   "name": "Artifact at C-21 \u2192 C-25.5",
+   "name": "Artifact at C-21 → C-25.5",
    "dependency_id": "DEP-0034",
    "kind": "ARTIFACT",
    "version_no": 1,
    "previous_version_id": null,
-   "terms_summary": "Release candidate \u2014 integration change",
+   "terms_summary": "Release candidate — integration change",
    "state": "AGREED",
    "contract_changed_unagreed": false
   },
   {
    "id": "HO-0022",
-   "name": "Readiness State at C-14 \u2192 C-29",
+   "name": "Readiness State at C-14 → C-29",
    "dependency_id": "DEP-0039",
    "kind": "READINESS_STATE",
    "version_no": 1,
@@ -4331,7 +4331,7 @@
   },
   {
    "id": "HO-0023",
-   "name": "Artifact at C-21 \u2192 C-32",
+   "name": "Artifact at C-21 → C-32",
    "dependency_id": "DEP-0040",
    "kind": "ARTIFACT",
    "version_no": 1,
@@ -4349,7 +4349,7 @@
    "kind": "SCOPE_APPROVAL",
    "outcome": "APPROVED",
    "rationale": "Family F scope and eleven readiness requirements approved at G0",
-   "as_of": "2027-01-15T15:00:00Z"
+   "as_of": "2026-10-02T15:00:00Z"
   },
   {
    "id": "APR-0002",
@@ -4358,7 +4358,7 @@
    "kind": "CONSTRAINT_APPROVAL",
    "outcome": "APPROVED",
    "rationale": "Internal hard stop set by leadership (synthetic); date held in the constraint record",
-   "as_of": "2027-01-15T16:00:00Z"
+   "as_of": "2026-10-02T16:00:00Z"
   },
   {
    "id": "APR-0003",
@@ -4367,7 +4367,7 @@
    "kind": "GATE_OUTCOME",
    "outcome": "APPROVED",
    "rationale": "Scope approved; every domain has a responsible team",
-   "as_of": "2027-01-15T16:30:00Z"
+   "as_of": "2026-10-02T16:30:00Z"
   },
   {
    "id": "APR-0004",
@@ -4376,7 +4376,7 @@
    "kind": "COMMITMENT_ACCEPTANCE",
    "outcome": "APPROVED",
    "rationale": null,
-   "as_of": "2027-01-11T14:00:00Z"
+   "as_of": "2026-09-28T14:00:00Z"
   },
   {
    "id": "APR-0005",
@@ -4385,7 +4385,7 @@
    "kind": "COMMITMENT_ACCEPTANCE",
    "outcome": "APPROVED",
    "rationale": null,
-   "as_of": "2027-01-11T14:07:00Z"
+   "as_of": "2026-09-28T14:07:00Z"
   },
   {
    "id": "APR-0006",
@@ -4394,7 +4394,7 @@
    "kind": "COMMITMENT_ACCEPTANCE",
    "outcome": "APPROVED",
    "rationale": null,
-   "as_of": "2027-01-20T14:14:00Z"
+   "as_of": "2026-10-07T14:14:00Z"
   },
   {
    "id": "APR-0007",
@@ -4403,7 +4403,7 @@
    "kind": "COMMITMENT_ACCEPTANCE",
    "outcome": "APPROVED",
    "rationale": null,
-   "as_of": "2027-01-26T14:21:00Z"
+   "as_of": "2026-10-13T14:21:00Z"
   },
   {
    "id": "APR-0008",
@@ -4412,7 +4412,7 @@
    "kind": "COMMITMENT_ACCEPTANCE",
    "outcome": "APPROVED",
    "rationale": null,
-   "as_of": "2027-01-27T14:28:00Z"
+   "as_of": "2026-10-14T14:28:00Z"
   },
   {
    "id": "APR-0009",
@@ -4421,7 +4421,7 @@
    "kind": "COMMITMENT_ACCEPTANCE",
    "outcome": "APPROVED",
    "rationale": null,
-   "as_of": "2027-01-28T14:35:00Z"
+   "as_of": "2026-10-15T14:35:00Z"
   },
   {
    "id": "APR-0010",
@@ -4430,7 +4430,7 @@
    "kind": "COMMITMENT_ACCEPTANCE",
    "outcome": "APPROVED",
    "rationale": null,
-   "as_of": "2027-01-21T14:42:00Z"
+   "as_of": "2026-10-08T14:42:00Z"
   },
   {
    "id": "APR-0011",
@@ -4439,7 +4439,7 @@
    "kind": "COMMITMENT_ACCEPTANCE",
    "outcome": "APPROVED",
    "rationale": null,
-   "as_of": "2027-01-22T14:49:00Z"
+   "as_of": "2026-10-09T14:49:00Z"
   },
   {
    "id": "APR-0012",
@@ -4448,7 +4448,7 @@
    "kind": "COMMITMENT_ACCEPTANCE",
    "outcome": "APPROVED",
    "rationale": null,
-   "as_of": "2027-01-25T14:56:00Z"
+   "as_of": "2026-10-12T14:56:00Z"
   },
   {
    "id": "APR-0013",
@@ -4457,7 +4457,7 @@
    "kind": "COMMITMENT_ACCEPTANCE",
    "outcome": "APPROVED",
    "rationale": null,
-   "as_of": "2027-01-26T14:03:00Z"
+   "as_of": "2026-10-13T14:03:00Z"
   },
   {
    "id": "APR-0014",
@@ -4466,7 +4466,7 @@
    "kind": "COMMITMENT_ACCEPTANCE",
    "outcome": "APPROVED",
    "rationale": null,
-   "as_of": "2027-01-27T14:10:00Z"
+   "as_of": "2026-10-14T14:10:00Z"
   },
   {
    "id": "APR-0015",
@@ -4475,7 +4475,7 @@
    "kind": "COMMITMENT_ACCEPTANCE",
    "outcome": "APPROVED",
    "rationale": null,
-   "as_of": "2027-01-28T14:17:00Z"
+   "as_of": "2026-10-15T14:17:00Z"
   },
   {
    "id": "APR-0016",
@@ -4484,7 +4484,7 @@
    "kind": "COMMITMENT_ACCEPTANCE",
    "outcome": "APPROVED",
    "rationale": null,
-   "as_of": "2027-01-21T14:24:00Z"
+   "as_of": "2026-10-08T14:24:00Z"
   },
   {
    "id": "APR-0017",
@@ -4493,7 +4493,7 @@
    "kind": "COMMITMENT_ACCEPTANCE",
    "outcome": "APPROVED",
    "rationale": null,
-   "as_of": "2027-01-22T14:31:00Z"
+   "as_of": "2026-10-09T14:31:00Z"
   },
   {
    "id": "APR-0018",
@@ -4502,7 +4502,7 @@
    "kind": "COMMITMENT_ACCEPTANCE",
    "outcome": "APPROVED",
    "rationale": null,
-   "as_of": "2027-01-25T14:38:00Z"
+   "as_of": "2026-10-12T14:38:00Z"
   },
   {
    "id": "APR-0019",
@@ -4511,7 +4511,7 @@
    "kind": "COMMITMENT_ACCEPTANCE",
    "outcome": "APPROVED",
    "rationale": null,
-   "as_of": "2027-01-26T14:45:00Z"
+   "as_of": "2026-10-13T14:45:00Z"
   },
   {
    "id": "APR-0020",
@@ -4520,7 +4520,7 @@
    "kind": "COMMITMENT_ACCEPTANCE",
    "outcome": "APPROVED",
    "rationale": null,
-   "as_of": "2027-01-27T14:52:00Z"
+   "as_of": "2026-10-14T14:52:00Z"
   },
   {
    "id": "APR-0021",
@@ -4529,7 +4529,7 @@
    "kind": "COMMITMENT_ACCEPTANCE",
    "outcome": "APPROVED",
    "rationale": null,
-   "as_of": "2027-01-28T14:59:00Z"
+   "as_of": "2026-10-15T14:59:00Z"
   },
   {
    "id": "APR-0022",
@@ -4538,7 +4538,7 @@
    "kind": "COMMITMENT_ACCEPTANCE",
    "outcome": "APPROVED",
    "rationale": null,
-   "as_of": "2027-01-21T14:06:00Z"
+   "as_of": "2026-10-08T14:06:00Z"
   },
   {
    "id": "APR-0023",
@@ -4547,7 +4547,7 @@
    "kind": "COMMITMENT_ACCEPTANCE",
    "outcome": "APPROVED",
    "rationale": null,
-   "as_of": "2027-01-22T14:13:00Z"
+   "as_of": "2026-10-09T14:13:00Z"
   },
   {
    "id": "APR-0024",
@@ -4556,7 +4556,7 @@
    "kind": "COMMITMENT_ACCEPTANCE",
    "outcome": "APPROVED",
    "rationale": null,
-   "as_of": "2027-01-25T14:20:00Z"
+   "as_of": "2026-10-12T14:20:00Z"
   },
   {
    "id": "APR-0025",
@@ -4565,7 +4565,7 @@
    "kind": "COMMITMENT_ACCEPTANCE",
    "outcome": "APPROVED",
    "rationale": null,
-   "as_of": "2027-01-26T14:27:00Z"
+   "as_of": "2026-10-13T14:27:00Z"
   },
   {
    "id": "APR-0026",
@@ -4574,7 +4574,7 @@
    "kind": "COMMITMENT_ACCEPTANCE",
    "outcome": "APPROVED",
    "rationale": null,
-   "as_of": "2027-01-27T14:34:00Z"
+   "as_of": "2026-10-14T14:34:00Z"
   },
   {
    "id": "APR-0027",
@@ -4583,7 +4583,7 @@
    "kind": "COMMITMENT_ACCEPTANCE",
    "outcome": "APPROVED",
    "rationale": null,
-   "as_of": "2027-01-20T14:41:00Z"
+   "as_of": "2026-10-07T14:41:00Z"
   },
   {
    "id": "APR-0028",
@@ -4592,7 +4592,7 @@
    "kind": "COMMITMENT_ACCEPTANCE",
    "outcome": "APPROVED",
    "rationale": null,
-   "as_of": "2027-01-21T14:48:00Z"
+   "as_of": "2026-10-08T14:48:00Z"
   },
   {
    "id": "APR-0029",
@@ -4601,7 +4601,7 @@
    "kind": "COMMITMENT_ACCEPTANCE",
    "outcome": "APPROVED",
    "rationale": null,
-   "as_of": "2027-01-22T14:55:00Z"
+   "as_of": "2026-10-09T14:55:00Z"
   },
   {
    "id": "APR-0030",
@@ -4610,7 +4610,7 @@
    "kind": "COMMITMENT_ACCEPTANCE",
    "outcome": "APPROVED",
    "rationale": null,
-   "as_of": "2027-01-25T14:02:00Z"
+   "as_of": "2026-10-12T14:02:00Z"
   },
   {
    "id": "APR-0031",
@@ -4619,7 +4619,7 @@
    "kind": "COMMITMENT_ACCEPTANCE",
    "outcome": "APPROVED",
    "rationale": null,
-   "as_of": "2027-01-26T14:09:00Z"
+   "as_of": "2026-10-13T14:09:00Z"
   },
   {
    "id": "APR-0032",
@@ -4628,7 +4628,7 @@
    "kind": "COMMITMENT_ACCEPTANCE",
    "outcome": "APPROVED",
    "rationale": null,
-   "as_of": "2027-01-27T14:16:00Z"
+   "as_of": "2026-10-14T14:16:00Z"
   },
   {
    "id": "APR-0033",
@@ -4637,7 +4637,7 @@
    "kind": "COMMITMENT_ACCEPTANCE",
    "outcome": "APPROVED",
    "rationale": null,
-   "as_of": "2027-01-28T14:23:00Z"
+   "as_of": "2026-10-15T14:23:00Z"
   },
   {
    "id": "APR-0034",
@@ -4646,7 +4646,7 @@
    "kind": "COMMITMENT_ACCEPTANCE",
    "outcome": "APPROVED",
    "rationale": null,
-   "as_of": "2027-01-21T14:30:00Z"
+   "as_of": "2026-10-08T14:30:00Z"
   },
   {
    "id": "APR-0035",
@@ -4655,7 +4655,7 @@
    "kind": "COMMITMENT_ACCEPTANCE",
    "outcome": "APPROVED",
    "rationale": null,
-   "as_of": "2027-01-22T14:37:00Z"
+   "as_of": "2026-10-09T14:37:00Z"
   },
   {
    "id": "APR-0036",
@@ -4664,7 +4664,7 @@
    "kind": "COMMITMENT_ACCEPTANCE",
    "outcome": "APPROVED",
    "rationale": null,
-   "as_of": "2027-01-20T14:44:00Z"
+   "as_of": "2026-10-07T14:44:00Z"
   },
   {
    "id": "APR-0037",
@@ -4673,7 +4673,7 @@
    "kind": "COMMITMENT_ACCEPTANCE",
    "outcome": "APPROVED",
    "rationale": null,
-   "as_of": "2027-01-26T14:51:00Z"
+   "as_of": "2026-10-13T14:51:00Z"
   },
   {
    "id": "APR-0038",
@@ -4682,7 +4682,7 @@
    "kind": "COMMITMENT_ACCEPTANCE",
    "outcome": "APPROVED",
    "rationale": null,
-   "as_of": "2027-01-27T14:58:00Z"
+   "as_of": "2026-10-14T14:58:00Z"
   },
   {
    "id": "APR-0039",
@@ -4691,7 +4691,7 @@
    "kind": "COMMITMENT_ACCEPTANCE",
    "outcome": "APPROVED",
    "rationale": null,
-   "as_of": "2027-01-28T14:05:00Z"
+   "as_of": "2026-10-15T14:05:00Z"
   },
   {
    "id": "APR-0040",
@@ -4700,7 +4700,7 @@
    "kind": "COMMITMENT_ACCEPTANCE",
    "outcome": "APPROVED",
    "rationale": null,
-   "as_of": "2027-01-21T14:12:00Z"
+   "as_of": "2026-10-08T14:12:00Z"
   },
   {
    "id": "APR-0041",
@@ -4709,7 +4709,7 @@
    "kind": "COMMITMENT_ACCEPTANCE",
    "outcome": "APPROVED",
    "rationale": null,
-   "as_of": "2027-01-22T14:19:00Z"
+   "as_of": "2026-10-09T14:19:00Z"
   },
   {
    "id": "APR-0042",
@@ -4718,7 +4718,7 @@
    "kind": "COMMITMENT_ACCEPTANCE",
    "outcome": "APPROVED",
    "rationale": null,
-   "as_of": "2027-01-25T14:26:00Z"
+   "as_of": "2026-10-12T14:26:00Z"
   },
   {
    "id": "APR-0043",
@@ -4727,7 +4727,7 @@
    "kind": "COMMITMENT_ACCEPTANCE",
    "outcome": "APPROVED",
    "rationale": null,
-   "as_of": "2027-01-26T14:33:00Z"
+   "as_of": "2026-10-13T14:33:00Z"
   },
   {
    "id": "APR-0044",
@@ -4736,7 +4736,7 @@
    "kind": "PHASE_WINDOW_EXCEPTION",
    "outcome": "APPROVED",
    "rationale": "Go-live stock position work starts one week before L7 so the position is documented before performance validation",
-   "as_of": "2027-01-27T16:00:00Z"
+   "as_of": "2026-10-14T16:00:00Z"
   },
   {
    "id": "APR-0045",
@@ -4745,7 +4745,7 @@
    "kind": "REBASELINE",
    "outcome": "APPROVED",
    "rationale": "Legacy category-page redirect removed from launch scope at G1 (scope cut)",
-   "as_of": "2027-01-29T11:00:00Z"
+   "as_of": "2026-10-16T11:00:00Z"
   },
   {
    "id": "APR-0046",
@@ -4754,7 +4754,7 @@
    "kind": "GATE_OUTCOME",
    "outcome": "APPROVED",
    "rationale": "Every requirement has an accepted commitment; dependency register confirmed",
-   "as_of": "2027-01-29T16:00:00Z"
+   "as_of": "2026-10-16T16:00:00Z"
   },
   {
    "id": "APR-0047",
@@ -4763,7 +4763,7 @@
    "kind": "GATE_OUTCOME",
    "outcome": "APPROVED",
    "rationale": "Family priced with approved rules",
-   "as_of": "2027-02-26T15:00:00Z"
+   "as_of": "2026-11-13T15:00:00Z"
   },
   {
    "id": "APR-0048",
@@ -4772,7 +4772,7 @@
    "kind": "GATE_OUTCOME",
    "outcome": "QUALIFIED",
    "rationale": "Availability configured; go-live stock position still pending C-14 and the external supply assumption",
-   "as_of": "2027-02-26T15:30:00Z"
+   "as_of": "2026-11-13T15:30:00Z"
   },
   {
    "id": "APR-0049",
@@ -4781,7 +4781,7 @@
    "kind": "ESCALATION_DECISION",
    "outcome": "PENDING",
    "rationale": null,
-   "as_of": "2027-03-04T17:00:00Z"
+   "as_of": "2026-11-19T17:00:00Z"
   },
   {
    "id": "APR-0050",
@@ -4790,7 +4790,7 @@
    "kind": "WAIVER",
    "outcome": "WAIVED",
    "rationale": "Go-live stock position criterion waived at G2C and carried to G4 (evidence commitment not yet due; external supply assumption escalated)",
-   "as_of": "2027-02-26T15:40:00Z"
+   "as_of": "2026-11-13T15:40:00Z"
   }
  ],
  "impediments": [
@@ -4803,8 +4803,8 @@
    "caused_by_dependency_id": "DEP-0009",
    "blocking_team_id": null,
    "external": false,
-   "raised_on": "2027-03-05",
-   "target_resolution": "2027-03-11",
+   "raised_on": "2026-11-20",
+   "target_resolution": "2026-11-26",
    "state": "OPEN",
    "likelihood": null,
    "impact": null
@@ -4818,8 +4818,8 @@
    "caused_by_dependency_id": null,
    "blocking_team_id": null,
    "external": true,
-   "raised_on": "2027-03-04",
-   "target_resolution": "2027-03-26",
+   "raised_on": "2026-11-19",
+   "target_resolution": "2026-12-11",
    "state": "ESCALATED",
    "likelihood": null,
    "impact": null
@@ -4827,14 +4827,14 @@
   {
    "id": "IMP-0003",
    "name": "Senior storefront engineer on leave; junior substituted",
-   "description": "Junior substitution during 8\u201319 Mar; forecast slip of three working days",
+   "description": "Junior substitution during 8–19 Mar; forecast slip of three working days",
    "commitment_id": "CMT-0019",
    "kind": "RISK",
    "caused_by_dependency_id": null,
    "blocking_team_id": null,
    "external": false,
-   "raised_on": "2027-03-05",
-   "target_resolution": "2027-03-24",
+   "raised_on": "2026-11-20",
+   "target_resolution": "2026-12-09",
    "state": "OPEN",
    "likelihood": null,
    "impact": null
@@ -4848,8 +4848,8 @@
    "caused_by_dependency_id": "DEP-0027",
    "blocking_team_id": null,
    "external": false,
-   "raised_on": "2027-03-02",
-   "target_resolution": "2027-03-12",
+   "raised_on": "2026-11-17",
+   "target_resolution": "2026-11-27",
    "state": "OPEN",
    "likelihood": null,
    "impact": null
@@ -4863,8 +4863,8 @@
    "caused_by_dependency_id": null,
    "blocking_team_id": "TM-10",
    "external": false,
-   "raised_on": "2027-02-26",
-   "target_resolution": "2027-03-02",
+   "raised_on": "2026-11-13",
+   "target_resolution": "2026-11-17",
    "state": "RESOLVED",
    "likelihood": null,
    "impact": null
@@ -4878,8 +4878,8 @@
    "caused_by_dependency_id": null,
    "blocking_team_id": null,
    "external": false,
-   "raised_on": "2027-03-03",
-   "target_resolution": "2027-04-09",
+   "raised_on": "2026-11-18",
+   "target_resolution": "2026-12-25",
    "state": "OPEN",
    "likelihood": null,
    "impact": null
@@ -4893,8 +4893,8 @@
    "caused_by_dependency_id": "DEP-0010",
    "blocking_team_id": null,
    "external": false,
-   "raised_on": "2027-03-01",
-   "target_resolution": "2027-03-11",
+   "raised_on": "2026-11-16",
+   "target_resolution": "2026-11-26",
    "state": "OPEN",
    "likelihood": null,
    "impact": null
@@ -4905,7 +4905,7 @@
    "id": "CN-0001",
    "name": "Communicated target date",
    "kind": "TARGET_DATE",
-   "date_value": "2027-04-23",
+   "date_value": "2027-01-08",
    "numeric_value": null,
    "numeric_unit": null,
    "visibility": "ALL",
@@ -4915,7 +4915,7 @@
    "id": "CN-0002",
    "name": "Internal hard stop",
    "kind": "HARD_STOP",
-   "date_value": "2027-05-14",
+   "date_value": "2027-01-29",
    "numeric_value": null,
    "numeric_unit": null,
    "visibility": "PRIVILEGED",
@@ -4939,19 +4939,19 @@
    "numeric_value": 1.0,
    "numeric_unit": "RATIO",
    "visibility": "ALL",
-   "rationale": "Integrated QA window must be at least 1.0 \u00d7 the longest build window it validates"
+   "rationale": "Integrated QA window must be at least 1.0 × the longest build window it validates"
   }
  ],
  "readiness_requirements": [
   {
    "requirement_id": "RQ-0001",
-   "display_name": "Product data readiness \u2014 Family F",
+   "display_name": "Product data readiness — Family F",
    "description": null,
    "synthetic_flag": true,
    "created_by_user_id": "USR-000",
-   "created_at": "2027-01-11T08:00:00Z",
+   "created_at": "2026-09-28T08:00:00Z",
    "updated_by_user_id": "USR-001",
-   "updated_at": "2027-01-29T16:10:00Z",
+   "updated_at": "2026-10-16T16:10:00Z",
    "revision_no": 2,
    "archived_at": null,
    "launch_scope_id": "LS-0001",
@@ -4962,13 +4962,13 @@
   },
   {
    "requirement_id": "RQ-0002",
-   "display_name": "Content and asset readiness \u2014 Family F",
+   "display_name": "Content and asset readiness — Family F",
    "description": null,
    "synthetic_flag": true,
    "created_by_user_id": "USR-000",
-   "created_at": "2027-01-11T08:00:00Z",
+   "created_at": "2026-09-28T08:00:00Z",
    "updated_by_user_id": "USR-001",
-   "updated_at": "2027-01-29T16:10:00Z",
+   "updated_at": "2026-10-16T16:10:00Z",
    "revision_no": 2,
    "archived_at": null,
    "launch_scope_id": "LS-0001",
@@ -4979,13 +4979,13 @@
   },
   {
    "requirement_id": "RQ-0003",
-   "display_name": "Pricing readiness \u2014 Family F",
+   "display_name": "Pricing readiness — Family F",
    "description": null,
    "synthetic_flag": true,
    "created_by_user_id": "USR-000",
-   "created_at": "2027-01-11T08:00:00Z",
+   "created_at": "2026-09-28T08:00:00Z",
    "updated_by_user_id": "USR-000",
-   "updated_at": "2027-02-26T15:35:00Z",
+   "updated_at": "2026-11-13T15:35:00Z",
    "revision_no": 2,
    "archived_at": null,
    "launch_scope_id": "LS-0001",
@@ -4996,13 +4996,13 @@
   },
   {
    "requirement_id": "RQ-0004",
-   "display_name": "Availability and fulfilment readiness \u2014 Family F",
+   "display_name": "Availability and fulfilment readiness — Family F",
    "description": null,
    "synthetic_flag": true,
    "created_by_user_id": "USR-000",
-   "created_at": "2027-01-11T08:00:00Z",
+   "created_at": "2026-09-28T08:00:00Z",
    "updated_by_user_id": "USR-001",
-   "updated_at": "2027-01-29T16:10:00Z",
+   "updated_at": "2026-10-16T16:10:00Z",
    "revision_no": 2,
    "archived_at": null,
    "launch_scope_id": "LS-0001",
@@ -5013,13 +5013,13 @@
   },
   {
    "requirement_id": "RQ-0005",
-   "display_name": "Discovery readiness \u2014 Family F",
+   "display_name": "Discovery readiness — Family F",
    "description": null,
    "synthetic_flag": true,
    "created_by_user_id": "USR-000",
-   "created_at": "2027-01-11T08:00:00Z",
+   "created_at": "2026-09-28T08:00:00Z",
    "updated_by_user_id": "USR-001",
-   "updated_at": "2027-01-29T16:10:00Z",
+   "updated_at": "2026-10-16T16:10:00Z",
    "revision_no": 2,
    "archived_at": null,
    "launch_scope_id": "LS-0001",
@@ -5030,13 +5030,13 @@
   },
   {
    "requirement_id": "RQ-0006",
-   "display_name": "Experience readiness \u2014 Family F",
+   "display_name": "Experience readiness — Family F",
    "description": null,
    "synthetic_flag": true,
    "created_by_user_id": "USR-000",
-   "created_at": "2027-01-11T08:00:00Z",
+   "created_at": "2026-09-28T08:00:00Z",
    "updated_by_user_id": "USR-001",
-   "updated_at": "2027-01-29T16:10:00Z",
+   "updated_at": "2026-10-16T16:10:00Z",
    "revision_no": 2,
    "archived_at": null,
    "launch_scope_id": "LS-0001",
@@ -5047,13 +5047,13 @@
   },
   {
    "requirement_id": "RQ-0007",
-   "display_name": "Platform and integration readiness \u2014 Family F",
+   "display_name": "Platform and integration readiness — Family F",
    "description": null,
    "synthetic_flag": true,
    "created_by_user_id": "USR-000",
-   "created_at": "2027-01-11T08:00:00Z",
+   "created_at": "2026-09-28T08:00:00Z",
    "updated_by_user_id": "USR-001",
-   "updated_at": "2027-01-29T16:10:00Z",
+   "updated_at": "2026-10-16T16:10:00Z",
    "revision_no": 2,
    "archived_at": null,
    "launch_scope_id": "LS-0001",
@@ -5064,13 +5064,13 @@
   },
   {
    "requirement_id": "RQ-0008",
-   "display_name": "Quality and release readiness \u2014 Family F",
+   "display_name": "Quality and release readiness — Family F",
    "description": null,
    "synthetic_flag": true,
    "created_by_user_id": "USR-000",
-   "created_at": "2027-01-11T08:00:00Z",
+   "created_at": "2026-09-28T08:00:00Z",
    "updated_by_user_id": "USR-001",
-   "updated_at": "2027-01-29T16:10:00Z",
+   "updated_at": "2026-10-16T16:10:00Z",
    "revision_no": 2,
    "archived_at": null,
    "launch_scope_id": "LS-0001",
@@ -5081,13 +5081,13 @@
   },
   {
    "requirement_id": "RQ-0009",
-   "display_name": "Reliability and operational readiness \u2014 Family F",
+   "display_name": "Reliability and operational readiness — Family F",
    "description": null,
    "synthetic_flag": true,
    "created_by_user_id": "USR-000",
-   "created_at": "2027-01-11T08:00:00Z",
+   "created_at": "2026-09-28T08:00:00Z",
    "updated_by_user_id": "USR-001",
-   "updated_at": "2027-01-29T16:10:00Z",
+   "updated_at": "2026-10-16T16:10:00Z",
    "revision_no": 2,
    "archived_at": null,
    "launch_scope_id": "LS-0001",
@@ -5098,13 +5098,13 @@
   },
   {
    "requirement_id": "RQ-0010",
-   "display_name": "Security and compliance readiness \u2014 Family F",
+   "display_name": "Security and compliance readiness — Family F",
    "description": null,
    "synthetic_flag": true,
    "created_by_user_id": "USR-000",
-   "created_at": "2027-01-11T08:00:00Z",
+   "created_at": "2026-09-28T08:00:00Z",
    "updated_by_user_id": "USR-001",
-   "updated_at": "2027-01-29T16:10:00Z",
+   "updated_at": "2026-10-16T16:10:00Z",
    "revision_no": 2,
    "archived_at": null,
    "launch_scope_id": "LS-0001",
@@ -5115,13 +5115,13 @@
   },
   {
    "requirement_id": "RQ-0011",
-   "display_name": "Launch measurement readiness \u2014 Family F",
+   "display_name": "Launch measurement readiness — Family F",
    "description": null,
    "synthetic_flag": true,
    "created_by_user_id": "USR-000",
-   "created_at": "2027-01-11T08:00:00Z",
+   "created_at": "2026-09-28T08:00:00Z",
    "updated_by_user_id": "USR-001",
-   "updated_at": "2027-01-29T16:10:00Z",
+   "updated_at": "2026-10-16T16:10:00Z",
    "revision_no": 2,
    "archived_at": null,
    "launch_scope_id": "LS-0001",
@@ -5222,8 +5222,8 @@
    ],
    "availability": [
     {
-     "from": "2027-01-11",
-     "to": "2027-05-07",
+     "from": "2026-09-28",
+     "to": "2027-01-22",
      "fraction": 0.5,
      "reason": "PARTIAL_ALLOCATION"
     }
@@ -5296,8 +5296,8 @@
    ],
    "availability": [
     {
-     "from": "2027-02-15",
-     "to": "2027-02-19",
+     "from": "2026-11-02",
+     "to": "2026-11-06",
      "fraction": 0.0,
      "reason": "PTO"
     }
@@ -5417,8 +5417,8 @@
    ],
    "availability": [
     {
-     "from": "2027-03-15",
-     "to": "2027-03-19",
+     "from": "2026-11-30",
+     "to": "2026-12-04",
      "fraction": 0.5,
      "reason": "PARTIAL_ALLOCATION"
     }
@@ -5495,8 +5495,8 @@
    ],
    "availability": [
     {
-     "from": "2027-02-22",
-     "to": "2027-02-26",
+     "from": "2026-11-09",
+     "to": "2026-11-13",
      "fraction": 0.0,
      "reason": "PTO"
     }
@@ -5561,8 +5561,8 @@
    ],
    "availability": [
     {
-     "from": "2027-03-01",
-     "to": "2027-03-05",
+     "from": "2026-11-16",
+     "to": "2026-11-20",
      "fraction": 0.5,
      "reason": "PARTIAL_ALLOCATION"
     }
@@ -5677,8 +5677,8 @@
    ],
    "availability": [
     {
-     "from": "2027-02-01",
-     "to": "2027-02-12",
+     "from": "2026-10-19",
+     "to": "2026-10-30",
      "fraction": 0.5,
      "reason": "ONBOARDING"
     }
@@ -5726,8 +5726,8 @@
    ],
    "availability": [
     {
-     "from": "2027-03-08",
-     "to": "2027-03-19",
+     "from": "2026-11-23",
+     "to": "2026-12-04",
      "fraction": 0.0,
      "reason": "PTO"
     }
@@ -5830,8 +5830,8 @@
    ],
    "availability": [
     {
-     "from": "2027-02-22",
-     "to": "2027-02-23",
+     "from": "2026-11-09",
+     "to": "2026-11-10",
      "fraction": 0.0,
      "reason": "OTHER"
     }
@@ -5879,8 +5879,8 @@
    ],
    "availability": [
     {
-     "from": "2027-04-05",
-     "to": "2027-04-09",
+     "from": "2026-12-21",
+     "to": "2026-12-24",
      "fraction": 0.0,
      "reason": "TRAINING"
     }
@@ -6008,8 +6008,8 @@
    ],
    "availability": [
     {
-     "from": "2027-04-26",
-     "to": "2027-05-07",
+     "from": "2027-01-11",
+     "to": "2027-01-22",
      "fraction": 0.0,
      "reason": "LEAVE"
     }
@@ -6082,8 +6082,8 @@
    ],
    "availability": [
     {
-     "from": "2027-03-29",
-     "to": "2027-04-02",
+     "from": "2026-12-14",
+     "to": "2026-12-18",
      "fraction": 0.0,
      "reason": "PTO"
     }

@@ -147,7 +147,7 @@ def add_availability(session: Session, data: Data, actor: Actor, *, person_id: s
     notified = 0
     if w["conflict_days"]:
         # 19 Nov 2026 (D12, notifications in plain words; A/B round 13): the
-        # detail read "other 2027-03-08 to 2027-03-19: 10 working days with
+        # detail read "other 2026-11-23 to 2026-12-04: 10 working days with
         # planned hours", a reason code and ISO dates. It now reads as the
         # screens do: "Away Mar 8 – Mar 19: 10 working days still have hours
         # planned on this project; …". Same facts, same recipients.

@@ -1,19 +1,19 @@
 user_id,display_name,description,synthetic_flag,created_by_user_id,created_at,updated_by_user_id,updated_at,revision_no,archived_at,account_ref,active_flag,is_author_account_flag
-USR-000,Fixture author (pseudo-user),,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,fixture.author,true,true
-USR-001,Program manager,,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,pm.launch,true,false
-USR-002,Digital commerce leadership,,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,lead.digital,true,false
-USR-003,Sponsor reviewer (reserved validator identity),,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,reviewer.sponsor,true,false
-USR-011,"Team manager, Product & Category Management",,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,tm.t1,true,false
-USR-012,"Team manager, Product Data (Master Data)",,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,tm.t2,true,false
-USR-013,"Team manager, Content & Digital Assets",,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,tm.t3,true,false
-USR-014,"Team manager, Pricing & Commercial Rules",,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,tm.t4,true,false
-USR-015,"Team manager, Inventory & Availability",,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,tm.t5,true,false
-USR-016,"Team manager, Search & Merchandising",,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,tm.t6,true,false
-USR-017,"Team manager, Commerce Experience & Platform Engineering",,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,tm.t7,true,false
-USR-018,"Team manager, Quality & Release Management",,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,tm.t8,true,false
-USR-019,"Team manager, Reliability & Operations",,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,tm.t9,true,false
-USR-020,"Team manager, Security & Compliance",,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,tm.t10,true,false
-USR-021,"Team manager, Content & Digital Assets (from 22 Feb)",,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,tm.t3.2,true,false
-USR-030,"Portfolio manager, engineering teams",,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,pfm.engineering,true,false
-USR-031,"Leadership, engineering",,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,lead.engineering,true,false
-USR-032,"Project manager, Search and Merchandising",,true,USR-000,2027-01-11T08:00:00Z,USR-000,2027-01-11T08:00:00Z,1,,pjm.t6,true,false
+USR-000,Fixture author (pseudo-user),,true,USR-000,2026-09-28T08:00:00Z,USR-000,2026-09-28T08:00:00Z,1,,fixture.author,true,true
+USR-001,Program manager,,true,USR-000,2026-09-28T08:00:00Z,USR-000,2026-09-28T08:00:00Z,1,,pm.launch,true,false
+USR-002,Digital commerce leadership,,true,USR-000,2026-09-28T08:00:00Z,USR-000,2026-09-28T08:00:00Z,1,,lead.digital,true,false
+USR-003,Sponsor reviewer (reserved validator identity),,true,USR-000,2026-09-28T08:00:00Z,USR-000,2026-09-28T08:00:00Z,1,,reviewer.sponsor,true,false
+USR-011,"Team manager, Product & Category Management",,true,USR-000,2026-09-28T08:00:00Z,USR-000,2026-09-28T08:00:00Z,1,,tm.t1,true,false
+USR-012,"Team manager, Product Data (Master Data)",,true,USR-000,2026-09-28T08:00:00Z,USR-000,2026-09-28T08:00:00Z,1,,tm.t2,true,false
+USR-013,"Team manager, Content & Digital Assets",,true,USR-000,2026-09-28T08:00:00Z,USR-000,2026-09-28T08:00:00Z,1,,tm.t3,true,false
+USR-014,"Team manager, Pricing & Commercial Rules",,true,USR-000,2026-09-28T08:00:00Z,USR-000,2026-09-28T08:00:00Z,1,,tm.t4,true,false
+USR-015,"Team manager, Inventory & Availability",,true,USR-000,2026-09-28T08:00:00Z,USR-000,2026-09-28T08:00:00Z,1,,tm.t5,true,false
+USR-016,"Team manager, Search & Merchandising",,true,USR-000,2026-09-28T08:00:00Z,USR-000,2026-09-28T08:00:00Z,1,,tm.t6,true,false
+USR-017,"Team manager, Commerce Experience & Platform Engineering",,true,USR-000,2026-09-28T08:00:00Z,USR-000,2026-09-28T08:00:00Z,1,,tm.t7,true,false
+USR-018,"Team manager, Quality & Release Management",,true,USR-000,2026-09-28T08:00:00Z,USR-000,2026-09-28T08:00:00Z,1,,tm.t8,true,false
+USR-019,"Team manager, Reliability & Operations",,true,USR-000,2026-09-28T08:00:00Z,USR-000,2026-09-28T08:00:00Z,1,,tm.t9,true,false
+USR-020,"Team manager, Security & Compliance",,true,USR-000,2026-09-28T08:00:00Z,USR-000,2026-09-28T08:00:00Z,1,,tm.t10,true,false
+USR-021,"Team manager, Content & Digital Assets (from 22 Feb)",,true,USR-000,2026-09-28T08:00:00Z,USR-000,2026-09-28T08:00:00Z,1,,tm.t3.2,true,false
+USR-030,"Portfolio manager, engineering teams",,true,USR-000,2026-09-28T08:00:00Z,USR-000,2026-09-28T08:00:00Z,1,,pfm.engineering,true,false
+USR-031,"Leadership, engineering",,true,USR-000,2026-09-28T08:00:00Z,USR-000,2026-09-28T08:00:00Z,1,,lead.engineering,true,false
+USR-032,"Project manager, Search and Merchandising",,true,USR-000,2026-09-28T08:00:00Z,USR-000,2026-09-28T08:00:00Z,1,,pjm.t6,true,false

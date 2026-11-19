@@ -41,7 +41,7 @@ const addDays = (d, n) => {
   let days = 0,
     maxDiff = 0;
   for (const r of bundle.resources) {
-    for (let d = "2027-01-01"; d <= "2027-06-30"; d = addDays(d, 1)) {
+    for (let d = "2026-09-18"; d <= "2027-03-17"; d = addDays(d, 1)) {
       const old = assignments
         .filter((a) => a.resource_id === r.id && a.effective_from <= d && a.effective_to >= d)
         .reduce((s, a) => s + a.effort_fraction * 8, 0);
@@ -103,15 +103,15 @@ const addDays = (d, n) => {
 // 5. Helpers on hand-made rows (18 Sep, 36:37: 20 h to project A and 20 h to
 //    project B is 100 %; 34:39 to 35:09: assigned, unassigned, away).
 {
-  const person = { id: "P1", availability: [{ from: "2027-03-10", to: "2027-03-10", fraction: 0, reason: "PTO" }] };
-  const week = Array.from({ length: 7 }, (_, i) => addDays("2027-03-08", i)); // Mon 8 Mar to Sun 14 Mar
+  const person = { id: "P1", availability: [{ from: "2026-11-25", to: "2026-11-25", fraction: 0, reason: "PTO" }] };
+  const week = Array.from({ length: 7 }, (_, i) => addDays("2026-11-23", i)); // Mon 23 Nov to Sun 29 Nov
   const two = [
-    { person_id: "P1", project_id: "A", hours_per_week: 40, from: "2027-03-01", to: "2027-03-31" },
-    { person_id: "P1", project_id: "B", hours_per_week: 20, from: "2027-03-01", to: "2027-03-31" },
+    { person_id: "P1", project_id: "A", hours_per_week: 40, from: "2026-11-16", to: "2026-12-16" },
+    { person_id: "P1", project_id: "B", hours_per_week: 20, from: "2026-11-16", to: "2026-12-16" },
   ];
   const monFri = (d) => ![0, 6].includes(new Date(d + "T12:00:00Z").getUTCDay());
   const availabilityOn = (p, d) => p.availability.find((a) => a.from <= d && a.to >= d) || null;
-  assert.equal(hoursOnDay(two, "P1", "2027-03-09"), 12, "40 h + 20 h a week is 12 h a day");
+  assert.equal(hoursOnDay(two, "P1", "2026-11-24"), 12, "40 h + 20 h a week is 12 h a day");
   ok(true, "hoursOnDay sums the person's projects");
   assert.deepEqual(projectsOf(two, "P1", week), ["A", "B"]);
   ok(true, "projectsOf lists both projects in the week");
@@ -120,7 +120,7 @@ const addDays = (d, n) => {
   assert.equal(projectHours(two, person, "B", week, monFri, availabilityOn), 16);
   ok(true, "a day away carries no hours, weekends carry none");
   // A row that ends mid-week counts only the days inside it (Mon to Wed).
-  const partial = [{ person_id: "P1", project_id: "A", hours_per_week: 40, from: "2027-03-01", to: "2027-03-10" }];
+  const partial = [{ person_id: "P1", project_id: "A", hours_per_week: 40, from: "2026-11-16", to: "2026-11-25" }];
   assert.equal(allocationHours(partial[0], { id: "P1", availability: [] }, week, monFri, () => null), 24);
   ok(true, "a week that straddles a row's end counts only the days inside it");
   assert.equal(rowsInWeek(partial, "P1", week.map((d) => addDays(d, 7))).length, 0);
@@ -130,16 +130,16 @@ const addDays = (d, n) => {
   // deriveAllocations on a tiny input: two assignments that overlap for two days.
   const rs = [{ id: "R1", team_id: "TM-01" }];
   const as = [
-    { assignment_id: "A1", resource_id: "R1", effective_from: "2027-01-04", effective_to: "2027-01-08", effort_fraction: 0.5, archived_at: "" },
-    { assignment_id: "A2", resource_id: "R1", effective_from: "2027-01-07", effective_to: "2027-01-12", effort_fraction: 0.5, archived_at: "" },
+    { assignment_id: "A1", resource_id: "R1", effective_from: "2026-09-21", effective_to: "2026-09-25", effort_fraction: 0.5, archived_at: "" },
+    { assignment_id: "A2", resource_id: "R1", effective_from: "2026-09-24", effective_to: "2026-09-29", effort_fraction: 0.5, archived_at: "" },
   ];
   const d = deriveAllocations(rs, as);
   assert.deepEqual(
     d.map((r) => [r.from, r.to, r.hours_per_week, r.assignment_ids.join("+")]),
     [
-      ["2027-01-04", "2027-01-06", 20, "A1"],
-      ["2027-01-07", "2027-01-08", 40, "A1+A2"],
-      ["2027-01-09", "2027-01-12", 20, "A2"],
+      ["2026-09-21", "2026-09-23", 20, "A1"],
+      ["2026-09-24", "2026-09-25", 40, "A1+A2"],
+      ["2026-09-26", "2026-09-29", 20, "A2"],
     ],
   );
   ok(true, "overlapping assignments become three traceable runs");
@@ -151,11 +151,11 @@ const addDays = (d, n) => {
 //    people win, and a team with nobody named keeps its team-level hours.
 {
   const projects = [
-    { id: "launch-f", isBaseline: true, start: "2027-01-11", target: "2027-04-23" },
+    { id: "launch-f", isBaseline: true, start: "2026-09-28", target: "2027-01-08" },
     {
       id: "project-1",
-      start: "2027-03-08",
-      target: "2027-04-30",
+      start: "2026-11-23",
+      target: "2027-01-15",
       plan: { search: { people: { "RS-0020": 20, "RS-0021": 10 }, hours: 30 } },
     },
   ];
@@ -164,8 +164,8 @@ const addDays = (d, n) => {
   const plan = rows.filter((r) => r.source === "PLAN"),
     teamLevel = rows.filter((r) => r.source === "TEAM_LEVEL");
   assert.deepEqual(plan.map((r) => [r.person_id, r.hours_per_week, r.from, r.to]), [
-    ["RS-0020", 20, "2027-03-08", "2027-04-30"],
-    ["RS-0021", 10, "2027-03-08", "2027-04-30"],
+    ["RS-0020", 20, "2026-11-23", "2027-01-15"],
+    ["RS-0021", 10, "2026-11-23", "2027-01-15"],
   ]);
   ok(true, "named people become PLAN rows dated over the project");
   assert.deepEqual(teamLevel.map((r) => [r.project_id, r.functional_team_id, r.hours_per_week]), [
@@ -181,8 +181,8 @@ const addDays = (d, n) => {
   assert.equal(standingTeamHours(rows, "qa"), 16);
   assert.equal(standingTeamHours(rows, "pricing"), 8);
   ok(true, "standingTeamHours reproduces the old team-level figure");
-  assert.equal(hoursOnDay(rows, "RS-0020", "2027-03-10"), 4, "20 h a week is 4 h a day on the plan's dates");
-  assert.equal(hoursOnDay(rows, "RS-0020", "2027-03-05"), 0, "nothing before the project starts");
+  assert.equal(hoursOnDay(rows, "RS-0020", "2026-11-25"), 4, "20 h a week is 4 h a day on the plan's dates");
+  assert.equal(hoursOnDay(rows, "RS-0020", "2026-11-20"), 0, "nothing before the project starts");
   ok(true, "PLAN rows count for the person only inside the project's dates");
 }
 
@@ -204,18 +204,18 @@ const addDays = (d, n) => {
 //    launch takes 40 h from the second week of the window.
 {
   const rows = [
-    { person_id: "P1", project_id: "launch-f", hours_per_week: 20, from: "2027-03-01", to: "2027-03-07", source: "DERIVED_FROM_ASSIGNMENTS" },
-    { person_id: "P1", project_id: "launch-f", hours_per_week: 40, from: "2027-03-08", to: "2027-04-23", source: "DERIVED_FROM_ASSIGNMENTS" },
-    { person_id: "P1", project_id: "project-9", hours_per_week: 10, from: "2027-05-01", to: "2027-05-31", source: "PLAN" },
-    { person_id: "P1", project_id: "project-7", hours_per_week: 5, from: "2027-03-08", to: "2027-04-30", source: "PLAN" },
+    { person_id: "P1", project_id: "launch-f", hours_per_week: 20, from: "2026-11-16", to: "2026-11-22", source: "DERIVED_FROM_ASSIGNMENTS" },
+    { person_id: "P1", project_id: "launch-f", hours_per_week: 40, from: "2026-11-23", to: "2027-01-08", source: "DERIVED_FROM_ASSIGNMENTS" },
+    { person_id: "P1", project_id: "project-9", hours_per_week: 10, from: "2027-01-16", to: "2027-02-15", source: "PLAN" },
+    { person_id: "P1", project_id: "project-7", hours_per_week: 5, from: "2026-11-23", to: "2027-01-15", source: "PLAN" },
   ];
-  const w = { from: "2027-03-08", to: "2027-04-30" };
+  const w = { from: "2026-11-23", to: "2027-01-15" };
   const load = standingLoad(rows, "P1", w, 40, "project-new");
   assert.equal(load.assigned, 45, "peak launch week (40) plus the overlapping plan (5)");
   assert.equal(load.free, 0);
   assert.deepEqual(load.projects.sort(), ["launch-f", "project-7"], "the May plan is outside the window");
   ok(true, "standingLoad reads the peak week inside the window and the overlapping plans");
-  const early = standingLoad(rows, "P1", { from: "2027-03-01", to: "2027-03-05" }, 40, null);
+  const early = standingLoad(rows, "P1", { from: "2026-11-16", to: "2026-11-20" }, 40, null);
   assert.equal(early.assigned, 20, "a window before the launch ramps up sees 20 h");
   ok(true, "a window before the ramp-up sees the lower figure");
   const excl = standingLoad(rows, "P1", w, 40, "project-7");

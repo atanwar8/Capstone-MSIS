@@ -239,3 +239,12 @@ Aryan asked to take the proof of concept to the cloud: "frontend Vercel, backend
 | Who can reach it | A public link. The demo sign-in is still not authentication, so anyone with the link acts as any persona on synthetic data; the data is reset by reseeding | D11 (the old "do not deploy where others can reach it" limit) | Decided by Aryan for the demo; Aneesh to confirm |
 | Assistant keys | A visitor's own OpenAI-compatible address, model and key, kept in their browser tab only and sent per request; never stored, logged or returned; HTTPS to a public host only, no redirects. The assistant still only proposes | D12 | Built: `services/assistant.py`, `tests/test_assistant.py` |
 | Analytics | Vercel Web Analytics (page views, no cookies, nothing from the workspace) | — | Built: `ripple-ui/src/main.tsx` |
+
+## The demo calendar and absences (decided by Aryan, 19 Nov 2026)
+
+Aryan, the product owner since Aneesh left, after a live demo in which Lena Fischer was marked away and the forecast did not move: "it's very confusing for us to go in the future … change the dates to today", and "when someone is recorded absent … we need to move the forecast itself automatically. If we are able to find a cover … it changes back to how much cover we found."
+
+| Item | Decision | Rule | State |
+|---|---|---|---|
+| Calendar | Every synthetic date moves back 15 weeks (AM-35 in `ripple-data-foundation-v0.3/scripts/upgrade_pkg0002_to_pkg0003.py`): work from 28 Sep 2026, snapshot Fri 20 Nov 2026, go-live Fri 8 Jan 2027. Planned ends that fell on Thanksgiving, Christmas or New Year's Day are on the working day before; C-25 opens on 4 Dec under an approved phase-window exception (APR-0051) so the QA window stays as long as its build (CN-0004). ASM-0041 and ASM-0042 supersede ASM-0001 (dates disjoint from the capstone's autumn; Aryan accepted the overlap, the workspace stays labelled synthetic) and ASM-0007 (no holidays). | D01, D10 | Built |
+| Absences move the forecast | A recorded absence moves the forecast by itself: the absent person's planned hours on the days away wait until they are back, unless cover is found. Cover is never automatic: it comes from a staffing request the Assistant raises and a manager accepts, and only the accepted hours count. The What-if can also preview an absence before it is recorded. | D07 amended (forecasts move without the program manager's apply for absences only), D02, D12 | Building |

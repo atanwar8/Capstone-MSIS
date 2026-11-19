@@ -2368,7 +2368,7 @@ function Workload({ p, state, showTeam, me, openPerson }: any) {
    */
   const ownTeam = () =>
     (me?.view === "P2" && me.teams.find((id) => p.teamIds.includes(id))) || "all";
-  const [week, setWeek] = useState("2027-03-01"),
+  const [week, setWeek] = useState("2026-11-16"),
     [selected, setSelected] = useState(ownTeam);
   useEffect(() => setSelected(ownTeam()), [me?.id]);
   const dates = Array.from({ length: 7 }, (_, i) => M.addDays(week, i)),

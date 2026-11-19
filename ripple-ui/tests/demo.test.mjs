@@ -82,13 +82,14 @@ const throwsWith = (fn, re, msg) => {
 
 /* ---------------------------------------------------------------- 1. round-13 rules */
 
-// The C-21 → 2 Apr case of the demo script, as the service previews it.
+// The C-21 → 18 Dec case, as the service previews it on the AM-35 calendar (the test
+// exit crosses New Year's Day, so the cutover ends 18 Jan).
 const c21 = [
-  { id: "C-26", after: "2027-04-30" },
-  { id: "C-28", after: "2027-05-14" },
-  { id: "C-31", after: "2027-05-12" },
-  { id: "C-32", after: "2027-04-23" },
-  { id: "C-25.5", after: "2027-04-23" },
+  { id: "C-26", after: "2027-01-18" },
+  { id: "C-28", after: "2027-02-01" },
+  { id: "C-31", after: "2027-01-31" },
+  { id: "C-32", after: "2027-01-11" },
+  { id: "C-25.5", after: "2027-01-11" },
 ];
 const c21Driver = { "C-32": "C-21", "C-25.5": "C-21", "C-26": "C-25.5", "C-28": "C-26", "C-31": "C-26" };
 {
@@ -97,30 +98,30 @@ const c21Driver = { "C-32": "C-21", "C-25.5": "C-21", "C-26": "C-25.5", "C-28": 
   ok(w[0].map((c) => c.id).sort().join() === "C-25.5,C-32", "C-21: ripple 1 is the security review and the test exit");
   ok(w[1].map((c) => c.id).join() === "C-26", "C-21: ripple 2 is the cutover");
   ok(w[2].map((c) => c.id).join() === "C-31,C-28", "C-21: ripple 3 is post-launch, sorted by date");
-  ok(R.goLiveIndex(w, "2027-04-30") === 2, "C-21: go-live sits after the cutover, before post-launch work");
+  ok(R.goLiveIndex(w, "2027-01-18") === 2, "C-21: go-live sits after the cutover, before post-launch work");
 }
-// The C-05 → 17 Mar case: a four-deep chain.
+// The C-05 → 2 Dec case: a four-deep chain.
 {
   const affected = [
-    { id: "C-26", after: "2027-04-28" },
-    { id: "C-28", after: "2027-05-12" },
-    { id: "C-31", after: "2027-05-11" },
-    { id: "C-25.4", after: "2027-04-21" },
-    { id: "C-16", after: "2027-03-31" },
-    { id: "C-17", after: "2027-03-31" },
+    { id: "C-26", after: "2027-01-13" },
+    { id: "C-28", after: "2027-01-27" },
+    { id: "C-31", after: "2027-01-26" },
+    { id: "C-25.4", after: "2027-01-06" },
+    { id: "C-16", after: "2026-12-16" },
+    { id: "C-17", after: "2026-12-16" },
   ];
   const drv = { "C-16": "C-05", "C-17": "C-05", "C-25.4": "C-16", "C-26": "C-25.4", "C-28": "C-26", "C-31": "C-26" };
   const w = R.rippleWaves(affected, drv);
   ok(w.length === 4 && w[0].length === 2 && w[3].length === 2, "C-05: four waves, two items first and last");
-  ok(R.goLiveIndex(w, "2027-04-28") === 3, "C-05: go-live after the third wave");
+  ok(R.goLiveIndex(w, "2027-01-13") === 3, "C-05: go-live after the third wave");
 }
-ok(R.rippleWaves([], {}).length === 0 && R.goLiveIndex([], "2027-04-23") === 0, "nothing moves: no waves, go-live straight after the change");
+ok(R.rippleWaves([], {}).length === 0 && R.goLiveIndex([], "2027-01-08") === 0, "nothing moves: no waves, go-live straight after the change");
 ok(R.rippleWaves([{ id: "a", after: "x" }], { a: "not-moved" }).length === 1, "a driver outside the moved set starts a chain");
 {
   const loop = R.rippleWaves([{ id: "a", after: "1" }, { id: "b", after: "2" }], { a: "b", b: "a" });
   ok(loop.flat().length === 2, "a loop in the drivers cannot hang the trace and loses nothing");
 }
-ok(R.goLiveIndex([[{ id: "x", after: "2027-06-01" }]], "2027-04-23") === 0, "only post-launch work: go-live first");
+ok(R.goLiveIndex([[{ id: "x", after: "2027-02-16" }]], "2027-01-08") === 0, "only post-launch work: go-live first");
 
 // The map's reach, on the shape of the launch around Platform.
 {
@@ -171,10 +172,10 @@ const employeeRows = M.teams.flatMap((t) =>
     return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), m };
   };
   const b = store();
-  ok(reseeded(b, "2027-03-05T09:00:00") === true, "a browser's first look at the data starts it clean");
-  ok(reseeded(b, "2027-03-05T09:00:00") === false, "the same data: the browser keeps its requests");
-  ok(reseeded(b, "2027-03-05T09:00:00") === false, "every later reload keeps them too");
-  ok(reseeded(b, "2027-03-05T09:00:31") === true && b.m.get(SEED_KEY) === "2027-03-05T09:00:31", "after a reset: forget, and remember the new seed");
+  ok(reseeded(b, "2026-11-20T09:00:00") === true, "a browser's first look at the data starts it clean");
+  ok(reseeded(b, "2026-11-20T09:00:00") === false, "the same data: the browser keeps its requests");
+  ok(reseeded(b, "2026-11-20T09:00:00") === false, "every later reload keeps them too");
+  ok(reseeded(b, "2026-11-20T09:00:31") === true && b.m.get(SEED_KEY) === "2026-11-20T09:00:31", "after a reset: forget, and remember the new seed");
   ok(reseeded(b, undefined) === false && reseeded(b, "") === false, "the offline build (no value) never clears anything");
   ok(reseeded(null, "x") === false, "no storage: nothing to clear");
   const broken = { getItem: () => { throw new Error("blocked"); }, setItem: () => {} };
@@ -183,22 +184,22 @@ const employeeRows = M.teams.flatMap((t) =>
 
 // The What-if in the browser's engine (offline build, builder): any date on any
 // open deliverable keeps the checkpoints in order (19 Nov 2026: C-25 "Test exit
-// achieved" moved to 19 May left go-live on 23 Apr, before release readiness).
+// achieved" moved to 3 Feb left go-live on 8 Jan, before release readiness).
 {
   const launch = M.LIVE_DATA.projects.find((p) => p.id === "LI-0001") || M.LIVE_DATA.projects[0];
   const data = launch.data, RI = window.RippleImpact;
   const c25 = data.commitments.find((c) => c.label === "C-25");
-  const r = RI.simulate(data, c25.id, "2027-05-19");
+  const r = RI.simulate(data, c25.id, "2027-02-03");
   const g = Object.fromEntries(r.gates.map((x) => [x.name, x.after]));
-  ok(g["Release readiness"] >= "2027-05-19" && g["Go / No-go"] >= "2027-05-19", "C-25 to May 19: Release readiness and Go / No-go follow");
-  ok(r.launchAfter >= "2027-05-19", "C-25 to May 19: go-live no longer comes before release readiness");
+  ok(g["Release readiness"] >= "2027-02-03" && g["Go / No-go"] >= "2027-02-03", "C-25 to Feb 3: Release readiness and Go / No-go follow");
+  ok(r.launchAfter >= "2027-02-03", "C-25 to Feb 3: go-live no longer comes before release readiness");
   const planned = Object.fromEntries(data.milestones.map((m) => [m.id, m.planned_date]));
   const open = data.commitments.filter((c) => !["DELIVERED", "CLOSED", "CANCELLED"].includes(c.state));
   let answers = 0, inOrder = true, neverEarlier = true;
   for (const c of open) {
     const end = c.latest_update?.forecast || c.planned_end;
     const dates = [M.addDays(end, -10), M.addDays(end, 1), M.addDays(end, 7), M.addDays(end, 30), M.addDays(end, 90),
-      "2027-03-13", "2027-05-31", "2026-12-01", "2028-01-03"].sort();
+      "2026-11-28", "2026-12-25", "2026-09-01", "2028-01-03"].sort();
     let previous = null;
     for (const d of dates) {
       const s = RI.simulate(data, c.id, d);
@@ -213,8 +214,8 @@ const employeeRows = M.teams.flatMap((t) =>
 }
 
 // Plain-words reasons.
-ok(M.plainReason("Open blocker: Indexing cannot start; Forecast 2027-03-10 past planned end 2027-02-26") === "Indexing cannot start", "a blocker wins");
-ok(M.plainReason("Forecast 2027-03-10 past planned end 2027-02-26; Feeds overdue gate G2A") === "Forecast Mar 10, 12 days after plan", "a late forecast in days");
+ok(M.plainReason("Open blocker: Indexing cannot start; Forecast 2026-11-25 past planned end 2026-11-13") === "Indexing cannot start", "a blocker wins");
+ok(M.plainReason("Forecast 2026-11-25 past planned end 2026-11-13; Feeds overdue gate G2A") === "Forecast Nov 25, 12 days after plan", "a late forecast in days");
 ok(M.plainReason("Open risk: Senior engineer on leave; junior substituted") === "Senior engineer on leave; junior substituted", "a risk keeps its own semicolon");
 ok(M.plainReason("Feeds overdue gate G2A") === "Feeds overdue checkpoint G2A", "gates are checkpoints");
 ok(M.plainReason("") === "" && M.plainReason(undefined) === "", "no reason, no text");
@@ -229,9 +230,9 @@ ok(M.plainReason("") === "" && M.plainReason(undefined) === "", "no reason, no t
 
 const maya = M.people.find((p) => p.view === "P1");
 const HOLIDAYS = new Set(M.LIVE_DATA.calendars.MON_FRI.holidays);
-ok(HOLIDAYS.has("2027-05-31"), "Memorial Day 2027 is a company holiday in the service's calendar");
+ok(HOLIDAYS.has("2026-12-25") && HOLIDAYS.has("2026-11-26") && HOLIDAYS.has("2027-01-01"), "Thanksgiving, Christmas and New Year's Day are company holidays in the service's calendar");
 const delivery = M.teams.map((t) => t.id).filter((id) => !["qa", "security", "release"].includes(id));
-const draft = (name, nodes, edges, target = "2027-04-05") => ({
+const draft = (name, nodes, edges, target = "2026-12-21") => ({
   name,
   target,
   nodes: nodes.map((id, i) => ({ id, x: 60 + (i % 3) * 255, y: 70 + Math.floor(i / 3) * 160 })),
@@ -253,7 +254,7 @@ for (const t of delivery.filter((t) => !["platform", "experience"].includes(t)))
   d.edges.push(["platform", t]);
   cases.push([`PHP patch with a fifth team (${t})`, d]);
 }
-for (const target of ["2027-04-19", "2027-05-31", "2027-08-30"]) {
+for (const target of ["2027-01-04", "2026-12-25", "2027-05-17"]) {
   const d = php();
   d.target = target;
   cases.push([`PHP patch with target ${target}`, d]);
@@ -264,8 +265,8 @@ for (let i = 0; i < delivery.length; i++)
 {
   const all = M.teams.map((t) => t.id).filter((id) => id !== "release"),
     chain = all.slice(1).map((id, i) => [all[i], id]);
-  cases.push(["all thirteen teams in one chain (Release added)", draft("Everyone", all, chain, "2027-06-28")]);
-  cases.push(["a star: Security hands to every delivery team", draft("Star", ["security", ...delivery], delivery.map((t) => ["security", t]), "2027-05-17")]);
+  cases.push(["all thirteen teams in one chain (Release added)", draft("Everyone", all, chain, "2027-03-15")]);
+  cases.push(["a star: Security hands to every delivery team", draft("Star", ["security", ...delivery], delivery.map((t) => ["security", t]), "2027-02-01")]);
   cases.push(["the gate teams first: Q&A before Platform", draft("QA first", ["qa", "platform", "experience"], [["qa", "platform"], ["platform", "experience"]])]);
 }
 
@@ -311,7 +312,7 @@ throwsWith(
   /Connect every team/,
   "a team left unconnected is refused",
 );
-throwsWith(() => M.createProject({ ...php(), target: "2027-03-29" }, maya, {}), /four weeks/, "a target under four weeks is refused");
+throwsWith(() => M.createProject({ ...php(), target: "2026-12-14" }, maya, {}), /four weeks/, "a target under four weeks is refused");
 ok(M.createsCycle([["security", "platform"], ["platform", "qa"]], "qa", "security"), "a handoff that would close a loop is detected (the canvas refuses it)");
 
 /* ---------------------------------------------------------------- 4. the payloads for the service */

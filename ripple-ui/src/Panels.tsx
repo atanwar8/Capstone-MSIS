@@ -935,11 +935,17 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
       endOf = (cid) => ends[cid] || byId[cid]?.forecast?.end || byId[cid]?.planned_end,
       waitsFor = (cid, lag = 0) =>
         `waits for ${byId[cid].label}, now ends ${M.fmt(endOf(cid))}${lag ? `, then a ${lag}-working-day lag` : ""}`,
-      byDeliverable = {};
+      byDeliverable = {},
+      // h81 (round 13): which moved deliverable drives each one, so the sheet
+      // can lay the moves out as a chain (the ripple trace below).
+      driver: Record<string, string> = {};
     for (const a of s.affected) {
       const dep = p.data.dependencies.find((d) => d.id === a.via),
         pred = dep && byId[dep.predecessor];
-      if (pred) byDeliverable[a.id] = waitsFor(pred.id, dep.lag_days);
+      if (pred) {
+        byDeliverable[a.id] = waitsFor(pred.id, dep.lag_days);
+        driver[a.id] = pred.id;
+      }
     }
     // schedule.sources is keyed by deliverable id (services/schedule.py), so
     // the moved set is its keys plus every affected deliverable.
@@ -967,7 +973,59 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
     // chain a path, so "no path" alone would not be true).
     const launchStays =
       (s.affected.length || gates.length) && s.launch_before === s.launch_after ? s.launch_after : null;
-    return { byDeliverable, gates, launchStays };
+    return { byDeliverable, gates, launchStays, driver, launchId: s.launch_milestone };
+  }, [result, p.data]);
+  /*
+   * h81 (A/B round 13, 19 Nov 2026): the ripple trace.
+   *
+   * WHY: the sheet listed the moved deliverables in the server's order (C-26
+   * Cutover first, C-32 Security review fourth), so the program manager had to
+   * rebuild the chain from the "waits for …" lines to see how one late
+   * deliverable reaches go-live. Ripple's whole claim is that chain (P1,
+   * 03_… §1: "who is affected, and through what?").
+   *
+   * HOW: each moved deliverable sits in the wave of its driver plus one: wave 1
+   * waits directly on the changed deliverable, wave 2 waits on wave 1, and so
+   * on (the driver is the server's driving dependency, schedule.affected[].via,
+   * read in `why` above). The trace ends at go-live. Offline, where the preview
+   * gives no driver, every move is wave 1. Same server values; nothing is
+   * recomputed or stored (I-13).
+   */
+  const trace = useMemo(() => {
+    if (!result) return [];
+    const moved = new Set(result.affected.map((a) => a.id)),
+      drv = why?.driver || {},
+      memo: Record<string, number> = {},
+      wave = (cid: string, depth = 0): number => {
+        if (memo[cid]) return memo[cid];
+        const d = drv[cid];
+        // A driver outside the moved set (or a loop, guarded by depth) starts a chain.
+        return (memo[cid] = !d || !moved.has(d) || depth > 50 ? 1 : wave(d, depth + 1) + 1);
+      },
+      waves: any[][] = [];
+    for (const a of result.affected) (waves[wave(a.id) - 1] ||= []).push(a);
+    return waves.filter(Boolean).map((g) => g.slice().sort((x, y) => String(x.after).localeCompare(String(y.after))));
+  }, [result, why]);
+  // The one-sentence answer above the numbers: what moves, how far, and go-live.
+  const headline = useMemo(() => {
+    if (!result) return null;
+    const src = p.data.commitments.find((c) => c.id === result.source),
+      n = result.affected.length,
+      teams = new Set(result.affected.map((a) => a.teamId)).size,
+      shift = M.days(result.launchBefore, result.launchAfter);
+    return {
+      lead: `Moving ${src?.label || "this deliverable"} to ${M.fmt(result.newForecast)}`,
+      moves: n
+        ? `moves ${n} more deliverable${n === 1 ? "" : "s"} across ${teams} team${teams === 1 ? "" : "s"}`
+        : "is absorbed by slack: nothing downstream moves",
+      launch:
+        shift > 0
+          ? `go-live slips ${shift} day${shift === 1 ? "" : "s"}, to ${M.fmt(result.launchAfter)}`
+          : shift < 0
+            ? `go-live comes ${-shift} day${shift === -1 ? "" : "s"} earlier, to ${M.fmt(result.launchAfter)}`
+            : `go-live holds at ${M.fmt(result.launchAfter)}`,
+      late: shift > 0,
+    };
   }, [result, p.data]);
   const canSeeCost = M.can(me, "see_cost"),
     ownerTeam = p.data.commitments.find((c) => c.id === id)?.owner_team_id,
@@ -1265,6 +1323,13 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
           </div>
           {result && (
             <>
+              {/* h81 (round 13): the answer in one sentence, before the numbers. */}
+              {headline && (
+                <p className="scenario-headline" aria-live="polite">
+                  {headline.lead} {headline.moves}, and{" "}
+                  <b className={headline.late ? "late" : ""}>{headline.launch}</b>.
+                </p>
+              )}
               <div className="scenario-stats">
                 <Card>
                   <small>Connected changes</small>
@@ -1282,35 +1347,129 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                 </Card>
               </div>
               <Guardrail p={p} result={result} hardStop={hardStop} bufferPolicy={bufferPolicy} />
+              {/*
+                h81 (round 13): the ripple trace replaces the flat "Downstream
+                impact" list. The changed deliverable first, then each wave of
+                work that waits on the wave above, then go-live. The rows are the
+                same rows, with the same "waits for …" reason (h41).
+              */}
               <Head
-                title="Downstream impact"
+                title="The ripple"
                 subtitle={
                   result.affected.length
-                    ? "Changes after available slack is used"
+                    ? "Each wave waits on the one above it; slack is used before a date moves"
                     : "The change is absorbed without downstream date changes"
                 }
               />
-              {result.affected.map((c) => (
-                <div className="impact-row" key={c.id}>
-                  <div>
-                    <strong>{c.label ? `${c.label} ${c.name}` : c.name}</strong>
-                    <small>{M.team(c.teamId)?.name}</small>
-                    {why?.byDeliverable[c.id] && <small className="reason">{why.byDeliverable[c.id]}</small>}
-                  </div>
-                  <span>
-                    {M.fmt(c.before)} → {M.fmt(c.after)}
-                    <small className="amber">
-                      {c.days > 0 ? "+" : ""}
-                      {c.days} days
-                      {c.workingDays != null ? ` · ${c.workingDays > 0 ? "+" : ""}${c.workingDays} working` : ""}
-                    </small>
-                  </span>
-                </div>
-              ))}
-              {why && (why.gates.length > 0 || why.launchStays) && (
+              {(() => {
+                const src = p.data.commitments.find((c) => c.id === result.source),
+                  srv = result.server?.schedule?.sources?.[result.source],
+                  srcBefore = srv?.before || result.before?.[result.source]?.end,
+                  srcDays = srv?.calendar_days ?? (srcBefore ? M.days(srcBefore, result.newForecast) : null),
+                  shift = M.days(result.launchBefore, result.launchAfter),
+                  launchGate = result.gates?.find?.((g) => g.id === why?.launchId),
+                  // Go-live sits after the last wave with work ending by the
+                  // launch; later waves (post-launch reviews) follow it.
+                  liveAt = trace.reduce(
+                    (at, g, i) => (g.some((c) => String(c.after) <= String(result.launchAfter)) ? i + 1 : at),
+                    0,
+                  ),
+                  row = (c, reason?: string) => (
+                    <div className="impact-row" key={c.id}>
+                      <div>
+                        <strong>{c.label ? `${c.label} ${c.name}` : c.name}</strong>
+                        <small>{M.team(c.teamId)?.name}</small>
+                        {reason && <small className="reason">{reason}</small>}
+                      </div>
+                      <span>
+                        {M.fmt(c.before)} → {M.fmt(c.after)}
+                        <small className="amber">
+                          {c.days > 0 ? "+" : ""}
+                          {c.days} days
+                          {c.workingDays != null ? ` · ${c.workingDays > 0 ? "+" : ""}${c.workingDays} working` : ""}
+                        </small>
+                      </span>
+                    </div>
+                  ),
+                  // One wave of the trace: its number, what it waits on, its rows.
+                  wave = (group: any[], i: number, order: number, afterLive = false) => (
+                    <li className="ripple-step" key={i} style={{ ["--wave" as any]: order }}>
+                      <span className="ripple-dot" aria-hidden="true">
+                        {i + 1}
+                      </span>
+                      <div className="ripple-step-body">
+                        <small className="ripple-eyebrow">
+                          Ripple {i + 1} · waits on {i === 0 ? src?.label || "the change" : `ripple ${i}`}
+                          {afterLive ? " · after go-live" : ""}
+                        </small>
+                        {group.map((c) => row(c, why?.byDeliverable[c.id]))}
+                      </div>
+                    </li>
+                  );
+                return (
+                  <ol className="ripple-trace">
+                    <li className="ripple-step source" style={{ ["--wave" as any]: 0 }}>
+                      <span className="ripple-dot" aria-hidden="true">
+                        <Icon name="GitBranch" size={12} />
+                      </span>
+                      <div className="ripple-step-body">
+                        <small className="ripple-eyebrow">The change</small>
+                        {src &&
+                          row({
+                            id: src.id,
+                            label: src.label,
+                            name: src.name,
+                            teamId: src.owner_team_id,
+                            before: srcBefore,
+                            after: result.newForecast,
+                            days: srcDays,
+                            workingDays: srv?.working_days,
+                          })}
+                      </div>
+                    </li>
+                    {trace.slice(0, liveAt).map((group, i) => wave(group, i, i + 1))}
+                    <li
+                      className={"ripple-step end" + (shift > 0 ? " late" : "")}
+                      style={{ ["--wave" as any]: liveAt + 1 }}
+                    >
+                      <span className="ripple-dot" aria-hidden="true">
+                        <Icon name="Flag" size={12} />
+                      </span>
+                      <div className="ripple-step-body">
+                        <small className="ripple-eyebrow">Go-live</small>
+                        <div className="impact-row">
+                          <div>
+                            <strong>{launchGate ? `${launchGate.label} ${launchGate.name}` : "Launch"}</strong>
+                            <small className="reason">
+                              {shift > 0
+                                ? `Waits for the last of the work above to finish`
+                                : "The moved work either does not lead to go-live or still ends in time for it"}
+                            </small>
+                          </div>
+                          <span>
+                            {shift ? (
+                              <>
+                                {M.fmt(result.launchBefore)} → {M.fmt(result.launchAfter)}
+                                <small className="amber">
+                                  {shift > 0 ? "+" : ""}
+                                  {shift} days
+                                </small>
+                              </>
+                            ) : (
+                              <>Holds {M.fmt(result.launchAfter)}</>
+                            )}
+                          </span>
+                        </div>
+                      </div>
+                    </li>
+                    {trace.slice(liveAt).map((group, j) => wave(group, liveAt + j, liveAt + j + 2, true))}
+                  </ol>
+                );
+              })()}
+              {why && why.gates.some((g) => g.id !== why.launchId) && (
                 <>
                   <Head title="Checkpoints" subtitle="Each checkpoint waits for the last of its work to finish" />
-                  {why.gates.map((g) => (
+                  {why.gates.filter((g) => g.id !== why.launchId).map((g) => (
                     <div className="impact-row" key={g.id}>
                       <div>
                         <strong>{g.title}</strong>
@@ -1326,17 +1485,7 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                       </span>
                     </div>
                   ))}
-                  {why.launchStays && (
-                    <div className="impact-row">
-                      <div>
-                        <strong>Launch</strong>
-                        <small className="reason">
-                          The moved work either does not lead to go-live or still ends in time for it
-                        </small>
-                      </div>
-                      <span>Stays {M.fmt(why.launchStays)}</span>
-                    </div>
-                  )}
+                  {/* h81: "Launch stays" is now the go-live step at the end of the ripple trace. */}
                 </>
               )}
               {why && (result.affected.length > 0 || why.gates.length > 0) && (

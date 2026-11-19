@@ -492,6 +492,8 @@ export default function App({
       }
     }),
     [reset, setReset] = useState(false),
+    // 19 Nov 2026: true while the service puts the demo back (Reset demo).
+    [resetting, setResetting] = useState(false),
     // P10: the handoff whose contract change is open in place on the
     // Dependencies tab (null = none).
     [openHandoff, setOpenHandoff] = useState<string | null>(null),
@@ -535,6 +537,15 @@ export default function App({
    * copy in a loop.
    */
   const fromStorage = React.useRef(false);
+  // 19 Nov 2026: after Reset demo reloads the page, say that it worked.
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem("ripple.demo.reset")) {
+        sessionStorage.removeItem("ripple.demo.reset");
+        toast.success("Demo reset: back to the starting point");
+      }
+    } catch {}
+  }, []);
   useEffect(() => {
     // Stage 3: against the backend only the viewer's layout choices are kept in
     // the browser (the facts live in the Ripple service); the offline build
@@ -1020,7 +1031,7 @@ export default function App({
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => setReset(true)}>
               <Icon name="RotateCcw" />
-              Reset demo changes
+              Reset demo
             </DropdownMenuItem>
             {onSignOut && (
               <DropdownMenuItem onSelect={onSignOut}>
@@ -1108,7 +1119,7 @@ export default function App({
                 onSignOut={onSignOut}
               />
               <div className="rv-account-utilities">
-                <button className="rv-btn ghost" onClick={() => setReset(true)}><Icon name="RotateCcw" size={15} />Reset demo changes</button>
+                <button className="rv-btn ghost" onClick={() => setReset(true)}><Icon name="RotateCcw" size={15} />Reset demo</button>
               </div>
             </AccountMenu>}
           </div>
@@ -2304,33 +2315,51 @@ export default function App({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Reset this demo?</DialogTitle>
+            {/*
+              19 Nov 2026 (product owner: "keep demo reset, so only the demo goes
+              away and we can start again"): connected, the service now puts the
+              data back to its starting point (POST /demo/reset, services/demo.py:
+              projects built, time off, schedules, staffing and applied what-ifs
+              are undone; the two original projects return as seeded), and this
+              browser's requests and layout are cleared. Everyone sees the reset.
+            */}
             <DialogDescription>
-              {M.LIVE
-                ? "This clears what is kept in this browser: the layout, time-off requests and staffing requests, so none are left. The records themselves live in the Ripple service; to restore them, run python -m app.cli reset-cloud in backend/ (docs/runbooks/reset-supabase.md)."
-                : "This removes projects and changes saved in this browser and restores the original launch data."}
+              Everything done in a demo is undone for everyone. Product launch and Search refresh return to their
+              starting point.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setReset(false)}>
+            <Button variant="outline" onClick={() => setReset(false)} disabled={resetting}>
               Cancel
             </Button>
             <Button
-              onClick={() => {
+              disabled={resetting}
+              onClick={async () => {
                 // 23 Oct 2026: time-off and staffing requests are kept in this
                 // browser in both builds (timeoff.ts, staffing.ts), so a reset
                 // before a demo clears them too and the demo starts with no requests.
-                clearRequests();
-                clearStaffing();
                 if (M.LIVE) {
+                  setResetting(true);
+                  try {
+                    await post("/demo/reset");
+                  } catch (e: any) {
+                    setResetting(false);
+                    toast.error(e?.message || "The demo could not be reset; nothing was changed");
+                    return;
+                  }
+                  clearRequests();
+                  clearStaffing();
                   try {
                     localStorage.removeItem("ripple.api.v1");
+                    sessionStorage.setItem("ripple.demo.reset", "1");
                   } catch {}
-                  setState((s) => ({ ...M.initial(), personaId: s.personaId, timeline: {}, draft: null, planNote: "" }));
-                  setReset(false);
-                  setPage("projects");
-                  toast.success("Layout and requests cleared");
+                  // A fresh start: the workspace is loaded again from the service.
+                  window.location.hash = "#/program";
+                  window.location.reload();
                   return;
                 }
+                clearRequests();
+                clearStaffing();
                 localStorage.removeItem("ripple.react.v4");
                 localStorage.removeItem("ripple.frontend.v3");
                 // Role views: people and time off added on the team page.
@@ -2341,7 +2370,7 @@ export default function App({
                 toast.success("Demo restored");
               }}
             >
-              Reset demo
+              {resetting ? "Resetting…" : "Reset demo"}
             </Button>
           </DialogFooter>
         </DialogContent>

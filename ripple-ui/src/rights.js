@@ -124,6 +124,9 @@ export function can(me, right, target) {
     // h39 (R6): the program manager maintains the assumptions (D12; the
     // server's PM_ONLY right of the same name, services/rights.py).
     case "edit_assumptions":
+    // 19 Nov 2026: Reset demo puts the workspace back to its starting point
+    // (the server's PM_ONLY right of the same name, services/demo.py).
+    case "reset_demo":
       return hasRole(me, "PROGRAM_MANAGER");
     // Budget and support decisions: leadership signs off (11 Sep, 24:44).
     case "approve_budget":

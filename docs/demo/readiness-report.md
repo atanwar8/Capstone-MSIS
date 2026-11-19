@@ -77,7 +77,7 @@ Restores every table exactly after a busy demo (three extra projects, time off, 
 
 | Suite | Result |
 |---|---|
-| Backend (`python -m pytest -q`) | **283 passed**: 126 rule, API, assistant, deployment and documentation tests + 157 demo tests |
+| Backend (`python -m pytest -q`) | **284 passed**: 127 rule, API, assistant, deployment and documentation tests + 157 demo tests |
 | Frontend (`npm test`) | **505 checks**: 110 earlier + 395 demo checks |
 | Type check, production build | clean |
 | Data package verification | 66 PASS / 0 FAIL / 0 WARN / 3 INFO and 67 / 0 / 2 / 1, as expected |

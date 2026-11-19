@@ -292,7 +292,7 @@ Approved 28 September 2026 ([`docs/backend-w4-w5/decisions.md`](docs/backend-w4-
 
 | Suite | Command | Result |
 |---|---|---|
-| Backend: rules, API, assistant, deployment, documentation | `cd backend && python -m pytest -q` | **283 passed** (126 + 157 demo tests) |
+| Backend: rules, API, assistant, deployment, documentation | `cd backend && python -m pytest -q` | **284 passed** (127 + 157 demo tests) |
 | Frontend: scheduling, allocation, rights, search, CSV, phases, layout, demo combinations | `cd ripple-ui && npm test` | **505 checks** (395 for the demo: 71 builder combinations) |
 | Type check and build | `npx tsc --noEmit && npm run build` | clean, built |
 | Data package | `python3 verification/verify_baseline.py`, `verify_semantics.py` | 66/0/0/3 and 67/0/2/1 (PASS/FAIL/WARN/INFO) |
@@ -355,7 +355,7 @@ Capstone-MSIS/
 ├── backend/                       FastAPI + SQLAlchemy + Alembic: every rule, right and write
 │   ├── app/                       api/ (routes, schemas) · services/ (one module per golden rule) · seed · cli
 │   ├── migrations/ · seeds/       the schema; overlays loaded with the data package
-│   └── tests/                     283 tests (SQLite, and Postgres on request); fixtures/ for the demo
+│   └── tests/                     284 tests (SQLite, and Postgres on request); fixtures/ for the demo
 ├── ripple-ui/                     React app: src/ (screens, roles/, api/), tests/, tools/
 ├── ripple-data-foundation-v0.3/   the synthetic data package (fourteen teams), model docs, verifiers
 ├── ripple-data-foundation-v0.2/   the ten-team package of 11 Sep (history, never edited)

@@ -1083,10 +1083,24 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
       launchAfter: r.schedule.launch_after,
       server: r,
     }),
-    livePreview = (report: boolean) =>
-      post(`/projects/${p.id}/scenarios/preview`, { changes: liveChanges(true) })
-        .then((r) => setResult(toResult(r)))
-        .catch((e) => report && toast.error(e.message));
+    /*
+     * Demo hardening (19 Nov 2026): only the newest preview may set the result.
+     * The preview runs 300 ms after each input (h09), and a date typed digit by
+     * digit passes through complete-looking years (0002, 0020, 0202, 2027), so
+     * several requests can be in flight; one answered late could overwrite the
+     * newest, and the sheet would show another scenario's go-live. (On 19 Nov,
+     * switching the deliverable and the date quickly once showed "Apr 26" for
+     * C-21 to Apr 2, where the server answers Apr 30; the cause was not pinned
+     * down, so this guard closes the race either way.) Each request takes a
+     * number; an answer that is not the latest one asked for is dropped.
+     */
+    livePreview = (report: boolean) => {
+      const ticket = ++previewSeq.current;
+      return post(`/projects/${p.id}/scenarios/preview`, { changes: liveChanges(true) })
+        .then((r) => ticket === previewSeq.current && setResult(toResult(r)))
+        .catch((e) => ticket === previewSeq.current && report && toast.error(e.message));
+    };
+  const previewSeq = useRef(0);
   /*
    * h11 (A/B round 2, re-specified by Aneesh 16 Sep 2026): the internal hard
    * stop read against the scenario's launch forecast. The constraint record is
@@ -1136,7 +1150,8 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
    * RippleImpact.simulate call, same result, nothing stored (I-13).
    */
   useEffect(() => {
-    if (!open || !id || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+    // A year still being typed (0202-04-02) is not a date to preview.
+    if (!open || !id || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date < "2000") return;
     const timer = setTimeout(() => {
       if (M.LIVE) return livePreview(false);
       try {

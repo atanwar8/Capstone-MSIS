@@ -964,10 +964,7 @@ export default function App({
           <Icon name="CircleHelp" size={14} />
           How to use this tool
         </button>
-        <div className="demo-note">
-          <i />
-          Demo workspace · Mar 5, 2027
-        </div>
+        {/* 19 Nov 2026 (product owner): the "Demo workspace · Mar 5, 2027" line is removed. */}
         {!onSignOut && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -1302,7 +1299,6 @@ export default function App({
               <Card>
                 <Head
                   title="Needs attention"
-                  subtitle={`${p.name} · blockers, escalations, disputes, contracts, gates, risks and acknowledgements`}
                 />
                 {/*
                   P10 (wireframe build, 17 Sep 2026; review R-09): the list of
@@ -1710,10 +1706,8 @@ export default function App({
                       </TableBody>
                     </Table>
                     <div className="card-foot">
-                      <span>
-                        <i className="live-dot" />
-                        Computed from team updates
-                      </span>
+                      {/* 19 Nov 2026 (product owner): "Computed from team updates" is removed. */}
+                      <span />
                       {/*
                         P11 (wireframe build, 17 Sep 2026): the link to the
                         check-in summary. The 17 Sep evaluation kept the
@@ -2827,10 +2821,7 @@ function CheckpointList({ p, state, me, update }: any) {
 function Timeline({ p, state, update, me, highlight, onClearHighlight }: any) {
   return (
     <Card className="timeline-card">
-      <Head
-        title="Launch timeline"
-        subtitle="Planned windows and current forecast dates"
-      >
+      <Head title="Launch timeline">
         <Badge variant="secondary">{p.data.phases.length} phases</Badge>
       </Head>
       <TimelineBoard p={p} state={state} update={update} highlight={highlight} onClearHighlight={onClearHighlight} />

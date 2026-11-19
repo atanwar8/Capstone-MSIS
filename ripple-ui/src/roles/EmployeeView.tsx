@@ -164,7 +164,7 @@ export default function EmployeeView({ session, onSignOut }: { session: Session;
           ))}
         {section === "timeline" && p && (
           <Card className="timeline-card employee-timeline">
-            <Head title="Timeline" subtitle={`${p.name} · planned phases and dates; click a phase to see its teams`} />
+            <Head title="Timeline" />
             <TimelineBoard key={p.id} p={p} state={state} update={() => {}} readOnly />
           </Card>
         )}

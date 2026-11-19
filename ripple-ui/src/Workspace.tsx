@@ -147,7 +147,6 @@ export function WorkspaceHub({ projects, onOpen, onBuild }: any) {
       <div className="page-heading">
         <div>
           <h1>All projects</h1>
-          <p>Open a project to see its overview, workload, timeline and dependencies.</p>
         </div>
         <Button variant="outline" onClick={onBuild}>
           <Icon name="SquarePlus" />

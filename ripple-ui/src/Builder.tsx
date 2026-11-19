@@ -971,7 +971,6 @@ export default function Builder({ me, onCreate, p, state, update }: any) {
       <div className="page-heading">
         <div>
           <h1>Build new project</h1>
-          <p>Add teams to the canvas and connect the handoffs between them.</p>
         </div>
         <div className="heading-actions builder-actions">
           <Button variant="outline" onClick={current}>
@@ -1274,10 +1273,6 @@ export default function Builder({ me, onCreate, p, state, update }: any) {
           <div className="card-head">
             <div>
               <h3>Resource plan</h3>
-              <p>
-                Create the project to ask each team for its plan. Team managers then name their people and weekly hours on
-                the project's Overview, and you accept each plan there.
-              </p>
             </div>
           </div>
         </Card>

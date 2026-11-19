@@ -1330,12 +1330,7 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
             Preview impact
             <Icon name="ArrowRight" />
           </Button>
-          <div className="permission-note">
-            <Icon name="Info" size={16} />
-            {M.LIVE
-              ? "Uses working-day dependencies (weekends and the six company holidays are skipped) and available schedule slack. Resource optimization is not included."
-              : "Uses calendar-day dependencies and available schedule slack. Resource optimization is not included."}
-          </div>
+          {/* 19 Nov 2026 (product owner): the scheduling-rule note is removed; the sheet shows results, not rules. */}
           {result && (
             <>
               {/* h81 (round 13): the answer in one sentence, before the numbers. */}
@@ -1368,19 +1363,12 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                 work that waits on the wave above, then go-live. The rows are the
                 same rows, with the same "waits for …" reason (h41).
               */}
-              <Head
-                title="The ripple"
-                subtitle={
-                  result.affected.length
-                    ? "Each wave waits on the one above it; slack is used before a date moves"
-                    : "The change is absorbed without downstream date changes"
-                }
-              />
+              {/* 19 Nov 2026 (product owner): no subtitle; the headline above says what moves. */}
+              <Head title="The ripple" />
               {(() => {
                 const src = p.data.commitments.find((c) => c.id === result.source),
                   srv = result.server?.schedule?.sources?.[result.source],
                   srcBefore = srv?.before || result.before?.[result.source]?.end,
-                  srcDays = srv?.calendar_days ?? (srcBefore ? M.days(srcBefore, result.newForecast) : null),
                   shift = M.days(result.launchBefore, result.launchAfter),
                   launchGate = result.gates?.find?.((g) => g.id === why?.launchId),
                   // Go-live sits after the last wave with work ending by the
@@ -1389,20 +1377,17 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                     (at, g, i) => (g.some((c) => String(c.after) <= String(result.launchAfter)) ? i + 1 : at),
                     0,
                   ),
-                  row = (c, reason?: string) => (
+                  // 19 Nov 2026 (product owner): a row is the deliverable, its team
+                  // and its dates; the "waits for …" line and the day counts are
+                  // removed (the wave a row sits in already says what it waits on).
+                  row = (c) => (
                     <div className="impact-row" key={c.id}>
                       <div>
                         <strong>{c.label ? `${c.label} ${c.name}` : c.name}</strong>
                         <small>{M.team(c.teamId)?.name}</small>
-                        {reason && <small className="reason">{reason}</small>}
                       </div>
                       <span>
                         {M.fmt(c.before)} → {M.fmt(c.after)}
-                        <small className="amber">
-                          {c.days > 0 ? "+" : ""}
-                          {c.days} days
-                          {c.workingDays != null ? ` · ${c.workingDays > 0 ? "+" : ""}${c.workingDays} working` : ""}
-                        </small>
                       </span>
                     </div>
                   ),
@@ -1417,7 +1402,7 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                           Ripple {i + 1} · waits on {i === 0 ? src?.label || "the change" : `ripple ${i}`}
                           {afterLive ? " · after go-live" : ""}
                         </small>
-                        {group.map((c) => row(c, why?.byDeliverable[c.id]))}
+                        {group.map((c) => row(c))}
                       </div>
                     </li>
                   );
@@ -1437,8 +1422,6 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                             teamId: src.owner_team_id,
                             before: srcBefore,
                             after: result.newForecast,
-                            days: srcDays,
-                            workingDays: srv?.working_days,
                           })}
                       </div>
                     </li>
@@ -1455,20 +1438,11 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                         <div className="impact-row">
                           <div>
                             <strong>{launchGate ? `${launchGate.label} ${launchGate.name}` : "Launch"}</strong>
-                            <small className="reason">
-                              {shift > 0
-                                ? `Waits for the last of the work above to finish`
-                                : "The moved work either does not lead to go-live or still ends in time for it"}
-                            </small>
                           </div>
                           <span>
                             {shift ? (
                               <>
                                 {M.fmt(result.launchBefore)} → {M.fmt(result.launchAfter)}
-                                <small className="amber">
-                                  {shift > 0 ? "+" : ""}
-                                  {shift} days
-                                </small>
                               </>
                             ) : (
                               <>Holds {M.fmt(result.launchAfter)}</>
@@ -1483,35 +1457,20 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
               })()}
               {why && why.gates.some((g) => g.id !== why.launchId) && (
                 <>
-                  <Head title="Checkpoints" subtitle="Each checkpoint waits for the last of its work to finish" />
+                  {/* 19 Nov 2026 (product owner): name and dates only, like the trace. */}
+                  <Head title="Checkpoints" />
                   {why.gates.filter((g) => g.id !== why.launchId).map((g) => (
                     <div className="impact-row" key={g.id}>
                       <div>
                         <strong>{g.title}</strong>
-                        {g.reason && <small className="reason">{g.reason}</small>}
                       </div>
                       <span>
                         {M.fmt(g.before)} → {M.fmt(g.after)}
-                        <small className="amber">
-                          {g.days > 0 ? "+" : ""}
-                          {g.days} days · {g.workingDays > 0 ? "+" : ""}
-                          {g.workingDays} working
-                        </small>
                       </span>
                     </div>
                   ))}
                   {/* h81: "Launch stays" is now the go-live step at the end of the ripple trace. */}
                 </>
-              )}
-              {why && (result.affected.length > 0 || why.gates.length > 0) && (
-                <div className="permission-note tight">
-                  <Icon name="Info" size={15} />
-                  <span>
-                    Rules used: working days only, with weekends and the six company holidays skipped; a deliverable
-                    starts the working day after the work it waits for ends and keeps its own working days; slack is
-                    used before any date moves.
-                  </span>
-                </div>
               )}
               <Head
                 title="Resource option"
@@ -1556,10 +1515,6 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                     : `${hours * weeks}h over ${weeks} week${weeks === 1 ? "" : "s"}`}
                 </strong>
               </div>
-              <p className="muted">
-                This {canSeeCost ? "cost" : "support"} option does not automatically shorten
-                the schedule.
-              </p>
               {/*
                 7 Oct 2026: "Request decision" (a support request for leadership
                 to approve) is removed with the decision requests; budget

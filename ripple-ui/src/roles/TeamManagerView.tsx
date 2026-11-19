@@ -412,10 +412,7 @@ export default function TeamManagerView({ session, onSignOut }: { session: Sessi
           <div className="rv-section">
             {teamProjects.length ? (
               <Card className="timeline-card employee-timeline">
-                <Head
-                  title="Timeline"
-                  subtitle={`${(teamProjects.find((pr: any) => pr.id === timelineId) || teamProjects[0]).name} · planned phases and dates; click a phase to see its teams`}
-                >
+                <Head title="Timeline">
                   {teamProjects.length > 1 && (
                     <Segmented
                       value={(teamProjects.find((pr: any) => pr.id === timelineId) || teamProjects[0]).id}

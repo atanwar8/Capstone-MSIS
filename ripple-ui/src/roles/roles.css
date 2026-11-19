@@ -898,9 +898,12 @@
 .rv-nav .nav-item > span.team-icon:not(.count):not(.project-dot):not(.status) {
   flex: 0 0 auto;
 }
+/* 19 Nov 2026 (product owner): the content fills the page beside the sidebar,
+   as the program manager's pages do (a 1180 px cap left an empty strip on the
+   right of a 1512 px screen). */
 .rv-body .rv-main {
   width: 100%;
-  max-width: 1180px;
+  max-width: none;
   margin: 0;
 }
 /* One section at a time: its card starts at the top, no long page. */

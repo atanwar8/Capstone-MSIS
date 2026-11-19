@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
+import { goLiveIndex, rippleWaves } from "./ripple.js";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -968,21 +969,10 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
    * gives no driver, every move is wave 1. Same server values; nothing is
    * recomputed or stored (I-13).
    */
-  const trace = useMemo(() => {
-    if (!result) return [];
-    const moved = new Set(result.affected.map((a) => a.id)),
-      drv = why?.driver || {},
-      memo: Record<string, number> = {},
-      wave = (cid: string, depth = 0): number => {
-        if (memo[cid]) return memo[cid];
-        const d = drv[cid];
-        // A driver outside the moved set (or a loop, guarded by depth) starts a chain.
-        return (memo[cid] = !d || !moved.has(d) || depth > 50 ? 1 : wave(d, depth + 1) + 1);
-      },
-      waves: any[][] = [];
-    for (const a of result.affected) (waves[wave(a.id) - 1] ||= []).push(a);
-    return waves.filter(Boolean).map((g) => g.slice().sort((x, y) => String(x.after).localeCompare(String(y.after))));
-  }, [result, why]);
+  const trace = useMemo(
+    () => (result ? (rippleWaves(result.affected, why?.driver || {}) as any[][]) : []),
+    [result, why],
+  );
   // The one-sentence answer above the numbers: what moves, how far, and go-live.
   const headline = useMemo(() => {
     if (!result) return null;
@@ -1350,10 +1340,7 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                   launchGate = result.gates?.find?.((g) => g.id === why?.launchId),
                   // Go-live sits after the last wave with work ending by the
                   // launch; later waves (post-launch reviews) follow it.
-                  liveAt = trace.reduce(
-                    (at, g, i) => (g.some((c) => String(c.after) <= String(result.launchAfter)) ? i + 1 : at),
-                    0,
-                  ),
+                  liveAt = goLiveIndex(trace, result.launchAfter),
                   // 19 Nov 2026 (product owner): a row is the deliverable, its team
                   // and its dates; the "waits for …" line and the day counts are
                   // removed (the wave a row sits in already says what it waits on).

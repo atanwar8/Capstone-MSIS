@@ -56,4 +56,10 @@ ok(ids.every((id) => w[id].end >= w[id].start && weekdaysBetween(w[id].start, w[
   ok(tight.d0.start === START && tight.d29.end === TARGET && chain.every((id) => tight[id].start <= tight[id].end), "a 30-step chain in 21 weekdays still returns ordered windows inside the project's dates");
 }
 
+// 7. A company holiday is never a planned day (19 Nov 2026: a target on Memorial Day opened "1d late").
+{
+  const off = (d) => d === "2027-05-31";
+  const w2 = layOutByDependency(ids, deps, START, "2027-05-31", off);
+  ok(Object.values(w2).every((x) => x.start !== "2027-05-31" && x.end !== "2027-05-31") && w2["release.2"].end === "2027-05-28", "work on a holiday target ends the working day before");
+}
 console.log(`layout: ${passed} checks passed`);

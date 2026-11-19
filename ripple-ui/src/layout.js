@@ -20,11 +20,17 @@
  * project's Overview and Timeline is then one the service forecasts as on
  * target, which is what a plan nobody has touched yet should say.
  *
- * Weekdays are Monday to Friday; company holidays and a team's own week (one
- * team works Sunday to Thursday) are the service's to apply, and they only
- * ever shorten a window here, never lengthen the chain. If the canvas holds
- * more levels than the window has weekdays, the plan cannot fit and the
- * forecast will say so, which is true.
+ * Weekdays are Monday to Friday, less the company holidays the caller passes
+ * (`isOff`). 19 Nov 2026: holidays used to be left to the service on the
+ * belief that they only shorten a window; the demo's permutation tests
+ * (tests/demo.test.mjs, backend/tests/test_demo.py) found the opposite at the
+ * end of a plan. A target on Memorial Day (Mon 31 May 2027) put the last work
+ * on the holiday, the service moved it to the next working day, and the new
+ * project opened "1d late". Planning only on working days keeps the last level
+ * on or before the target. A team's own week (Reliability works Sunday to
+ * Thursday) is still the service's to apply. If the canvas holds more levels
+ * than the window has working days, the plan cannot fit and the forecast will
+ * say so, which is true.
  *
  * Pure functions, no imports, so `node tests/layout.test.mjs` can check them.
  */
@@ -33,12 +39,15 @@ const DAY = 86400000;
 const iso = (t) => new Date(t).toISOString().slice(0, 10);
 const noon = (d) => new Date(d.slice(0, 10) + "T12:00:00Z").getTime();
 
-/** Every Monday-to-Friday date from `start` to `target`, both included. */
-export function weekdaysBetween(start, target) {
+/**
+ * Every Monday-to-Friday date from `start` to `target`, both included, less any
+ * date `isOff` says is not worked (the company holidays).
+ */
+export function weekdaysBetween(start, target, isOff = () => false) {
   const out = [];
   for (let t = noon(start); t <= noon(target); t += DAY) {
     const wd = new Date(t).getUTCDay();
-    if (wd !== 0 && wd !== 6) out.push(iso(t));
+    if (wd !== 0 && wd !== 6 && !isOff(iso(t))) out.push(iso(t));
   }
   return out;
 }
@@ -71,8 +80,8 @@ export function dependencyLevels(ids, dependencies) {
  * from position floor(k·n/L) to floor((k+1)·n/L) − 1, so the levels follow
  * one another without sharing a day and the last one ends on the last weekday.
  */
-export function layOutByDependency(ids, dependencies, start, target) {
-  const daysList = weekdaysBetween(start, target);
+export function layOutByDependency(ids, dependencies, start, target, isOff = () => false) {
+  const daysList = weekdaysBetween(start, target, isOff);
   const n = daysList.length;
   const level = dependencyLevels(ids, dependencies);
   const levels = Math.max(0, ...Object.values(level)) + 1;

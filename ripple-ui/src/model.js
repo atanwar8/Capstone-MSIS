@@ -1109,7 +1109,10 @@ export function createProject(draft, me, plans) {
    * it finishes in (so no phase is forecast past its own window by work that
    * merely began in it), and its first forecast is its own planned end.
    */
-  const windows = layOutByDependency(commitments.map((c) => c.id), dependencies, start, target);
+  // 19 Nov 2026: no work is planned on a company holiday (layout.js); the
+  // service's calendars carry them when connected (D01), none offline.
+  const holidays = new Set((LIVE && LIVE_DATA?.calendars?.MON_FRI?.holidays) || []);
+  const windows = layOutByDependency(commitments.map((c) => c.id), dependencies, start, target, (d) => holidays.has(d));
   for (const c of commitments) {
     const w = windows[c.id],
       phase = phases.find((p) => p.planned_start <= w.end && p.planned_end >= w.end) || phases.at(-1);

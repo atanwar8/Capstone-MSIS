@@ -54,6 +54,7 @@ import { RotateCcw } from "lucide-react";
 import * as M from "./model";
 import { useTheme } from "./theme";
 import { TeamIcon } from "./App";
+import { downstreamReach } from "./ripple.js";
 
 const HEALTH_COLOUR: Record<string, string> = { blocked: "#fa4758", at_risk: "#efa520", done: "#c9c9c9", on_plan: "#737373" };
 const storeKey = (projectId: string) => `ripple.map.v1.${projectId}`;
@@ -219,22 +220,7 @@ function TeamFlow({ p, onTeam }: any) {
    * new is computed about the project, and nothing is stored (I-13).
    */
   const [focus, setFocus] = useState<string | null>(null);
-  const ripple = useMemo(() => {
-    if (!focus) return null;
-    const reach: Record<string, number> = { [focus]: 0 },
-      queue = [focus];
-    while (queue.length) {
-      const at = queue.shift() as string;
-      for (const [from, to] of view.forward)
-        if (from === at && reach[to] === undefined) {
-          reach[to] = reach[at] + 1;
-          queue.push(to);
-        }
-    }
-    const byStep: Record<number, string[]> = {};
-    for (const [id, s] of Object.entries(reach)) if (s > 0) (byStep[s] ||= []).push(id);
-    return { reach, byStep, count: Object.keys(reach).length - 1, deepest: Math.max(0, ...Object.values(reach)) };
-  }, [focus, view.forward]);
+  const ripple = useMemo(() => (focus ? downstreamReach(view.forward, focus) : null), [focus, view.forward]);
   const shownNodes = useMemo(
     () =>
       ripple
@@ -339,7 +325,7 @@ function TeamFlow({ p, onTeam }: any) {
                   <strong>If {M.team(focus)?.name} slips,</strong>{" "}
                   {ripple.count} team{ripple.count === 1 ? "" : "s"} feel{ripple.count === 1 ? "s" : ""} it
                   {ripple.deepest > 1 ? `, up to ${ripple.deepest} handoffs away` : ""}:
-                  {Object.entries(ripple.byStep).map(([step, ids]) => (
+                  {Object.entries(ripple.byStep as Record<string, string[]>).map(([step, ids]) => (
                     <span key={step} className="flow-ripple-step">
                       <b>{step}</b>
                       {ids.map((id) => M.team(id)?.name).join(", ")}

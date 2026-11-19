@@ -17,6 +17,7 @@ import { Eye, EyeOff, ArrowRight, Search as SearchIcon, Check } from "lucide-rea
 import { Icon, Person } from "../App";
 import { ThemeToggle } from "../theme";
 import * as M from "../model";
+import { pickAccount } from "../ripple.js";
 import {
   ROLE_META,
   RoleKey,
@@ -156,20 +157,12 @@ export default function Login({
                     placeholder="Filter"
                     value={q}
                     onChange={(e) => {
+                      // A team or a name that matches beats a job title that
+                      // does (ripple.js pickAccount).
                       const v = e.target.value,
-                        needle = v.trim().toLowerCase(),
-                        left = accountsFor(role).filter((p: any) =>
-                          [p.name, p.title, p.teamName].join(" ").toLowerCase().includes(needle),
-                        ),
-                        // A team or a name that matches beats a job title that
-                        // does: "Platform" picks Grace Kim · Platform, not the
-                        // Experience row whose title also says "Platform".
-                        best =
-                          left.find((p: any) => String(p.teamName || "").toLowerCase().includes(needle)) ||
-                          left.find((p: any) => String(p.name).toLowerCase().includes(needle)) ||
-                          left[0];
+                        best = pickAccount(accountsFor(role), v, account);
                       setQ(v);
-                      if (best && (needle ? true : !left.some((p: any) => p.id === account))) setAccount(best.id);
+                      if (best) setAccount(best);
                     }}
                   />
                 </span>

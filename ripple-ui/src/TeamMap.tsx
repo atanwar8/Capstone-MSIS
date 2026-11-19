@@ -278,7 +278,10 @@ function TeamFlow({ p, onTeam }: any) {
           const id = (e.target as HTMLElement).closest?.(".react-flow__node")?.getAttribute("data-id");
           if (id) setFocus(id);
         }}
-        onBlurCapture={() => setFocus(null)}
+        // Only a team losing focus clears it (not the zoom buttons or minimap).
+        onBlurCapture={(e) => {
+          if ((e.target as HTMLElement).closest?.(".react-flow__node")) setFocus(null);
+        }}
       >
         <ReactFlow
           nodes={shownNodes}

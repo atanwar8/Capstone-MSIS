@@ -87,7 +87,8 @@ export function RoleTopBar({
 }
 
 /*
- * h84 (A/B round 13, 19 Nov 2026; requested by the product owner): a sidebar
+ * h84 (A/B round 13, 19 Nov 2026; requested by the product owner; a layout
+ * change only, no D-ID: D06 rights are unchanged, each view shows what it did): a sidebar
  * for the team manager's and the employee's views.
  *
  * WHY: both views stacked every section on one long page (requests, people,

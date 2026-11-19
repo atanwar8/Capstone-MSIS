@@ -931,49 +931,26 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
     if (!M.LIVE || !srv) return null;
     const s = srv.schedule,
       byId = Object.fromEntries(p.data.commitments.map((c) => [c.id, c])),
-      ends = s.after_ends || {},
-      endOf = (cid) => ends[cid] || byId[cid]?.forecast?.end || byId[cid]?.planned_end,
-      waitsFor = (cid, lag = 0) =>
-        `waits for ${byId[cid].label}, now ends ${M.fmt(endOf(cid))}${lag ? `, then a ${lag}-working-day lag` : ""}`,
-      byDeliverable = {},
       // h81 (round 13): which moved deliverable drives each one, so the sheet
-      // can lay the moves out as a chain (the ripple trace below).
+      // can lay the moves out as a chain (the ripple trace below). The
+      // "waits for …" sentences are no longer shown (19 Nov text pass).
       driver: Record<string, string> = {};
     for (const a of s.affected) {
       const dep = p.data.dependencies.find((d) => d.id === a.via),
         pred = dep && byId[dep.predecessor];
-      if (pred) {
-        byDeliverable[a.id] = waitsFor(pred.id, dep.lag_days);
-        driver[a.id] = pred.id;
-      }
+      if (pred) driver[a.id] = pred.id;
     }
     // schedule.sources is keyed by deliverable id (services/schedule.py), so
     // the moved set is its keys plus every affected deliverable.
-    const moved = [...Object.keys(s.sources || {}), ...s.affected.map((a) => a.id)];
     const gates = s.gates
       .filter((g) => g.before !== g.after)
-      .map((g) => {
-        // A checkpoint waits for the last of the work that feeds it; the
-        // latest-ending moved deliverable among its feeders is the one to name.
-        const driver = moved
-          .filter((cid) => (byId[cid]?.feeds_milestones || []).includes(g.id))
-          .sort((x, y) => String(endOf(y)).localeCompare(String(endOf(x))))[0];
-        return {
-          id: g.id,
-          title: `${g.label} ${g.name}`,
-          before: g.before,
-          after: g.after,
-          days: g.calendar_days,
-          workingDays: g.working_days,
-          reason: driver ? waitsFor(driver) : "",
-        };
-      });
+      .map((g) => ({ id: g.id, title: `${g.label} ${g.name}`, before: g.before, after: g.after }));
     // The server moved no launch date, so every moved deliverable either has
     // no path to go-live or still ends in time for it (AM-32 gave the cutover
     // chain a path, so "no path" alone would not be true).
     const launchStays =
       (s.affected.length || gates.length) && s.launch_before === s.launch_after ? s.launch_after : null;
-    return { byDeliverable, gates, launchStays, driver, launchId: s.launch_milestone };
+    return { gates, launchStays, driver, launchId: s.launch_milestone };
   }, [result, p.data]);
   /*
    * h81 (A/B round 13, 19 Nov 2026): the ripple trace.

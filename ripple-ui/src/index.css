@@ -5264,6 +5264,10 @@ fieldset:disabled textarea {
   gap: 6px;
   background: transparent;
 }
+/* 19 Nov 2026: a card foot whose only item is a link keeps it on the right. */
+.card-foot.end {
+  justify-content: flex-end;
+}
 /* h85 (round 13): the project switch under the Attention items title. */
 .inbox-projects[data-slot="toggle-group"] {
   flex-wrap: wrap;

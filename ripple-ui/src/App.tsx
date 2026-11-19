@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import AccountMenu from "./roles/AccountMenu";
 import { ProfileCard } from "./roles/kit";
 import {
@@ -741,6 +741,18 @@ export default function App({
       .sort((a, b) => HEALTH_ORDER.indexOf(a.health) - HEALTH_ORDER.indexOf(b.health)),
     healthCounts = readinessTeams.reduce((acc, r) => ({ ...acc, [r.health]: (acc[r.health] || 0) + 1 }), {}),
     shownTeams = readinessTeams.filter((r) => readyFilter.includes(r.health));
+  // h85 (round 13): notifications per project for the Attention items switch,
+  // only those that name the project; recomputed when notifications change.
+  const inboxCounts = useMemo(
+    () =>
+      Object.fromEntries(
+        state.projects.map((pr) => [
+          pr.id,
+          M.notificationFeed(pr.data, state, pr.id).filter((n) => !M.LIVE || n.projectId === pr.id).length,
+        ]),
+      ),
+    [state.projects, state.notifications],
+  );
   const forecast = M.launchForecast(p),
     launchForecastLine = forecast
       ? `Computed forecast ${M.fmt(forecast.date)} · ${
@@ -1246,7 +1258,7 @@ export default function App({
                 </Badge>
               </div>
               {/*
-                h85 (A/B round 13, 19 Nov 2026): which project this page shows,
+                h85 (A/B round 13, 19 Nov 2026; D12, notifications): which project this page shows,
                 switched in place. The page reads the current project (the last
                 one opened), so after building "PHP security patch" the program
                 manager signed back in to an empty page while the clash she came
@@ -1265,7 +1277,9 @@ export default function App({
                   className="status-filter inbox-projects"
                 >
                   {state.projects.map((pr) => {
-                    const n = M.notificationFeed(pr.data, state, pr.id).length;
+                    // Counted for this project only (a workspace-wide notice
+                    // would otherwise count once per project).
+                    const n = inboxCounts[pr.id] || 0;
                     return (
                       <ToggleGroupItem key={pr.id} value={pr.id} aria-label={`${pr.name}: ${n} notifications`}>
                         <span>{pr.name}</span>
@@ -1702,9 +1716,8 @@ export default function App({
                         )}
                       </TableBody>
                     </Table>
-                    <div className="card-foot">
-                      {/* 19 Nov 2026 (product owner): "Computed from team updates" is removed. */}
-                      <span />
+                    <div className="card-foot end">
+                      {/* 19 Nov 2026 (product owner): "Computed from team updates" is removed; the link sits right (.card-foot.end). */}
                       {/*
                         P11 (wireframe build, 17 Sep 2026): the link to the
                         check-in summary. The 17 Sep evaluation kept the

@@ -61,7 +61,9 @@ export default function TeamManagerView({ session, onSignOut }: { session: Sessi
   const state = currentState();
   if (!M.LIVE) M.applyEntered(state);
   /*
-   * h83 (A/B round 13, 19 Nov 2026): every request reaches the manager.
+   * h83 (A/B round 13, 19 Nov 2026; D06, a team manager decides for their
+   * own people, enforced again on the server at approval): every request
+   * reaches the manager.
    *
    * WHY: a manager of two teams (Grace Kim runs Experience and Platform) has
    * one sign-in row per team (session.ts accountsFor), and this page showed

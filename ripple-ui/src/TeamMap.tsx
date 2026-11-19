@@ -143,6 +143,8 @@ function TeamFlow({ p, onTeam }: any) {
       hubs: [...ids].sort((a, b) => (degree[b] || 0) - (degree[a] || 0)).slice(0, 2),
       health: Object.fromEntries(ids.map((id) => [id, M.teamHealth(id, p.data)])),
       degree,
+      // h82: the forward links (the acyclic subset the rows are built from).
+      forward: acyclic as [string, string][],
     };
   }, [p.data, p.teamIds]);
   // The computed arrangement: the layered rows above, spread for a canvas.
@@ -197,6 +199,68 @@ function TeamFlow({ p, onTeam }: any) {
       ),
     [view],
   );
+  /*
+   * h82 (A/B round 13, 19 Nov 2026): the ripple on the map.
+   *
+   * WHY: the map shows who hands work to whom, but the question a program
+   * manager brings to it is "if this team slips, who feels it?" (P1, 03_… §1;
+   * the product owner on 19 Nov: "if something changes … how does everything
+   * move?"). Answering it meant following arrows by eye across the canvas.
+   *
+   * HOW: pointing at a team (or tabbing to it) walks the map's forward links
+   * downstream, breadth first, so every team it reaches gets its handoff
+   * distance (1 = receives directly from it). Forward means the acyclic subset
+   * the rows are laid out from: the full set has post-launch links back to the
+   * first teams (review input to Product Category), and following them would
+   * say every team feels every slip. Those teams and the arrows
+   * between them stay lit and the arrows run (React Flow's animated edges;
+   * they stand still under reduced motion); everything else dims. A caption says it in
+   * words. The links are the ones drawn (RippleLogic.connectTeams); nothing
+   * new is computed about the project, and nothing is stored (I-13).
+   */
+  const [focus, setFocus] = useState<string | null>(null);
+  const ripple = useMemo(() => {
+    if (!focus) return null;
+    const reach: Record<string, number> = { [focus]: 0 },
+      queue = [focus];
+    while (queue.length) {
+      const at = queue.shift() as string;
+      for (const [from, to] of view.forward)
+        if (from === at && reach[to] === undefined) {
+          reach[to] = reach[at] + 1;
+          queue.push(to);
+        }
+    }
+    const byStep: Record<number, string[]> = {};
+    for (const [id, s] of Object.entries(reach)) if (s > 0) (byStep[s] ||= []).push(id);
+    return { reach, byStep, count: Object.keys(reach).length - 1, deepest: Math.max(0, ...Object.values(reach)) };
+  }, [focus, view.forward]);
+  const shownNodes = useMemo(
+    () =>
+      ripple
+        ? nodes.map((n) => ({
+            ...n,
+            className: n.id === focus ? "ripple-source" : ripple.reach[n.id] !== undefined ? "ripple-hit" : "ripple-dim",
+          }))
+        : nodes,
+    [nodes, ripple, focus],
+  );
+  const shownEdges = useMemo(
+    () =>
+      ripple
+        ? edges.map((e) => {
+            const a = ripple.reach[e.source],
+              b = ripple.reach[e.target],
+              on =
+                a !== undefined &&
+                b !== undefined &&
+                b > a &&
+                view.forward.some(([f, t]) => f === e.source && t === e.target);
+            return { ...e, animated: on, className: e.className + (on ? " ripple-on" : " ripple-dim") };
+          })
+        : edges,
+    [edges, ripple, view.forward],
+  );
   // A drag must not count as a click (which filters the table).
   const dragged = useRef(false);
   const resetLayout = () => {
@@ -207,10 +271,20 @@ function TeamFlow({ p, onTeam }: any) {
   };
   return (
     <>
-      <div className="team-flow">
+      <div
+        className="team-flow"
+        // h82: keyboard users get the same ripple as the pointer when a team has focus.
+        onFocusCapture={(e) => {
+          const id = (e.target as HTMLElement).closest?.(".react-flow__node")?.getAttribute("data-id");
+          if (id) setFocus(id);
+        }}
+        onBlurCapture={() => setFocus(null)}
+      >
         <ReactFlow
-          nodes={nodes}
-          edges={edges}
+          nodes={shownNodes}
+          edges={shownEdges}
+          onNodeMouseEnter={(_, node) => setFocus(node.id)}
+          onNodeMouseLeave={() => setFocus(null)}
           nodeTypes={nodeTypes}
           onNodesChange={onNodesChange}
           colorMode={theme}
@@ -253,6 +327,30 @@ function TeamFlow({ p, onTeam }: any) {
           />
           <Panel position="top-right" className="flow-hint">
             Drag to move · pinch or ⌘ + scroll to zoom · drag a team to rearrange
+          </Panel>
+          {/* h82: the ripple in words while a team is pointed at or focused. */}
+          <Panel position="top-left" className="flow-ripple" aria-live="polite">
+            {ripple ? (
+              ripple.count ? (
+                <>
+                  <strong>If {M.team(focus)?.name} slips,</strong>{" "}
+                  {ripple.count} team{ripple.count === 1 ? "" : "s"} feel{ripple.count === 1 ? "s" : ""} it
+                  {ripple.deepest > 1 ? `, up to ${ripple.deepest} handoffs away` : ""}:
+                  {Object.entries(ripple.byStep).map(([step, ids]) => (
+                    <span key={step} className="flow-ripple-step">
+                      <b>{step}</b>
+                      {ids.map((id) => M.team(id)?.name).join(", ")}
+                    </span>
+                  ))}
+                </>
+              ) : (
+                <>
+                  <strong>{M.team(focus)?.name}</strong> hands no work to another team on this project.
+                </>
+              )
+            ) : (
+              <>Point at a team to see who feels it if it slips</>
+            )}
           </Panel>
         </ReactFlow>
       </div>

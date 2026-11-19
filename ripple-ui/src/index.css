@@ -5848,6 +5848,63 @@ fieldset:disabled textarea {
   border-radius: 999px;
   border: 1px solid var(--border);
 }
+/* h82 (round 13): the ripple from a pointed-at team. Lit teams and arrows keep
+   full strength, the rest steps back; the caption says it in words. */
+.team-flow .react-flow__node.ripple-dim,
+.team-flow .flow-edge.ripple-dim {
+  opacity: 0.22;
+  transition: opacity 160ms ease-out;
+}
+.team-flow .react-flow__node.ripple-source .flow-team {
+  border-color: var(--foreground);
+}
+.team-flow .react-flow__node.ripple-hit .flow-team {
+  border-color: var(--g-88);
+}
+.team-flow .flow-edge.ripple-on .react-flow__edge-path {
+  opacity: 1;
+  stroke: var(--foreground);
+}
+.team-flow .flow-edge.unagreed.ripple-on .react-flow__edge-path {
+  stroke: #efa520;
+}
+.flow-ripple {
+  max-width: 340px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+  padding: 8px 11px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+}
+.flow-ripple strong {
+  font-weight: 500;
+  color: var(--foreground);
+}
+.flow-ripple-step {
+  display: flex;
+  gap: 7px;
+  margin-top: 4px;
+  color: var(--foreground);
+}
+.flow-ripple-step b {
+  flex-shrink: 0;
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  font-size: 9.5px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+@media (prefers-reduced-motion: reduce) {
+  .team-flow .react-flow__edge.animated path {
+    animation: none;
+  }
+}
 @media (max-width: 760px) {
   .team-flow {
     height: 420px;

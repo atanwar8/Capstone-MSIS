@@ -173,7 +173,7 @@ backend/
 │   └── services/        one module per rule; each opens with the rule it implements
 ├── migrations/          Alembic (one initial migration)
 ├── seeds/               the three overlay files above
-└── tests/               126 tests (SQLite; Postgres with RIPPLE_TEST_POSTGRES_URL), one file per rule group (test_docs.py keeps the API reference current), each test on a fresh seeded copy
+└── tests/               283 tests (SQLite; Postgres with RIPPLE_TEST_POSTGRES_URL), one file per rule group (test_docs.py keeps the API reference current), each test on a fresh seeded copy
 ```
 
 | Rule | Service module(s) |
@@ -226,7 +226,7 @@ ripple-ui/
 │   ├── data/            the offline build's bundled synthetic data
 │   ├── components/ui/   shadcn/ui components
 │   └── index.css        all app styles (palette in :root is frozen)
-├── tests/               109 checks (node, no framework)
+├── tests/               505 checks (node, no framework)
 ├── tools/               scripts that derive src/data/allocations.json and ripple.history.json
 └── archive/             earlier builds, kept for history (not loaded)
 ```

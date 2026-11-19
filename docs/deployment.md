@@ -67,8 +67,11 @@ Never commit any of these. Locally they go in `backend/.env` (git-ignored; `back
 
 ## Resetting the cloud data
 
-Every edit made on the live site is kept in Supabase. To put the database back
-to the baseline: `python -m app.cli reset-cloud` from `backend/` (about 30 s),
+Every edit made on the live site is kept in Supabase. Since 19 Nov 2026 the
+program manager's **Reset demo** in the app puts it back to the baseline (POST
+/api/demo/reset; the API function ships the seed inputs for this, `vercel.json`
+excludeFiles, and may run 300 s). From a terminal: `python -m app.cli reset-demo
+--cloud`, or, to rebuild the tables too, `python -m app.cli reset-cloud` from `backend/` (about 30 s),
 with `RIPPLE_CLOUD_DATABASE_URL` in `backend/.env`. Full steps, rules for agents
 and what is not reset: [`runbooks/reset-supabase.md`](runbooks/reset-supabase.md).
 

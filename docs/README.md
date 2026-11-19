@@ -73,6 +73,7 @@ Start with [`handoff.md`](handoff.md) if you are new.
 | `ui-review/baseline/` | Reference screenshots of the build (regenerable) | Record |
 | [`ui-review/tools/README.md`](ui-review/tools/README.md) | `capture.mjs`: screenshots of the offline build by view, width and persona; `rehearse-demo.mjs`: the PHP patch demo run end to end on a local build, with checks and screenshots | Current |
 | [`demo/php-patch-demo.md`](demo/php-patch-demo.md) | The PHP security patch demo: the steps for each of the three presenters, on one laptop | Current |
+| [`demo/readiness-report.md`](demo/readiness-report.md) | Demo readiness: every combination tested (builder, flow, rights, what-if, Reset demo) and the results | Record |
 | [`ui-review/rounds/r13/README.md`](ui-review/rounds/r13/README.md) | Round 13: the ripple made visible (h79–h85) and the demo fixes, with the A/B checks | Record |
 
 ## `role-views/` — the sign-in page, team manager and leadership views (Aryan, 29 Sep onward)

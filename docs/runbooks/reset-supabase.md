@@ -4,7 +4,20 @@
 live data", "put the database back the way it was" or "start over" on the live
 site, follow this page. Claude Code users can type `/reset-supabase`.
 
-## What it does
+## The quick way (19 Nov 2026): Reset demo in the app
+
+Sign in as **Program manager** → your name (top right) → **Reset demo** →
+**Reset demo**. The service empties every table and loads the baseline again in
+one transaction (`backend/app/services/demo.py`, `POST /api/demo/reset`, program
+manager only), clears that browser's requests and reloads. Row Level Security
+stays on (TRUNCATE keeps it). The same code from a terminal:
+`python -m app.cli reset-demo --cloud` (asks for RESET; `--yes` skips the
+question). Tested on Supabase: 2 projects, 3,640 rows, 19 s from a laptop.
+
+Use `reset-cloud` below when the schema itself must be rebuilt (it drops the
+tables).
+
+## What reset-cloud does
 
 The live site https://msis-capstone.vercel.app keeps every edit in the Supabase
 database **MSIS Capstone**. One command puts that database back to exactly the
@@ -53,8 +66,8 @@ and re-run); 1 means nothing was changed (no confirmation).
 ## What it does not reset
 
 - Things kept only in a visitor's browser: pending time-off requests, staffing
-  request cards, timeline layout, theme. The in-app "Reset demo changes" button
-  clears those for that browser.
+  request cards, timeline layout, theme. The in-app "Reset demo" button
+  clears those for that browser (and, since 19 Nov 2026, resets the database too).
 - The code or the Vercel deployment: a reset changes data only.
 - The baseline itself: that lives in Git and changes only through the data
   workstream (`AGENTS.md`).

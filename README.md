@@ -1,28 +1,323 @@
-# Ripple — cross-team launch decision support
+# Ripple — see how one change moves a whole launch
 
-Ripple is a proof of concept for the **IU Kelley MSIS Capstone (S546, Fall 2026)**, built with an industry sponsor. It gives a program manager, team managers and employees one place to see how a product launch moves across teams: who works on what, who is booked above capacity and who could cover, how a slip ripples through dependencies to the launch date, and what a budget change would mean. It works at the level of **team commitments**, above tasks and tickets.
+**Ripple is a coordination layer for cross-team product launches.** It sits above tasks and tickets, at the level of **team commitments**, and answers the questions a launch is decided on: *Will we hit the date? What is in the way? If this slips, who feels it? Who can cover, and what does it cost?*
+
+Built for the **IU Kelley MSIS Capstone (S546, Fall 2026)** with an industry sponsor. **Live:** https://msis-capstone.vercel.app
 
 > **All data is synthetic.** No real people, teams, systems, dates or metrics appear anywhere, and nothing here is sponsor-approved. The sign-in page chooses who is acting in the demo (any password works); it is not authentication.
 
-**Live demo:** https://msis-capstone.vercel.app (Vercel project `msis-capstone`, database on Supabase; how it is set up: [`docs/deployment.md`](docs/deployment.md)).
+---
 
-## How it fits together
+## Contents
 
+1. [The business case](#1-the-business-case)
+2. [Who uses it, and what each person gets](#2-who-uses-it-and-what-each-person-gets)
+3. [The ripple, in one story: a PHP security patch](#3-the-ripple-in-one-story-a-php-security-patch)
+4. [How it works](#4-how-it-works)
+5. [Data flows](#5-data-flows)
+6. [The data model](#6-the-data-model)
+7. [The golden rules](#7-the-golden-rules)
+8. [Security and trust](#8-security-and-trust)
+9. [Quality: how we know it works](#9-quality-how-we-know-it-works)
+10. [Deployment and operations](#10-deployment-and-operations)
+11. [Run it on your machine](#11-run-it-on-your-machine)
+12. [Repository layout and further reading](#12-repository-layout-and-further-reading)
+
+---
+
+## 1. The business case
+
+### The problem
+
+A product launch in a large retailer is not one team's work. In the synthetic launch Ripple ships with, **fourteen teams** (product data, content, pricing, inventory, search, merchandising, experience, platform, reliability, security, compliance, Q&A, release, product category) hand **40 deliverables** to each other through **49 dependencies** and **gated checkpoints** on the way to one go-live date.
+
+Each team plans in its own tool. Nobody sees the chain. So:
+
+| What happens today | What it costs |
+|---|---|
+| Status is typed into slides and spreadsheets ("green") | A launch can read green until the week it slips |
+| A slip in one team is discovered by the team that waits on it | Days lost before anyone with the authority to act hears of it |
+| People are booked on several projects with nobody adding it up | Over-allocation is found when the work is late, not when it is planned |
+| "What if this moves two weeks?" is a meeting | Decisions wait for the next status meeting |
+| Leadership asks for a check-in deck | Program managers rebuild the same facts by hand every week |
+
+### The solution
+
+Ripple keeps one connected model of the launch (teams, people, commitments, handoffs, gates, calendars, rates) and **computes** everything else from it, live:
+
+- **Status is computed, never typed.** A deliverable is blocked or at risk because of a fact (an open blocker, a forecast past its plan, a late upstream handoff), and Ripple says which fact.
+- **Every change ripples.** Move one date, record one person's time off, and Ripple shows what moves with it, wave by wave, down to go-live, before anyone commits to it.
+- **Capacity is counted across projects.** A person's hours on every project are added up day by day against their calendar, so a clash is flagged the moment it is planned.
+- **The right person decides.** Rights are enforced on the server: a team manager staffs their own people, the program manager applies a schedule change, leadership reads.
+- **The check-in writes itself.** What changed since the last check-in is a list, not a deck.
+
+### The value, demonstrated
+
+The demo (section 3) takes a two-week security patch that pulls engineers off a launch and, in a few minutes, shows the clash, who it reaches, what a slip does to go-live (seven days late, most of the buffer gone), who can cover, what cover costs, and the decision that keeps the date. In a spreadsheet the same answer is a week of meetings.
+
+### Scope of this proof of concept
+
+| In scope | Not in scope (yet) |
+|---|---|
+| Team-commitment planning, dependencies, gates, capacity, what-if, budget forecast, notifications, three role views, an AI assistant that explains (never changes) data | Real authentication (SSO), integration with ticketing tools, real data, multi-tenant hosting |
+
+---
+
+## 2. Who uses it, and what each person gets
+
+| Persona | Their question | What Ripple gives them |
+|---|---|---|
+| **Program manager** (P1) — owns the launch date | "Does the plan still land, what is in the way, and what do I do about it?" | A hub of every project; per project an Overview (target vs computed forecast, team progress with the reason behind every Blocked/At risk), Workload, Timeline, Dependencies (table and a map that lights up who feels a slip), Budget revision, Assistant (who is over 1 FTE and who could cover); What-if; Attention items; Build new project; **Reset demo** |
+| **Team manager** (P2) — owns a team's delivery | "Is my team delivering what it committed, with the right people?" | A sidebar view: **Requests** (time-off and staffing requests from every team they run), **People** (hours against capacity, projects, time off, Edit schedule), **Timeline** |
+| **Employee** — does the work | "What does my work hold up, and how do I ask for time off?" | A sidebar view: **My projects**, **Timeline**, **Dependencies** (what their team waits on, who waits on their team), **Time off** |
+| **Leadership** (P3) — read-only | "On track or not, and do I need to step in?" | Modelled in the rights (reads everything, changes nothing; sees budgets, buffers and the internal hard stop with the program manager). This build has no leadership sign-in yet |
+
+Personas and decision rights come from the data foundation: [`02_role_based_proto_personas.md`](ripple-data-foundation-v0.3/docs/foundation/02_role_based_proto_personas.md), [`03_decision_rights_and_information_flows.md`](ripple-data-foundation-v0.3/docs/foundation/03_decision_rights_and_information_flows.md).
+
+---
+
+## 3. The ripple, in one story: a PHP security patch
+
+Friday 5 March 2027, week 8 of 15. The launch is on target for **23 April**. Security reports a critical vulnerability in the storefront's PHP framework; Platform and Experience must patch it.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor PM as Program manager (Maya)
+    actor EMP as Employee (Bruno, Platform)
+    actor TM as Team manager (Grace, Platform & Experience)
+    participant R as Ripple service
+    PM->>R: Build "PHP security patch" (Security → Platform, Experience → Q&A)
+    R-->>PM: Project created, on target; each team asked for a plan
+    EMP->>TM: Time off 22–23 Mar (recovery after the patch)
+    TM->>R: Approve → availability recorded
+    TM->>R: Zoe Bennett away 8–19 Mar (on the patch)
+    R-->>PM: "Zoe Bennett is away with hours planned" (10 working days)
+    PM->>R: Who feels it if Platform slips? (map)
+    R-->>PM: Reliability, Experience, Security
+    PM->>R: Request cover: Jonas Berg (Reliability)
+    PM->>R: What-if: C-21 slips to 2 Apr
+    R-->>PM: Go-live slips 7 days to 30 Apr (ripple: C-32, C-25.5 → C-26 → go-live)
+    PM->>R: What-if: with cover, C-21 lands 26 Mar
+    R-->>PM: Go-live holds at 23 Apr · added cost $7,800
+    PM->>R: Apply forecast
+    R-->>TM: Every owning team told what moved (3 forecasts)
 ```
- ripple-ui/  React app ─────────►  /api/*  backend/  FastAPI  ─────►  database
-             (Vercel static site)          (Vercel Python function)  SQLite locally,
-                                           every rule and permission  Supabase Postgres in the cloud
-                                                  │
-                                                  └──► the visitor's own AI model (Assistant tab)
- ripple-data-foundation-v0.3/  the synthetic data package the database is seeded from
+
+The exact steps the three presenters click are in [`docs/demo/php-patch-demo.md`](docs/demo/php-patch-demo.md); [`docs/demo/readiness-report.md`](docs/demo/readiness-report.md) lists every combination tested.
+
+---
+
+## 4. How it works
+
+```mermaid
+flowchart LR
+    subgraph Browser
+      UI["React app (ripple-ui/)<br/>three role views · What-if · map · Reset demo"]
+    end
+    subgraph Vercel["Vercel (project msis-capstone, region iad1)"]
+      STATIC["Static site<br/>ripple-ui/dist"]
+      API["Python function api/index.py<br/>FastAPI app (backend/)"]
+      CRON["Daily cron → /api/health<br/>(keeps the database awake)"]
+    end
+    subgraph Supabase["Supabase (us-east-1)"]
+      PG[("Postgres<br/>46 tables · RLS on every table")]
+    end
+    PKG["ripple-data-foundation-v0.3/<br/>synthetic data package (14 teams)"]
+    LLM["The visitor's own AI model<br/>(key stays in the browser tab)"]
+
+    UI -- "HTML, JS" --> STATIC
+    UI -- "/api/* + X-Ripple-Actor" --> API
+    API -- "SQLAlchemy via the transaction pooler" --> PG
+    PKG -- "seed (D10) · Reset demo" --> PG
+    UI -- "questions + facts (Assistant)" --> LLM
+    CRON --> API
 ```
 
-- **Frontend** — [`ripple-ui/`](ripple-ui/README.md): React 19, TypeScript, Vite, Tailwind v4, shadcn/ui.
-- **Backend** — [`backend/`](backend/README.md): FastAPI, SQLAlchemy, Alembic. The server decides who may see and do what (golden rule D06).
-- **Data** — [`ripple-data-foundation-v0.3/`](ripple-data-foundation-v0.3/README.md): a verified synthetic launch with fourteen teams.
-- **Cloud** — Vercel serves the app and the API from one project; Supabase hosts the Postgres database; GitHub pushes deploy automatically. Details in [`docs/deployment.md`](docs/deployment.md).
+| Layer | Technology | What it owns |
+|---|---|---|
+| Frontend | React 19, TypeScript, Vite 8, Tailwind v4, shadcn/ui (Radix), Lucide, Recharts, React Flow | Screens, the three role views, the canvas builder, the ripple trace and map, browser-held requests |
+| Backend | Python 3.12, FastAPI, SQLAlchemy 2, Alembic, Pydantic | Every rule, permission and write; scheduling on working days; capacity; cost; scenarios; notifications; Reset demo |
+| Database | SQLite locally, Supabase Postgres in the cloud | The single source of facts; status is never stored |
+| Data | `ripple-data-foundation-v0.3/` | The verified synthetic launch the database is seeded from (66 + 67 automated checks) |
+| Hosting | Vercel (static site + Python function + cron), GitHub (every push deploys) | Delivery |
 
-## Run it on your machine
+Deeper: [`docs/architecture.md`](docs/architecture.md), [`backend/README.md`](backend/README.md), [`ripple-ui/README.md`](ripple-ui/README.md).
+
+---
+
+## 5. Data flows
+
+### 5.1 One request, end to end
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant A as FastAPI route
+    participant RG as Rights (D06)
+    participant S as Service (one per rule)
+    participant DB as Postgres
+    B->>A: POST /api/... (X-Ripple-Actor: USR-017)
+    A->>RG: actor_for(person) → roles in scope
+    RG-->>A: allowed (role assignment) or 403
+    A->>S: run the rule
+    S->>DB: write in ONE transaction (commit or roll back)
+    S-->>A: result
+    A-->>B: JSON; the browser reloads the workspace
+```
+
+### 5.2 Status is computed, never stored (invariant I-13)
+
+```mermaid
+flowchart LR
+    F["Facts: progress updates, forecasts,<br/>impediments, handoff agreements, gates"] --> H["health(): blocked · at risk · on plan · done<br/>+ the reason in words"]
+    H --> T["Team roll-up (Team progress)"]
+    H --> L["Launch forecast vs target"]
+    H --> N["Attention items"]
+```
+
+### 5.3 The ripple of a what-if (D07)
+
+```mermaid
+flowchart TD
+    C["Move C-21 to 2 Apr"] --> P["Preview: schedule on working days<br/>(weekends + company holidays skipped,<br/>slack used first) — nothing written"]
+    P --> W1["Ripple 1: C-32 Security review, C-25.5 test exit"]
+    W1 --> W2["Ripple 2: C-26 Cutover"]
+    W2 --> G["Go-live 23 → 30 Apr"]
+    G --> W3["After go-live: C-31, C-28"]
+    P --> D{"Program manager decides"}
+    D -- "Apply" --> A["Forecasts written as dated check-ins;<br/>every owning team notified"]
+    D -- "Close" --> X["Nothing changes"]
+```
+
+### 5.4 Time off → capacity clash → the right people told (D01, D02, D12)
+
+```mermaid
+flowchart LR
+    E["Employee asks for time off"] --> M["Their team manager approves<br/>(only they may, D06)"]
+    M --> AV["Availability recorded"]
+    AV --> CAP["Capacity recomputed day by day<br/>across every project"]
+    CAP -- "hours planned on days away" --> NT["Notification to the program manager<br/>and the team: 'away with hours planned'"]
+    NT --> AS["Assistant lists who has the hours<br/>to cover (staying under 1 FTE)"]
+    AS --> SR["Staffing request → that person's manager approves"]
+```
+
+### 5.5 Reset demo
+
+```mermaid
+flowchart LR
+    PM["Program manager → Reset demo → confirm"] --> RS["POST /api/demo/reset (PM only)"]
+    RS --> TX["One transaction: empty every table,<br/>run the seeder again (D10)"]
+    TX --> OK["Two baseline projects, exactly as seeded;<br/>browser requests cleared; page reloads"]
+```
+
+---
+
+## 6. The data model
+
+The core of the 46 tables (the full dictionary: [`docs/backend-w4-w5/data-dictionary.md`](docs/backend-w4-w5/data-dictionary.md)):
+
+```mermaid
+erDiagram
+    PROGRAM ||--o{ PROJECT : contains
+    PROJECT ||--o{ PHASE : "is planned in"
+    PROJECT ||--o{ MILESTONE : "has gates"
+    PROJECT ||--o{ DELIVERABLE : commits
+    PROJECT ||--o{ PROJECT_TEAM : involves
+    TEAM ||--o{ PROJECT_TEAM : "takes part"
+    CALENDAR ||--o{ TEAM : "sets working days"
+    CALENDAR ||--o{ HOLIDAY : skips
+    TEAM ||--o{ PERSON : employs
+    TEAM ||--o{ DELIVERABLE : owns
+    PHASE ||--o{ DELIVERABLE : groups
+    DELIVERABLE ||--o{ DEPENDENCY : "upstream of"
+    DELIVERABLE ||--o{ DEPENDENCY : "downstream of"
+    DEPENDENCY ||--o{ HANDOFF : "agreed through"
+    DELIVERABLE ||--o{ DELIVERABLE_MILESTONE : feeds
+    MILESTONE ||--o{ DELIVERABLE_MILESTONE : "waits for"
+    DELIVERABLE ||--o{ PROGRESS_UPDATE : "checked in"
+    DELIVERABLE ||--o{ IMPEDIMENT : "blocked or at risk by"
+    DELIVERABLE ||--o{ ACCEPTANCE_CRITERION : "accepted by"
+    PERSON ||--o{ ROLE_ASSIGNMENT : holds
+    PERSON ||--o{ AVAILABILITY : "is away"
+    PROJECT ||--o{ RESOURCE_PLAN : "staffed by"
+    TEAM ||--o{ RESOURCE_PLAN : plans
+    RESOURCE_PLAN ||--o{ ALLOCATION : contains
+    PERSON ||--o{ ALLOCATION : "booked in"
+    PROJECT ||--o{ SCENARIO : "what-ifs"
+    SCENARIO ||--o{ SCENARIO_CHANGE : proposes
+    PROJECT ||--o{ CONSTRAINT : "target, buffer, hard stop"
+    PROJECT ||--o{ NOTIFICATION : raises
+    PERSON ||--o{ NOTIFICATION : receives
+```
+
+Also: rate cards (D03), cost items, approvals, assumptions and their sources (D12), the change log of every write, readiness requirements and launch scope, ID counters, and the import report of the seed.
+
+**The baseline:** 2 projects (the launch and a smaller Search refresh), 14 teams, 3,640 rows, snapshot date **5 March 2027**.
+
+---
+
+## 7. The golden rules
+
+Approved 28 September 2026 ([`docs/backend-w4-w5/decisions.md`](docs/backend-w4-w5/decisions.md)); every schema, service and screen change cites the one it implements.
+
+| Rule | What it says |
+|---|---|
+| D01 | Calendars and holidays: work happens on a team's working days; company holidays are skipped |
+| D02 | Capacity is a person's hours across every project, day by day |
+| D03 | Rates, forecast cost and budget come from the rate card and planned hours |
+| D04 | Ramp-up for someone new to a project, instead of a seniority multiplier |
+| D05 | People and fourteen teams, as in the data package |
+| D06 | Permissions are enforced on the server |
+| D07 | Scenarios are previewed, reviewed and applied by the program manager |
+| D08 | Gates and handoffs: named sign-offs, agreed contracts |
+| D09 | Lifecycle states; health is derived, never stored |
+| D10 | The migration from the data package is lossless and deterministic |
+| D11 | Structured entry and integration (projects, teams, people, CSV) |
+| D12 | Assumptions are stated; notifications follow rules; the assistant explains, never changes data |
+
+---
+
+## 8. Security and trust
+
+- **Rights on the server (D06).** Every write checks the acting person's roles in scope; the browser only hides what the server would refuse anyway. Reset demo is program-manager only.
+- **Restricted values.** Budgets, rates, buffers and the internal hard stop are returned to privileged roles only (invariant I-09).
+- **Database.** Supabase with row-level security on every table and no public policies: only the API, holding the connection secret, reads or writes. Secrets live in Vercel and `backend/.env`, never in Git.
+- **The assistant.** Visitors bring their own model key; it stays in their browser tab and is sent only with their questions. The assistant proposes; it never writes.
+- **Synthetic data only.** A hashed list of prohibited real names is checked by the test suite; the sign-in is a demo persona picker, not authentication.
+
+---
+
+## 9. Quality: how we know it works
+
+| Suite | Command | Result |
+|---|---|---|
+| Backend: rules, API, assistant, deployment, documentation | `cd backend && python -m pytest -q` | **283 passed** (126 + 157 demo tests) |
+| Frontend: scheduling, allocation, rights, search, CSV, phases, layout, demo combinations | `cd ripple-ui && npm test` | **505 checks** (395 for the demo: 71 builder combinations) |
+| Type check and build | `npx tsc --noEmit && npm run build` | clean, built |
+| Data package | `python3 verification/verify_baseline.py`, `verify_semantics.py` | 66/0/0/3 and 67/0/2/1 (PASS/FAIL/WARN/INFO) |
+| The whole demo in a real browser | `node ../docs/ui-review/tools/rehearse-demo.mjs --base …` | 15 of 15, twice in a row, ending with Reset demo |
+
+What the demo tests cover, and what they found and fixed, is in [`docs/demo/readiness-report.md`](docs/demo/readiness-report.md).
+
+---
+
+## 10. Deployment and operations
+
+| | |
+|---|---|
+| **Production** | Vercel project `msis-capstone`, production branch `codex/cloud-launch`; every push deploys |
+| **Database** | Supabase project "MSIS Capstone" (Postgres, us-east-1) through the transaction pooler |
+| **Keep-alive** | A daily Vercel cron calls `/api/health` so the free database never pauses |
+| **Health** | `GET /api/health` → `{"ok": true, "as_of": "2027-03-05", "projects": 2, "synthetic": true}` |
+| **Reset the demo** | In the app: Program manager → your name → **Reset demo**. From a terminal: `python -m app.cli reset-demo --cloud` |
+| **Roll back** | Promote the previous deployment in Vercel, or `git revert` and push |
+
+Full guide: [`docs/deployment.md`](docs/deployment.md) · runbook: [`docs/runbooks/reset-supabase.md`](docs/runbooks/reset-supabase.md).
+
+---
+
+## 11. Run it on your machine
 
 You need **Python 3.12** and **Node.js 20.19+** (22 or 24 is fine).
 
@@ -42,76 +337,37 @@ npm ci
 npm run dev
 ```
 
-Open http://127.0.0.1:5174, choose **Program manager** (Maya Thompson), type any password and sign in.
+Open http://127.0.0.1:5174, choose **Program manager** (Maya Thompson), type any password and sign in. No backend? `VITE_RIPPLE_API=off npx vite --port 5175` in `ripple-ui/` runs an offline build on bundled data.
 
-No backend? `VITE_RIPPLE_API=off npx vite --port 5175` in `ripple-ui/` runs an offline build on bundled data.
+**The AI assistant:** a project → **Assistant** → **Model settings**, pick a provider (OpenRouter free models, IU REALLMS, or any OpenAI-compatible service) and paste a key.
 
-## What you can do
+`npm run dev` also shows the [Agentation](https://www.agentation.com/install) toolbar for visual notes (development only).
 
-**Program manager** — a hub of every project, then six tabs per project:
-- **Overview**: launch target and forecast, delivery progress, team progress by phase.
-- **Workload**: each person's planned hours by day and week, over capacity flagged.
-- **Timeline**: phases (A, B, C1 …) and gates on a board you can pan and zoom.
-- **Dependencies**: the handoffs between teams and their status.
-- **Budget revision**: a request to leadership with an email preview (nothing is sent).
-- **Assistant**: who is booked above 1 FTE and who could cover ("Request person" asks their team manager), plus an AI assistant that answers questions about the project from the facts the app computes.
+---
 
-Across projects: **People & capacity** (teams, org charts, hours; CSV import), **Build new project** (lay teams out on a canvas), **What-if** (move a date and see what moves with it), **Attention items**, and **⌘K** search.
-
-**Team manager** — their team's people, capacity, time off, time-off requests and staffing requests. **Employee** — the projects their team works on and their dependencies, with no budget or cost.
-
-### The AI assistant: bring your own key
-
-Open a project → **Assistant** → **Model settings**, pick a provider and paste an API key:
-
-| Provider | Key | Notes |
-|---|---|---|
-| OpenRouter (free models) | Free at [openrouter.ai/keys](https://openrouter.ai/keys) | Works from anywhere; the default model is free |
-| REALLMS (IU) | An IU REALLMS key | May only answer from the IU network |
-| Any OpenAI-compatible service | That service's key | Enter its `https://…/v1` address and a model id |
-
-The key stays in your browser tab and is sent only with your questions. Ripple never stores it, and closing the tab forgets it. The assistant explains and proposes; it never changes data (golden rule D12).
-
-## Checks
-
-| Where | Command | Expect |
-|---|---|---|
-| `backend/` | `python -m pytest -q` | 126 passed |
-| `backend/` (Postgres) | `RIPPLE_TEST_POSTGRES_URL=… python -m pytest -q` ([how](docs/deployment.md#checks-before-a-deploy)) | 126 passed |
-| `ripple-ui/` | `npx tsc --noEmit`, `npm test`, `npm run build` | clean, 109 checks, built |
-
-## Repository layout
+## 12. Repository layout and further reading
 
 ```
 Capstone-MSIS/
-├── README.md                      you are here
+├── README.md                      this business case
 ├── AGENTS.md / CLAUDE.md          rules, commands and conventions for contributors and AI agents
 ├── vercel.json, api/              the cloud deployment: build settings and the Python function entry point
 ├── backend/                       FastAPI + SQLAlchemy + Alembic: every rule, right and write
 │   ├── app/                       api/ (routes, schemas) · services/ (one module per golden rule) · seed · cli
 │   ├── migrations/ · seeds/       the schema; overlays loaded with the data package
-│   └── tests/                     126 tests (SQLite, and Postgres on request)
-├── ripple-ui/                     React app: src/ (screens, roles/, api/), tests/, tools/, archive/ (old builds)
+│   └── tests/                     283 tests (SQLite, and Postgres on request); fixtures/ for the demo
+├── ripple-ui/                     React app: src/ (screens, roles/, api/), tests/, tools/
 ├── ripple-data-foundation-v0.3/   the synthetic data package (fourteen teams), model docs, verifiers
 ├── ripple-data-foundation-v0.2/   the ten-team package of 11 Sep (history, never edited)
-├── docs/                          handoff, architecture, development, deployment, glossary, API reference,
-│                                  golden rules (backend-w4-w5/), UI reviews and rounds (ui-review/)
+├── docs/                          demo/ (steps, readiness), handoff, architecture, development, deployment,
+│                                  glossary, API reference, golden rules, UI reviews and rounds
 └── prototypes/                    an early single-file mockup (history)
 ```
 
-## Read next
+1. [`docs/demo/php-patch-demo.md`](docs/demo/php-patch-demo.md) — the demo, step by step for each presenter.
+2. [`docs/demo/readiness-report.md`](docs/demo/readiness-report.md) — every combination tested, and the result.
+3. [`docs/handoff.md`](docs/handoff.md) — where the project stands, its history and open items.
+4. [`docs/architecture.md`](docs/architecture.md) and [`docs/development.md`](docs/development.md) — how it is built and changed.
+5. [`docs/README.md`](docs/README.md) — the index of every document; [`docs/glossary.md`](docs/glossary.md) for any ID.
 
-1. [`docs/handoff.md`](docs/handoff.md) — where the project stands, its history and open items.
-2. [`docs/architecture.md`](docs/architecture.md) — how the three parts fit.
-3. [`docs/development.md`](docs/development.md) — running, testing and changing things.
-4. [`docs/deployment.md`](docs/deployment.md) — Vercel, Supabase and the assistant's keys.
-5. [`AGENTS.md`](AGENTS.md) — the rules every change follows.
-6. [`docs/readme/ripple-readme.pdf`](docs/readme/ripple-readme.pdf) — this README as a structured, printable engineering guide (source: `ripple-readme.tex`). [`docs/README.md`](docs/README.md) indexes every document.
-
-## For developers: Agentation
-
-`npm run dev` shows the [Agentation](https://www.agentation.com/install) toolbar (bottom right): click any element to leave a visual note an AI agent can act on. It is development-only and never ships to Vercel. To let Claude Code read the notes directly, run `claude mcp add agentation -- npx -y agentation-mcp server` once, then start the app with `VITE_AGENTATION_ENDPOINT=http://localhost:4747 npm run dev`.
-
-## Status
-
-Capstone proof of concept, 15 Oct 2026. The demo sign-in is not authentication, so the public deployment is a demonstration on synthetic data only (to put the live data back to the original: [`docs/runbooks/reset-supabase.md`](docs/runbooks/reset-supabase.md), or `/reset-supabase` in Claude Code). See [`docs/handoff.md`](docs/handoff.md) for what is open.
+**Status:** capstone proof of concept on synthetic data, 19 November 2026. The demo sign-in is not authentication; the public site is a demonstration only.

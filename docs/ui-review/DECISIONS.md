@@ -309,10 +309,12 @@ Built on `codex/ripple-clarity` from `codex/ui-polish` (`eb4e453`), one commit p
 | Item | Change | Pick | Commit |
 |---|---|---|---|
 | h79 | A Blocked / At-risk team says why under its status | awaiting Aryan | `2ad4219` |
-| h80 | The Overview opens on a one-sentence briefing with the ripple behind a block | awaiting Aryan | `3308f39` |
+| h80 | The Overview opens on a one-sentence briefing with the ripple behind a block | **rejected** (Aryan, 19 Nov: "remove"; reverted) | `3308f39`, revert `3350cb9` |
 | h81 | The What-if shows the ripple as a trace, with a one-sentence answer | awaiting Aryan | `1de14ea` |
 | h82 | Pointing at a team on the map lights up its ripple downstream | awaiting Aryan | `74a547b` |
 | h83 | A manager of two teams sees every request addressed to them | awaiting Aryan | `9475055` |
 | h84 | Sidebars for the team manager and employee views, one section at a time | awaiting Aryan (requested) | `16889bd` |
 | h85 | Attention items says which project it shows and switches in place | awaiting Aryan | `c06e206` |
 | fixes | Newest What-if preview wins; sign-in Filter selects the person it leaves; away-with-hours notification in plain words (D12) | awaiting Aryan | `f5a89d6`, `553ccd5`, `cbaf990`, `e4549a1` |
+| text pass | Aryan's Agentation notes (19 Nov): 24 explanatory lines removed (What-if notes, subtitles, reason lines and day counts; hub, builder, person sheet, Needs attention, Launch timeline, role-view timeline subtitles; "Computed from team updates"; the sidebar "Demo workspace" line). Reason: stacked explanatory text reads as AI-generated. The team manager and employee content fills the page | **accepted** (Aryan) | `17eabea` |
+| marker | The top-bar "Synthetic demo data" label is removed. This lifts the AGENTS.md hard constraint ("visible on every screen at every width"); asked first, Aryan chose "Remove it". The brand line "Synthetic workspace" and the sign-in note stay; AGENTS.md amended | **accepted** (Aryan) | this commit |

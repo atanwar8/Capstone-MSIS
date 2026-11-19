@@ -1060,10 +1060,7 @@ export default function App({
           </strong>
           <div className="topbar-right">
             <ThemeToggle />
-            <span className="snapshot-label">
-              <span className="long">Synthetic demo data</span>
-              <span className="short">Synthetic data</span>
-            </span>
+            {/* 19 Nov 2026: the "Synthetic demo data" label is removed (product owner; AGENTS.md amended). */}
             <Button
               variant="ghost"
               size="icon"

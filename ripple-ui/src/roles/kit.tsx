@@ -76,16 +76,10 @@ export function RoleTopBar({
       <div className="rv-topbar-right">
         <ThemeToggle />
         {/*
-          The synthetic-data marker, visible at every width (AGENTS.md). On a
-          phone it shortens to "Synthetic data", the workspace's own rule
-          (R-01, index.css .snapshot-label .long / .short), so the account menu
-          still fits beside it.
+          19 Nov 2026: the "Synthetic demo data" label is removed from the top
+          bar (product owner; AGENTS.md amended). The brand's "Synthetic
+          workspace" and the sign-in page's note still say the data is made up.
         */}
-        <span className="rv-synthetic" title="Every name, date and figure here is synthetic demo data">
-          <i />
-          <span className="long">Synthetic demo data</span>
-          <span className="short">Synthetic data</span>
-        </span>
         <AccountMenu me={me}>{profile}</AccountMenu>
       </div>
     </header>

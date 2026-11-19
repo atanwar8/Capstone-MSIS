@@ -68,3 +68,23 @@ def test_reset_cloud_reads_backend_env_and_never_prints_the_password(monkeypatch
     url = cloud.cloud_url()
     assert url == "postgresql+psycopg://u.ref:s3cretPW@pool.example:6543/postgres"
     assert "s3cretPW" not in cloud.mask(url) and cloud.mask(url).endswith("@pool.example:6543/postgres")
+
+
+def test_vercel_json_passes_vercels_own_limits_and_ships_the_seed_inputs():
+    """19 Nov 2026: a preview deploy failed because functions.excludeFiles was
+    longer than Vercel allows (256 characters). Reset demo (services/demo.py)
+    runs the seeder inside the function, so the files it reads must ship."""
+    import fnmatch
+    import json
+    cfg = json.loads((ROOT / "vercel.json").read_text())
+    fn = cfg["functions"]["api/index.py"]
+    assert len(fn["excludeFiles"]) <= 256
+    assert fn["maxDuration"] >= 120
+    patterns = fn["excludeFiles"].strip("{}").split(",")
+    from app import config
+    needed = [config.DATA_PACKAGE, config.SEEDS_DIR / "display_overlay.json", config.SEEDS_DIR / "backend_reference.json",
+              config.SEEDS_DIR / "project_b.json"]
+    for path in needed:
+        rel = path.resolve().relative_to(ROOT).as_posix()
+        assert path.exists(), rel
+        assert not any(fnmatch.fnmatch(rel, p) for p in patterns), f"{rel} is excluded from the API function"

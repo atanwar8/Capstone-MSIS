@@ -669,7 +669,33 @@ export function teamReason(id, data) {
   const rank = (r = "") =>
     /Open blocker: /.test(r) ? 0 : /Forecast \d/.test(r) ? 1 : /Open risk: /.test(r) ? 2 : /Feeds overdue gate /.test(r) ? 3 : 4;
   const { c, s } = flagged.slice().sort((a, b) => rank(a.s.reason) - rank(b.s.reason))[0];
-  return { label: c.label, name: c.name, text: plainReason(s.reason), more: flagged.length - 1 };
+  return { id: c.id, label: c.label, name: c.name, text: plainReason(s.reason), more: flagged.length - 1 };
+}
+/*
+ * h80 (A/B round 13): the ripple behind a flag. A deliverable is often blocked
+ * or at risk because the work it waits for is late, which is the cross-team
+ * effect Ripple exists to show (Search's facets cannot start because Product
+ * Data's attribute completeness is late). This walks the deliverable's own
+ * dependencies (data.dependencies, predecessor → successor) and returns the
+ * unfinished predecessor that is itself flagged, strongest reason first, with
+ * its team. Null when nothing upstream is flagged. Computed, never stored.
+ */
+export function upstreamCause(commitId, data) {
+  const byId = new Map(data.commitments.map((c) => [c.id, c]));
+  const found = (data.dependencies || [])
+    .filter((d) => d.successor === commitId)
+    .map((d) => byId.get(d.predecessor))
+    .filter((c) => c && !done(c) && c.state !== "CANCELLED")
+    .map((c) => ({ c, s: status(c, data) }))
+    .filter((x) => x.s.level === "blocked" || x.s.level === "at_risk")
+    .sort((a, b) => (a.s.level === "blocked" ? 0 : 1) - (b.s.level === "blocked" ? 0 : 1))[0];
+  if (!found) return null;
+  return {
+    id: found.c.id,
+    label: found.c.label,
+    teamId: found.c.owner_team_id,
+    text: plainReason(found.s.reason),
+  };
 }
 /*
  * ERD v2, step 2 (25 Sep 2026): one record for a person's hours against a

@@ -338,6 +338,108 @@ export function Status({ value }: any) {
   );
 }
 /*
+ * h80 (A/B round 13, 19 Nov 2026): the Overview opens on one sentence.
+ *
+ * WHY: the program manager's first question each morning is "does the launch
+ * still land, and what is in the way?" (P1, 02_… §3.1). The page answered it
+ * across three cards and a fourteen-row table, so the reader assembled the
+ * story. Reference: the briefing line of the Reeve and Atrium dashboards
+ * ("one late VIP shipment and two money decisions need you"), rebuilt in
+ * Ripple's own type and colours.
+ *
+ * HOW: three clauses, each from a value the page already computes: the launch
+ * forecast against the target (M.launchForecast, h01), the teams by rolled-up
+ * health (M.teamHealth, the Team progress chips) and, for a blocked team, the
+ * flagged upstream work it waits for (M.upstreamCause over the project's
+ * dependencies), which is the ripple itself. The open signals count is the
+ * sidebar's Attention items count. Team names open the team; the count opens
+ * Attention items. Nothing is stored (I-13).
+ */
+function Briefing({
+  p,
+  forecast,
+  teams,
+  signals,
+  onTeam,
+  onSignals,
+}: {
+  p: any;
+  forecast: any;
+  teams: { id: string; health: string }[];
+  signals: number;
+  onTeam: (id: string) => void;
+  onSignals: () => void;
+}) {
+  const blocked = teams.filter((t) => t.health === "blocked").map((t) => t.id),
+    atRisk = teams.filter((t) => t.health === "at_risk").length,
+    plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`,
+    teamLink = (id: string) => (
+      <button key={id} className="brief-link" onClick={() => onTeam(id)}>
+        {M.team(id)?.name}
+      </button>
+    );
+  // The ripple behind the first blocked team: what it waits for upstream.
+  const why = blocked.length ? M.teamReason(blocked[0], p.data) : null,
+    cause = why ? M.upstreamCause(why.id, p.data) : null,
+    // A late forecast reads "12 days late" here; any other reason as worded.
+    lateBy = cause?.text.match(/(\d+) days? after plan/),
+    causeText = cause
+      ? lateBy
+        ? `${lateBy[1]} day${lateBy[1] === "1" ? "" : "s"} late`
+        : cause.text.charAt(0).toLowerCase() + cause.text.slice(1)
+      : "";
+  return (
+    <p className="heading-brief" aria-live="polite">
+      {forecast &&
+        (forecast.days === 0 ? (
+          <>
+            Go-live is <b>on target</b> for {M.fmt(p.target)}.{" "}
+          </>
+        ) : forecast.days > 0 ? (
+          <>
+            Go-live is forecast <b className="late">{M.fmt(forecast.date)}</b>,{" "}
+            {plural(forecast.days, "day", "days")} after the {M.fmt(p.target)} target.{" "}
+          </>
+        ) : (
+          <>
+            Go-live is forecast <b>{M.fmt(forecast.date)}</b>, {plural(-forecast.days, "day", "days")} before
+            target.{" "}
+          </>
+        ))}
+      {blocked.length === 0 && atRisk === 0 && <>No team is blocked or at risk. </>}
+      {blocked.length === 1 && (
+        <>
+          {teamLink(blocked[0])} is <b className="blocked">blocked</b>
+          {cause ? (
+            <>
+              , waiting on {teamLink(cause.teamId)}'s {cause.label} ({causeText})
+            </>
+          ) : null}
+          {atRisk ? <>, and {plural(atRisk, "team is", "teams are")} at risk. </> : <>. </>}
+        </>
+      )}
+      {blocked.length === 2 && (
+        <>
+          {teamLink(blocked[0])} and {teamLink(blocked[1])} are <b className="blocked">blocked</b>
+          {atRisk ? <>, and {plural(atRisk, "team is", "teams are")} at risk. </> : <>. </>}
+        </>
+      )}
+      {blocked.length > 2 && (
+        <>
+          <b className="blocked">{blocked.length} teams are blocked</b>
+          {atRisk ? <> and {plural(atRisk, "team is", "teams are")} at risk. </> : <>. </>}
+        </>
+      )}
+      {blocked.length === 0 && atRisk > 0 && <>{plural(atRisk, "team is", "teams are")} at risk. </>}
+      {signals > 0 && (
+        <button className="brief-link" onClick={onSignals}>
+          See {plural(signals, "open signal", "open signals")}
+        </button>
+      )}
+    </p>
+  );
+}
+/*
  * The Overview's "Delivery pace" chart (cumulative deliverables, plan against
  * forecast, M.effortTrend), as a component.
  */
@@ -1319,6 +1421,15 @@ export default function App({
                     </DropdownMenuContent>
                   </DropdownMenu>
                   {/* 16 Oct 2026: the description paragraph is removed (product owner: "remove and make it look cleaner"); it is the title's tooltip. */}
+                  {/* h80 (round 13): the one-sentence briefing (Briefing, above). */}
+                  <Briefing
+                    p={p}
+                    forecast={forecast}
+                    teams={readinessTeams}
+                    signals={risks.length}
+                    onTeam={showTeam}
+                    onSignals={() => navigate("inbox")}
+                  />
                   <div className="heading-actions">
                     <Button variant="outline" onClick={exportData}>
                       <Icon name="Download" />

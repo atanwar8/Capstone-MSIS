@@ -1576,7 +1576,29 @@ export default function App({
                                 />
                               </TableCell>
                               <TableCell>
-                                <Status value={health} />
+                                {/*
+                                  h79 (round 13): a Blocked or At-risk team says
+                                  why under its pill, from the computed status
+                                  of the deliverable that gives it that health
+                                  (M.teamReason, the same reason the deliverable
+                                  sheet shows), so the program manager reads the
+                                  cause without opening the team. The full text
+                                  is in the tooltip when two lines cut it.
+                                */}
+                                {(() => {
+                                  const why = M.teamReason(id, p.data);
+                                  return why ? (
+                                    <span className="phase-cell status-why">
+                                      <Status value={health} />
+                                      <small title={`${why.label} ${why.name}: ${why.text}`}>
+                                        {why.label} · {why.text}
+                                        {why.more > 0 ? ` · +${why.more} more` : ""}
+                                      </small>
+                                    </span>
+                                  ) : (
+                                    <Status value={health} />
+                                  );
+                                })()}
                               </TableCell>
                               <TableCell>
                                 {tp ? (

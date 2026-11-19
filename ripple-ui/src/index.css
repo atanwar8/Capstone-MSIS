@@ -743,6 +743,19 @@ button {
   font-size: 10.5px;
   color: var(--g-88);
 }
+/* h79 (round 13): the reason under a Blocked / At-risk pill, two lines at most. */
+.status-why {
+  align-items: flex-start;
+  max-width: 230px;
+}
+.status-why small {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: normal; /* table cells are nowrap (components/ui/table.tsx) */
+  line-height: 1.35;
+}
 .progress-label {
   display: flex;
   justify-content: space-between;

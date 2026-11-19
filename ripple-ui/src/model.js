@@ -616,6 +616,62 @@ export function teamHealth(id, data) {
         : "on_plan";
 }
 /*
+ * h79 (A/B round 13, 19 Nov 2026): a status says why, in plain words.
+ *
+ * WHY: Team progress showed "Blocked" or "At risk" with no reason, so the
+ * program manager (P1, 02_… §3.4 "which team is slipping, and why?") had to
+ * open the team, then a deliverable, to learn what the pill meant. The
+ * reason was already computed: RippleLogic.commitmentStatus (offline) and the
+ * server's health (connected, services/health.py) both return a `reason`
+ * string such as "Forecast 2027-03-10 past planned end 2027-02-26; Feeds
+ * overdue gate G2A". Nothing new is decided here; the string is only reworded.
+ *
+ * HOW: the reasons are joined with "; ", but a risk's own name may contain
+ * "; " too, so the string is split only where a known reason starts. The most
+ * telling reason is kept: an open blocker, then a late forecast (with the
+ * number of days), then an open risk, then an overdue checkpoint it feeds.
+ * Computed on every render, stored nowhere (invariant I-13).
+ */
+const REASON_START = /; (?=Forecast \d|Open risk: |Open blocker: |Feeds overdue gate |Past planned end)/;
+export function plainReason(reason) {
+  if (!reason) return "";
+  const parts = String(reason).split(REASON_START),
+    pick = (re) => parts.find((s) => re.test(s));
+  const blocker = pick(/^Open blocker: /);
+  if (blocker) return blocker.replace(/^Open blocker: /, "");
+  const late = pick(/^Forecast \d/),
+    m = late && late.match(/^Forecast (\S+) past planned end (\S+)/);
+  if (m) {
+    const n = days(m[2], m[1]);
+    return `Forecast ${fmt(m[1])}, ${n} day${n === 1 ? "" : "s"} after plan`;
+  }
+  const risk = pick(/^Open risk: /);
+  if (risk) return risk.replace(/^Open risk: /, "");
+  const gate = pick(/^Feeds overdue gate /);
+  if (gate) return gate.replace(/^Feeds overdue gate (.+)$/, "Feeds overdue checkpoint $1");
+  return parts[0];
+}
+/**
+ * The deliverable that gives a team its blocked or at-risk health, with the
+ * reason in plain words, and how many others share that health. Null when the
+ * team is on track or complete.
+ */
+export function teamReason(id, data) {
+  const level = teamHealth(id, data);
+  if (level !== "blocked" && level !== "at_risk") return null;
+  const flagged = data.commitments
+    .filter((c) => c.owner_team_id === id && c.state !== "CANCELLED")
+    .map((c) => ({ c, s: status(c, data) }))
+    .filter((x) => x.s.level === level);
+  if (!flagged.length) return null;
+  // The strongest reason among them names the team's cause: a blocker, then a
+  // late forecast, then a risk, then an overdue checkpoint (as plainReason).
+  const rank = (r = "") =>
+    /Open blocker: /.test(r) ? 0 : /Forecast \d/.test(r) ? 1 : /Open risk: /.test(r) ? 2 : /Feeds overdue gate /.test(r) ? 3 : 4;
+  const { c, s } = flagged.slice().sort((a, b) => rank(a.s.reason) - rank(b.s.reason))[0];
+  return { label: c.label, name: c.name, text: plainReason(s.reason), more: flagged.length - 1 };
+}
+/*
  * ERD v2, step 2 (25 Sep 2026): one record for a person's hours against a
  * project. The engineering-manager sponsor, 18 Sep, 36:37: "40 hours is
  * 100 % ... If 20 is going to project A and 20 is going to project B, there

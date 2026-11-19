@@ -1353,6 +1353,36 @@ export default function App({
                   {risks.length} delivery signals
                 </Badge>
               </div>
+              {/*
+                h85 (A/B round 13, 19 Nov 2026): which project this page shows,
+                switched in place. The page reads the current project (the last
+                one opened), so after building "PHP security patch" the program
+                manager signed back in to an empty page while the clash she came
+                for sat under Product launch (rehearsal of the 19 Nov demo
+                script). Each project shows how many notifications it holds
+                (M.notificationFeed, the list below); choosing one keeps this
+                page open. Nothing is stored beyond the current project.
+              */}
+              {state.projects.length > 1 && (
+                <ToggleGroup
+                  type="single"
+                  size="sm"
+                  value={p.id}
+                  onValueChange={(v) => v && update((s) => (s.current = v), null)}
+                  aria-label="Project shown"
+                  className="status-filter inbox-projects"
+                >
+                  {state.projects.map((pr) => {
+                    const n = M.notificationFeed(pr.data, state, pr.id).length;
+                    return (
+                      <ToggleGroupItem key={pr.id} value={pr.id} aria-label={`${pr.name}: ${n} notifications`}>
+                        <span>{pr.name}</span>
+                        <span className="sf-count">{n}</span>
+                      </ToggleGroupItem>
+                    );
+                  })}
+                </ToggleGroup>
+              )}
               <Card className="inbox-card">
                 <Head
                   title="Notifications"

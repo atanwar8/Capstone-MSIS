@@ -5301,6 +5301,12 @@ fieldset:disabled textarea {
   gap: 6px;
   background: transparent;
 }
+/* h85 (round 13): the project switch under the Attention items title. */
+.inbox-projects[data-slot="toggle-group"] {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  margin: -8px 0 18px;
+}
 .status-filter [data-slot="toggle-group-item"] {
   height: 28px;
   padding: 0 6px 0 10px;

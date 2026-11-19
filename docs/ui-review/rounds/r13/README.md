@@ -75,5 +75,6 @@ The three FAIL rows are the failure modes reported from the client demo.
 
 ## Picks
 
-Awaiting Aryan. Each item is its own commit and can be kept or reverted alone;
-see `../../DECISIONS.md`, Round 13.
+Aryan, 19 Nov 2026: h80 rejected (reverted); everything else accepted ("make
+these new screens my original") and deployed to production. See
+`../../DECISIONS.md`, Round 13.

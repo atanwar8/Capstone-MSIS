@@ -492,8 +492,6 @@ export default function App({
       }
     }),
     [reset, setReset] = useState(false),
-    // 19 Nov 2026: true while the service puts the demo back (Reset demo).
-    [resetting, setResetting] = useState(false),
     // P10: the handoff whose contract change is open in place on the
     // Dependencies tab (null = none).
     [openHandoff, setOpenHandoff] = useState<string | null>(null),
@@ -537,15 +535,6 @@ export default function App({
    * copy in a loop.
    */
   const fromStorage = React.useRef(false);
-  // 19 Nov 2026: after Reset demo reloads the page, say that it worked.
-  useEffect(() => {
-    try {
-      if (sessionStorage.getItem("ripple.demo.reset")) {
-        sessionStorage.removeItem("ripple.demo.reset");
-        toast.success("Demo reset: back to the starting point");
-      }
-    } catch {}
-  }, []);
   useEffect(() => {
     // Stage 3: against the backend only the viewer's layout choices are kept in
     // the browser (the facts live in the Ripple service); the offline build
@@ -1029,10 +1018,20 @@ export default function App({
               </DropdownMenuItem>
             ))}
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => setReset(true)}>
-              <Icon name="RotateCcw" />
-              Reset demo
-            </DropdownMenuItem>
+            {/*
+              19 Nov 2026 (product owner): connected to the service there is no
+              reset in the app, so nobody on the live site can wipe a demo in
+              progress. The demo is reset manually (python -m app.cli reset-demo
+              --cloud, docs/runbooks/reset-supabase.md), and each browser forgets
+              its own requests by itself afterwards (src/api/live.ts). The offline
+              design build keeps its own browser-only reset.
+            */}
+            {!M.LIVE && (
+              <DropdownMenuItem onSelect={() => setReset(true)}>
+                <Icon name="RotateCcw" />
+                Reset demo
+              </DropdownMenuItem>
+            )}
             {onSignOut && (
               <DropdownMenuItem onSelect={onSignOut}>
                 <Icon name="LogOut" />
@@ -1118,9 +1117,12 @@ export default function App({
                 ]}
                 onSignOut={onSignOut}
               />
-              <div className="rv-account-utilities">
-                <button className="rv-btn ghost" onClick={() => setReset(true)}><Icon name="RotateCcw" size={15} />Reset demo</button>
-              </div>
+              {/* 19 Nov 2026: no reset in the connected app (see the persona menu above). */}
+              {!M.LIVE && (
+                <div className="rv-account-utilities">
+                  <button className="rv-btn ghost" onClick={() => setReset(true)}><Icon name="RotateCcw" size={15} />Reset demo</button>
+                </div>
+              )}
             </AccountMenu>}
           </div>
         </header>
@@ -2316,48 +2318,23 @@ export default function App({
           <DialogHeader>
             <DialogTitle>Reset this demo?</DialogTitle>
             {/*
-              19 Nov 2026 (product owner: "keep demo reset, so only the demo goes
-              away and we can start again"): connected, the service now puts the
-              data back to its starting point (POST /demo/reset, services/demo.py:
-              projects built, time off, schedules, staffing and applied what-ifs
-              are undone; the two original projects return as seeded), and this
-              browser's requests and layout are cleared. Everyone sees the reset.
+              Offline design build only (19 Nov 2026: the connected app has no
+              reset; see the persona menu). Everything lives in this browser, so
+              clearing it restores the bundled launch data.
             */}
             <DialogDescription>
-              Everything done in a demo is undone for everyone. Product launch and Search refresh return to their
-              starting point.
+              This removes projects and changes saved in this browser and restores the original launch data.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setReset(false)} disabled={resetting}>
+            <Button variant="outline" onClick={() => setReset(false)}>
               Cancel
             </Button>
             <Button
-              disabled={resetting}
-              onClick={async () => {
+              onClick={() => {
                 // 23 Oct 2026: time-off and staffing requests are kept in this
-                // browser in both builds (timeoff.ts, staffing.ts), so a reset
-                // before a demo clears them too and the demo starts with no requests.
-                if (M.LIVE) {
-                  setResetting(true);
-                  try {
-                    await post("/demo/reset");
-                  } catch (e: any) {
-                    setResetting(false);
-                    toast.error(e?.message || "The demo could not be reset; nothing was changed");
-                    return;
-                  }
-                  clearRequests();
-                  clearStaffing();
-                  try {
-                    localStorage.removeItem("ripple.api.v1");
-                    sessionStorage.setItem("ripple.demo.reset", "1");
-                  } catch {}
-                  // A fresh start: the workspace is loaded again from the service.
-                  window.location.hash = "#/program";
-                  window.location.reload();
-                  return;
-                }
+                // browser (timeoff.ts, staffing.ts), so a reset before a demo
+                // clears them too and the demo starts with no requests.
                 clearRequests();
                 clearStaffing();
                 localStorage.removeItem("ripple.react.v4");
@@ -2370,7 +2347,7 @@ export default function App({
                 toast.success("Demo restored");
               }}
             >
-              {resetting ? "Resetting…" : "Reset demo"}
+              Reset demo
             </Button>
           </DialogFooter>
         </DialogContent>

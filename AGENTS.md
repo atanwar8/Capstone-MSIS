@@ -47,7 +47,7 @@ cd backend
 python3.12 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
 python -m app.cli reset     # local SQLite database from the data package and seeds (backend/var, never committed)
 uvicorn app.main:app --port 8000
-python -m pytest -q         # 284: 127 rule, API, assistant, deployment and documentation tests + 157 demo tests (tests/test_demo.py)
+python -m pytest -q         # 286: 127 rule, API, assistant, deployment and documentation tests + 159 demo tests (tests/test_demo.py); one is Postgres-only, so SQLite shows 285 passed, 1 skipped
 RIPPLE_TEST_POSTGRES_URL=postgresql+psycopg://postgres:pw@127.0.0.1:55432/postgres python -m pytest -q   # the same on a throwaway Postgres (docs/deployment.md)
 python -m app.cli dictionary > ../docs/backend-w4-w5/data-dictionary.md   # after a model change
 ```
@@ -58,7 +58,7 @@ npm ci                      # install exactly what package-lock.json pins
 npm run dev                 # http://127.0.0.1:5174, connected to the backend on :8000 (Vite required; file:// does not work)
 VITE_RIPPLE_API=off npx vite --port 5175   # the offline design build: bundled JSON, no backend
 npm run build               # dist/ (git-ignored; never committed)
-npm test                    # 505 checks: 17 scheduling/visibility, 23 allocation, 33 rights, 14 search, 10 CSV, 6 phase labels, 7 new-project layout, 395 demo combinations (tests/)
+npm test                    # 512 checks: 17 scheduling/visibility, 23 allocation, 33 rights, 14 search, 10 CSV, 6 phase labels, 7 new-project layout, 402 demo combinations and reset checks (tests/)
 npx tsc --noEmit            # type check (strict is off; do not turn it on inside an A/B branch)
 npm run preview             # serve dist/ on 5174, also forwarding /api to :8000
 ```

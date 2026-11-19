@@ -113,7 +113,7 @@ The exact steps the three presenters click are in [`docs/demo/php-patch-demo.md`
 ```mermaid
 flowchart LR
     subgraph Browser
-      UI["React app (ripple-ui/)<br/>three role views · What-if · map · Reset demo"]
+      UI["React app (ripple-ui/)<br/>three role views · What-if · map"]
     end
     subgraph Vercel["Vercel (project msis-capstone, region iad1)"]
       STATIC["Static site<br/>ripple-ui/dist"]
@@ -129,7 +129,7 @@ flowchart LR
     UI -- "HTML, JS" --> STATIC
     UI -- "/api/* + X-Ripple-Actor" --> API
     API -- "SQLAlchemy via the transaction pooler" --> PG
-    PKG -- "seed (D10) · Reset demo" --> PG
+    PKG -- "seed (D10) · manual reset (CLI)" --> PG
     UI -- "questions + facts (Assistant)" --> LLM
     CRON --> API
 ```
@@ -137,7 +137,7 @@ flowchart LR
 | Layer | Technology | What it owns |
 |---|---|---|
 | Frontend | React 19, TypeScript, Vite 8, Tailwind v4, shadcn/ui (Radix), Lucide, Recharts, React Flow | Screens, the three role views, the canvas builder, the ripple trace and map, browser-held requests |
-| Backend | Python 3.12, FastAPI, SQLAlchemy 2, Alembic, Pydantic | Every rule, permission and write; scheduling on working days; capacity; cost; scenarios; notifications; Reset demo |
+| Backend | Python 3.12, FastAPI, SQLAlchemy 2, Alembic, Pydantic | Every rule, permission and write; scheduling on working days; capacity; cost; scenarios; notifications; the manual demo reset (CLI) |
 | Database | SQLite locally, Supabase Postgres in the cloud | The single source of facts; status is never stored |
 | Data | `ripple-data-foundation-v0.3/` | The verified synthetic launch the database is seeded from (66 + 67 automated checks) |
 | Hosting | Vercel (static site + Python function + cron), GitHub (every push deploys) | Delivery |
@@ -202,13 +202,16 @@ flowchart LR
     AS --> SR["Staffing request → that person's manager approves"]
 ```
 
-### 5.5 Reset demo
+### 5.5 Resetting the demo (manual, by design)
+
+The live site has no reset button and no reset endpoint, so nobody on it can wipe a demo in progress. A person asks Claude Code to reset the demo (`/reset-supabase`), says yes, and the command runs on the database; each browser then clears its own requests on its next load.
 
 ```mermaid
 flowchart LR
-    PM["Program manager → Reset demo → confirm"] --> RS["POST /api/demo/reset (PM only)"]
-    RS --> TX["One transaction: empty every table,<br/>run the seeder again (D10)"]
-    TX --> OK["Two baseline projects, exactly as seeded;<br/>browser requests cleared; page reloads"]
+    ASK["Aryan asks Claude: reset the demo → yes"] --> CLI["python -m app.cli reset-demo --cloud"]
+    CLI --> TX["One transaction on Supabase: empty every table,<br/>run the seeder again (D10); RLS stays on"]
+    TX --> SEED["New import run → meta.seeded_at changes"]
+    SEED --> BR["Each browser, on its next load: sees the new value,<br/>forgets its own requests and layout"]
 ```
 
 ---
@@ -280,7 +283,7 @@ Approved 28 September 2026 ([`docs/backend-w4-w5/decisions.md`](docs/backend-w4-
 
 ## 8. Security and trust
 
-- **Rights on the server (D06).** Every write checks the acting person's roles in scope; the browser only hides what the server would refuse anyway. Reset demo is program-manager only.
+- **Rights on the server (D06).** Every write checks the acting person's roles in scope; the browser only hides what the server would refuse anyway. The demo reset is not reachable from the site at all.
 - **Restricted values.** Budgets, rates, buffers and the internal hard stop are returned to privileged roles only (invariant I-09).
 - **Database.** Supabase with row-level security on every table and no public policies: only the API, holding the connection secret, reads or writes. Secrets live in Vercel and `backend/.env`, never in Git.
 - **The assistant.** Visitors bring their own model key; it stays in their browser tab and is sent only with their questions. The assistant proposes; it never writes.
@@ -292,11 +295,11 @@ Approved 28 September 2026 ([`docs/backend-w4-w5/decisions.md`](docs/backend-w4-
 
 | Suite | Command | Result |
 |---|---|---|
-| Backend: rules, API, assistant, deployment, documentation | `cd backend && python -m pytest -q` | **284 passed** (127 + 157 demo tests) |
-| Frontend: scheduling, allocation, rights, search, CSV, phases, layout, demo combinations | `cd ripple-ui && npm test` | **505 checks** (395 for the demo: 71 builder combinations) |
+| Backend: rules, API, assistant, deployment, documentation | `cd backend && python -m pytest -q` | **286 tests** (127 + 159 demo tests): SQLite 285 passed, 1 skipped (Postgres-only); the reset tests also pass on Supabase Postgres |
+| Frontend: scheduling, allocation, rights, search, CSV, phases, layout, demo combinations | `cd ripple-ui && npm test` | **512 checks** (402 for the demo: 71 builder combinations) |
 | Type check and build | `npx tsc --noEmit && npm run build` | clean, built |
 | Data package | `python3 verification/verify_baseline.py`, `verify_semantics.py` | 66/0/0/3 and 67/0/2/1 (PASS/FAIL/WARN/INFO) |
-| The whole demo in a real browser | `node ../docs/ui-review/tools/rehearse-demo.mjs --base …` | 15 of 15, twice in a row, ending with Reset demo |
+| The whole demo in a real browser | `node ../docs/ui-review/tools/rehearse-demo.mjs --base …` | 15 of 15, twice in a row, ending with the manual reset and the browser clearing itself |
 
 What the demo tests cover, and what they found and fixed, is in [`docs/demo/readiness-report.md`](docs/demo/readiness-report.md).
 
@@ -310,7 +313,7 @@ What the demo tests cover, and what they found and fixed, is in [`docs/demo/read
 | **Database** | Supabase project "MSIS Capstone" (Postgres, us-east-1) through the transaction pooler |
 | **Keep-alive** | A daily Vercel cron calls `/api/health` so the free database never pauses |
 | **Health** | `GET /api/health` → `{"ok": true, "as_of": "2027-03-05", "projects": 2, "synthetic": true}` |
-| **Reset the demo** | In the app: Program manager → your name → **Reset demo**. From a terminal: `python -m app.cli reset-demo --cloud` |
+| **Reset the demo** | Ask Claude Code "reset the demo" (`/reset-supabase`) and say yes. It runs `python -m app.cli reset-demo --cloud --yes`; browsers clear their own requests on their next load |
 | **Roll back** | Promote the previous deployment in Vercel, or `git revert` and push |
 
 Full guide: [`docs/deployment.md`](docs/deployment.md) · runbook: [`docs/runbooks/reset-supabase.md`](docs/runbooks/reset-supabase.md).
@@ -355,7 +358,7 @@ Capstone-MSIS/
 ├── backend/                       FastAPI + SQLAlchemy + Alembic: every rule, right and write
 │   ├── app/                       api/ (routes, schemas) · services/ (one module per golden rule) · seed · cli
 │   ├── migrations/ · seeds/       the schema; overlays loaded with the data package
-│   └── tests/                     284 tests (SQLite, and Postgres on request); fixtures/ for the demo
+│   └── tests/                     286 tests (SQLite, and Postgres on request); fixtures/ for the demo
 ├── ripple-ui/                     React app: src/ (screens, roles/, api/), tests/, tools/
 ├── ripple-data-foundation-v0.3/   the synthetic data package (fourteen teams), model docs, verifiers
 ├── ripple-data-foundation-v0.2/   the ten-team package of 11 Sep (history, never edited)

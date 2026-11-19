@@ -14,11 +14,11 @@ Dates: click the **month** part of a date box first, then type the digits (`0405
 
 ---
 
-## Before you start (Gotham)
+## Before you start (Aryan)
 
-1. Click **Program manager** → password `demo` → Enter.
-2. Your name (top right) → **Reset demo** → **Reset demo**. Wait for **Demo reset: back to the starting point**.
-3. Sign out.
+1. Ask Claude Code in this repository: **reset the demo** (or type `/reset-supabase`), and say **yes** when it asks.
+2. Wait for `"ok": true`.
+3. Open https://msis-capstone.vercel.app in a new tab (or reload the open one).
 
 ## Gotham — Program manager, turn 1
 
@@ -66,7 +66,7 @@ Dates: click the **month** part of a date box first, then type the digits (`0405
 
 ## To run it again
 
-Gotham: your name (top right) → **Reset demo** → **Reset demo**. Everything is back to the start.
+Aryan: do **Before you start** again.
 
 ---
 
@@ -79,6 +79,6 @@ Gotham: your name (top right) → **Reset demo** → **Reset demo**. Everything 
 | Attention items is empty | Click **Product launch** in the row under the title |
 | What-if shows other dates | Choose **C-21** again and retype the date |
 | The page will not load | Open `/api/health`; it must say `"ok": true`, then reload |
-| Anything else | Reset demo, then start from Gotham turn 1 |
+| Anything else | Aryan: **Before you start**, then start from Gotham turn 1 |
 
 A full rehearsal of these steps on a local build, with checks and screenshots: `docs/ui-review/tools/rehearse-demo.mjs` (never against the live site).

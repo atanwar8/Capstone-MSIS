@@ -18,7 +18,6 @@ from ..services.cost import project_cost
 from ..services.data import Data
 from ..services.rights import Actor, Forbidden, can
 from ..services import assistant as assistant_svc
-from ..services import demo as demo_svc
 from .deps import get_actor, write
 from . import schemas as S
 
@@ -35,13 +34,6 @@ def health(session: Session = Depends(get_session)):
     """Liveness: the demo date, the number of projects, and that the data is synthetic (no header needed)."""
     d = Data(session)
     return {"ok": True, "as_of": d.as_of.isoformat(), "projects": len(d.projects), "synthetic": True}
-
-
-@router.post("/demo/reset", tags=["admin"])
-def post_demo_reset(actor: Actor = Depends(get_actor), session: Session = Depends(get_session)):
-    """Reset demo (19 Nov 2026): everything entered since the seed is removed and the
-    baseline is loaded again, in one transaction (services/demo.py). Program manager only."""
-    return write(session, demo_svc.reset_demo, session, actor)
 
 
 @router.get("/personas", tags=["meta"])

@@ -72,8 +72,9 @@ def test_reset_cloud_reads_backend_env_and_never_prints_the_password(monkeypatch
 
 def test_vercel_json_passes_vercels_own_limits_and_ships_the_seed_inputs():
     """19 Nov 2026: a preview deploy failed because functions.excludeFiles was
-    longer than Vercel allows (256 characters). Reset demo (services/demo.py)
-    runs the seeder inside the function, so the files it reads must ship."""
+    longer than Vercel allows (256 characters). The seed inputs were made to ship
+    for an in-app Reset demo; the reset is manual since the same day (the CLI,
+    services/demo.py), and the deployed list is kept as it is, proven on Vercel."""
     import fnmatch
     import json
     cfg = json.loads((ROOT / "vercel.json").read_text())

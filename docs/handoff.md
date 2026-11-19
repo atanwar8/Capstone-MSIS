@@ -44,8 +44,8 @@ fit.
 |---|---|
 | `main` | PRs #10–#13 merged 30 Sep: data package PKG-0003, backend, connected UI, rounds 6–7, file import, this documentation |
 | `codex/role-views-polish` (Aryan) | Sign-in page, team manager and leadership views, the Deliverables board; merged with `main` on 1 Oct, connected to the service where it has an endpoint (`role-views/README.md`), rounds 8 to 10 of their UI review applied (round 10 the visual polish of 2 Oct), rounds 11 and 12 built on Aneesh's delegation of 2 Oct, for his review of their pairs; not yet in a pull request |
-| Backend | 50 endpoints (Reset demo added 19 Nov), 284 tests passing (127 on SQLite and Postgres; 157 demo tests, 19 Nov) |
-| Frontend | 505 checks passing (395 for the demo, 19 Nov), type check clean, build clean; connected mode is the default |
+| Backend | 49 endpoints (the reset endpoint added and removed on 19 Nov: the demo is reset manually), 286 tests (127 + 159 demo tests): 285 passed and 1 Postgres-only skipped on SQLite; the new reset tests also pass on Supabase Postgres |
+| Frontend | 512 checks passing (402 for the demo, 19 Nov), type check clean, build clean; connected mode is the default |
 | Data package | PKG-0003 through AM-34; verifiers 66 PASS / 0 FAIL and 67 PASS / 0 FAIL / 2 WARN |
 | Cloud (15 Oct, `codex/cloud-launch`) | Supabase project MSIS Capstone created; Vercel config, Postgres support, bring-your-own-key assistant and Vercel Analytics built; seeding Supabase and creating the Vercel project wait on two dashboard steps (`deployment.md`) |
 | Automated checks on GitHub | None configured; every check runs locally (Vercel builds every push once the project exists) |

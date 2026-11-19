@@ -162,6 +162,25 @@ const employeeRows = M.teams.flatMap((t) =>
   ok(managerRows.every((p) => R.pickAccount(managerRows, p.teamName, null) === p.id), "every team manager row is selected by its team");
 }
 
+// After a manual reset on the database, each browser starts clean by itself
+// (reseed.js, used by api/live.ts loadWorkspace on every load).
+{
+  const { reseeded, SEED_KEY } = await import("../src/reseed.js");
+  const store = () => {
+    const m = new Map();
+    return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), m };
+  };
+  const b = store();
+  ok(reseeded(b, "2027-03-05T09:00:00") === true, "a browser's first look at the data starts it clean");
+  ok(reseeded(b, "2027-03-05T09:00:00") === false, "the same data: the browser keeps its requests");
+  ok(reseeded(b, "2027-03-05T09:00:00") === false, "every later reload keeps them too");
+  ok(reseeded(b, "2027-03-05T09:00:31") === true && b.m.get(SEED_KEY) === "2027-03-05T09:00:31", "after a reset: forget, and remember the new seed");
+  ok(reseeded(b, undefined) === false && reseeded(b, "") === false, "the offline build (no value) never clears anything");
+  ok(reseeded(null, "x") === false, "no storage: nothing to clear");
+  const broken = { getItem: () => { throw new Error("blocked"); }, setItem: () => {} };
+  ok(reseeded(broken, "x") === false, "blocked storage does not stop the app loading");
+}
+
 // Plain-words reasons.
 ok(M.plainReason("Open blocker: Indexing cannot start; Forecast 2027-03-10 past planned end 2027-02-26") === "Indexing cannot start", "a blocker wins");
 ok(M.plainReason("Forecast 2027-03-10 past planned end 2027-02-26; Feeds overdue gate G2A") === "Forecast Mar 10, 12 days after plan", "a late forecast in days");

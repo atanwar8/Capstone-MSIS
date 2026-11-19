@@ -8,7 +8,7 @@ Local commands (run from backend/ with the virtual environment active):
     python -m app.cli dictionary   # print the data dictionary (tables, columns, keys) as Markdown
     python -m app.cli api-docs     # print the API reference (every endpoint) as Markdown
     python -m app.cli reset-cloud  # put the CLOUD (Supabase) database back to the baseline (app/cloud.py)
-    python -m app.cli reset-demo [--cloud]  # the app's Reset demo: empty and re-seed in one transaction
+    python -m app.cli reset-demo [--cloud]  # the demo reset: empty and re-seed in one transaction
                                              # (services/demo.py), locally or on the CLOUD database
 
 `reset` is the only destructive command and only touches the SQLite file named
@@ -221,8 +221,9 @@ def main(argv=None) -> int:
         print(json.dumps(summary, indent=2))
         return 0 if summary["ok"] else 2
     elif args.command == "reset-demo":
-        # 19 Nov 2026: the same code the app's Reset demo runs (POST /api/demo/reset),
-        # without the permission check (whoever runs this holds the database address).
+        # 19 Nov 2026: the manual demo reset (services/demo.py). There is no button or
+        # endpoint for it: an agent or a person with the database address runs it,
+        # after a yes in the chat (docs/runbooks/reset-supabase.md).
         import time
         from sqlalchemy.orm import sessionmaker
         from .cloud import cloud_url, mask
@@ -239,6 +240,15 @@ def main(argv=None) -> int:
                 return 1
         engine = db.make_engine(url)
         started = time.monotonic()
+        # Row Level Security per table, before and after (Postgres only): the reset
+        # must leave it exactly as it was (on Supabase: on for all 47 tables).
+        rls_sql = ("select count(*), count(*) filter (where rowsecurity) from pg_tables "
+                   "where schemaname = 'public'")
+        rls_before = None
+        if engine.dialect.name == "postgresql":
+            from sqlalchemy import text
+            with engine.connect() as c:
+                rls_before = tuple(c.execute(text(rls_sql)).one())
         with sessionmaker(bind=engine, expire_on_commit=False, future=True)() as s:
             try:
                 report = reset_to_baseline(s)
@@ -247,10 +257,13 @@ def main(argv=None) -> int:
                 s.rollback()
                 raise
             projects = s.scalar(select(func.count()).select_from(m.Project))
+            out = {"projects": projects, "rows": sum(report["row_counts"].values())}
+            if rls_before is not None:
+                out["tables"], out["rls_on"] = s.execute(text(rls_sql)).one()
         engine.dispose()
-        print(json.dumps({"ok": projects == 2, "projects": projects, "rows": sum(report["row_counts"].values()),
-                          "seconds": round(time.monotonic() - started, 1)}, indent=2))
-        return 0 if projects == 2 else 2
+        ok = projects == 2 and (rls_before is None or (out["tables"], out["rls_on"]) == rls_before)
+        print(json.dumps({"ok": ok, **out, "seconds": round(time.monotonic() - started, 1)}, indent=2))
+        return 0 if ok else 2
     return 0
 
 

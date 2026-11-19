@@ -35,7 +35,7 @@ The app opens on a sign-in page with three exclusive views behind it. (9 Oct 202
 - Project builder with sidebar drag-and-drop, movable nodes, explicit handoff connections, cycle prevention, removable nodes/edges, a launch template, and keyboard-accessible team addition. Generated projects include Q&A, Security, and Release.
 - Owning-manager progress, forecast, acceptance criteria, and narrative updates. Profile switching demonstrates team, program, and leadership permissions.
 - What-if date changes with downstream impact, schedule slack, indicative added resource cost, program-manager apply, and leadership decisions in the local inbox.
-- Cmd/Ctrl+K workspace search, JSON export, mobile navigation, and browser persistence. Reset demo changes is in the profile menu.
+- Cmd/Ctrl+K workspace search, JSON export, mobile navigation, and browser persistence. The offline design build has a browser-only Reset demo in the profile menu; the connected app has none (the demo is reset on the database, `docs/runbooks/reset-supabase.md`, and browsers clear their own requests afterwards, `src/reseed.js`).
 
 ## Sources and implementation
 
@@ -57,4 +57,4 @@ Personas are frontend demonstrations, not authorization boundaries. Team-manager
 
 ## Verification
 
-Production build, TypeScript check, and the 505 checks of `npm test` (17 scheduling/visibility, 23 allocation, 33 rights, 14 search, 10 CSV, 6 phase labels, 7 new-project layout, 395 demo combinations) pass. Browser checks covered the four-report Platform org chart, weekly navigation, scenario impact, decision submission and leadership approval, connected project creation, manager allocation, progress editing, reload persistence, deliverable search, and a 390px phone layout with no page-level horizontal overflow. Test-created records were reset afterward.
+Production build, TypeScript check, and the 512 checks of `npm test` (17 scheduling/visibility, 23 allocation, 33 rights, 14 search, 10 CSV, 6 phase labels, 7 new-project layout, 402 demo combinations and reset checks) pass. Browser checks covered the four-report Platform org chart, weekly navigation, scenario impact, decision submission and leadership approval, connected project creation, manager allocation, progress editing, reload persistence, deliverable search, and a 390px phone layout with no page-level horizontal overflow. Test-created records were reset afterward.

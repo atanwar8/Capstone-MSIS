@@ -16,6 +16,11 @@
 import * as M from "../model";
 import { adapt } from "./adapter";
 import { get, setActor } from "./client";
+import { reseeded } from "../reseed";
+// Only their clear functions, called after a reload, never while modules load
+// (timeoff.ts and staffing.ts import loadWorkspace from this file in turn).
+import { clearRequests } from "../timeoff";
+import { clearStaffing } from "../staffing";
 
 export const LIVE_MODE = (import.meta as any).env?.VITE_RIPPLE_API !== "off";
 const PREFS_KEY = "ripple.api.v1";
@@ -48,6 +53,20 @@ export function savePrefs(prefs: Prefs) {
 export async function loadWorkspace(personaId: string) {
   setActor(personaId);
   const ws = await get("/workspace");
+  // 19 Nov 2026: the demo was reset on the database since this browser last
+  // looked (meta.seeded_at changed; reseed.js): forget this browser's own
+  // requests and layout, so the screens start from the baseline like the data.
+  let storage: Storage | null = null;
+  try {
+    storage = globalThis.localStorage; // reading it throws where storage is blocked
+  } catch {}
+  if (reseeded(storage, ws?.meta?.seeded_at)) {
+    clearRequests();
+    clearStaffing();
+    try {
+      localStorage.removeItem(PREFS_KEY);
+    } catch {}
+  }
   const adapted = adapt(ws);
   M.hydrate(adapted);
   return adapted;

@@ -5,10 +5,13 @@ WHY. Ripple is demonstrated live, and every run changes the data: a project is
 built (the PHP security patch), time off and schedules are recorded, staffing is
 approved, a what-if is applied, notifications are acknowledged. The next run has
 to start from exactly the same place, or the screens show other numbers than the
-script ("the numbers didn't match", 18 Nov client demo). Until now that took a
-command-line reset run by someone with the database password
-(`python -m app.cli reset-cloud`). The product owner asked for the app's own
-"Reset demo" to do it, so any presenter can start again in one click.
+script ("the numbers didn't match", 18 Nov client demo).
+
+HOW IT IS RUN. Manually, from a terminal or by an AI agent asked to "reset the
+demo": `python -m app.cli reset-demo --cloud` (docs/runbooks/reset-supabase.md,
+Claude Code: /reset-supabase). On 19 Nov 2026 the app briefly had a "Reset demo"
+button that called this over HTTP; the product owner removed it the same day so
+that nobody on the live site can wipe a demo in progress. There is no endpoint.
 
 WHAT. Everything entered since the seed is removed and the baseline is loaded
 again, in ONE transaction: every table is emptied and the same seeder that built
@@ -19,19 +22,22 @@ demo is gone, whatever variation was run (other teams, other dates, more
 projects). The schema and its version table are untouched, and on Postgres the
 row-level security set on each table stays on (TRUNCATE keeps it).
 
-WHO. Only a program manager (D06; PM_ONLY right "reset_demo"), and the browser
-asks for confirmation first. The data is synthetic (AGENTS.md), so the reset
-loses nothing real.
+WHO. Whoever holds the database address (backend/.env, never in Git); the CLI
+asks for RESET unless --yes is given after a person said yes in the chat. The
+data is synthetic (AGENTS.md), so the reset loses nothing real.
+
+BROWSERS. Pending time-off and staffing requests live in each browser
+(ripple-ui/src/timeoff.ts, staffing.ts). The seed stamps a new import run, the
+workspace reports its time as meta.seeded_at (services/workspace.py), and a
+browser that sees a new value forgets its requests and layout on its next load
+(ripple-ui/src/api/live.ts), so a reset needs no clicks in the app.
 """
 from __future__ import annotations
 
-import datetime as dt
-
-from sqlalchemy import func, select, text
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from .. import models as m
-from .rights import Actor, require
 
 
 def _empty_every_table(session: Session) -> None:
@@ -61,17 +67,3 @@ def reset_to_baseline(session: Session) -> dict:
         raise RuntimeError(f"The baseline was not loaded: {report.get('reason')}")
     session.flush()
     return report
-
-
-def reset_demo(session: Session, actor: Actor) -> dict:
-    """The program manager's Reset demo. Returns what the workspace holds now."""
-    require(actor, "reset_demo")
-    started = dt.datetime.now(dt.timezone.utc)
-    report = reset_to_baseline(session)
-    projects = session.scalar(select(func.count()).select_from(m.Project))
-    return {
-        "reset": True,
-        "projects": projects,
-        "rows": sum(report["row_counts"].values()),
-        "seconds": round((dt.datetime.now(dt.timezone.utc) - started).total_seconds(), 1),
-    }

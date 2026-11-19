@@ -7,8 +7,15 @@ Postgres (15 Oct 2026, for the Supabase deployment): with
 RIPPLE_TEST_POSTGRES_URL set to a throwaway server's admin database (for example
 postgresql+psycopg://postgres:pw@127.0.0.1:55432/postgres), the seed runs once
 into a template database and every test gets its own database cloned from it
-(CREATE DATABASE ... TEMPLATE), so the same rules are proven on Postgres. Never
-point it at Supabase: it creates and drops databases.
+(CREATE DATABASE ... TEMPLATE), so the same rules are proven on Postgres.
+
+On Supabase too (19 Nov 2026, product owner: "everything is on Supabase", no
+local Docker): point it at the project's pooler address with the database name
+`postgres`. It creates and drops only its own `ripple_test_*` databases; the
+app's database (`postgres`) is never opened for writing. Supabase's pooler keeps
+a connection open to a database it has served, and Postgres clones only a
+database nobody is connected to, so the template is closed to new connections
+once seeded (ALLOW_CONNECTIONS false, as template0 is).
 """
 from __future__ import annotations
 
@@ -17,6 +24,7 @@ import pathlib
 import shutil
 
 import itertools
+import time
 
 import pytest
 from sqlalchemy import create_engine, text
@@ -25,7 +33,9 @@ from sqlalchemy.orm import sessionmaker
 
 TEMPLATE_DIR = None
 PG_ADMIN = os.environ.get("RIPPLE_TEST_POSTGRES_URL")
-PG_TEMPLATE = "ripple_test_template"
+# One template per test run, so runs side by side (shards on Supabase) never
+# drop each other's; each run drops its own at the end (template_db below).
+PG_TEMPLATE = f"ripple_test_template_{os.getpid()}"
 _pg_ids = itertools.count()
 
 
@@ -36,14 +46,32 @@ def _pg_admin(sql: str) -> None:
     engine.dispose()
 
 
+def _pg_retry(sql: str, busy: str, tries: int = 6) -> None:
+    """Supabase attaches its own background processes to a database for a moment
+    (the test role may not end them: "permission denied to terminate process"),
+    so cloning or dropping can be refused briefly. Wait and try again."""
+    for attempt in range(tries):
+        try:
+            _pg_admin(sql)
+            return
+        except Exception:
+            if attempt == tries - 1:
+                raise
+            # End this run's own connections to the busy database (`busy`); the
+            # others leave by themselves.
+            _pg_admin(f"SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '{busy}' "
+                      f"AND usename = current_user AND pid <> pg_backend_pid()")
+            time.sleep(2 * (attempt + 1))
+
+
 def _pg_url(name: str) -> str:
     return make_url(PG_ADMIN).set(database=name).render_as_string(hide_password=False)
 
 
 @pytest.fixture(scope="session")
-def template_db(tmp_path_factory) -> pathlib.Path | str:
+def template_db(tmp_path_factory):
     if PG_ADMIN:
-        _pg_admin(f"DROP DATABASE IF EXISTS {PG_TEMPLATE} WITH (FORCE)")
+        _pg_retry(f"DROP DATABASE IF EXISTS {PG_TEMPLATE} WITH (FORCE)", PG_TEMPLATE)
         _pg_admin(f"CREATE DATABASE {PG_TEMPLATE}")
         url = _pg_url(PG_TEMPLATE)
         os.environ["RIPPLE_DATABASE_URL"] = url
@@ -54,25 +82,28 @@ def template_db(tmp_path_factory) -> pathlib.Path | str:
         db.engine.dispose()
         # The seed's own engines keep pooled connections open; a database can be
         # cloned only when nobody is connected to it.
+        _pg_admin(f"ALTER DATABASE {PG_TEMPLATE} ALLOW_CONNECTIONS false")
         _pg_admin(f"SELECT pg_terminate_backend(pid) FROM pg_stat_activity "
-                  f"WHERE datname = '{PG_TEMPLATE}' AND pid <> pg_backend_pid()")
-        return PG_TEMPLATE
+                  f"WHERE datname = '{PG_TEMPLATE}' AND usename = current_user AND pid <> pg_backend_pid()")
+        yield PG_TEMPLATE
+        _pg_retry(f"DROP DATABASE IF EXISTS {PG_TEMPLATE} WITH (FORCE)", PG_TEMPLATE)
+        return
     path = tmp_path_factory.mktemp("seed") / "template.db"
     url = f"sqlite:///{path}"
     os.environ["RIPPLE_DATABASE_URL"] = url
     from app.cli import seed_database
     report = seed_database(url)
     assert not report.get("skipped"), report
-    return path
+    yield path
 
 
 @pytest.fixture()
 def db_url(template_db, tmp_path):
     if PG_ADMIN:
         name = f"ripple_test_{os.getpid()}_{next(_pg_ids)}"
-        _pg_admin(f"CREATE DATABASE {name} TEMPLATE {PG_TEMPLATE}")
+        _pg_retry(f"CREATE DATABASE {name} TEMPLATE {PG_TEMPLATE}", PG_TEMPLATE)
         yield _pg_url(name)
-        _pg_admin(f"DROP DATABASE IF EXISTS {name} WITH (FORCE)")
+        _pg_retry(f"DROP DATABASE IF EXISTS {name} WITH (FORCE)", name)
         return
     path = tmp_path / "test.db"
     shutil.copy(template_db, path)

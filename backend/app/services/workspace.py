@@ -311,6 +311,8 @@ def allocation_rows(data: Data) -> list[dict]:
 
 def build(session: Session, data: Data, actor: Actor) -> dict:
     """The whole workspace for one actor."""
+    from sqlalchemy import func, select
+    from .. import models as m
     load_skills(session, data)
     data._scope_project = {ls.launch_scope_id: ls.project_id for ls in _scopes(session)}
     projects = []
@@ -324,7 +326,11 @@ def build(session: Session, data: Data, actor: Actor) -> dict:
         projects.append(row)
     payload = {
         "meta": {"synthetic": True, "as_of": iso(data.as_of), "generated_by": "ripple-backend",
-                 "description": "Synthetic data only. No real company, team, person, system, date or metric."},
+                 "description": "Synthetic data only. No real company, team, person, system, date or metric.",
+                 # 19 Nov 2026: when the data was last seeded (the newest import run).
+                 # A manual reset (services/demo.py) seeds again, and a browser that
+                 # sees a new value forgets its own requests (ripple-ui/src/api/live.ts).
+                 "seeded_at": iso(session.scalar(select(func.max(m.ImportRun.started_at))))},
         "actor": next((x for x in personas(data) if x["person_id"] == actor.person_id), None),
         "personas": personas(data),
         "teams": team_rows(data),

@@ -2,9 +2,9 @@
 
 The product owner asked for a demo that cannot break, whatever the presenters
 do: other teams, a fifth team, other dates, other people away, the demo run
-twice, the Reset demo button. Each test below runs the same calls the screens
+twice, a reset between runs. Each test below runs the same calls the screens
 make (D11 project intake, D01/D02 availability and capacity, D07 scenarios,
-D12 notifications, D06 rights, and the Reset demo of services/demo.py).
+D12 notifications, D06 rights, and the manual reset of services/demo.py).
 
   1. the fixtures: the workspace the browser boots from is today's API output,
      so the builder payloads below were made in the browser's connected mode;
@@ -16,8 +16,9 @@ D12 notifications, D06 rights, and the Reset demo of services/demo.py).
      else's;
   5. a what-if on every open deliverable of the launch answers and writes
      nothing;
-  6. Reset demo restores every table exactly, is idempotent, repeats IDs, and
-     only a program manager may run it.
+  6. the manual reset (python -m app.cli reset-demo) restores every table
+     exactly, is idempotent, repeats IDs and tells browsers to forget their
+     requests; the live site has no way to reset (no button, no endpoint).
 """
 from __future__ import annotations
 
@@ -47,7 +48,11 @@ TEAMS = [f"TM-{i:02d}" for i in range(1, 15)]
 
 
 def counts(session) -> dict:
-    return {t.name: session.scalar(select(func.count()).select_from(t)) for t in m.Base.metadata.sorted_tables}
+    out = {t.name: session.scalar(select(func.count()).select_from(t)) for t in m.Base.metadata.sorted_tables}
+    # End the read so this session holds no locks: on Postgres the reset's
+    # TRUNCATE waits for every open transaction on the tables it empties.
+    session.rollback()
+    return out
 
 
 def deliverable(client, label: str, project=LAUNCH) -> dict:
@@ -68,8 +73,18 @@ def away(client, person: str, start: str, end: str, actor: str, fraction=0.0, re
                        json={"from_date": start, "to_date": end, "fraction": fraction, "reason": reason})
 
 
-def reset(client, actor=PM):
-    return client.post("/api/demo/reset", headers=as_(actor))
+def reset(db_url) -> int:
+    """The manual reset an agent runs on Supabase when asked (19 Nov 2026,
+    docs/runbooks/reset-supabase.md): the CLI's reset-demo, here on the test's own
+    database. Returns the exit code (0 = two projects back)."""
+    from app import config
+    from app.cli import main
+    old = config.DATABASE_URL
+    config.DATABASE_URL = db_url
+    try:
+        return main(["reset-demo"])
+    finally:
+        config.DATABASE_URL = old
 
 
 # -- 1. the fixtures are today's -------------------------------------------------------------
@@ -78,6 +93,8 @@ def test_the_workspace_fixture_is_todays_api_output(client):
     boots from GET /api/workspace; if the API changes, regenerate both fixtures
     (RIPPLE_WRITE_FIXTURES=1 pytest -k fixture, then node tests/demo.test.mjs --write)."""
     ws = client.get("/api/workspace", headers=as_(PM)).json()
+    # When the data was seeded differs per seed; the browser only compares it.
+    assert ws["meta"].pop("seeded_at")
     if os.environ.get("RIPPLE_WRITE_FIXTURES"):
         _WS_PATH.write_text(json.dumps(ws, sort_keys=True) + "\n")
     assert _WS is not None and json.loads(_WS_PATH.read_text()) == ws
@@ -159,21 +176,21 @@ def run_demo(client, *, who_away=ZOE, share=0.0, payload=None, staff=True) -> di
     return seen
 
 
-def test_the_demo_as_scripted(client, session):
+def test_the_demo_as_scripted(client, session, db_url):
     before = counts(session)
     seen = run_demo(client)
     assert seen["conflict_days"] == 10
     assert seen["note"] and seen["note"]["detail"].startswith("Away Mar 8 – Mar 19: 10 working days still have hours planned")
     assert (seen["option_a"], seen["option_b"]) == ("2027-04-30", "2027-04-23")
     assert seen["moved"] == 3
-    assert reset(client).status_code == 200
+    assert reset(db_url) == 0
     session.expire_all()
     assert counts(session) == before
 
 
-def test_the_demo_runs_twice_with_a_reset_between_and_shows_the_same(client):
+def test_the_demo_runs_twice_with_a_reset_between_and_shows_the_same(client, db_url):
     first = run_demo(client)
-    assert reset(client).status_code == 200
+    assert reset(db_url) == 0
     second = run_demo(client)
     for k in ("project", "conflict_days", "option_a", "option_b", "moved"):
         assert first[k] == second[k], k
@@ -273,37 +290,36 @@ def test_a_what_if_on_any_open_deliverable_answers_and_writes_nothing(client, se
     assert counts(session) == before                           # a preview stores nothing (D07)
 
 
-# -- 6. Reset demo ---------------------------------------------------------------------------------
-def test_reset_restores_every_table_after_a_busy_demo(client, session):
+# -- 6. The manual reset ---------------------------------------------------------------------------
+def test_reset_restores_every_table_after_a_busy_demo(client, session, db_url):
     before = counts(session)
     run_demo(client)
     for case in PAYLOADS[1:4]:
         assert client.post("/api/projects", json=case["payload"], headers=as_(PM)).status_code == 200
     session.expire_all()
     assert counts(session) != before
-    r = reset(client)
-    assert r.status_code == 200 and r.json()["projects"] == 2 and r.json()["rows"] == sum(before.values()) - before["import_runs"]
+    assert reset(db_url) == 0
     session.expire_all()
     assert counts(session) == before
 
 
-def test_reset_twice_is_the_same_as_once(client, session):
+def test_reset_twice_is_the_same_as_once(session, db_url):
     before = counts(session)
-    assert reset(client).status_code == 200 and reset(client).status_code == 200
+    assert reset(db_url) == 0 and reset(db_url) == 0
     session.expire_all()
     assert counts(session) == before
 
 
-def test_after_a_reset_the_next_project_gets_the_same_id(client):
+def test_after_a_reset_the_next_project_gets_the_same_id(client, db_url):
     first = client.post("/api/projects", json=PAYLOADS[0]["payload"], headers=as_(PM)).json()["project_id"]
-    assert reset(client).status_code == 200
+    assert reset(db_url) == 0
     again = client.post("/api/projects", json=PAYLOADS[0]["payload"], headers=as_(PM)).json()["project_id"]
     assert first == again
 
 
-def test_after_a_reset_the_baseline_screens_are_back(client):
+def test_after_a_reset_the_baseline_screens_are_back(client, db_url):
     run_demo(client)
-    assert reset(client).status_code == 200
+    assert reset(db_url) == 0
     ws = client.get("/api/workspace", headers=as_(PM)).json()
     assert [p["id"] for p in ws["projects"]] == [p["id"] for p in _WS["projects"]]
     assert len(ws["notifications"]) == len(_WS["notifications"])
@@ -311,31 +327,42 @@ def test_after_a_reset_the_baseline_screens_are_back(client):
     assert client.get("/api/health").json()["projects"] == 2
 
 
-@pytest.mark.parametrize("actor", [EXP_MGR, SEARCH_MGR, QA_MGR, SEC_MGR, LEADER])
-def test_only_a_program_manager_may_reset(client, session, actor):
+def test_after_a_reset_browsers_are_told_to_forget_their_requests(client, db_url):
+    """Requests wait in each browser (ripple-ui/src/timeoff.ts, staffing.ts); a new
+    meta.seeded_at makes the browser drop them on its next load (src/api/live.ts)."""
+    import time
+    first = client.get("/api/workspace", headers=as_(PM)).json()["meta"]["seeded_at"]
+    assert client.get("/api/workspace", headers=as_(EXP_MGR)).json()["meta"]["seeded_at"] == first
+    time.sleep(1.1)                       # the stamp has whole seconds
+    assert reset(db_url) == 0
+    assert client.get("/api/workspace", headers=as_(PM)).json()["meta"]["seeded_at"] > first
+
+
+def test_the_reset_keeps_row_level_security(db_url, session):
+    """Supabase keeps Row Level Security on every table, so its public REST API
+    returns nothing (docs/deployment.md). The reset empties tables with TRUNCATE,
+    which keeps it; the CLI checks the count before and after. Postgres only."""
+    if not db_url.startswith("postgresql"):
+        pytest.skip("Row Level Security exists on Postgres only")
+    from sqlalchemy import text
+    tables = [t.name for t in m.Base.metadata.sorted_tables]
+    for t in tables:
+        session.execute(text(f'alter table public."{t}" enable row level security'))
+    session.commit()
+    assert reset(db_url) == 0
+    on = session.execute(text("select count(*) from pg_tables where schemaname = 'public' and rowsecurity")).scalar()
+    session.rollback()
+    assert on == len(tables)
+
+
+@pytest.mark.parametrize("actor", [PM, EXP_MGR, SEARCH_MGR, QA_MGR, SEC_MGR, LEADER, None])
+def test_the_live_site_cannot_reset(client, session, actor):
+    """19 Nov 2026 (product owner): the reset is manual only, so nobody on the live
+    site can wipe a demo in progress: no button and no endpoint, for anyone."""
     run_demo(client, staff=False)
     session.expire_all()
     during = counts(session)
-    r = reset(client, actor)
-    assert r.status_code == 403
+    r = client.post("/api/demo/reset", headers=as_(actor) if actor else {})
+    assert r.status_code in (404, 405)
     session.expire_all()
     assert counts(session) == during
-
-
-def test_reset_needs_someone_signed_in(client):
-    assert client.post("/api/demo/reset").status_code == 401
-
-
-def test_the_cli_reset_demo_runs_the_same_reset(db_url, session):
-    from app.cli import main
-    before = counts(session)
-    os.environ["RIPPLE_DATABASE_URL"] = db_url
-    from app import config
-    old = config.DATABASE_URL
-    config.DATABASE_URL = db_url
-    try:
-        assert main(["reset-demo"]) == 0
-    finally:
-        config.DATABASE_URL = old
-    session.expire_all()
-    assert counts(session) == before

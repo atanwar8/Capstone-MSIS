@@ -8,7 +8,8 @@
 // applies a scenario, which changes the data (AGENTS.md, Resetting the live data).
 //
 // Usage, from ripple-ui/ (so `playwright` resolves), with the API and UI running
-// on a freshly reset database (python -m app.cli reset):
+// on a freshly reset database (python -m app.cli reset). It ends by resetting the
+// LOCAL database again (python -m app.cli reset-demo) and checking the browser:
 //   node ../docs/ui-review/tools/rehearse-demo.mjs --base http://127.0.0.1:5174 --out /tmp/demo-A
 //
 // It prints one line per check ("PASS"/"FAIL" and what it saw) and a summary,
@@ -267,23 +268,29 @@ await page.waitForTimeout(2500);
 check("Apply: 3 forecasts moved", (await toasts()).some((t) => /3 forecasts moved/.test(t)));
 await snap("applied");
 
-// ---------------------------------------------------------------- Reset demo (19 Nov 2026)
-// The program manager's menu → Reset demo → confirm: the service puts the data
-// back and the page reloads at the starting point. Only on builds that have it.
-await page.locator('[aria-label^="Your profile"]').first().click();
-const resetItem = page.getByText("Reset demo", { exact: true }).first();
-if (await resetItem.count()) {
-  await resetItem.click();
-  await page.getByRole("dialog").getByRole("button", { name: "Reset demo" }).click();
+// ---------------------------------------------------------------- The manual reset (19 Nov 2026)
+// The app has no reset button any more (product owner, 19 Nov 2026): the demo is
+// reset on the database by hand (python -m app.cli reset-demo; on the live site
+// --cloud, docs/runbooks/reset-supabase.md). Here the LOCAL database is reset
+// with the same command (never --cloud), then the page is reloaded: the browser
+// must forget Bruno's request and the staffing card by itself (src/reseed.js),
+// and the screens must be back at the starting point. Skipped with --no-reset.
+if (!process.argv.includes("--no-reset")) {
+  const { execFileSync } = await import("node:child_process");
+  const backend = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../../../backend");
+  const kept = () => page.evaluate(() => ["ripple.timeoff.v3", "ripple.staffing.v2"]
+    .map((k) => JSON.parse(localStorage.getItem(k) || "[]").length).join("+"));
+  const before = await kept();
+  execFileSync(path.join(backend, ".venv/bin/python"), ["-m", "app.cli", "reset-demo"], { cwd: backend, stdio: "pipe" });
+  await page.reload();
   await page.waitForLoadState("load");
   await page.waitForTimeout(4000);
+  const after = await kept();
+  check("Manual reset: this browser forgot its requests by itself", before !== "0+0" && after === "0+0", `time off + staffing: ${before} → ${after}`);
   const attnAfter = (await text(".nav-item:has-text('Attention items') .count")).trim();
   const tiles = await page.locator(".nav-item", { hasText: "PHP security patch" }).count();
-  check("Reset demo: back to the starting point (no patch project, Attention items 9)", tiles === 0 && attnAfter === "9", `patch project shown: ${tiles}, attention ${attnAfter}`);
-  check("Reset demo: confirmation shown", (await toasts()).some((t) => /Demo reset/.test(t)));
-} else {
-  await page.keyboard.press("Escape");
-  note("this build has no in-app Reset demo");
+  check("Manual reset: back to the starting point (no patch project, Attention items 9)", tiles === 0 && attnAfter === "9", `patch project shown: ${tiles}, attention ${attnAfter}`);
+  await snap("after-manual-reset");
 }
 
 await browser.close();

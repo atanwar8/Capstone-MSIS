@@ -93,6 +93,81 @@ export function RoleTopBar({
 }
 
 /*
+ * h84 (A/B round 13, 19 Nov 2026; requested by the product owner): a sidebar
+ * for the team manager's and the employee's views.
+ *
+ * WHY: both views stacked every section on one long page (requests, people,
+ * timeline, dependencies, time off), so the person scrolled to find the part
+ * they came for, and in a live demo the presenter lost their place. The
+ * product owner, 19 Nov: "make sidebars for it so that they can see the
+ * timeline and everything … scrolling keeps scrolling down on a page, it is
+ * hard, so a sidebar might look clean."
+ *
+ * HOW: the same construction as the program manager's sidebar (index.css
+ * .nav-item, .count, .sidebar-label), so the three views read as one product.
+ * One section shows at a time; a count beside a section is what waits there.
+ * Optional groups below (the projects an employee is on, the teams a manager
+ * runs) choose what the sections show. On a phone the sidebar becomes a row
+ * that scrolls sideways under the top bar.
+ */
+export type RoleNavItem = { id: string; label: string; icon: string; count?: number };
+export type RoleNavGroup = {
+  label: string;
+  items: { id: string; label: string; lead?: React.ReactNode; count?: number; active: boolean; onClick: () => void }[];
+};
+export function RoleNav({
+  items,
+  value,
+  onChange,
+  groups = [],
+}: {
+  items: RoleNavItem[];
+  value: string;
+  onChange: (id: string) => void;
+  groups?: RoleNavGroup[];
+}) {
+  return (
+    <nav className="rv-nav" aria-label="Sections">
+      <div className="nav-group">
+        {items.map((i) => (
+          <button
+            key={i.id}
+            className={"nav-item" + (value === i.id ? " active" : "")}
+            aria-current={value === i.id ? "page" : undefined}
+            onClick={() => onChange(i.id)}
+          >
+            <Icon name={i.icon} />
+            <span>{i.label}</span>
+            {i.count ? <span className="count">{i.count}</span> : null}
+          </button>
+        ))}
+      </div>
+      {groups
+        .filter((g) => g.items.length)
+        .map((g) => (
+          <div className="rv-nav-group" key={g.label}>
+            <div className="sidebar-label">{g.label.toUpperCase()}</div>
+            <div className="nav-group">
+              {g.items.map((it) => (
+                <button
+                  key={it.id}
+                  className={"nav-item" + (it.active ? " active" : "")}
+                  aria-pressed={it.active}
+                  onClick={it.onClick}
+                >
+                  {it.lead}
+                  <span>{it.label}</span>
+                  {it.count ? <span className="count">{it.count}</span> : null}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+    </nav>
+  );
+}
+
+/*
  * The signed-in person's card (card-9: identity, tags, framed stat strip,
  * sign out). Used in the program manager's and the employee's account menus.
  */

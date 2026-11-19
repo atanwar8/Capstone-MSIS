@@ -27,10 +27,10 @@ import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { Head, Icon, Person } from "../App";
+import { Head, Icon, Person, TeamIcon } from "../App";
+import TimelineBoard from "../TimelineBoard";
 import * as M from "../model";
-import { ProfileCard, RoleTopBar } from "./kit";
+import { ProfileCard, RoleNav, RoleTopBar, Segmented } from "./kit";
 import { Session } from "./session";
 import {
   TimeOffRequest,
@@ -85,7 +85,7 @@ export default function TeamManagerView({ session, onSignOut }: { session: Sessi
     teamIds = myTeamIds.length ? myTeamIds : [session.teamId || ""],
     [teamId, setTeamId] = useState(session.teamId || teamIds[0]),
     many = teamIds.length > 1,
-    teamName = (id: string) => M.team(id)?.name || id;
+    teamName = (id: string): string => String(M.team(id)?.name || id);
   const team: any = M.team(teamId),
     people = (team?.members || []).filter((m: any) => !m.is_unit),
     requests = useRequests().filter((r) => teamIds.includes(r.teamId)),
@@ -98,6 +98,9 @@ export default function TeamManagerView({ session, onSignOut }: { session: Sessi
     staffingDone = staffing.filter((r) => r.state !== "PENDING"),
     [week, setWeek] = useState(M.weekStart(M.SNAPSHOT)),
     [editing, setEditing] = useState<any>(null),
+    // h84: the section the sidebar shows (requests first: what waits on them).
+    [section, setSection] = useState<"requests" | "people" | "timeline">("requests"),
+    [timelineId, setTimelineId] = useState<string>(""),
     // "Platform · " before a request when this manager runs more than one team.
     teamTag = (id: string) => (many ? `${teamName(id)} · ` : "");
 
@@ -133,9 +136,43 @@ export default function TeamManagerView({ session, onSignOut }: { session: Sessi
     />
   );
 
+  // h84 (round 13): the sections in the sidebar, and what waits in each.
+  const waitingIn = (id: string) =>
+      pending.filter((r) => r.teamId === id).length + staffingOpen.filter((r) => r.teamId === id).length,
+    teamProjects = state.projects.filter((pr: any) => pr.teamIds.includes(teamId)),
+    sectionTitle = { requests: "Requests", people: "People", timeline: "Timeline" }[section];
+
   return (
     <div className="rv-page">
-      <RoleTopBar crumbs={["Team", team?.name || "—"]} me={session} profile={profile} />
+      <RoleTopBar crumbs={["Team", team?.name || "—", sectionTitle]} me={session} profile={profile} />
+      <div className="rv-body">
+        <RoleNav
+          value={section}
+          onChange={(v) => setSection(v as any)}
+          items={[
+            { id: "requests", label: "Requests", icon: "Inbox", count: pending.length + staffingOpen.length },
+            { id: "people", label: "People", icon: "UsersRound" },
+            { id: "timeline", label: "Timeline", icon: "CalendarDays" },
+          ]}
+          groups={
+            many
+              ? [
+                  {
+                    // h83: a manager of more than one team moves between them here.
+                    label: "Your teams",
+                    items: teamIds.map((id) => ({
+                      id,
+                      label: teamName(id),
+                      lead: <TeamIcon id={id} size={12} />,
+                      count: waitingIn(id),
+                      active: teamId === id,
+                      onClick: () => setTeamId(id),
+                    })),
+                  },
+                ]
+              : []
+          }
+        />
       <main className="rv-main">
         <header className="rv-pagehead">
           <div>
@@ -144,30 +181,10 @@ export default function TeamManagerView({ session, onSignOut }: { session: Sessi
               {people.length} {people.length === 1 ? "person" : "people"} · managed by {session.name}
             </p>
           </div>
-          {/* h83: a manager of more than one team moves between them here. */}
-          {many && (
-            <ToggleGroup
-              type="single"
-              size="sm"
-              value={teamId}
-              onValueChange={(v) => v && setTeamId(v)}
-              aria-label="Your teams"
-              className="status-filter"
-            >
-              {teamIds.map((id) => {
-                const waiting =
-                  pending.filter((r) => r.teamId === id).length + staffingOpen.filter((r) => r.teamId === id).length;
-                return (
-                  <ToggleGroupItem key={id} value={id} aria-label={`${teamName(id)}: ${waiting} waiting`}>
-                    <span>{teamName(id)}</span>
-                    {waiting > 0 && <span className="sf-count">{waiting}</span>}
-                  </ToggleGroupItem>
-                );
-              })}
-            </ToggleGroup>
-          )}
         </header>
 
+        {section === "requests" && (
+        <div className="rv-section">
         <Card className="tm-card">
           <Head
             title="Time-off requests"
@@ -275,7 +292,11 @@ export default function TeamManagerView({ session, onSignOut }: { session: Sessi
             </div>
           )}
         </Card>
+        </div>
+        )}
 
+        {section === "people" && (
+        <div className="rv-section">
         <Card className="tm-card">
           <Head title="People" subtitle="Booked hours against available hours, projects and time off">
             <div className="week-picker">
@@ -379,7 +400,47 @@ export default function TeamManagerView({ session, onSignOut }: { session: Sessi
             </TableBody>
           </Table>
         </Card>
+        </div>
+        )}
+
+        {/*
+          h84: the timeline of a project this team works on, read-only, as the
+          employee view shows it (TimelineBoard with readOnly): the phases and
+          dates, and a phase's team lanes on click. Nothing moves from here.
+        */}
+        {section === "timeline" && (
+          <div className="rv-section">
+            {teamProjects.length ? (
+              <Card className="timeline-card employee-timeline">
+                <Head
+                  title="Timeline"
+                  subtitle={`${(teamProjects.find((pr: any) => pr.id === timelineId) || teamProjects[0]).name} · planned phases and dates; click a phase to see its teams`}
+                >
+                  {teamProjects.length > 1 && (
+                    <Segmented
+                      value={(teamProjects.find((pr: any) => pr.id === timelineId) || teamProjects[0]).id}
+                      onChange={setTimelineId}
+                      label="Project"
+                      options={teamProjects.map((pr: any) => [pr.id, pr.name])}
+                    />
+                  )}
+                </Head>
+                {(() => {
+                  const pr = teamProjects.find((x: any) => x.id === timelineId) || teamProjects[0];
+                  return <TimelineBoard key={pr.id} p={pr} state={state} update={() => {}} readOnly />;
+                })()}
+              </Card>
+            ) : (
+              <Card className="empty-state">
+                <Icon name="Layers" size={30} />
+                <h3>No current projects</h3>
+                <p>{team?.name || "This team"} is not part of any project right now.</p>
+              </Card>
+            )}
+          </div>
+        )}
       </main>
+      </div>
       <ScheduleDialog person={editing} actorId={session.userId} onClose={() => setEditing(null)} />
     </div>
   );

@@ -29,7 +29,7 @@ import { Head, Icon, Status } from "../App";
 import TimelineBoard from "../TimelineBoard";
 import { ProjectTile } from "../Workspace";
 import * as M from "../model";
-import { ProfileCard, RoleTopBar, Segmented } from "./kit";
+import { ProfileCard, RoleNav, RoleTopBar, Segmented } from "./kit";
 import { Session } from "./session";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -44,7 +44,10 @@ export default function EmployeeView({ session, onSignOut }: { session: Session;
     team: any = M.team(session.teamId || ""),
     projects = state.projects.filter((p: any) => team && p.teamIds.includes(team.id));
   const [projectId, setProjectId] = useState<string | null>(projects[0]?.id || null),
-    [scope, setScope] = useState<"mine" | "all">("mine");
+    [scope, setScope] = useState<"mine" | "all">("mine"),
+    // h84: the section the sidebar shows.
+    [section, setSection] = useState<"projects" | "timeline" | "dependencies" | "timeoff">("projects"),
+    requests = useRequests();
   const p = projects.find((x: any) => x.id === projectId) || projects[0] || null;
 
   const profile = (
@@ -61,26 +64,82 @@ export default function EmployeeView({ session, onSignOut }: { session: Session;
     />
   );
 
+  /*
+   * h84 (round 13): one section at a time, chosen in the sidebar (kit.tsx
+   * RoleNav), instead of tiles, timeline, dependencies and time off stacked on
+   * one page. The project the Timeline and Dependencies show is chosen under
+   * Projects in the sidebar or on a tile; "Waiting on your team" is counted
+   * beside Dependencies, and requests still waiting beside Time off.
+   */
+  const waitingOnTeam = p
+      ? p.data.dependencies.filter((d: any) => {
+          const a = p.data.commitments.find((c: any) => c.id === d.predecessor),
+            b = p.data.commitments.find((c: any) => c.id === d.successor);
+          return a?.owner_team_id === team?.id && b?.owner_team_id !== team?.id;
+        }).length
+      : 0,
+    myWaiting = requests.filter((r) => r.personId === session.userId && r.state === "PENDING").length,
+    sectionTitle = { projects: "My projects", timeline: "Timeline", dependencies: "Dependencies", timeoff: "Time off" }[section],
+    hasProjects = projects.length > 0;
+
   return (
     <div className="rv-page">
-      <RoleTopBar crumbs={["My projects", ...(p ? [p.name] : [])]} me={session} profile={profile} />
+      <RoleTopBar
+        crumbs={["My projects", ...(p && section !== "timeoff" && section !== "projects" ? [p.name] : []), ...(section !== "projects" ? [sectionTitle] : [])]}
+        me={session}
+        profile={profile}
+      />
+      <div className="rv-body">
+        <RoleNav
+          value={section}
+          onChange={(v) => setSection(v as any)}
+          items={[
+            { id: "projects", label: "My projects", icon: "LayoutGrid" },
+            ...(hasProjects
+              ? [
+                  { id: "timeline", label: "Timeline", icon: "CalendarDays" },
+                  { id: "dependencies", label: "Dependencies", icon: "Workflow", count: waitingOnTeam },
+                ]
+              : []),
+            ...(team ? [{ id: "timeoff", label: "Time off", icon: "CalendarClock", count: myWaiting }] : []),
+          ]}
+          groups={[
+            {
+              label: "Projects",
+              items: projects.map((pr: any) => ({
+                id: pr.id,
+                label: pr.name,
+                lead: <Icon name="FolderKanban" size={15} />,
+                // Lit only where a project is shown (Timeline, Dependencies).
+                active: p?.id === pr.id && (section === "timeline" || section === "dependencies"),
+                onClick: () => {
+                  setProjectId(pr.id);
+                  if (section === "projects" || section === "timeoff") setSection("timeline");
+                },
+              })),
+            },
+          ]}
+        />
       <main className="rv-main">
         <header className="rv-pagehead">
           <div>
             <div className="rv-eyebrow">{team ? team.name : "Employee"}</div>
-            <h1>My projects</h1>
-            <p>The projects your team works on, their timelines, and what each one depends on.</p>
+            <h1>{section === "projects" || !p || section === "timeoff" ? sectionTitle : `${sectionTitle} · ${p.name}`}</h1>
+            {/* Timeline and Dependencies say what they show in their own card head. */}
+            {section === "projects" && (
+              <p>The projects your team works on. Open one to see its timeline and what it depends on.</p>
+            )}
           </div>
         </header>
 
-        {!projects.length ? (
-          <Card className="empty-state">
-            <Icon name="Layers" size={30} />
-            <h3>No current projects</h3>
-            <p>Your team is not part of any project right now.</p>
-          </Card>
-        ) : (
-          <>
+        {section === "projects" &&
+          (!hasProjects ? (
+            <Card className="empty-state">
+              <Icon name="Layers" size={30} />
+              <h3>No current projects</h3>
+              <p>Your team is not part of any project right now.</p>
+            </Card>
+          ) : (
             <div className="project-tiles">
               {projects.map((pr: any) => (
                 <ProjectTile
@@ -93,29 +152,26 @@ export default function EmployeeView({ session, onSignOut }: { session: Session;
                       (c: any) => c.owner_team_id === team.id && c.state !== "CANCELLED",
                     ).length,
                   }}
-                  footer={
-                    p?.id === pr.id
-                      ? { label: "Showing timeline and dependencies below", icon: "ArrowDownRight" }
-                      : { label: "Show timeline and dependencies", icon: "ArrowRight" }
-                  }
+                  footer={{ label: "Open timeline", icon: "ArrowRight" }}
                   selected={p?.id === pr.id}
-                  onClick={() => setProjectId(pr.id)}
+                  onClick={() => {
+                    setProjectId(pr.id);
+                    setSection("timeline");
+                  }}
                 />
               ))}
             </div>
-            {p && (
-              <>
-                <Card className="timeline-card employee-timeline">
-                  <Head title="Timeline" subtitle={`${p.name} · planned phases and dates; click a phase to see its teams`} />
-                  <TimelineBoard key={p.id} p={p} state={state} update={() => {}} readOnly />
-                </Card>
-                <Dependencies p={p} team={team} scope={scope} setScope={setScope} />
-              </>
-            )}
-          </>
+          ))}
+        {section === "timeline" && p && (
+          <Card className="timeline-card employee-timeline">
+            <Head title="Timeline" subtitle={`${p.name} · planned phases and dates; click a phase to see its teams`} />
+            <TimelineBoard key={p.id} p={p} state={state} update={() => {}} readOnly />
+          </Card>
         )}
-        {team && <TimeOffCard session={session} team={team} />}
+        {section === "dependencies" && p && <Dependencies p={p} team={team} scope={scope} setScope={setScope} />}
+        {section === "timeoff" && team && <TimeOffCard session={session} team={team} />}
       </main>
+      </div>
     </div>
   );
 }

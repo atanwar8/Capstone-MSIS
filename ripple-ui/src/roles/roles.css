@@ -853,6 +853,61 @@
   margin-left: 6px;
 }
 
+/* ---------------- h84 (round 13): the role views' sidebar ----------------
+   The program manager's sidebar values (index.css .sidebar: 246 px wide,
+   --g-10 ground, --g-24 rule, 15 px gutters), docked under the sticky top bar
+   so the sections never scroll away. */
+.rv-body {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  min-height: calc(100vh - 60px);
+}
+.rv-nav {
+  position: sticky;
+  top: 60px;
+  align-self: start;
+  height: calc(100vh - 60px);
+  overflow-y: auto;
+  padding: 22px 15px 16px;
+  border-right: 1px solid var(--g-24);
+  background: var(--g-10);
+}
+.rv-nav .nav-item {
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+}
+.rv-nav .nav-item:hover {
+  background: var(--g-1d);
+}
+.rv-nav .nav-item.active {
+  background: var(--g-28);
+}
+.rv-nav .nav-item:focus-visible {
+  outline: 2px solid var(--g-88);
+  outline-offset: 1px;
+}
+.rv-nav .nav-group {
+  margin-bottom: 22px;
+}
+/* A team's icon keeps its square; only the label takes the row (index.css
+   .nav-item > span gives every span flex: 1). */
+.rv-nav .nav-item > span.team-icon:not(.count):not(.project-dot):not(.status) {
+  flex: 0 0 auto;
+}
+.rv-body .rv-main {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0;
+}
+/* One section at a time: its card starts at the top, no long page. */
+.rv-section > * + * {
+  margin-top: 16px;
+}
+
 /* ---------------- responsive ---------------- */
 @media (max-width: 1024px) {
   .rv-auth {
@@ -861,6 +916,42 @@
   }
   .rv-auth-side {
     height: 440px;
+  }
+}
+@media (max-width: 760px) {
+  /* The sidebar becomes a row under the top bar that scrolls sideways. */
+  .rv-body {
+    grid-template-columns: 1fr;
+    align-content: start;
+  }
+  .rv-nav {
+    top: 60px;
+    z-index: 20;
+    height: auto;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 8px 12px;
+    border-right: 0;
+    border-bottom: 1px solid var(--g-24);
+  }
+  .rv-nav .nav-group {
+    display: flex;
+    gap: 4px;
+    margin: 0;
+  }
+  .rv-nav .nav-item {
+    width: auto;
+    white-space: nowrap;
+  }
+  .rv-nav-group {
+    display: flex;
+    align-items: center;
+    padding-left: 6px;
+    border-left: 1px solid var(--g-24);
+  }
+  .rv-nav-group .sidebar-label {
+    display: none;
   }
 }
 @media (max-width: 760px) {

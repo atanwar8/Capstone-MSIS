@@ -144,7 +144,26 @@ export default function Login({
               {role !== "program" && (
                 <span className="rv-search-mini">
                   <SearchIcon size={13} />
-                  <input aria-label="Filter people" placeholder="Filter" value={q} onChange={(e) => setQ(e.target.value)} />
+                  {/*
+                    Demo hardening (19 Nov 2026): typing a filter selects the
+                    first person it leaves, when the chosen one is filtered out.
+                    Before, the selection stayed on the role's first account
+                    (hidden by the filter), so "Bruno" then Enter signed in as
+                    someone else, and the presenter landed on the wrong page.
+                  */}
+                  <input
+                    aria-label="Filter people"
+                    placeholder="Filter"
+                    value={q}
+                    onChange={(e) => {
+                      const v = e.target.value,
+                        left = accountsFor(role).filter((p: any) =>
+                          [p.name, p.title, p.teamName].join(" ").toLowerCase().includes(v.trim().toLowerCase()),
+                        );
+                      setQ(v);
+                      if (left.length && !left.some((p: any) => p.id === account)) setAccount(left[0].id);
+                    }}
+                  />
                 </span>
               )}
             </div>

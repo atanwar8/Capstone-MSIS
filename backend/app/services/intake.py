@@ -36,6 +36,14 @@ from .schedule import CycleError, forecast
 
 LEVELS = ("JUNIOR", "MID", "SENIOR", "LEAD")
 REASONS = ("PTO", "LEAVE", "TRAINING", "ONBOARDING", "PARTIAL_ALLOCATION", "OTHER")
+# The words the screens use for each reason (ripple-ui/src/model.js AVAILABILITY_WORDS).
+_AWAY_WORDS = {"PTO": "PTO", "LEAVE": "Leave", "TRAINING": "Training", "ONBOARDING": "Onboarding",
+               "PARTIAL_ALLOCATION": "Part-time", "OTHER": "Away"}
+
+
+def _day(d: dt.date) -> str:
+    """A date as the screens show it: "Mar 8"."""
+    return f"{d:%b} {d.day}"
 
 
 def _slug(name: str, taken: set[str]) -> str:
@@ -138,13 +146,21 @@ def add_availability(session: Session, data: Data, actor: Actor, *, person_id: s
     affected = sorted(w["by_project"])
     notified = 0
     if w["conflict_days"]:
+        # 19 Nov 2026 (D12, notifications in plain words; A/B round 13): the
+        # detail read "other 2027-03-08 to 2027-03-19: 10 working days with
+        # planned hours", a reason code and ISO dates. It now reads as the
+        # screens do: "Away Mar 8 – Mar 19: 10 working days still have hours
+        # planned on this project; …". Same facts, same recipients.
+        days = len(w["conflict_days"])
+        detail = (f"{_AWAY_WORDS.get(reason, reason.replace('_', ' ').capitalize())} {_day(from_date)}"
+                  f"{'' if from_date == to_date else ' – ' + _day(to_date)}: {days} working day{'' if days == 1 else 's'} "
+                  f"still {'has' if days == 1 else 'have'} hours planned on this project; they stay planned until a "
+                  "manager revises them")
         for project_id in affected:
             rows = notifications.notify(session, fresh, kind="capacity", pm_reason="capacity", source_type="availability",
                                         source_id=row.availability_id, project_id=project_id,
                                         title=f"{p.name} is away with hours planned",
-                                        detail=(f"{reason.replace('_', ' ').lower()} {from_date.isoformat()} to {to_date.isoformat()}: "
-                                                f"{len(w['conflict_days'])} working days with planned hours; the hours stay "
-                                                "planned until a manager revises them"),
+                                        detail=detail,
                                         team_ids=[p.team_id], pm=True, severity=2, created_at=at, created_by=actor.user_id,
                                         exclude_person=actor.person_id)
             notified += len(rows)

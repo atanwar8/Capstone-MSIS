@@ -8,6 +8,8 @@ Local commands (run from backend/ with the virtual environment active):
     python -m app.cli dictionary   # print the data dictionary (tables, columns, keys) as Markdown
     python -m app.cli api-docs     # print the API reference (every endpoint) as Markdown
     python -m app.cli reset-cloud  # put the CLOUD (Supabase) database back to the baseline (app/cloud.py)
+    python -m app.cli reset-demo [--cloud]  # the app's Reset demo: empty and re-seed in one transaction
+                                             # (services/demo.py), locally or on the CLOUD database
 
 `reset` is the only destructive command and only touches the SQLite file named
 by RIPPLE_DATABASE_URL (default backend/var/ripple.db). Database files are never
@@ -22,7 +24,7 @@ import sys
 
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from . import config, db
 from . import models as m
@@ -179,8 +181,10 @@ def api_docs() -> str:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="python -m app.cli", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=["migrate", "seed", "reset", "report", "dictionary", "api-docs", "reset-cloud"])
-    ap.add_argument("--yes", action="store_true", help="reset-cloud: do not ask for confirmation")
+    ap.add_argument("command", choices=["migrate", "seed", "reset", "report", "dictionary", "api-docs", "reset-cloud",
+                                        "reset-demo"])
+    ap.add_argument("--yes", action="store_true", help="reset-cloud / reset-demo: do not ask for confirmation")
+    ap.add_argument("--cloud", action="store_true", help="reset-demo: the cloud database (RIPPLE_CLOUD_DATABASE_URL)")
     args = ap.parse_args(argv)
     if args.command == "migrate":
         migrate()
@@ -216,6 +220,37 @@ def main(argv=None) -> int:
         summary = cloud.reset_cloud(url)
         print(json.dumps(summary, indent=2))
         return 0 if summary["ok"] else 2
+    elif args.command == "reset-demo":
+        # 19 Nov 2026: the same code the app's Reset demo runs (POST /api/demo/reset),
+        # without the permission check (whoever runs this holds the database address).
+        import time
+        from sqlalchemy.orm import sessionmaker
+        from .cloud import cloud_url, mask
+        from .services.demo import reset_to_baseline
+        url = cloud_url() if args.cloud else config.DATABASE_URL
+        print("Reset demo: every change since the seed is removed in", mask(url))
+        if args.cloud and not args.yes:
+            try:
+                answer = input("Type RESET to continue: ").strip()
+            except EOFError:
+                answer = ""
+            if answer != "RESET":
+                print("Nothing changed. (Run with --yes to skip this question.)")
+                return 1
+        engine = db.make_engine(url)
+        started = time.monotonic()
+        with sessionmaker(bind=engine, expire_on_commit=False, future=True)() as s:
+            try:
+                report = reset_to_baseline(s)
+                s.commit()
+            except Exception:
+                s.rollback()
+                raise
+            projects = s.scalar(select(func.count()).select_from(m.Project))
+        engine.dispose()
+        print(json.dumps({"ok": projects == 2, "projects": projects, "rows": sum(report["row_counts"].values()),
+                          "seconds": round(time.monotonic() - started, 1)}, indent=2))
+        return 0 if projects == 2 else 2
     return 0
 
 

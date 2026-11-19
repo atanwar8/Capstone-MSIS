@@ -41,7 +41,8 @@ BASE_VIEW = {"PROGRAM_MANAGER": "P1", "TEAM_MANAGER": "P2", "PROJECT_MANAGER": "
              "LEADERSHIP": "P3", "PORTFOLIO_MANAGER": "P3"}
 PRIVILEGED_ROLES = {"PROGRAM_MANAGER", "PORTFOLIO_MANAGER", "LEADERSHIP"}
 PM_ONLY = {"create_team", "create_project", "request_plan", "accept_plan", "apply_scenario", "change_dates",
-           "edit_assumptions", "send_to_leadership", "decide_scenario", "edit_rates", "edit_cost_items"}
+           "edit_assumptions", "send_to_leadership", "decide_scenario", "edit_rates", "edit_cost_items",
+           "reset_demo"}          # 19 Nov 2026: the app's Reset demo (services/demo.py)
 
 
 class Forbidden(Exception):

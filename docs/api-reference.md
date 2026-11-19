@@ -12,6 +12,7 @@ in the synthetic demo (a persona switcher, not authentication; golden rules D06,
 | Group | Endpoints |
 |---|---|
 | [meta](#meta) | 2 |
+| [admin](#admin) | 7 |
 | [read](#read) | 6 |
 | [plans](#plans) | 8 |
 | [work](#work) | 9 |
@@ -19,7 +20,6 @@ in the synthetic demo (a persona switcher, not authentication; golden rules D06,
 | [decisions](#decisions) | 2 |
 | [notifications](#notifications) | 3 |
 | [intake](#intake) | 6 |
-| [admin](#admin) | 6 |
 | [assistant](#assistant) | 2 |
 
 ## meta
@@ -34,6 +34,46 @@ Liveness: the demo date, the number of projects, and that the data is synthetic 
 Who can be chosen in the synthetic demo's persona switcher (no header needed).
 
 - Calls `services/workspace.py` `personas`: The people who can act in the synthetic demo (managers and above), with their active roles, their view and the teams they answer for (D06, D11).
+
+## admin
+
+### `POST /api/demo/reset`
+
+Reset demo (19 Nov 2026): everything entered since the seed is removed and the baseline is loaded again, in one transaction (services/demo.py). Program manager only.
+
+- Calls `services/demo_svc.py` `reset_demo`: The program manager's Reset demo. Returns what the workspace holds now.
+
+### `GET /api/assumptions`
+
+- Calls `services/admin.py` `assumptions`: The assumption register; restricted entries are omitted for non-privileged roles (D06).
+- Parameters: `include_superseded` (query, boolean)
+
+### `PUT /api/assumptions/{key}`
+
+- Calls `services/admin.py` `update_assumption`
+- Parameters: `key` (path, string, required)
+- Body `AssumptionIn`: `value` (any, required); `statement` (string (optional)); `rationale` (string (optional))
+
+### `GET /api/rates`
+
+- Calls `services/admin.py` `rates`
+- Calls `can`
+
+### `POST /api/rates`
+
+- Calls `services/admin.py` `set_rate`
+- Body `RateIn`: `level` (JUNIOR · MID · SENIOR · LEAD · POOL, required); `hourly_rate` (number, required); `effective_from` (date (optional))
+
+### `POST /api/projects/{project_id}/cost-items`
+
+- Calls `services/admin.py` `add_cost_item`
+- Parameters: `project_id` (path, string, required)
+- Body `CostItemIn`: `kind` (TOOL · LICENSE · CONSULTANT · OVERHEAD, required); `description` (string, required); `amount` (number, required); `planned_on` (date (optional))
+
+### `DELETE /api/cost-items/{cost_item_id}`
+
+- Calls `services/admin.py` `remove_cost_item`
+- Parameters: `cost_item_id` (path, string, required)
 
 ## read
 
@@ -277,40 +317,6 @@ h53: check (apply false) or create (apply true) the teams in a file, all or noth
 
 - Calls `services/intake.py` `create_project`: Create a project with its structure. `payload` keys: name, short_name, subtitle, description, kind, start, target, team_ids, phases, milestones, deliverables, dependencies, request_plans. Structure items refer to each other by a local `key`; the server issues the IDs.
 - Body `ProjectIn`: `name` (string, required); `short_name` (string (optional)); `subtitle` (string (optional)); `description` (string (optional)); `kind` (string); `start` (date, required); `target` (date, required); `team_ids` (list of string, required); `phases` (list of object); `milestones` (list of object); `deliverables` (list of object); `dependencies` (list of object); `request_plans` (boolean); `plan_note` (string (optional))
-
-## admin
-
-### `GET /api/assumptions`
-
-- Calls `services/admin.py` `assumptions`: The assumption register; restricted entries are omitted for non-privileged roles (D06).
-- Parameters: `include_superseded` (query, boolean)
-
-### `PUT /api/assumptions/{key}`
-
-- Calls `services/admin.py` `update_assumption`
-- Parameters: `key` (path, string, required)
-- Body `AssumptionIn`: `value` (any, required); `statement` (string (optional)); `rationale` (string (optional))
-
-### `GET /api/rates`
-
-- Calls `services/admin.py` `rates`
-- Calls `can`
-
-### `POST /api/rates`
-
-- Calls `services/admin.py` `set_rate`
-- Body `RateIn`: `level` (JUNIOR · MID · SENIOR · LEAD · POOL, required); `hourly_rate` (number, required); `effective_from` (date (optional))
-
-### `POST /api/projects/{project_id}/cost-items`
-
-- Calls `services/admin.py` `add_cost_item`
-- Parameters: `project_id` (path, string, required)
-- Body `CostItemIn`: `kind` (TOOL · LICENSE · CONSULTANT · OVERHEAD, required); `description` (string, required); `amount` (number, required); `planned_on` (date (optional))
-
-### `DELETE /api/cost-items/{cost_item_id}`
-
-- Calls `services/admin.py` `remove_cost_item`
-- Parameters: `cost_item_id` (path, string, required)
 
 ## assistant
 

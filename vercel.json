@@ -7,8 +7,8 @@
   "regions": ["iad1"],
   "functions": {
     "api/index.py": {
-      "maxDuration": 120,
-      "excludeFiles": "{docs/**,prototypes/**,ripple-ui/**,ripple-data-foundation-v0.2/**,ripple-data-foundation-v0.3/**,backend/tests/**,backend/var/**,backend/migrations/**,backend/seeds/**,**/node_modules/**,**/__pycache__/**}"
+      "maxDuration": 300,
+      "excludeFiles": "{docs/**,prototypes/**,ripple-ui/**,ripple-data-foundation-v0.2/**,ripple-data-foundation-v0.3/docs/**,ripple-data-foundation-v0.3/queries/**,ripple-data-foundation-v0.3/schema/**,ripple-data-foundation-v0.3/scripts/**,ripple-data-foundation-v0.3/verification/**,ripple-data-foundation-v0.3/data/csv/**,ripple-data-foundation-v0.3/data/archive/**,ripple-data-foundation-v0.3/*.md,backend/tests/**,backend/var/**,backend/migrations/**,**/node_modules/**,**/__pycache__/**}"
     }
   },
   "rewrites": [{ "source": "/api/(.*)", "destination": "/api/index" }],

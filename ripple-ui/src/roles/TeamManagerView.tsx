@@ -27,6 +27,7 @@ import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Head, Icon, Person } from "../App";
 import * as M from "../model";
 import { ProfileCard, RoleTopBar } from "./kit";
@@ -59,21 +60,52 @@ export default function TeamManagerView({ session, onSignOut }: { session: Sessi
   useScheduleVersion(); // re-read the schedules after any change in this browser
   const state = currentState();
   if (!M.LIVE) M.applyEntered(state);
-  const team: any = M.team(session.teamId || ""),
+  /*
+   * h83 (A/B round 13, 19 Nov 2026): every request reaches the manager.
+   *
+   * WHY: a manager of two teams (Grace Kim runs Experience and Platform) has
+   * one sign-in row per team (session.ts accountsFor), and this page showed
+   * only the requests of the row chosen at sign-in, so Bruno Almeida's
+   * (Platform) request was invisible to Grace signed in on the Experience row
+   * (one way a request "never arrived" in the 18 Nov client demo). A request is
+   * addressed to a person, not to a sign-in row (02_… §4: the team manager
+   * decides for their own people).
+   *
+   * HOW: the page lists the time-off and staffing requests of every team this
+   * person manages (their TEAM_MANAGER role assignments, M.people), each
+   * labelled with its team when there is more than one, and a switch in the
+   * header moves the People table between those teams, starting on the team
+   * of the row chosen at sign-in. Approving is unchanged: the service checks
+   * the actor manages the person. Nothing new is stored.
+   */
+  const me: any = M.people.find((x: any) => x.id === session.userId),
+    myTeamIds: string[] = M.teams
+      .filter((t: any) => me?.roles?.some((r: any) => r.role === "TEAM_MANAGER" && r.teams.includes(t.id)))
+      .map((t: any) => t.id),
+    teamIds = myTeamIds.length ? myTeamIds : [session.teamId || ""],
+    [teamId, setTeamId] = useState(session.teamId || teamIds[0]),
+    many = teamIds.length > 1,
+    teamName = (id: string) => M.team(id)?.name || id;
+  const team: any = M.team(teamId),
     people = (team?.members || []).filter((m: any) => !m.is_unit),
-    requests = useRequests().filter((r) => r.teamId === team?.id),
+    requests = useRequests().filter((r) => teamIds.includes(r.teamId)),
     pending = requests.filter((r) => r.state === "PENDING"),
     decided = requests.filter((r) => r.state !== "PENDING"),
     // Staffing requests from the program manager's Assistant tab for this
-    // team's people (staffing.ts).
-    staffing = useStaffing().filter((r) => r.teamId === team?.id),
+    // manager's people (staffing.ts).
+    staffing = useStaffing().filter((r) => teamIds.includes(r.teamId)),
     staffingOpen = staffing.filter((r) => r.state === "PENDING"),
     staffingDone = staffing.filter((r) => r.state !== "PENDING"),
     [week, setWeek] = useState(M.weekStart(M.SNAPSHOT)),
-    [editing, setEditing] = useState<any>(null);
+    [editing, setEditing] = useState<any>(null),
+    // "Platform · " before a request when this manager runs more than one team.
+    teamTag = (id: string) => (many ? `${teamName(id)} · ` : "");
 
   const approve = async (r: TimeOffRequest) => {
-    const person = people.find((m: any) => m.id === r.personId) || { id: r.personId, name: r.personName };
+    const person = (M.team(r.teamId)?.members || []).find((m: any) => m.id === r.personId) || {
+      id: r.personId,
+      name: r.personName,
+    };
     try {
       await recordAvailability(person, r, session.userId);
       setRequestState(r.id, "APPROVED", session.name);
@@ -91,7 +123,7 @@ export default function TeamManagerView({ session, onSignOut }: { session: Sessi
     <ProfileCard
       name={session.name}
       title={session.title}
-      place={team ? `${team.name} · team manager` : "Team manager"}
+      place={team ? `${teamIds.map(teamName).join(" & ")} · team manager` : "Team manager"}
       tags={["Team manager"]}
       stats={[
         { label: "People", value: people.length },
@@ -112,6 +144,28 @@ export default function TeamManagerView({ session, onSignOut }: { session: Sessi
               {people.length} {people.length === 1 ? "person" : "people"} · managed by {session.name}
             </p>
           </div>
+          {/* h83: a manager of more than one team moves between them here. */}
+          {many && (
+            <ToggleGroup
+              type="single"
+              size="sm"
+              value={teamId}
+              onValueChange={(v) => v && setTeamId(v)}
+              aria-label="Your teams"
+              className="status-filter"
+            >
+              {teamIds.map((id) => {
+                const waiting =
+                  pending.filter((r) => r.teamId === id).length + staffingOpen.filter((r) => r.teamId === id).length;
+                return (
+                  <ToggleGroupItem key={id} value={id} aria-label={`${teamName(id)}: ${waiting} waiting`}>
+                    <span>{teamName(id)}</span>
+                    {waiting > 0 && <span className="sf-count">{waiting}</span>}
+                  </ToggleGroupItem>
+                );
+              })}
+            </ToggleGroup>
+          )}
         </header>
 
         <Card className="tm-card">
@@ -121,7 +175,11 @@ export default function TeamManagerView({ session, onSignOut }: { session: Sessi
           />
           {pending.map((r) => (
             <div className="tm-request" key={r.id}>
-              <Person name={r.personName} title={`${word(r.reason)} · ${range(r.from, r.to)}${r.share ? ` · ${r.share}% available` : ""}`} small />
+              <Person
+                name={r.personName}
+                title={`${teamTag(r.teamId)}${word(r.reason)} · ${range(r.from, r.to)}${r.share ? ` · ${r.share}% available` : ""}`}
+                small
+              />
               <p className="tm-request-note">{r.note || "No note."}</p>
               <div className="tm-request-actions">
                 <Button variant="outline" size="sm" onClick={() => deny(r)}>
@@ -139,6 +197,7 @@ export default function TeamManagerView({ session, onSignOut }: { session: Sessi
               {decided.slice(0, 8).map((r) => (
                 <div key={r.id}>
                   <span>
+                    {teamTag(r.teamId)}
                     {r.personName} · {word(r.reason)} {range(r.from, r.to)}
                   </span>
                   <Badge variant="secondary">{r.state === "APPROVED" ? "Approved" : "Denied"}</Badge>
@@ -163,7 +222,7 @@ export default function TeamManagerView({ session, onSignOut }: { session: Sessi
             <div className="tm-request" key={r.id}>
               <Person
                 name={r.personName}
-                title={`${r.projectName} · ${r.hours}h in the week of ${M.fmt(r.from)}`}
+                title={`${teamTag(r.teamId)}${r.projectName} · ${r.hours}h in the week of ${M.fmt(r.from)}`}
                 small
               />
               <p className="tm-request-note">

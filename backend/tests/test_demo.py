@@ -1,0 +1,341 @@
+"""The PHP security patch demo, every combination, against the real API (19 Nov 2026).
+
+The product owner asked for a demo that cannot break, whatever the presenters
+do: other teams, a fifth team, other dates, other people away, the demo run
+twice, the Reset demo button. Each test below runs the same calls the screens
+make (D11 project intake, D01/D02 availability and capacity, D07 scenarios,
+D12 notifications, D06 rights, and the Reset demo of services/demo.py).
+
+  1. the fixtures: the workspace the browser boots from is today's API output,
+     so the builder payloads below were made in the browser's connected mode;
+  2. every builder combination (tests/fixtures/builder_payloads.json, written
+     by ripple-ui/tests/demo.test.mjs from model.js createProject and
+     projectPayload) is created by the service and opens on its target;
+  3. the demo end to end, as scripted and in its variations;
+  4. each team's manager records time away for their own people, and nobody
+     else's;
+  5. a what-if on every open deliverable of the launch answers and writes
+     nothing;
+  6. Reset demo restores every table exactly, is idempotent, repeats IDs, and
+     only a program manager may run it.
+"""
+from __future__ import annotations
+
+import json
+import os
+import pathlib
+
+import pytest
+from sqlalchemy import func, select
+
+from app import models as m
+from app.services.data import Data
+from conftest import EXP_MGR, LEADER, PM, QA_MGR, SEARCH_MGR, SEC_MGR, as_
+
+FIX = pathlib.Path(__file__).parent / "fixtures"
+PAYLOADS = json.loads((FIX / "builder_payloads.json").read_text())
+_WS_PATH = FIX / "workspace_baseline.json"
+_WS = json.loads(_WS_PATH.read_text()) if _WS_PATH.exists() else None
+OPEN_LAUNCH_WORK = sorted(
+    (c["label"], c["id"]) for c in (_WS["project_data"]["LI-0001"]["commitments"] if _WS else [])
+    if c["state"] not in ("DELIVERED", "CLOSED", "CANCELLED")
+)
+
+LAUNCH = "LI-0001"
+ZOE, BRUNO, JONAS, XENIA = "RS-0026", "RS-0028", "RS-0036", None
+TEAMS = [f"TM-{i:02d}" for i in range(1, 15)]
+
+
+def counts(session) -> dict:
+    return {t.name: session.scalar(select(func.count()).select_from(t)) for t in m.Base.metadata.sorted_tables}
+
+
+def deliverable(client, label: str, project=LAUNCH) -> dict:
+    ws = client.get("/api/workspace", headers=as_(PM)).json()
+    return next(c for c in ws["project_data"][project]["commitments"] if c["label"] == label)
+
+
+def preview(client, deliverable_id: str, date: str, project=LAUNCH) -> dict:
+    r = client.post(f"/api/projects/{project}/scenarios/preview", headers=as_(PM),
+                    json={"changes": [{"target_type": "deliverable", "target_id": deliverable_id,
+                                       "field": "forecast_end", "value": date}]})
+    assert r.status_code == 200, r.text
+    return r.json()["schedule"]
+
+
+def away(client, person: str, start: str, end: str, actor: str, fraction=0.0, reason="OTHER"):
+    return client.post(f"/api/people/{person}/availability", headers=as_(actor),
+                       json={"from_date": start, "to_date": end, "fraction": fraction, "reason": reason})
+
+
+def reset(client, actor=PM):
+    return client.post("/api/demo/reset", headers=as_(actor))
+
+
+# -- 1. the fixtures are today's -------------------------------------------------------------
+def test_the_workspace_fixture_is_todays_api_output(client):
+    """ripple-ui/tests/demo.test.mjs boots model.js from this file, as the browser
+    boots from GET /api/workspace; if the API changes, regenerate both fixtures
+    (RIPPLE_WRITE_FIXTURES=1 pytest -k fixture, then node tests/demo.test.mjs --write)."""
+    ws = client.get("/api/workspace", headers=as_(PM)).json()
+    if os.environ.get("RIPPLE_WRITE_FIXTURES"):
+        _WS_PATH.write_text(json.dumps(ws, sort_keys=True) + "\n")
+    assert _WS is not None and json.loads(_WS_PATH.read_text()) == ws
+
+
+def test_there_are_builder_combinations_to_test():
+    assert len(PAYLOADS) >= 60 and PAYLOADS[0]["label"].startswith("PHP security patch")
+
+
+# -- 2. every builder combination -------------------------------------------------------------
+@pytest.mark.parametrize("case", PAYLOADS, ids=[c["label"] for c in PAYLOADS])
+def test_every_builder_combination_is_created_on_target(client, case):
+    body = case["payload"]
+    r = client.post("/api/projects", json=body, headers=as_(PM))
+    assert r.status_code == 200, r.text
+    out = r.json()
+    ws = client.get("/api/workspace", headers=as_(PM)).json()
+    s = ws["project_data"][out["project_id"]]["schedule"]
+    assert s["error"] is None
+    assert s["late"] is False and s["launch_forecast"] == body["target"], s
+    # Every participating team is asked for its resource plan (D02).
+    assert len(out["plans"]) == len(set(body["team_ids"]))
+    # A what-if on the new project's first deliverable answers.
+    first = body["deliverables"][0]["key"]
+    assert preview(client, out["keys"][f"d:{first}"], body["target"], out["project_id"]) is not None
+
+
+def test_a_handoff_loop_is_refused_by_the_service(client):
+    body = json.loads(json.dumps(PAYLOADS[0]["payload"]))
+    d = body["dependencies"][0]
+    body["dependencies"].append({"upstream": d["downstream"], "downstream": d["upstream"], "lag_days": 0})
+    r = client.post("/api/projects", json=body, headers=as_(PM))
+    assert r.status_code in (409, 422) and r.status_code != 500
+
+
+@pytest.mark.parametrize("actor", [EXP_MGR, QA_MGR, LEADER])
+def test_only_the_program_manager_builds_a_project(client, actor):
+    assert client.post("/api/projects", json=PAYLOADS[0]["payload"], headers=as_(actor)).status_code == 403
+
+
+# -- 3. the demo end to end -------------------------------------------------------------------
+def run_demo(client, *, who_away=ZOE, share=0.0, payload=None, staff=True) -> dict:
+    """The demo as the steps run it; returns what the screens would show."""
+    seen = {}
+    r = client.post("/api/projects", json=payload or PAYLOADS[0]["payload"], headers=as_(PM))
+    assert r.status_code == 200, r.text
+    seen["project"] = r.json()["project_id"]
+    # Employee asks; the team manager approves, which records the time off.
+    assert away(client, BRUNO, "2027-03-22", "2027-03-23", EXP_MGR, reason="PTO").status_code == 200
+    # The team manager moves someone onto the patch.
+    r = away(client, who_away, "2027-03-08", "2027-03-19", EXP_MGR, fraction=share)
+    assert r.status_code == 200, r.text
+    seen["conflict_days"] = r.json()["conflict_days"]
+    notes = client.get("/api/notifications", headers=as_(PM)).json()
+    note = next((n for n in notes if "is away with hours planned" in n["title"]), None)
+    seen["note"] = note
+    if note:
+        assert client.post(f"/api/notifications/{note['id']}/respond", json={"state": "ACKNOWLEDGED"},
+                           headers=as_(PM)).status_code == 200
+    if staff:
+        plan = client.post(f"/api/projects/{LAUNCH}/plans", json={"team_id": "TM-09", "note": "Cover for the patch"},
+                           headers=as_(PM))
+        assert plan.status_code == 200, plan.text
+        mgr = client.get("/api/personas").json()
+        amara = next(p["user_id"] for p in mgr if any(r["role"] == "TEAM_MANAGER" and r["team_id"] == "TM-09" for r in p["roles"]))
+        alloc = client.post(f"/api/plans/{plan.json()['plan_id']}/allocations", headers=as_(amara),
+                            json={"person_id": JONAS, "hours_per_week": 40, "from_date": "2027-03-08", "to_date": "2027-03-12"})
+        assert alloc.status_code == 200, alloc.text
+    c21 = deliverable(client, "C-21")["id"]
+    a, b = preview(client, c21, "2027-04-02"), preview(client, c21, "2027-03-26")
+    seen["option_a"], seen["option_b"] = a["launch_after"], b["launch_after"]
+    sc = client.post(f"/api/projects/{LAUNCH}/scenarios", headers=as_(PM), json={
+        "changes": [{"target_type": "deliverable", "target_id": c21, "field": "forecast_end", "value": "2027-03-26"}],
+        "question": "What if C-21 moves to Mar 26?"})
+    assert sc.status_code == 200, sc.text
+    applied = client.post(f"/api/scenarios/{sc.json()['scenario_id']}/apply", json={}, headers=as_(PM))
+    assert applied.status_code == 200, applied.text
+    seen["moved"] = len(applied.json()["moved"])
+    return seen
+
+
+def test_the_demo_as_scripted(client, session):
+    before = counts(session)
+    seen = run_demo(client)
+    assert seen["conflict_days"] == 10
+    assert seen["note"] and seen["note"]["detail"].startswith("Away Mar 8 – Mar 19: 10 working days still have hours planned")
+    assert (seen["option_a"], seen["option_b"]) == ("2027-04-30", "2027-04-23")
+    assert seen["moved"] == 3
+    assert reset(client).status_code == 200
+    session.expire_all()
+    assert counts(session) == before
+
+
+def test_the_demo_runs_twice_with_a_reset_between_and_shows_the_same(client):
+    first = run_demo(client)
+    assert reset(client).status_code == 200
+    second = run_demo(client)
+    for k in ("project", "conflict_days", "option_a", "option_b", "moved"):
+        assert first[k] == second[k], k
+
+
+def test_the_demo_with_half_a_week_away(client):
+    seen = run_demo(client, share=0.5)
+    assert seen["option_a"] == "2027-04-30" and seen["moved"] == 3
+
+
+def test_the_demo_with_bruno_on_the_patch_instead_of_zoe(client):
+    r = client.post("/api/projects", json=PAYLOADS[0]["payload"], headers=as_(PM))
+    assert r.status_code == 200
+    out = away(client, BRUNO, "2027-03-08", "2027-03-19", EXP_MGR)
+    assert out.status_code == 200 and out.json()["conflict_days"] >= 0
+
+
+FIFTH = [c for c in PAYLOADS if c["label"].startswith("PHP patch with a fifth team")][:4]
+
+
+@pytest.mark.parametrize("case", FIFTH, ids=[c["label"] for c in FIFTH])
+def test_the_demo_with_a_fifth_team_on_the_patch(client, case):
+    seen = run_demo(client, payload=case["payload"])
+    assert (seen["option_a"], seen["option_b"], seen["moved"]) == ("2027-04-30", "2027-04-23", 3)
+
+
+def test_the_demo_without_the_staffing_step(client):
+    seen = run_demo(client, staff=False)
+    assert seen["moved"] == 3
+
+
+def test_time_off_that_overlaps_an_existing_absence_is_refused_not_broken(client):
+    assert away(client, ZOE, "2027-03-08", "2027-03-19", EXP_MGR).status_code == 200
+    again = away(client, ZOE, "2027-03-15", "2027-03-16", EXP_MGR, reason="PTO")
+    assert again.status_code == 409 and "already has" in again.json()["detail"]
+
+
+@pytest.mark.parametrize("start,end,fraction,reason", [
+    ("2027-03-19", "2027-03-08", 0.0, "OTHER"),     # end before start
+    ("2027-03-08", "2027-03-19", 1.5, "OTHER"),     # more than a full week
+    ("2027-03-08", "2027-03-19", -0.1, "OTHER"),    # negative share
+])
+def test_bad_time_off_is_refused_with_a_reason(client, start, end, fraction, reason):
+    r = away(client, ZOE, start, end, EXP_MGR, fraction=fraction, reason=reason)
+    assert r.status_code == 422 and r.json()["detail"]
+
+
+def test_an_unknown_reason_is_refused(client):
+    assert away(client, ZOE, "2027-03-08", "2027-03-09", EXP_MGR, reason="HOLIDAY").status_code == 422
+
+
+def test_time_off_for_an_unknown_person_is_not_found(client):
+    assert away(client, "RS-9999", "2027-03-08", "2027-03-09", EXP_MGR).status_code == 404
+
+
+def test_a_single_weekend_day_records_without_a_clash(client):
+    r = away(client, ZOE, "2027-03-13", "2027-03-13", EXP_MGR, reason="PTO")
+    assert r.status_code == 200 and r.json()["conflict_days"] == 0 and r.json()["notified"] == 0
+
+
+# -- 4. every team's manager, their own people only --------------------------------------------
+def _team_case(session, team_id):
+    d = Data(session)
+    person = next(p for p in sorted(d.persons.values(), key=lambda p: p.person_id)
+                  if p.team_id == team_id and not getattr(p, "is_pool", False) and p.person_id not in d.team_managers(team_id))
+    return person.person_id, d.team_managers(team_id)[0]
+
+
+@pytest.mark.parametrize("team_id", TEAMS)
+def test_each_team_manager_records_time_away_for_their_people(client, session, team_id):
+    person, manager = _team_case(session, team_id)
+    r = away(client, person, "2027-04-12", "2027-04-12", manager, reason="TRAINING")
+    assert r.status_code == 200, r.text
+
+
+@pytest.mark.parametrize("team_id", TEAMS)
+def test_another_teams_manager_cannot(client, session, team_id):
+    person, manager = _team_case(session, team_id)
+    d = Data(session)
+    other = next(t for t in TEAMS if t != team_id and manager not in d.team_managers(t) and d.team_managers(t))
+    r = away(client, person, "2027-04-12", "2027-04-12", d.team_managers(other)[0], reason="TRAINING")
+    assert r.status_code == 403
+
+
+# -- 5. a what-if on every open deliverable writes nothing ---------------------------------------
+@pytest.mark.parametrize("label,cid", OPEN_LAUNCH_WORK, ids=[l for l, _ in OPEN_LAUNCH_WORK])
+def test_a_what_if_on_any_open_deliverable_answers_and_writes_nothing(client, session, label, cid):
+    before = counts(session)
+    c = next(x for x in _WS["project_data"][LAUNCH]["commitments"] if x["id"] == cid)
+    end = (c.get("latest_update") or {}).get("forecast") or c["planned_end"]
+    import datetime as dt
+    later = (dt.date.fromisoformat(end) + dt.timedelta(days=14)).isoformat()
+    s1, s2 = preview(client, cid, later), preview(client, cid, later)
+    assert s1 == s2                                            # deterministic
+    assert s1["launch_after"] >= s1["launch_before"]           # a later date never pulls go-live in
+    session.expire_all()
+    assert counts(session) == before                           # a preview stores nothing (D07)
+
+
+# -- 6. Reset demo ---------------------------------------------------------------------------------
+def test_reset_restores_every_table_after_a_busy_demo(client, session):
+    before = counts(session)
+    run_demo(client)
+    for case in PAYLOADS[1:4]:
+        assert client.post("/api/projects", json=case["payload"], headers=as_(PM)).status_code == 200
+    session.expire_all()
+    assert counts(session) != before
+    r = reset(client)
+    assert r.status_code == 200 and r.json()["projects"] == 2 and r.json()["rows"] == sum(before.values()) - before["import_runs"]
+    session.expire_all()
+    assert counts(session) == before
+
+
+def test_reset_twice_is_the_same_as_once(client, session):
+    before = counts(session)
+    assert reset(client).status_code == 200 and reset(client).status_code == 200
+    session.expire_all()
+    assert counts(session) == before
+
+
+def test_after_a_reset_the_next_project_gets_the_same_id(client):
+    first = client.post("/api/projects", json=PAYLOADS[0]["payload"], headers=as_(PM)).json()["project_id"]
+    assert reset(client).status_code == 200
+    again = client.post("/api/projects", json=PAYLOADS[0]["payload"], headers=as_(PM)).json()["project_id"]
+    assert first == again
+
+
+def test_after_a_reset_the_baseline_screens_are_back(client):
+    run_demo(client)
+    assert reset(client).status_code == 200
+    ws = client.get("/api/workspace", headers=as_(PM)).json()
+    assert [p["id"] for p in ws["projects"]] == [p["id"] for p in _WS["projects"]]
+    assert len(ws["notifications"]) == len(_WS["notifications"])
+    assert ws["project_data"][LAUNCH]["schedule"]["launch_forecast"] == "2027-04-23"
+    assert client.get("/api/health").json()["projects"] == 2
+
+
+@pytest.mark.parametrize("actor", [EXP_MGR, SEARCH_MGR, QA_MGR, SEC_MGR, LEADER])
+def test_only_a_program_manager_may_reset(client, session, actor):
+    run_demo(client, staff=False)
+    session.expire_all()
+    during = counts(session)
+    r = reset(client, actor)
+    assert r.status_code == 403
+    session.expire_all()
+    assert counts(session) == during
+
+
+def test_reset_needs_someone_signed_in(client):
+    assert client.post("/api/demo/reset").status_code == 401
+
+
+def test_the_cli_reset_demo_runs_the_same_reset(db_url, session):
+    from app.cli import main
+    before = counts(session)
+    os.environ["RIPPLE_DATABASE_URL"] = db_url
+    from app import config
+    old = config.DATABASE_URL
+    config.DATABASE_URL = db_url
+    try:
+        assert main(["reset-demo"]) == 0
+    finally:
+        config.DATABASE_URL = old
+    session.expire_all()
+    assert counts(session) == before

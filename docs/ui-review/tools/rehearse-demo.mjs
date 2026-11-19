@@ -267,6 +267,25 @@ await page.waitForTimeout(2500);
 check("Apply: 3 forecasts moved", (await toasts()).some((t) => /3 forecasts moved/.test(t)));
 await snap("applied");
 
+// ---------------------------------------------------------------- Reset demo (19 Nov 2026)
+// The program manager's menu → Reset demo → confirm: the service puts the data
+// back and the page reloads at the starting point. Only on builds that have it.
+await page.locator('[aria-label^="Your profile"]').first().click();
+const resetItem = page.getByText("Reset demo", { exact: true }).first();
+if (await resetItem.count()) {
+  await resetItem.click();
+  await page.getByRole("dialog").getByRole("button", { name: "Reset demo" }).click();
+  await page.waitForLoadState("load");
+  await page.waitForTimeout(4000);
+  const attnAfter = (await text(".nav-item:has-text('Attention items') .count")).trim();
+  const tiles = await page.locator(".nav-item", { hasText: "PHP security patch" }).count();
+  check("Reset demo: back to the starting point (no patch project, Attention items 9)", tiles === 0 && attnAfter === "9", `patch project shown: ${tiles}, attention ${attnAfter}`);
+  check("Reset demo: confirmation shown", (await toasts()).some((t) => /Demo reset/.test(t)));
+} else {
+  await page.keyboard.press("Escape");
+  note("this build has no in-app Reset demo");
+}
+
 await browser.close();
 const failed = results.filter((r) => !r.ok);
 console.log(`\n${results.filter((r) => !r.note && r.ok).length} passed, ${failed.length} failed · screenshots in ${OUT}`);

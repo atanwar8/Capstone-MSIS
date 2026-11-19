@@ -7,7 +7,7 @@
     "dev": "vite --host 127.0.0.1 --port 5174",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1 --port 5174",
-    "test": "node tests/logic.test.cjs && node tests/allocations.test.mjs && node tests/rights.test.mjs && node tests/search.test.mjs && node tests/csv.test.mjs && node tests/phases.test.mjs && node tests/layout.test.mjs"
+    "test": "node tests/logic.test.cjs && node tests/allocations.test.mjs && node tests/rights.test.mjs && node tests/search.test.mjs && node tests/csv.test.mjs && node tests/phases.test.mjs && node tests/layout.test.mjs && node tests/demo.test.mjs"
   },
   "dependencies": {
     "@fontsource/inter": "latest",

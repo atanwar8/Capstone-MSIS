@@ -979,12 +979,27 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
     const src = p.data.commitments.find((c) => c.id === result.source),
       n = result.affected.length,
       teams = new Set(result.affected.map((a) => a.teamId)).size,
-      shift = M.days(result.launchBefore, result.launchAfter);
+      shift = M.days(result.launchBefore, result.launchAfter),
+      // 19 Nov 2026: checkpoints are chained (services/schedule.py
+      // milestone_forecast, impact.js gateDates), so a deliverable can delay
+      // go-live through a checkpoint with no other deliverable moving: C-25
+      // "Test exit achieved" feeds only G4 Release readiness. Name the first
+      // checkpoint it holds up instead of saying the slip is absorbed.
+      movedGates: { title: string }[] = why
+        ? why.gates
+        : (result.gates || [])
+            .filter((g: any) => g.before !== g.after)
+            .map((g: any) => ({ title: g.name })),
+      held = movedGates.find((g) => !/live|launch/i.test(g.title));
     return {
       lead: `Moving ${src?.label || "this deliverable"} to ${M.fmt(result.newForecast)}`,
       moves: n
         ? `moves ${n} more deliverable${n === 1 ? "" : "s"} across ${teams} team${teams === 1 ? "" : "s"}`
-        : "is absorbed by slack: nothing downstream moves",
+        : held
+          ? `holds up ${held.title}`
+          : shift !== 0
+            ? "moves no other deliverable"
+            : "is absorbed by slack: nothing downstream moves",
       launch:
         shift > 0
           ? `go-live slips ${shift} day${shift === 1 ? "" : "s"}, to ${M.fmt(result.launchAfter)}`
@@ -993,7 +1008,7 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
             : `go-live holds at ${M.fmt(result.launchAfter)}`,
       late: shift > 0,
     };
-  }, [result, p.data]);
+  }, [result, p.data, why]);
   const canSeeCost = M.can(me, "see_cost"),
     ownerTeam = p.data.commitments.find((c) => c.id === id)?.owner_team_id,
     effectiveRate = canSeeCost ? rate : M.teamRate(ownerTeam),

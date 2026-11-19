@@ -15,7 +15,8 @@ D12 notifications, D06 rights, and the manual reset of services/demo.py).
   4. each team's manager records time away for their own people, and nobody
      else's;
   5. a what-if on every open deliverable of the launch answers and writes
-     nothing;
+     nothing, on fifteen dates each (weekends, a holiday, before the start, far
+     out, random days), with the checkpoints kept in their planned order;
   6. the manual reset (python -m app.cli reset-demo) restores every table
      exactly, is idempotent, repeats IDs and tells browsers to forget their
      requests; the live site has no way to reset (no button, no endpoint).
@@ -288,6 +289,73 @@ def test_a_what_if_on_any_open_deliverable_answers_and_writes_nothing(client, se
     assert s1["launch_after"] >= s1["launch_before"]           # a later date never pulls go-live in
     session.expire_all()
     assert counts(session) == before                           # a preview stores nothing (D07)
+
+
+def test_a_late_test_exit_moves_go_live_through_the_checkpoints(client):
+    """19 Nov 2026 (Aryan, trying dates in the What-if): C-25 "Test exit achieved"
+    feeds only G4 Release readiness, and no deliverable waits on it. Moved to 19 May,
+    G4 moved but go-live stayed on 23 Apr. Checkpoints are now chained in their
+    planned order (services/schedule.py milestone_forecast), so G5 Go / No-go and
+    go-live cannot come before release readiness."""
+    s = preview(client, deliverable(client, "C-25")["id"], "2027-05-19")
+    gates = {g["id"]: g for g in s["gates"]}
+    assert s["affected"] == []                                 # still no other deliverable moves
+    assert gates["MS-G4"]["after"] == gates["MS-G5"]["after"] == "2027-05-19"
+    assert (s["launch_before"], s["launch_after"]) == ("2027-04-23", "2027-05-19")
+
+
+def test_chaining_the_checkpoints_leaves_the_demo_and_the_baseline_as_they_were(client):
+    ws = client.get("/api/workspace", headers=as_(PM)).json()
+    assert ws["project_data"][LAUNCH]["schedule"]["launch_forecast"] == "2027-04-23"
+    c21 = deliverable(client, "C-21")["id"]
+    assert preview(client, c21, "2027-04-02")["launch_after"] == "2027-04-30"
+    assert preview(client, c21, "2027-03-26")["launch_after"] == "2027-04-23"
+
+
+def _sweep_dates(end: str) -> list[str]:
+    """Dates a person might try: around the current forecast, weekends, a company
+    holiday, before the project starts, far out, and six seeded random days."""
+    import datetime as dt
+    import random
+    e = dt.date.fromisoformat(end)
+    rnd = random.Random(f"ripple-{end}")
+    days = [e - dt.timedelta(days=10), e + dt.timedelta(days=1), e + dt.timedelta(days=7), e + dt.timedelta(days=30),
+            e + dt.timedelta(days=90), dt.date(2027, 3, 13), dt.date(2027, 5, 31), dt.date(2026, 12, 1),
+            dt.date(2028, 1, 3)]
+    days += [dt.date(2027, 1, 1) + dt.timedelta(days=rnd.randrange(365)) for _ in range(6)]
+    return sorted({d.isoformat() for d in days})
+
+
+@pytest.mark.parametrize("label,cid", OPEN_LAUNCH_WORK, ids=[l for l, _ in OPEN_LAUNCH_WORK])
+def test_any_date_on_any_open_deliverable_gives_a_consistent_answer(client, session, label, cid):
+    """Fifteen dates per open deliverable of the launch (fewer where two coincide):
+    every answer keeps the checkpoints in order, go-live never comes before work that
+    feeds a checkpoint planned before it, a later date never brings go-live earlier,
+    and nothing is stored."""
+    before = counts(session)
+    c = next(x for x in _WS["project_data"][LAUNCH]["commitments"] if x["id"] == cid)
+    end = (c.get("latest_update") or {}).get("forecast") or c["planned_end"]
+    planned = {m["id"]: m["planned_date"] for m in _WS["project_data"][LAUNCH]["milestones"]}
+    live = None
+    previous = None
+    for day in _sweep_dates(end):
+        s = preview(client, cid, day)
+        live = s["launch_milestone"]
+        after = {g["id"]: g["after"] for g in s["gates"]}
+        for g in s["gates"]:                                   # checkpoints stay in their planned order
+            for e in s["gates"]:
+                if planned[e["id"]] < planned[g["id"]]:
+                    assert after[g["id"]] >= after[e["id"]], (day, e["id"], g["id"])
+            assert after[g["id"]] >= planned[g["id"]]
+        moved_end = s["sources"][cid]["after"]
+        if any(planned[m] <= planned[live] for m in (c.get("feeds_milestones") or [])):
+            assert s["launch_after"] >= moved_end, (day, s["launch_after"], moved_end)
+        assert s["launch_after"] == after[live]
+        if previous:
+            assert s["launch_after"] >= previous, (day, previous)  # a later date never pulls go-live in
+        previous = s["launch_after"]
+    session.expire_all()
+    assert counts(session) == before                           # previews store nothing (D07)
 
 
 # -- 6. The manual reset ---------------------------------------------------------------------------

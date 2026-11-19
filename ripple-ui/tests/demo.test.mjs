@@ -58,12 +58,12 @@ ok0(M.LIVE === true && M.teams.length === 14, "booted in connected mode with the
 
 // The forecast of a project the canvas built, before it reaches the service:
 // model.js launchForecast's own rule (RippleImpact.schedule through the
-// handoffs, go-live pushed by any later feeder).
+// handoffs, then gateDates: go-live pushed by any later feeder and never
+// before a checkpoint planned earlier, 19 Nov 2026).
 function forecastOf(p) {
   const scheduled = window.RippleImpact.schedule(p.data),
     live = p.data.milestones.find((m) => /live|launch/i.test(m.name)) || p.data.milestones.at(-1),
-    date = [live.planned_date, ...p.data.commitments.filter((c) => (c.feeds_milestones || []).includes(live.id)).map((c) => scheduled[c.id]?.end).filter(Boolean)]
-      .reduce((a, b) => (b > a ? b : a));
+    date = window.RippleImpact.gateDates(p.data, scheduled)[live.id];
   return { date, days: M.days(p.target, date) };
 }
 
@@ -179,6 +179,37 @@ const employeeRows = M.teams.flatMap((t) =>
   ok(reseeded(null, "x") === false, "no storage: nothing to clear");
   const broken = { getItem: () => { throw new Error("blocked"); }, setItem: () => {} };
   ok(reseeded(broken, "x") === false, "blocked storage does not stop the app loading");
+}
+
+// The What-if in the browser's engine (offline build, builder): any date on any
+// open deliverable keeps the checkpoints in order (19 Nov 2026: C-25 "Test exit
+// achieved" moved to 19 May left go-live on 23 Apr, before release readiness).
+{
+  const launch = M.LIVE_DATA.projects.find((p) => p.id === "LI-0001") || M.LIVE_DATA.projects[0];
+  const data = launch.data, RI = window.RippleImpact;
+  const c25 = data.commitments.find((c) => c.label === "C-25");
+  const r = RI.simulate(data, c25.id, "2027-05-19");
+  const g = Object.fromEntries(r.gates.map((x) => [x.name, x.after]));
+  ok(g["Release readiness"] >= "2027-05-19" && g["Go / No-go"] >= "2027-05-19", "C-25 to May 19: Release readiness and Go / No-go follow");
+  ok(r.launchAfter >= "2027-05-19", "C-25 to May 19: go-live no longer comes before release readiness");
+  const planned = Object.fromEntries(data.milestones.map((m) => [m.id, m.planned_date]));
+  const open = data.commitments.filter((c) => !["DELIVERED", "CLOSED", "CANCELLED"].includes(c.state));
+  let answers = 0, inOrder = true, neverEarlier = true;
+  for (const c of open) {
+    const end = c.latest_update?.forecast || c.planned_end;
+    const dates = [M.addDays(end, -10), M.addDays(end, 1), M.addDays(end, 7), M.addDays(end, 30), M.addDays(end, 90),
+      "2027-03-13", "2027-05-31", "2026-12-01", "2028-01-03"].sort();
+    let previous = null;
+    for (const d of dates) {
+      const s = RI.simulate(data, c.id, d);
+      answers += 1;
+      for (const a of s.gates) for (const b of s.gates) if (planned[b.id] < planned[a.id] && a.after < b.after) inOrder = false;
+      if (previous && s.launchAfter < previous) neverEarlier = false;
+      previous = s.launchAfter;
+    }
+  }
+  ok(answers >= 200 && inOrder, `${answers} browser What-ifs keep every checkpoint in its planned order`);
+  ok(neverEarlier, "in the browser too, a later date never brings go-live earlier");
 }
 
 // Plain-words reasons.

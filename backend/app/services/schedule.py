@@ -77,12 +77,27 @@ def forecast(data: Data, project_id: str, overrides: dict[str, dt.date] | None =
 
 
 def milestone_forecast(data: Data, project_id: str, fc: dict[str, dict]) -> dict[str, dt.date]:
-    out = {}
-    for ms in data.milestones.values():
-        if ms.project_id != project_id:
-            continue
+    """Forecast date of every checkpoint (gate or event) of a project: its planned
+    date, pushed later by the latest forecast finish among the deliverables that
+    feed it, and never before a checkpoint planned earlier than it.
+
+    The last part (19 Nov 2026, Aryan, after a What-if moved "Test exit achieved"
+    (C-25) to 19 May: G4 Release readiness moved to 19 May while go-live stayed on
+    23 Apr) chains the checkpoints in their planned order: a launch cannot go live
+    before it is release-ready, and Go / No-go cannot pass before release readiness.
+    Each checkpoint is at least the latest forecast of every checkpoint with an
+    earlier planned date; checkpoints planned on the same day (parallel gates such as
+    G2A and G2C) do not wait for each other. Only the order is carried, not the
+    planned days between checkpoints: those days include slack, and carrying them
+    would move today's go-live (23 Apr to 5 May) with nothing late. The browser's
+    copy of this rule is public/impact.js gateDates; the two must stay the same."""
+    mss = sorted((x for x in data.milestones.values() if x.project_id == project_id),
+                 key=lambda x: (x.planned_date, x.milestone_id))
+    out: dict[str, dt.date] = {}
+    for ms in mss:
         ends = [fc[d]["end"] for d in data.feeders.get(ms.milestone_id, []) if d in fc]
-        out[ms.milestone_id] = max([ms.planned_date, *ends])
+        earlier = [out[x.milestone_id] for x in mss if x.planned_date < ms.planned_date]
+        out[ms.milestone_id] = max([ms.planned_date, *ends, *earlier])
     return out
 
 

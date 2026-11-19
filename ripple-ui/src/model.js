@@ -1281,8 +1281,9 @@ export function latestHandoff(data, dependencyId) {
  * its schedule-bearing finish-to-start dependencies on calendar days and returns
  * the scheduled finish per commitment. The launch date is the go-live
  * milestone's planned date, pushed later by any feeder commitment whose
- * scheduled finish lands after it — the same rule the What-if sheet applies for
- * its "Launch forecast" (impact.js, simulate → gateDates). Nothing is stored:
+ * scheduled finish lands after it, and never before a checkpoint planned
+ * earlier (19 Nov 2026) — the same rule the What-if sheet applies for its
+ * "Launch forecast" (impact.js gateDates). Nothing is stored:
  * the value is recomputed on every render from the bundle's dates, forecasts
  * and dependencies, in keeping with invariant I-13 (no stored derived status).
  *
@@ -1314,13 +1315,10 @@ export function launchForecast(p) {
   const launch =
     milestones.find((m) => /live|launch/i.test(m.name)) || milestones.at(-1);
   if (!launch || !launch.planned_date) return null;
-  const feeders = p.data.commitments.filter((c) =>
-    (c.feeds_milestones || []).includes(launch.id),
-  );
-  const date = [
-    launch.planned_date,
-    ...feeders.map((c) => scheduled[c.id]?.end).filter(Boolean),
-  ].reduce((latest, d) => (d > latest ? d : latest));
+  // 19 Nov 2026: the checkpoints are chained (impact.js gateDates, the same rule
+  // as the service's schedule.milestone_forecast): go-live is never forecast
+  // before a checkpoint planned earlier, such as release readiness.
+  const date = window.RippleImpact.gateDates(p.data, scheduled)[launch.id];
   // days > 0 means the forecast lands after the communicated target.
   return { date, days: days(p.target, date), computed: true };
 }

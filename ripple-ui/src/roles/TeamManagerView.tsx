@@ -245,7 +245,12 @@ export default function TeamManagerView({ session, onSignOut }: { session: Sessi
                 small
               />
               <p className="tm-request-note">
-                Covering {r.forName}, who is above 1 FTE that week. Requested by {r.requestedBy}.
+                {/* 19 Nov 2026: cover is asked for someone away (absence.py) as well as someone over-booked; say which. */}
+                Covering {r.forName}, who is{" "}
+                {periodsOf(r.forId).some((a: any) => a.from <= r.to && a.to >= r.from && a.fraction < 1)
+                  ? "away"
+                  : "above 1 FTE"}{" "}
+                that week. Requested by {r.requestedBy}.
               </p>
               <div className="tm-request-actions">
                 <Button

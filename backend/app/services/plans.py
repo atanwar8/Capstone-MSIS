@@ -36,6 +36,7 @@ from sqlalchemy.orm import Session
 
 from .. import models as m
 from . import audit, notifications
+from .absence import change_effect, snapshot
 from .capacity import person_window
 from .data import Data
 from .events import fmt_date
@@ -214,6 +215,8 @@ def save_allocation(session: Session, data: Data, actor: Actor, plan_id: str, *,
     if familiarity not in ("UNSPECIFIED", "FAMILIAR", "NEW_TO_PROJECT"):
         raise ValueError("Familiarity is FAMILIAR, NEW_TO_PROJECT or left unspecified")
     at = audit.now(session)
+    old_person = next((a.person_id for a in data.allocations if a.allocation_id == allocation_id), None) if allocation_id else None
+    pre = snapshot(data, [p for p in (person_id, old_person) if p])        # before anything is written
     plan, role = _open_for_edit(session, data, actor, plan_id, at)
     if person_id is not None:
         person = session.get(m.Person, person_id)
@@ -283,8 +286,9 @@ def save_allocation(session: Session, data: Data, actor: Actor, plan_id: str, *,
                              revision=saved.revision, project_id=plan.project_id, title=flag["title"], detail=flag["detail"],
                              team_ids=[plan.team_id], pm=True, severity=2, created_at=at, created_by=actor.user_id,
                              exclude_person=actor.person_id)
+    moved = _staffing_effects(session, pre, fresh, actor, at, [p for p in {person_id, old_person} if p])
     return {"allocation_id": saved.allocation_id, "plan_id": plan.plan_id, "plan_revision": plan.revision,
-            "revision": saved.revision, "flag": flag, "blocks_save": False,
+            "revision": saved.revision, "flag": flag, "blocks_save": False, "forecast_moves": moved,
             "warnings": _project_window_check(fresh, plan.project_id, from_date, to_date)}
 
 
@@ -293,6 +297,7 @@ def remove_allocation(session: Session, data: Data, actor: Actor, allocation_id:
     if a is None:
         raise LookupError(f"No allocation {allocation_id}")
     at = audit.now(session)
+    pre = snapshot(data, [a.person_id] if a.person_id else [])           # before anything is written
     plan, role = _open_for_edit(session, data, actor, a.plan_id, at)
     if plan.plan_id != a.plan_id:                          # a new revision was opened: remove the copy
         a = next((x for x in session.scalars(select(m.Allocation).where(m.Allocation.plan_id == plan.plan_id))
@@ -301,9 +306,50 @@ def remove_allocation(session: Session, data: Data, actor: Actor, allocation_id:
         audit.log_change(session, table="allocations", record_id=a.allocation_id, field=None,
                          old=f"{a.person_id or 'unnamed'} {a.hours_per_week:g} h/week {a.from_date}..{a.to_date}", new=None,
                          actor_user_id=actor.user_id, acting_role_id=role, at=at, note="Allocation removed")
+        person = a.person_id
         session.delete(a)
+        session.flush()
+        moved = _staffing_effects(session, pre, Data(session), actor, at, [person] if person else [])
+    else:
+        moved = []
     audit.bump_project(session, plan.project_id)
-    return {"plan_id": plan.plan_id, "removed": allocation_id}
+    return {"plan_id": plan.plan_id, "removed": allocation_id, "forecast_moves": moved}
+
+
+def _staffing_words(name: str, e: dict) -> tuple[str, str]:
+    """The alert for a staffing change that moves go-live, in plain words per cause."""
+    moved = f"{e['moved']} deliverable{'' if e['moved'] == 1 else 's'} move, go-live {fmt_date(e['before'])} → {fmt_date(e['after'])}"
+    cover = f" ({e['covered']:g} h covered)" if e["covered"] else ", with no cover"
+    if e["reason"] == "moved off":
+        return (f"{name}'s hours were cut: go-live moves to {fmt_date(e['after'])}",
+                f"{e['waiting']:g} h planned for {name} on {e['labels']} are no longer staffed{cover}; {moved}")
+    if e["reason"] == "double-booked":
+        return (f"{name} is double-booked: go-live moves to {fmt_date(e['after'])}",
+                f"{name} is booked above their hours: {e['waiting']:g} h planned on {e['labels']} do not fit{cover}; {moved}")
+    return (f"{name} is away: go-live moves to {fmt_date(e['after'])}",
+            f"{e['waiting']:g} h planned for {name} on {e['labels']} wait for their return{cover}; {moved}")
+
+
+def _staffing_effects(session: Session, before: dict, after: Data, actor: Actor, at, people: list[str]) -> list[dict]:
+    """19 Nov 2026 (absence.py): a plan edit that moves someone off a project, or books
+    them above 1 FTE, moves the forecast of every project where their assigned work now
+    waits. The program manager is told what moved, as for time away (D12)."""
+    out = []
+    for pid in people:
+        p = after.persons.get(pid)
+        if p is None:
+            continue
+        for pr in sorted(after.projects):
+            e = change_effect(before, after, pr, pid)
+            if not e or e["after"] <= e["before"]:
+                continue
+            title, detail = _staffing_words(p.name, e)
+            notifications.notify(session, after, kind="capacity", pm_reason="capacity", source_type="allocations",
+                                 source_id=pid, project_id=pr, title=title, detail=detail, team_ids=[p.team_id], pm=True,
+                                 severity=2, created_at=at, created_by=actor.user_id, exclude_person=actor.person_id)
+            out.append({"project_id": pr, "person_id": pid, "launch_before": e["before"].isoformat(),
+                        "launch_after": e["after"].isoformat(), "reason": e["reason"]})
+    return out
 
 
 def submit_plan(session: Session, data: Data, actor: Actor, plan_id: str, note: str | None = None) -> m.ResourcePlan:

@@ -32,7 +32,8 @@ from .data import Data
 from .errors import Conflict
 from .plans import request_plan
 from .rights import Actor, require
-from .schedule import CycleError, forecast, launch_milestone, milestone_forecast
+from .absence import change_effect, snapshot
+from .schedule import CycleError, forecast
 
 LEVELS = ("JUNIOR", "MID", "SENIOR", "LEAD")
 REASONS = ("PTO", "LEAVE", "TRAINING", "ONBOARDING", "PARTIAL_ALLOCATION", "OTHER")
@@ -134,6 +135,7 @@ def add_availability(session: Session, data: Data, actor: Actor, *, person_id: s
             raise Conflict(f"{p.name} already has {a.reason.lower().replace('_', ' ')} from {a.from_date} to {a.to_date}; "
                            "change that period instead of adding an overlapping one")
     at = audit.now(session)
+    pre = snapshot(data, [person_id])                     # the forecast before the absence is written
     row = m.Availability(availability_id=audit.next_id(session, "AV"), person_id=person_id, from_date=from_date,
                          to_date=to_date, fraction=fraction, reason=reason, description=description)
     session.add(row)
@@ -145,7 +147,7 @@ def add_availability(session: Session, data: Data, actor: Actor, *, person_id: s
     w = person_window(fresh, person_id, from_date, to_date)
     # 19 Nov 2026 (Aryan; services/absence.py): the absence moves the forecast of every
     # project where the person has assigned work on those days. Say by how much.
-    effect = {pr: _absence_effect(data, fresh, pr, person_id) for pr in sorted(data.projects)}
+    effect = {pr: _absence_effect(pre, fresh, pr, person_id) for pr in sorted(data.projects)}
     effect = {pr: e for pr, e in effect.items() if e}
     affected = sorted(set(w["by_project"]) | set(effect))
     notified = 0
@@ -184,25 +186,9 @@ def add_availability(session: Session, data: Data, actor: Actor, *, person_id: s
     return {"availability_id": row.availability_id, "conflict_days": len(w["conflict_days"]), "notified": notified}
 
 
-def _absence_effect(before: Data, after: Data, project_id: str, person_id: str) -> dict | None:
-    """What a newly recorded absence does to one project's forecast: the person's
-    waiting hours, the deliverables that move and go-live before and after."""
-    try:
-        b, a = forecast(before, project_id), forecast(after, project_id)
-    except CycleError:
-        return None
-    mine = [(d_id, x) for d_id, v in a.items() for x in v.get("away", []) if x["person_id"] == person_id
-            and x not in b.get(d_id, {}).get("away", [])]
-    if not mine:
-        return None
-    launch = launch_milestone(after, project_id)
-    if launch is None:
-        return None
-    labels = sorted({after.deliverables[d_id].planning_label for d_id, _ in mine})
-    return {"waiting": round(sum(x["waiting_hours"] for _, x in mine), 1), "covered": round(sum(x["cover_hours"] for _, x in mine), 1),
-            "labels": " and ".join(labels) if len(labels) < 3 else ", ".join(labels[:-1]) + " and " + labels[-1],
-            "moved": sum(1 for d_id in a if d_id in b and a[d_id]["end"] > b[d_id]["end"]),
-            "before": milestone_forecast(before, project_id, b)[launch], "after": milestone_forecast(after, project_id, a)[launch]}
+def _absence_effect(before, after: Data, project_id: str, person_id: str) -> dict | None:
+    """What a newly recorded absence does to one project's forecast (absence.change_effect)."""
+    return change_effect(before, after, project_id, person_id)
 
 
 def create_project(session: Session, data: Data, actor: Actor, payload: dict) -> dict:

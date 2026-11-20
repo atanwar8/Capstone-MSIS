@@ -1405,9 +1405,9 @@ export default function App({
                     detail={
                       forecast
                         ? `Forecast ${M.fmt(forecast.date)}` +
-                          // 19 Nov 2026: why it moved, when an absence moved it (M.launchForecast).
+                          // 19-20 Nov 2026: why it moved, when someone away, moved off or double-booked moved it (M.launchForecast).
                           (forecast.away?.length && forecast.withoutAbsences < forecast.date
-                            ? ` · ${forecast.away.join(", ")} away, was ${M.fmt(forecast.withoutAbsences)}`
+                            ? ` · ${forecast.away.join(", ")}, was ${M.fmt(forecast.withoutAbsences)}`
                             : "")
                         : launchForecastLine
                     }

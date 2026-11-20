@@ -121,8 +121,10 @@ export RIPPLE_TEST_POSTGRES_URL="$(.venv/bin/python -c "from app.cloud import cl
 ```
 
 Every query crosses the internet (about 60 ms from a laptop), so the run is
-slow; splitting the tests across up to five processes (`pytest @shard.txt`, each a
+slow; splitting the tests across two or three processes (`pytest @shard.txt`, each a
 list of test IDs from `pytest --collect-only -q`) runs them side by side, each
-with its own template database. Ten at once was too many on the free plan: the
-client library crashed while connecting, and the pooler refused this laptop
-for a few minutes (the live site was unaffected).
+with its own template database. More is not faster: every query opens a new
+connection (the pooler needs it, `backend/app/db.py`), so five processes ran
+the laptop out of network ports after about 40 minutes ("Can't assign requested
+address") and ten crashed the client library and had the pooler refuse the
+laptop for a few minutes (the live site was unaffected both times).

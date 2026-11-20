@@ -85,7 +85,17 @@ def visitor(base=PUBLIC, model="free-model", key="sk-visitor") -> dict:
 
 
 def public_dns(monkeypatch, address="93.184.216.34"):
-    monkeypatch.setattr(svc.socket, "getaddrinfo", lambda host, port: [(None, None, None, "", (address, port))])
+    """The assistant's own lookup of a visitor's address answers `address`. Every
+    other lookup goes to the real resolver: on a Postgres run (Supabase, 19 Nov
+    2026) the database driver resolves its own host through the same function,
+    with more arguments, and must not get the fake answer."""
+    real = svc.socket.getaddrinfo
+
+    def fake(host, port, *args, **kwargs):
+        if host and host.endswith(".example"):
+            return [(None, None, None, "", (address, port))]
+        return real(host, port, *args, **kwargs)
+    monkeypatch.setattr(svc.socket, "getaddrinfo", fake)
 
 
 def test_a_visitors_key_is_used_instead_of_the_servers_and_never_returned(client, monkeypatch):

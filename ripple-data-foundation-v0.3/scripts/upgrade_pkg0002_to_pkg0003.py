@@ -110,6 +110,13 @@ AM-35  The calendar moves to autumn 2026 (19 Nov 2026, decided by Aryan, the
        approved phase-window exception (APR-0051, as APR-0044 for C-14), so it
        stays as long as the build it validates (AM-20). ASM-0041 supersedes ASM-0001 (dates disjoint from the
        capstone's autumn) and ASM-0042 supersedes ASM-0007 (no holidays).
+AM-36  Dates written in words move too (20 Nov 2026, product owner). AM-35
+       moved every ISO date, but thirteen sentences (five assumptions, a team
+       manager's title, two check-in notes and five impediments) name their
+       dates in words, so a blocker on a November deliverable still said
+       "forecast (10 Mar)". The same 105 days apply to exactly those fields
+       ("10 Mar" -> "25 Nov", "8–19 Mar" -> "23 Nov–4 Dec", "Fri 23 Apr 2027"
+       -> "Fri 8 Jan 2027"); each must change, and real 2026 dates do not.
 
 Nothing else changes. Deterministic: no randomness; new IDs continue each
 series in a fixed order. The script refuses to write if a guard rail fails.
@@ -811,10 +818,55 @@ R['record_sources'][-1] = _am35(R['record_sources'][-1])     # written after the
 am35_effort.append({'approval_id': 'APR-0051', 'kind': 'PHASE_WINDOW_EXCEPTION', 'target': 'CMT-0025'})
 for c in R['commitments']:
     assert c['planned_start'] <= c['planned_end'] and c['planned_end'] not in _HOLI, c['commitment_id']
+
+# ==========================================================================
+# AM-36 — dates written inside sentences move too (20 Nov 2026, product owner).
+# AM-35 moved every ISO date (2027-03-10), but thirteen sentences name their
+# dates in words ("forecast (10 Mar)", "8–19 Mar", "Fri 5 Mar 2027"), so after
+# the move a blocker on a November deliverable still spoke of March. Found by
+# the product owner reading the live notifications. The same 105 days apply;
+# a weekday written in front of a date still holds (15 whole weeks). Applied to
+# exactly the fields listed, each of which must change: dates the package names
+# in the real project calendar (meetings and decisions of Sep-Nov 2026) and the
+# records AM-35 wrote in the new dates are not touched.
+# ==========================================================================
+_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+_WORDS = re.compile(r'\b(\d{1,2})(?:\s*([–-])\s*(\d{1,2}))?\s+(Jan|Feb|Mar|Apr|May|Jun)\b(\s+2027)?')
+def _am36_day(day, mon):
+    return _dtm.date(2027, _MON.index(mon) + 1, int(day)) + _dtm.timedelta(days=AM35_DAYS)
+def am36_text(s_):
+    def rep(m_):
+        a = _am36_day(m_.group(1), m_.group(4))
+        if m_.group(3):
+            b = _am36_day(m_.group(3), m_.group(4))
+            left = f"{a.day} {_MON[a.month - 1]}" if a.month != b.month else f"{a.day}"
+            out = f"{left}{m_.group(2)}{b.day} {_MON[b.month - 1]}"
+        else:
+            b, out = a, f"{a.day} {_MON[a.month - 1]}"
+        return out + (f" {b.year}" if m_.group(5) else '')
+    return _WORDS.sub(rep, s_)
+AM36_FIELDS = {('assumptions', 'ASM-0005'): ('display_name', 'statement'), ('assumptions', 'ASM-0009'): ('display_name', 'statement'),
+               ('assumptions', 'ASM-0023'): ('display_name', 'statement'), ('assumptions', 'ASM-0024'): ('display_name', 'statement'),
+               ('assumptions', 'ASM-0031'): ('display_name', 'statement'), ('users', 'USR-021'): ('display_name',),
+               ('progress_updates', 'PU-0013'): ('narrative',), ('progress_updates', 'PU-0030'): ('narrative',),
+               ('impediments', 'IMP-0001'): ('description',), ('impediments', 'IMP-0003'): ('description',),
+               ('impediments', 'IMP-0004'): ('description',), ('impediments', 'IMP-0005'): ('description',),
+               ('impediments', 'IMP-0007'): ('description',)}
+am36_changed = []
+for (coll, rid), fields in AM36_FIELDS.items():
+    row = next(r_ for r_ in R[coll] if next(iter(r_.values())) == rid)
+    for f_ in fields:
+        new = am36_text(row[f_])
+        assert new != row[f_], ('AM-36 found no date to move', rid, f_)
+        am36_changed.append({'collection': coll, 'id': rid, 'field': f_, 'from': row[f_], 'to': new})
+        row[f_] = new
+# Nothing in the listed sentences still names a spring 2027 date.
+assert not any(_WORDS.search(x['to']) and _WORDS.search(x['to']).group(4) in ('Feb', 'Mar', 'Apr', 'May', 'Jun') for x in am36_changed), am36_changed
 DST.write_text(json.dumps(d, indent=1))
 report['calendar_shift'] = {'amendment': 'AM-35', 'days': AM35_DAYS, 'snapshot_at': d['package']['snapshot_at'],
                             'assumptions': {'added': ['ASM-0041', 'ASM-0042'], 'superseded': {'ASM-0001': 'ASM-0041', 'ASM-0007': 'ASM-0042'}},
-                            'sources_added': ['SRC-0034'], 'off_holidays': am35_rolled, 'kept_rules': am35_effort}
+                            'sources_added': ['SRC-0034'], 'off_holidays': am35_rolled, 'kept_rules': am35_effort,
+                            'dates_in_words': {'amendment': 'AM-36', 'changed': am36_changed}}
 report['row_counts']['after'] = {k: len(v) for k, v in R.items()}
 report = _am35(report)
 (MAP_DIR / 'pkg0003_upgrade_report.json').write_text(json.dumps(report, indent=1, ensure_ascii=False) + '\n')

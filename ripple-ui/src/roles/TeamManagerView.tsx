@@ -12,12 +12,19 @@
  *    their upcoming time off, and "Edit schedule" to add time away or a
  *    reduced week.
  *
+ *  - Move (20 Nov 2026, Aryan): move someone's hours from one project to
+ *    the other for some weeks, for example Will Hastings from the Search
+ *    refresh to the launch. One save on both plans (POST /people/{id}/move,
+ *    plans.move_person); the work they leave waits for them and that
+ *    project's forecast moves by itself (services/absence.py), and the
+ *    program manager is told. Connected only: the service makes the move.
+ *
  * Every schedule change is the same availability record the program
  * manager's Workload, person sheet and People & capacity read, so it shows
  * there too. Connected, the service records it as this manager (only the
  * person's own manager may) and notifies the projects whose hours now clash.
  */
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -43,6 +50,8 @@ import {
   useScheduleVersion,
 } from "../timeoff";
 import { approveStaffing, coverSpan, denyStaffing, requestWeeks, useStaffing } from "../staffing";
+import { post } from "../api/client";
+import { loadWorkspace } from "../api/live";
 
 // The reasons a manager can record (the service's AVAILABILITY.reason).
 const REASONS: [string, string][] = [
@@ -54,6 +63,17 @@ const REASONS: [string, string][] = [
   ["OTHER", "Other"],
 ];
 const word = (r: string) => M.AVAILABILITY_WORDS[r] || r;
+const tomorrow = () => M.addDays(M.SNAPSHOT, 1);
+/** A person's hours on each project from tomorrow on (the workspace's allocation rows). */
+const hoursAhead = (personId: string) =>
+  ((M.ALLOCATIONS as any[]) || []).filter((a) => a.person_id === personId && a.to >= tomorrow() && a.hours_per_week > 0);
+/** Move shows for someone with hours ahead on a project, when their team is on another project too. */
+const movable = (m: any) => {
+  const state = currentState(),
+    projects = state.projects.filter((pr: any) => pr.teamIds.includes(m.teamId || m.team_id || "")),
+    rows = hoursAhead(m.id);
+  return rows.length > 0 && (projects.length > 1 || state.projects.length > 1);
+};
 const range = (a: string, b: string) => (a === b ? M.fmt(a) : `${M.fmt(a)} – ${M.fmt(b)}`);
 
 export default function TeamManagerView({ session, onSignOut }: { session: Session; onSignOut: () => void }) {
@@ -100,6 +120,7 @@ export default function TeamManagerView({ session, onSignOut }: { session: Sessi
     staffingDone = staffing.filter((r) => r.state !== "PENDING"),
     [week, setWeek] = useState(M.weekStart(M.SNAPSHOT)),
     [editing, setEditing] = useState<any>(null),
+    [moving, setMoving] = useState<any>(null),
     // h84: the section the sidebar shows (requests first: what waits on them).
     [section, setSection] = useState<"requests" | "people" | "timeline">("requests"),
     [timelineId, setTimelineId] = useState<string>(""),
@@ -246,10 +267,11 @@ export default function TeamManagerView({ session, onSignOut }: { session: Sessi
               />
               <p className="tm-request-note">
                 {/* 19 Nov 2026: cover is asked for someone away (absence.py) as well as someone over-booked; say which. */}
-                Covering {r.forName}, who is{" "}
-                {periodsOf(r.forId).some((a: any) => a.from <= r.to && a.to >= r.from && a.fraction < 1)
-                  ? "away"
-                  : "above 1 FTE"}{" "}
+                Covering {r.forName}, who {r.reason === "moved off"
+                  ? `moved to ${r.movedTo || "another project"}`
+                  : periodsOf(r.forId).some((a: any) => a.from <= r.to && a.to >= r.from && a.fraction < 1)
+                    ? "is away"
+                    : "is above 1 FTE"}{" "}
                 {requestWeeks(r).length > 1 ? "those weeks" : "that week"}. Requested by {r.requestedBy}.
               </p>
               <div className="tm-request-actions">
@@ -397,9 +419,16 @@ export default function TeamManagerView({ session, onSignOut }: { session: Sessi
                       )}
                     </TableCell>
                     <TableCell>
-                      <Button variant="outline" size="sm" onClick={() => setEditing(m)}>
-                        Edit schedule
-                      </Button>
+                      <div className="tm-request-actions">
+                        <Button variant="outline" size="sm" onClick={() => setEditing(m)}>
+                          Edit schedule
+                        </Button>
+                        {M.LIVE && movable(m) && (
+                          <Button variant="outline" size="sm" onClick={() => setMoving(m)}>
+                            Move
+                          </Button>
+                        )}
+                      </div>
                     </TableCell>
                   </TableRow>
                 );
@@ -446,6 +475,7 @@ export default function TeamManagerView({ session, onSignOut }: { session: Sessi
       </main>
       </div>
       <ScheduleDialog person={editing} actorId={session.userId} onClose={() => setEditing(null)} />
+      <MoveDialog person={moving} teamId={teamId} actorId={session.userId} onClose={() => setMoving(null)} />
     </div>
   );
 }
@@ -516,6 +546,140 @@ function ScheduleDialog({ person, actorId, onClose }: any) {
           </div>
           <Button type="submit" disabled={saving}>
             Save
+          </Button>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/*
+ * MoveDialog (20 Nov 2026): the team manager moves some or all of a person's
+ * hours from one project to another for a window. The service splits the rows
+ * at the window's edges and records both plans in one save (plans.move_person);
+ * the toast says what that does to the project they leave, from the service's
+ * own forecast (forecast_moves), so the manager sees the ripple at once.
+ */
+function MoveDialog({ person, teamId, actorId, onClose }: any) {
+  const state = currentState(),
+    projects: any[] = state.projects,
+    rows = person ? hoursAhead(person.id) : [],
+    withHours = projects.filter((pr) => rows.some((a: any) => a.project_id === pr.id)),
+    [fromP, setFromP] = useState(""),
+    [toP, setToP] = useState(""),
+    [from, setFrom] = useState(""),
+    [to, setTo] = useState(""),
+    [hours, setHours] = useState(""),
+    [saving, setSaving] = useState(false);
+  const name = (id: string) => projects.find((pr) => pr.id === id)?.name || id;
+  // Defaults, and again whenever "From project" changes: the other project, from next
+  // Monday (or their first day there, if later) to the end of their hours there, all of them.
+  const choose = (f: string) => {
+    const mine = rows.filter((a: any) => a.project_id === f),
+      monday = M.addDays(M.weekStart(M.SNAPSHOT), 7),
+      first = mine.map((a: any) => a.from).sort()[0];
+    setFromP(f);
+    setToP(projects.find((pr) => pr.id !== f && pr.teamIds.includes(teamId))?.id || projects.find((pr) => pr.id !== f)?.id || "");
+    setFrom(first && first > monday ? first : monday);
+    setTo(mine.length ? mine.map((a: any) => a.to).sort().reverse()[0] : "");
+    // 20 Nov 2026 (Aryan typed 10 into a blank field that meant "all", moved half, and saw
+    // nothing slip): the field starts at their full weekly hours there, so leaving it moves all.
+    setHours(mine.length ? String(Math.max(...mine.map((a: any) => a.hours_per_week))) : "");
+  };
+  useEffect(() => {
+    if (!person) return;
+    choose(withHours[0]?.id || "");
+  }, [person?.id]);
+  const there = rows.filter((a: any) => a.project_id === fromP),
+    summary = there.length
+      ? there.map((a: any) => `${a.hours_per_week}h a week ${range(a.from, a.to)}`).join(", ")
+      : "no hours from tomorrow on";
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const out = await post(`/people/${person.id}/move`, {
+        from_project_id: fromP,
+        to_project_id: toP,
+        from_date: from,
+        to_date: to,
+        hours_per_week: hours.trim() ? Number(hours) : null,
+      });
+      await loadWorkspace(actorId);
+      const left = (out?.forecast_moves || []).find((x: any) => x.project_id === fromP);
+      toast.success(
+        `${person.name} moved to ${name(toP)}, ${range(from, to)}. ` +
+          (left ? `${name(fromP)} go-live moves to ${M.fmt(left.launch_after)}.` : `${name(fromP)} go-live holds.`),
+      );
+      onClose();
+    } catch (err: any) {
+      toast.error(err?.message || "The move could not be saved");
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <Dialog open={!!person} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="tm-dialog">
+        <DialogHeader>
+          <DialogTitle>Move{person ? ` ${person.name}` : ""} to another project</DialogTitle>
+          <DialogDescription>
+            Their hours leave one project and go to the other for these dates. The work they leave waits for them, and that
+            project's forecast moves.
+          </DialogDescription>
+        </DialogHeader>
+        <form className="sheet-body tm-form" onSubmit={save}>
+          <div className="form-grid">
+            <label>
+              From project
+              <Select value={fromP} onValueChange={choose}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Choose a project" />
+                </SelectTrigger>
+                <SelectContent>
+                  {withHours.map((pr) => (
+                    <SelectItem key={pr.id} value={pr.id}>
+                      {pr.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </label>
+            <label>
+              To project
+              <Select value={toP} onValueChange={setToP}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Choose a project" />
+                </SelectTrigger>
+                <SelectContent>
+                  {/* Every project stays in the list (the one moved from is disabled): a list
+                      that changed with "From" made the select drop the value it was just given. */}
+                  {projects.map((pr) => (
+                    <SelectItem key={pr.id} value={pr.id} disabled={pr.id === fromP}>
+                      {pr.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </label>
+            <label>
+              From
+              <Input type="date" value={from} min={tomorrow()} onChange={(e) => setFrom(e.target.value)} />
+            </label>
+            <label>
+              To
+              <Input type="date" value={to} min={from || tomorrow()} onChange={(e) => setTo(e.target.value)} />
+            </label>
+            <label>
+              Hours a week to move{there.length ? ` (of ${Math.max(...there.map((a: any) => a.hours_per_week))})` : ""}
+              <Input type="number" min="1" step="1" placeholder="All of them" value={hours} onChange={(e) => setHours(e.target.value)} />
+            </label>
+          </div>
+          <p className="permission-note">
+            On {name(fromP) || "that project"}: {summary}.
+          </p>
+          <Button type="submit" disabled={saving || !fromP || !toP || !from || !to}>
+            Move hours
           </Button>
         </form>
       </DialogContent>

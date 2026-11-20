@@ -6125,3 +6125,105 @@ fieldset:disabled textarea {
 
 /* 19 Nov 2026: the What-if's two questions, a date or someone away (Panels.tsx). */
 .whatif-mode { align-self: flex-start; margin-bottom: 4px; }
+
+/*
+ * 20 Nov 2026 (Aryan: "dependencies should look like this"): the Dependencies
+ * report (deps.ts). A filter bar (team, status, text), the chosen team's
+ * deliverables, and one row per link with each end's code, dates and status.
+ * Theme tokens and the existing greys only.
+ */
+.dep-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 20px 14px;
+}
+.dep-filters .dep-filter {
+  width: auto;
+  min-width: 140px;
+  height: 32px;
+  font-size: 12px;
+}
+.dep-filters .dep-search {
+  width: 220px;
+  height: 32px;
+  font-size: 12px;
+}
+.dep-filters .muted {
+  font-size: 12px;
+}
+.dep-owns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 0 20px 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 12px;
+}
+.dep-owns > strong {
+  font-weight: 500;
+  color: var(--foreground);
+}
+.dep-own {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.dep-own .status {
+  font-size: 0;
+  gap: 0;
+}
+.dep-own .item-code {
+  min-width: 0;
+  color: var(--foreground);
+}
+.dep-own small {
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+.dep-report .dep-end {
+  min-width: 180px;
+  max-width: 260px;
+}
+.dep-date {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.dep-date strong {
+  font-weight: 500;
+}
+.dep-date small,
+.dep-why {
+  display: block;
+  color: var(--muted-foreground);
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+.dep-why {
+  max-width: 200px;
+  margin-top: 2px;
+  white-space: normal;
+}
+.dep-needed {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--secondary);
+  color: var(--foreground);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.dep-needed.info {
+  background: transparent;
+  border: 1px dashed var(--border);
+  color: var(--muted-foreground);
+}

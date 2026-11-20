@@ -197,6 +197,15 @@ export function projectFacts(p: any, state: any): string {
     const cover = recommendCoverWeeks(o.person, o.teamId, o.weeks, state);
     lines.push(`  Recommended cover across those weeks (stays within 1 FTE): ${cover.map((c) => `${c.person.name} (${c.teamName}${c.relation ? ", " + c.relation.toLowerCase() : ""}, takes ${c.hours}h in ${c.weeks.length} of ${o.weeks.length} weeks)`).join("; ") || "nobody with enough free hours"}`);
   }
+  const left = movedOff(p, state);
+  lines.push("", "Work waiting because someone was moved off this project:" + (left.length ? "" : " none"));
+  for (const o of left) {
+    lines.push(`- ${o.person.name} (${o.teamName})${o.movedTo ? `, moved to ${o.movedTo}` : ""}: ${o.hours}h on ${o.labels.join(", ")} wait for them, weeks ${o.weeks.map((w) => `${w.week} (${Math.round(w.over)}h)`).join(", ")}`);
+    const cover = recommendCoverWeeks(o.person, o.teamId, o.weeks, state);
+    lines.push(`  Recommended to request (stays within 1 FTE): ${cover.map((c) => `${c.person.name} (${c.teamName}, takes ${c.hours}h in ${c.weeks.length} of ${o.weeks.length} weeks)`).join("; ") || "nobody with enough free hours"}`);
+  }
+  if (f && f.away?.length && f.withoutAbsences < f.date)
+    lines.push(`Go-live without the waiting work above and any time away: ${f.withoutAbsences} (now ${f.date}, because of ${f.away.join(", ")}).`);
   lines.push("", "Dependencies (upstream -> downstream; status of each end):");
   for (const dep of d.dependencies || []) {
     const a = byId[dep.predecessor],
@@ -280,3 +289,72 @@ export function overAllocated(p: any, state: any, weeks = 8): OverAllocation[] {
   const total = (o: OverAllocation) => o.weeks.reduce((n, w) => n + w.over, 0);
   return out.sort((a, b) => a.week.localeCompare(b.week) || total(b) - total(a));
 }
+
+/*
+ * 20 Nov 2026 (Aryan: the Assistant should say "request X person for X hours"
+ * after a move): work on this project that waits because someone was moved off
+ * it (their hours there cut, or moved to the other project), from the service's
+ * own forecast (schedule.absences, backend services/absence.py, reason "moved
+ * off"). Time away and over-booking already show in overAllocated above; these
+ * are the hours a move left behind, spread over the working days they fall on,
+ * week by week, so the same cover rule (staffing.ts recommendCoverWeeks) and the
+ * same one-request-for-every-week flow apply. Connected only: the forecast is
+ * the service's.
+ */
+export interface Shortfall {
+  person: any;
+  teamId: string;
+  teamName: string;
+  /** The deliverables the waiting hours belong to ("B-06"). */
+  labels: string[];
+  /** Hours waiting for the person, across those deliverables. */
+  hours: number;
+  /** Where their hours went, when the move put them on another project. */
+  movedTo: string | null;
+  week: string;
+  weeks: OverWeek[];
+}
+export function movedOff(p: any, state: any): Shortfall[] {
+  const s = p.data.schedule;
+  if (!M.LIVE || !s) return [];
+  const byPerson = new Map<string, any[]>();
+  for (const a of s.absences || [])
+    if (a.reason === "moved off" && a.waiting_hours > 0.5) byPerson.set(a.person_id, [...(byPerson.get(a.person_id) || []), a]);
+  const out: Shortfall[] = [];
+  for (const [pid, list] of byPerson) {
+    const team = (M.teams as any[]).find((t) => (t.members || []).some((m: any) => m.id === pid));
+    if (!team) continue;
+    const person = team.members.find((m: any) => m.id === pid),
+      perWeek = new Map<string, number>();
+    for (const a of list) {
+      const days: string[] = [];
+      for (let d = a.away_from; d <= a.away_to; d = M.addDays(d, 1)) if (M.isWorkday(team.id, d)) days.push(d);
+      for (const d of days) {
+        const monday = M.weekStart(d);
+        perWeek.set(monday, (perWeek.get(monday) || 0) + a.waiting_hours / Math.max(1, days.length));
+      }
+    }
+    const weeks = [...perWeek.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([week, h]) => ({ week, booked: Math.round(h), available: 0, over: Math.round(h * 100) / 100 }));
+    if (!weeks.length) continue;
+    // Where their hours went: their rows on another project in the same weeks.
+    const first = list[0],
+      elsewhere = ((M.ALLOCATIONS as any[]) || []).find(
+        (r) => r.person_id === pid && r.project_id !== p.id && r.from <= first.away_to && r.to >= first.away_from,
+      ),
+      other = elsewhere ? (state?.projects || []).find((x: any) => x.id === elsewhere.project_id) : null;
+    out.push({
+      person,
+      teamId: team.id,
+      teamName: String(team.name),
+      labels: [...new Set(list.map((a) => a.label))],
+      hours: Math.round(list.reduce((n, a) => n + a.waiting_hours, 0)),
+      movedTo: other ? other.name : null,
+      week: weeks[0].week,
+      weeks,
+    });
+  }
+  return out.sort((a, b) => a.week.localeCompare(b.week));
+}
+

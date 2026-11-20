@@ -160,6 +160,10 @@ export interface StaffingRequest {
   hours: number;
   /** 19 Nov 2026: every week the request covers (from Monday, to Friday, hours); one week when absent. */
   weeks?: CoverWeek[];
+  /** 20 Nov 2026: why cover is asked ("moved off" after a move; absent on older requests). */
+  reason?: string;
+  /** Where the covered person's hours went, for a move. */
+  movedTo?: string | null;
   /** Connected: the team's resource plan on the project the cover goes on. */
   planId?: string;
   requestedBy: string;

@@ -33,6 +33,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Icon, Person, Status, Head } from "./App";
 import * as M from "./model";
 import { act } from "./api/live";
+import { currentState } from "./timeoff";
 import { AddPersonForm } from "./Intake";
 import { del, get, post } from "./api/client";
 export function TeamPanel({
@@ -876,11 +877,24 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
      * Connected only; nothing is stored, and it is never applied: the person's own
      * manager records time away, and the forecast then moves by itself.
      */
-    [mode, setMode] = useState<"date" | "away">("date"),
+    [mode, setMode] = useState<"date" | "away" | "move">("date"),
     [awayId, setAwayId] = useState(""),
     [awayFrom, setAwayFrom] = useState(""),
     [awayTo, setAwayTo] = useState(""),
-    [cover, setCover] = useState(0);
+    [cover, setCover] = useState(0),
+    /*
+     * 20 Nov 2026 (Aryan: "I move people from the Search refresh to the launch; that
+     * causes a ripple in the refresh"): the same preview for moving someone's hours
+     * from one project to the other for some weeks. The service splits their rows
+     * exactly as the team manager's Move does (plans.move_person, scenarios.evaluate):
+     * the work they leave waits for them. Preview only; their team manager moves them.
+     */
+    [moveId, setMoveId] = useState(""),
+    [moveFromP, setMoveFromP] = useState(""),
+    [moveToP, setMoveToP] = useState(""),
+    [moveStart, setMoveStart] = useState(""),
+    [moveEnd, setMoveEnd] = useState(""),
+    [moveHours, setMoveHours] = useState("");
   // Everyone with open assigned work on this project (the workspace's assignments).
   const awayPeople = useMemo(() => {
     const open = new Set(p.data.commitments.filter((c: any) => !M.done(c) && c.state !== "CANCELLED").map((c: any) => c.id)),
@@ -890,9 +904,39 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
       ids = [...new Set(((M.ASSIGNMENTS as any[]) || []).filter((a) => open.has(a.commitment_id)).map((a) => a.resource_id))];
     return ids.filter((x) => names[x]).map((x) => ({ id: x, name: names[x] })).sort((a, b) => a.name.localeCompare(b.name));
   }, [p.id, p.data.commitments]);
+  // Everyone with hours ahead on any project (the workspace's allocation rows), for Move.
+  const projectsAll: any[] = M.LIVE ? (currentState().projects as any[]) : [],
+    projectName = (id: string) => projectsAll.find((x) => x.id === id)?.name || id,
+    hoursAhead = (pid: string) =>
+      ((M.ALLOCATIONS as any[]) || []).filter((a) => a.person_id === pid && a.to > M.SNAPSHOT && a.hours_per_week > 0),
+    movePeople = useMemo(() => {
+      const names: Record<string, string> = Object.fromEntries(
+        M.teams.flatMap((t: any) => (t.members || []).filter((m: any) => !m.is_unit).map((m: any) => [m.id, m.name])),
+      ),
+        ids = [...new Set(((M.ALLOCATIONS as any[]) || [])
+          .filter((a) => a.person_id && a.to > M.SNAPSHOT && a.hours_per_week > 0 && (a.project_id === p.id))
+          .map((a) => a.person_id))];
+      return ids.filter((x) => names[x]).map((x) => ({ id: x, name: names[x] })).sort((a, b) => a.name.localeCompare(b.name));
+    }, [p.id, open]),
+    pickMover = (pid: string) => {
+      // Defaults: from this project, to the other one, from next Monday to the end of their hours here.
+      const mine = hoursAhead(pid).filter((a) => a.project_id === p.id),
+        monday = M.addDays(M.weekStart(M.SNAPSHOT), 7);
+      setMoveId(pid);
+      setMoveFromP(p.id);
+      setMoveToP(projectsAll.find((x) => x.id !== p.id)?.id || "");
+      setMoveStart(monday);
+      setMoveEnd(mine.map((a) => a.to).sort().reverse()[0] || M.addDays(monday, 25));
+      // 20 Nov 2026: their full weekly hours here, so the default moves all of them, visibly.
+      setMoveHours(mine.length ? String(Math.max(...mine.map((a) => a.hours_per_week))) : "");
+      setResult(null);
+    };
   const awayName = awayPeople.find((x) => x.id === awayId)?.name || "Someone",
+    moveName = movePeople.find((x) => x.id === moveId)?.name || "Someone",
     isDay = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= "2000",
-    awayReady = mode === "away" && !!awayId && isDay(awayFrom) && isDay(awayTo) && awayFrom <= awayTo;
+    awayReady = mode === "away" && !!awayId && isDay(awayFrom) && isDay(awayTo) && awayFrom <= awayTo,
+    moveReady = mode === "move" && !!moveId && !!moveFromP && !!moveToP && moveFromP !== moveToP && isDay(moveStart) &&
+      isDay(moveEnd) && moveStart <= moveEnd && moveStart > M.SNAPSHOT;
   const nameOf = (cid) => {
     const c = p.data.commitments.find((x) => x.id === cid);
     return c ? `${c.label} ${c.name}` : cid;
@@ -927,6 +971,10 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
       setAwayFrom(monday);
       setAwayTo(M.addDays(monday, 25));
       setCover(0);
+      setMoveId("");
+      setMoveFromP("");
+      setMoveToP("");
+      setMoveHours("");
     }
   }, [open, p.id, me.id]);
   /*
@@ -1024,6 +1072,29 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
             .filter((g: any) => g.before !== g.after)
             .map((g: any) => ({ title: g.name })),
       held = movedGates.find((g) => !/live|launch/i.test(g.title));
+    if (result.move) {
+      const mv = result.move,
+        other = (result.server?.schedule?.elsewhere || [])[0],
+        otherShift = other ? M.days(other.launch_before, other.launch_after) : 0,
+        here = p.name,
+        hoursWords = mv.hours ? `${mv.hours} h a week` : "all their hours";
+      return {
+        lead: `If ${mv.name} moves ${hoursWords} from ${projectName(mv.fromP)} to ${projectName(mv.toP)}, ${M.fmt(mv.from)} – ${M.fmt(mv.to)}, on ${here}`,
+        moves: n
+          ? `${n} deliverable${n === 1 ? " moves" : "s move"} across ${teams} team${teams === 1 ? "" : "s"}`
+          : held
+            ? `${held.title} moves`
+            : "nothing moves",
+        launch:
+          shift > 0
+            ? `go-live slips ${shift} day${shift === 1 ? "" : "s"}, to ${M.fmt(result.launchAfter)}`
+            : `go-live holds at ${M.fmt(result.launchAfter)}`,
+        late: shift > 0,
+        also: other
+          ? `On ${projectName(other.project_id)}, go-live ${otherShift > 0 ? `slips ${otherShift} day${otherShift === 1 ? "" : "s"}, to ${M.fmt(other.launch_after)}` : `holds at ${M.fmt(other.launch_after)}`}.`
+          : `${projectName(mv.fromP === p.id ? mv.toP : mv.fromP)} does not change.`,
+      };
+    }
     if (result.away) {
       const a = result.away;
       return {
@@ -1073,7 +1144,20 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
    * send the same list, so what is approved is what was previewed.
    */
   const supportFrom = M.addDays(M.weekStart(M.SNAPSHOT), 7),
-    liveChanges = (withSupport: boolean) => mode === "away" ? [
+    liveChanges = (withSupport: boolean) => mode === "move" ? [
+      {
+        target_type: "person",
+        target_id: moveId,
+        field: "move",
+        value: {
+          from_project: moveFromP,
+          to_project: moveToP,
+          from: moveStart,
+          to: moveEnd,
+          hours_per_week: moveHours.trim() ? Number(moveHours) : null,
+        },
+      },
+    ] : mode === "away" ? [
       {
         target_type: "person",
         target_id: awayId,
@@ -1099,14 +1183,17 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
         : []),
     ],
     toResult = (r: any) => ({
-      source: mode === "away" ? null : id,
+      source: mode === "date" ? id : null,
       away: mode === "away" ? { id: awayId, name: awayName, from: awayFrom, to: awayTo, cover: Math.max(0, Number(cover) || 0) } : null,
+      move: mode === "move"
+        ? { id: moveId, name: moveName, fromP: moveFromP, toP: moveToP, from: moveStart, to: moveEnd, hours: moveHours.trim() ? Number(moveHours) : null }
+        : null,
       // h37 (A/B round 6): the date the server will use. A weekend or company
       // holiday rolls to the owner's next working day (D01; 25 Sep, 7:21-8:00:
       // "it's always the next business day"), so the sheet shows that date,
       // not the one typed, and says why below the field.
-      newForecast: mode === "away" ? null : r.schedule.after_ends?.[id] || date,
-      typedForecast: mode === "away" ? null : date,
+      newForecast: mode !== "date" ? null : r.schedule.after_ends?.[id] || date,
+      typedForecast: mode !== "date" ? null : date,
       affected: r.schedule.affected.map((a: any) => ({
         id: a.id,
         label: a.label,
@@ -1191,7 +1278,7 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
   useEffect(() => {
     // A year still being typed (0202-04-02) is not a date to preview.
     if (!open) return;
-    if (mode === "away" ? !awayReady : !id || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date < "2000") return;
+    if (mode === "move" ? !moveReady : mode === "away" ? !awayReady : !id || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date < "2000") return;
     const timer = setTimeout(() => {
       if (M.LIVE) return livePreview(false);
       try {
@@ -1201,7 +1288,7 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
       }
     }, 300);
     return () => clearTimeout(timer);
-  }, [open, id, date, p.data, hours, weeks, mode, awayId, awayFrom, awayTo, cover]);
+  }, [open, id, date, p.data, hours, weeks, mode, awayId, awayFrom, awayTo, cover, moveId, moveFromP, moveToP, moveStart, moveEnd, moveHours]);
   function apply() {
     if (M.LIVE) {
       // D07: the program manager applies a reviewed scenario; the server writes
@@ -1303,15 +1390,17 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
             <Icon name="GitBranch" />
             <span>WHAT-IF SCENARIO</span>
           </div>
-          <SheetTitle>{mode === "away" ? "Someone is away" : "Move a delivery date"}</SheetTitle>
+          <SheetTitle>{mode === "move" ? "Move someone" : mode === "away" ? "Someone is away" : "Move a delivery date"}</SheetTitle>
           <SheetDescription>
-            {mode === "away"
+            {mode === "move"
+              ? "Preview what happens to both projects when someone's hours move from one to the other."
+              : mode === "away"
               ? "Preview how connected work moves while someone is away."
               : "Adjust a delivery date and preview how it changes connected work."}
           </SheetDescription>
         </SheetHeader>
         <div className="sheet-body">
-          {M.LIVE && awayPeople.length > 0 && (
+          {M.LIVE && (awayPeople.length > 0 || (movePeople.length > 0 && projectsAll.length > 1)) && (
             <ToggleGroup
               type="single"
               variant="outline"
@@ -1319,16 +1408,85 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
               value={mode}
               onValueChange={(v) => {
                 if (!v) return;
-                setMode(v as "date" | "away");
+                setMode(v as "date" | "away" | "move");
                 setResult(null);
               }}
               aria-label="What to change"
             >
               <ToggleGroupItem value="date">Move a date</ToggleGroupItem>
-              <ToggleGroupItem value="away">Someone is away</ToggleGroupItem>
+              {awayPeople.length > 0 && <ToggleGroupItem value="away">Someone is away</ToggleGroupItem>}
+              {movePeople.length > 0 && projectsAll.length > 1 && <ToggleGroupItem value="move">Move someone</ToggleGroupItem>}
             </ToggleGroup>
           )}
-          {mode === "away" ? (
+          {mode === "move" ? (
+            <>
+              <label>
+                Who moves
+                <Select value={moveId} onValueChange={pickMover}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Choose a person" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {movePeople.map((x) => (
+                      <SelectItem key={x.id} value={x.id}>
+                        {x.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </label>
+              <div className="form-grid">
+                <label>
+                  From project
+                  <Select value={moveFromP} onValueChange={(v) => { setMoveFromP(v); setMoveToP(projectsAll.find((x) => x.id !== v)?.id || ""); setResult(null); }}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Choose a project" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {projectsAll.map((x) => (
+                        <SelectItem key={x.id} value={x.id}>
+                          {x.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </label>
+                <label>
+                  To project
+                  <Select value={moveToP} onValueChange={(v) => { setMoveToP(v); setResult(null); }}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Choose a project" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {projectsAll.map((x) => (
+                        <SelectItem key={x.id} value={x.id} disabled={x.id === moveFromP}>
+                          {x.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </label>
+              </div>
+              <div className="form-grid three">
+                <label>
+                  First day
+                  <Input type="date" value={moveStart} onChange={(e) => { setMoveStart(e.target.value); setResult(null); }} />
+                </label>
+                <label>
+                  Last day
+                  <Input type="date" value={moveEnd} onChange={(e) => { setMoveEnd(e.target.value); setResult(null); }} />
+                </label>
+                <label>
+                  Hours a week
+                  <Input type="number" min="1" placeholder="All of them" value={moveHours} onChange={(e) => { setMoveHours(e.target.value); setResult(null); }} />
+                </label>
+              </div>
+              <Button onClick={preview} disabled={!moveReady} className="wide">
+                Preview impact
+                <Icon name="ArrowRight" />
+              </Button>
+            </>
+          ) : mode === "away" ? (
             <>
               <label>
                 Who is away
@@ -1443,6 +1601,7 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                 <p className="scenario-headline" aria-live="polite">
                   {headline.lead} {headline.moves}, and{" "}
                   <b className={headline.late ? "late" : ""}>{headline.launch}</b>.
+                  {(headline as any).also ? ` ${(headline as any).also}` : ""}
                 </p>
               )}
               <div className="scenario-stats">
@@ -1501,7 +1660,7 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                       </span>
                       <div className="ripple-step-body">
                         <small className="ripple-eyebrow">
-                          Ripple {i + 1} · waits on {i === 0 ? src?.label || result.away?.name.split(" ")[0] || "the change" : `ripple ${i}`}
+                          Ripple {i + 1} · waits on {i === 0 ? src?.label || (result.away || result.move)?.name.split(" ")[0] || "the change" : `ripple ${i}`}
                           {afterLive ? " · after go-live" : ""}
                         </small>
                         {group.map((c) => row(c))}
@@ -1516,6 +1675,17 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                       </span>
                       <div className="ripple-step-body">
                         <small className="ripple-eyebrow">The change</small>
+                        {result.move && (
+                          <div className="impact-row">
+                            <div>
+                              <strong>{result.move.name} moves to {projectName(result.move.toP)}</strong>
+                              <small>{result.move.hours ? `${result.move.hours} h a week` : "All their hours"} from {projectName(result.move.fromP)}</small>
+                            </div>
+                            <span>
+                              {M.fmt(result.move.from)} – {M.fmt(result.move.to)}
+                            </span>
+                          </div>
+                        )}
                         {result.away && (
                           <div className="impact-row">
                             <div>
@@ -1585,7 +1755,7 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                   {/* h81: "Launch stays" is now the go-live step at the end of the ripple trace. */}
                 </>
               )}
-              {!result.away && (
+              {!result.away && !result.move && (
               <>
               <Head
                 title="Resource option"

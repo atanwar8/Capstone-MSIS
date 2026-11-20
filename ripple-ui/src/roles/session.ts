@@ -76,15 +76,29 @@ export function accountsFor(role: RoleKey) {
   // people, from the package's role assignments), with that team.
   // Search is listed first: the demo's sample time-off requests are for
   // Search, so the default account has something waiting.
-  if (role === "team")
-    return [...M.teams].sort((a: any, b: any) => (b.id === "search" ? 1 : 0) - (a.id === "search" ? 1 : 0)).flatMap((t: any) => {
-      const mgr: any = M.people.find((p: any) =>
-        p.roles.some((r: any) => r.role === "TEAM_MANAGER" && r.teams.includes(t.id)),
-      );
-      // The account id names the team too, so a manager of two teams has
-      // two distinct accounts; userId is the person who signs in.
-      return mgr ? [{ id: `${mgr.id}@${t.id}`, userId: mgr.id, name: mgr.name, title: mgr.title, teamId: t.id, teamName: t.name }] : [];
-    });
+  if (role === "team") {
+    // 20 Nov 2026 (Aryan: "there are two Rahul Menons"): one row per manager, not per
+    // team. Four managers run two sibling teams each (AM-26, D05), and a row per team
+    // listed each of them twice. The row names both teams; the account signs in to the
+    // first, and the team page switches between them ("Your teams", h83). The account
+    // id keeps its person@team form, so earlier sessions still resolve.
+    const byManager = new Map<string, { mgr: any; teams: any[] }>();
+    for (const t of [...M.teams].sort((a: any, b: any) => (b.id === "search" ? 1 : 0) - (a.id === "search" ? 1 : 0))) {
+      const mgr: any = M.people.find((p: any) => p.roles.some((r: any) => r.role === "TEAM_MANAGER" && r.teams.includes(t.id)));
+      if (!mgr) continue;
+      const entry = byManager.get(mgr.id) || { mgr, teams: [] };
+      entry.teams.push(t);
+      byManager.set(mgr.id, entry);
+    }
+    return [...byManager.values()].map(({ mgr, teams }) => ({
+      id: `${mgr.id}@${teams[0].id}`,
+      userId: mgr.id,
+      name: mgr.name,
+      title: mgr.title,
+      teamId: teams[0].id,
+      teamName: teams.map((t: any) => t.name).join(" and "),
+    }));
+  }
   if (role === "employee")
     return M.teams.flatMap((t: any) =>
       t.members

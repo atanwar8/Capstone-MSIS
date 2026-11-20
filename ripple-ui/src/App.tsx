@@ -211,6 +211,8 @@ import { AttentionTable, ContractDetail } from "./Attention";
 import { NotificationList } from "./Notifications";
 import { CheckinSheet } from "./Checkin";
 import { TeamMap } from "./TeamMap";
+import { Input } from "@/components/ui/input";
+import { DEP_STATUS, DepStatusFilter, depRows, filterRows, teamOwns } from "./deps";
 import { PersonSheet } from "./PersonSheet";
 import { BudgetRequest, WorkspaceHub } from "./Workspace";
 import { HelpDialog } from "./Help";
@@ -312,6 +314,16 @@ export function TeamIcon({ id, size = 15, className = "" }: any) {
   );
 }
 // `teamId` draws the team's icon in place of the initials (a team row).
+/*
+ * 20 Nov 2026 (Aryan: "there are two Rahul Menons?"): four managers each run two
+ * sibling teams (AM-26 split each team in two under the same manager, D05), so
+ * the same name heads two rows. The row says it is the same person.
+ */
+export function alsoManages(teamId: string, manager: string) {
+  const others = (M.teams as any[]).filter((x) => x.id !== teamId && x.manager && x.manager === manager).map((x) => x.name);
+  return others.length ? ` (also manages ${others.join(" and ")})` : "";
+}
+
 export function Person({ name, title, small = false, teamId }: any) {
   return (
     <div className="person">
@@ -502,8 +514,9 @@ export default function App({
     // filtered the table to (null = every team).
     [depView, setDepView] = useState("table"),
     [depTeam, setDepTeam] = useState<string | null>(null),
-    // 16 Oct 2026: Dependencies groups (one per waiting team) start collapsed.
-    [openDepGroups, setOpenDepGroups] = useState<string[]>([]),
+    // 20 Nov 2026: the Dependencies report's status and text filters (deps.ts).
+    [depStatus, setDepStatus] = useState<DepStatusFilter>("all"),
+    [depText, setDepText] = useState(""),
     // P15/P17: the person whose sheet is open, and the week it reads, so a
     // Workload row opens the week on screen and an org node opens the
     // snapshot week.
@@ -776,25 +789,6 @@ export default function App({
    * that team is part of, either end, so the click answers "what does this
    * team wait on and owe?" rather than only what it waits on.
    */
-  const visibleDeps = p.data.dependencies.filter((d) => {
-    if (!depTeam) return true;
-    const a = cs.find((c) => c.id === d.predecessor),
-      b = cs.find((c) => c.id === d.successor);
-    return a?.owner_team_id === depTeam || b?.owner_team_id === depTeam;
-  });
-  const depGroups = (() => {
-    const byTeam: Record<string, any[]> = {};
-    for (const d of visibleDeps) {
-      const succ = cs.find((c) => c.id === d.successor);
-      const key = succ?.owner_team_id || "other";
-      (byTeam[key] = byTeam[key] || []).push(d);
-    }
-    const ordered: [string, string, any[]][] = M.teams
-      .filter((t) => byTeam[t.id])
-      .map((t) => [String(t.id), String(t.name), byTeam[t.id]]);
-    if (byTeam.other) ordered.push(["other", "Other", byTeam.other]);
-    return ordered;
-  })();
   // h10 (A/B round 2): computed health per team for the sidebar dot. Only teams
   // that own work in the current project get a dot; a team with nothing to
   // deliver here has no health to show. M.teamHealth rolls up
@@ -1611,7 +1605,7 @@ export default function App({
                                   <Person
                                     name={t.name}
                                     teamId={id}
-                                    title={`${t.manager} · ${people.length} ${people.length === 1 ? "person" : "people"} on this project`}
+                                    title={`${t.manager}${alsoManages(id, t.manager)} · ${people.length} ${people.length === 1 ? "person" : "people"} on this project`}
                                   />
                                 </button>
                               </TableCell>
@@ -1962,7 +1956,7 @@ export default function App({
                 <Card>
                   <Head
                     title="Dependencies"
-                    subtitle="Handoffs and contracts between participating teams"
+                    subtitle="What each deliverable is needed by, when, and why a date moved"
                   >
                     {/*
                       P9 (wireframe build, 17 Sep 2026): Table · Map, the
@@ -1972,21 +1966,6 @@ export default function App({
                       screen 6), so a node click filters the table to that team.
                     */}
                     <div className="dep-tools">
-                      {depTeam && (
-                        <Badge variant="secondary" className="filter-chip">
-                          {M.team(depTeam)?.name}
-                          <button
-                            type="button"
-                            aria-label="Show all teams"
-                            onClick={() => setDepTeam(null)}
-                          >
-                            <Icon name="X" size={12} />
-                          </button>
-                        </Badge>
-                      )}
-                      <Badge variant="secondary">
-                        {visibleDeps.length} connections
-                      </Badge>
                       <ToggleGroup
                         type="single"
                         variant="outline"
@@ -2014,203 +1993,197 @@ export default function App({
                       }}
                     />
                   ) : (
-                  <Table className="dep-table">
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Upstream deliverable</TableHead>
-                        <TableHead className="dep-flow-head">
-                          <button
-                            className="text-action"
-                            onClick={() => setOpenDepGroups(openDepGroups.length ? [] : depGroups.map(([id]) => id))}
-                          >
-                            <Icon name={openDepGroups.length ? "ChevronsDownUp" : "ChevronsUpDown"} size={13} />
-                            {openDepGroups.length ? "Collapse all" : "Expand all"}
-                          </button>
-                        </TableHead>
-                        <TableHead>Downstream deliverable</TableHead>
-                        <TableHead>Relationship</TableHead>
-                        <TableHead>Handoff</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {/*
-                        h12: one header row per waiting team ("Search · waits on
-                        5"), then that team's dependency rows, unchanged. The
-                        header uses the sheet-eyebrow grey; no new colour.
-                      */}
-                      {/*
-                        16 Oct 2026 (product owner's notes): each waiting team is
-                        a collapsible group, closed until selected, with a summary
-                        of its links (how many upstreams are blocked or at risk,
-                        how many handoffs are agreed). Filtering from the map
-                        opens that team's group.
-                      */}
-                      {depGroups.flatMap(([teamId, teamName, deps]) => {
-                        const open = openDepGroups.includes(teamId) || !!depTeam,
-                          toggle = () =>
-                            setOpenDepGroups(open ? openDepGroups.filter((x) => x !== teamId) : [...openDepGroups, teamId]),
-                          ups = deps.map((d) => cs.find((c) => c.id === d.predecessor)).filter(Boolean),
-                          upBlocked = ups.filter((c) => M.status(c, p.data).level === "blocked").length,
-                          upRisk = ups.filter((c) => M.status(c, p.data).level === "at_risk").length,
-                          agreed = deps.filter((d) => /AGREED|ACCEPTED|DELIVERED|RECEIVED/.test(M.latestHandoff(p.data, d.id)?.state || "")).length;
-                        return [
-                        <TableRow key={"group-" + teamId} className={"group-row dep-group clickable" + (open ? " open" : "")} onClick={toggle}>
-                          <TableCell colSpan={5}>
-                            <div className="dep-group-head">
-                              <button
-                                className="team-toggle"
-                                aria-expanded={open}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  toggle();
-                                }}
-                              >
-                                <Icon name="ChevronRight" size={14} className="disclosure" />
-                                <TeamIcon id={teamId} size={13} className="dep-team-avatar" />
-                                <strong>{teamName}</strong>
-                                <span className="muted">waits on {deps.length}</span>
-                              </button>
-                              <span className="dep-group-stats">
-                                {upBlocked > 0 && (
-                                  <span className="metric-flag blocked">
-                                    <i />
-                                    {upBlocked} blocked
-                                  </span>
-                                )}
-                                {upRisk > 0 && (
-                                  <span className="metric-flag at_risk">
-                                    <i />
-                                    {upRisk} at risk
-                                  </span>
-                                )}
-                                <span className="dep-agreed">
-                                  {agreed} of {deps.length} agreed
-                                </span>
-                              </span>
-                            </div>
-                          </TableCell>
-                        </TableRow>,
-                        ...(open ? deps : []).map((d) => {
-                        const a = cs.find((c) => c.id === d.predecessor),
-                          b = cs.find((c) => c.id === d.successor),
-                          h = M.latestHandoff(p.data, d.id);
+                  /*
+                   * 20 Nov 2026 (Aryan: "dependencies should look like this", a planning
+                   * tool's dependency report): one row per link, "<deliverable> needed by
+                   * <dependent deliverable>", each end with its code, team, the people on
+                   * it, its scheduled date against the plan, why it moved (who it waits
+                   * for, deps.ts endOf) and its status; a filter bar for team, status and
+                   * text; a chosen team lists what it is responsible for. Replaces the
+                   * grouped rows (h12), which showed two names and an arrow. The handoff
+                   * column and its in-place contract review (P10) stay.
+                   */
+                  (() => {
+                    const all = depRows(p),
+                      rows = filterRows(all, depTeam, depStatus, depText),
+                      owns = depTeam ? teamOwns(p, depTeam) : [],
+                      date = (e: any, kind: "end" | "start") => {
+                        const late = kind === "end" ? e.late : e.startLate,
+                          planned = kind === "end" ? e.plannedEnd : e.plannedStart;
                         return (
-                          <React.Fragment key={d.id}>
-                          <TableRow>
-                            <TableCell>
-                              {/*
-                                h04 (A/B round 1): each end of a dependency now
-                                carries the computed status of that deliverable
-                                (RippleLogic.commitmentStatus via M.status), so
-                                a reader can see whether the upstream is late
-                                without opening it. Measured on Aneesh-branch:
-                                41 rows, 0 status cues, one sheet per row to
-                                find out. This is P2's "what am I waiting on,
-                                from whom, and has it slipped?" (02_… §4.4) and
-                                P1's "who owes what" (03_… §1). Level only; the
-                                reason text stays in the sheet (review R-03).
-                              */}
-                              <span className="dep-end">
-                                {a?.name}
-                                <small className="dep-meta">
-                                  {M.team(a?.owner_team_id)?.name}
-                                  {a && (
-                                    <Status value={M.status(a, p.data).level} />
-                                  )}
-                                </small>
-                              </span>
-                            </TableCell>
-                            <TableCell>
-                              {/*
-                                16 Oct 2026: the plain arrow becomes a flow
-                                connector: the dot takes the upstream's status
-                                colour, the line is solid once the handoff is
-                                agreed and dashed while it is not.
-                              */}
-                              <span
-                                className={
-                                  "dep-flow " +
-                                  (a ? M.status(a, p.data).level : "") +
-                                  (/AGREED|ACCEPTED|DELIVERED|RECEIVED/.test(h?.state || "") ? " agreed" : "")
-                                }
-                                aria-hidden="true"
-                              >
-                                <i />
-                                <span />
-                                <Icon name="ChevronRight" size={13} />
-                              </span>
-                            </TableCell>
-                            <TableCell>
-                              <span className="dep-end">
-                                {b?.name}
-                                <small className="dep-meta">
-                                  {M.team(b?.owner_team_id)?.name}
-                                  {b && (
-                                    <Status value={M.status(b, p.data).level} />
-                                  )}
-                                </small>
-                              </span>
-                            </TableCell>
-                            <TableCell>
-                              <span className="dep-kind">
-                                <Icon name={d.schedule_bearing ? "CalendarClock" : "Info"} size={13} />
-                                {d.schedule_bearing ? "Schedule" : "Informational"}
-                              </span>
-                            </TableCell>
-                            <TableCell>
-                              {/*
-                                P10 (wireframe build): "Review required" opens
-                                the contract change in place under the row
-                                (who changed it, the receiver, v1 and v2 terms,
-                                Notify), the same detail the Inbox row opens.
-                              */}
-                              {h?.contract_changed_unagreed ? (
-                                <button
-                                  type="button"
-                                  className="amber review-toggle"
-                                  aria-expanded={openHandoff === h.id}
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setOpenHandoff(openHandoff === h.id ? null : h.id);
-                                  }}
-                                >
-                                  Review required
-                                  <Icon name="ChevronDown" size={13} />
-                                </button>
-                              ) : h?.state ? (
-                                <span className={"handoff-pill" + (/AGREED|ACCEPTED|DELIVERED|RECEIVED/.test(h.state) ? " ok" : "")}>
-                                  {/AGREED|ACCEPTED|DELIVERED|RECEIVED/.test(h.state) && <Icon name="Check" size={12} />}
-                                  {h.state.charAt(0) + h.state.slice(1).toLowerCase().replaceAll("_", " ")}
-                                </span>
-                              ) : (
-                                <span className="muted">No handoff yet</span>
-                              )}
-                            </TableCell>
-                          </TableRow>
-                          {h?.contract_changed_unagreed && openHandoff === h.id && (
-                            <TableRow className="detail-row">
-                              <TableCell colSpan={5}>
-                                <ContractDetail
-                                  contract={M.contractChange(p.data, h.id)}
-                                  p={p}
-                                  me={me}
-                                  update={update}
-                                />
-                              </TableCell>
-                            </TableRow>
-                          )}
-                          </React.Fragment>
+                          <span className="dep-date">
+                            <strong className={late > 0 ? "amber" : ""}>{M.fmt(kind === "end" ? e.end : e.start)}</strong>
+                            {late > 0 && <small>was {M.fmt(planned)} · +{late} day{late === 1 ? "" : "s"}</small>}
+                          </span>
                         );
-                        }),
-                      ];
-                      })}
-                    </TableBody>
-                  </Table>
-                  )}
-                  {depView === "table" && !visibleDeps.length && (
-                    <div className="empty-inline">
-                      {M.team(depTeam)?.name} has no cross-team dependencies in this launch.
-                    </div>
+                      },
+                      end = (e: any) => (
+                        <span className="dep-end">
+                          <span>
+                            <span className="item-code">{e.code}</span>
+                            {e.name}
+                          </span>
+                          <small className="dep-meta">
+                            {e.teamName}
+                            {e.people.length > 0 && ` · ${e.people.join(", ")}`}
+                          </small>
+                        </span>
+                      );
+                    return (
+                      <>
+                        <div className="dep-filters">
+                          <Select value={depTeam || "all"} onValueChange={(v) => setDepTeam(v === "all" ? null : v)}>
+                            <SelectTrigger className="dep-filter" aria-label="Team">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="all">Teams: All</SelectItem>
+                              {p.teamIds.map((id: string) => (
+                                <SelectItem key={id} value={id}>
+                                  {M.team(id)?.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <Select value={depStatus} onValueChange={(v) => setDepStatus(v as DepStatusFilter)}>
+                            <SelectTrigger className="dep-filter" aria-label="Status">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {DEP_STATUS.map(([v, l]) => (
+                                <SelectItem key={v} value={v}>
+                                  {v === "all" ? "Status: All" : l}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <Input
+                            className="dep-search"
+                            placeholder="Contains text"
+                            aria-label="Filter by code, name, team or person"
+                            value={depText}
+                            onChange={(e) => setDepText(e.target.value)}
+                          />
+                          <span className="muted">
+                            {rows.length === all.length ? `${all.length} links` : `${rows.length} of ${all.length} links`}
+                          </span>
+                          {(depTeam || depStatus !== "all" || depText) && (
+                            <button
+                              type="button"
+                              className="text-action"
+                              onClick={() => {
+                                setDepTeam(null);
+                                setDepStatus("all");
+                                setDepText("");
+                              }}
+                            >
+                              Clear filters
+                            </button>
+                          )}
+                        </div>
+                        {depTeam && (
+                          <div className="dep-owns">
+                            <strong>{M.team(depTeam)?.name} is responsible for</strong>
+                            {owns.length ? (
+                              owns.map((o) => (
+                                <span key={o.id} className="dep-own" title={`${o.code} ${o.name}${o.people.length ? ` · ${o.people.join(", ")}` : ""}`}>
+                                  <Status value={o.done ? "done" : o.level} />
+                                  <span className="item-code">{o.code}</span>
+                                  {o.people.length > 0 && <small>{o.people.join(", ")}</small>}
+                                </span>
+                              ))
+                            ) : (
+                              <span className="muted">no deliverables on this project</span>
+                            )}
+                          </div>
+                        )}
+                        <Table className="dep-report">
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead>Deliverable</TableHead>
+                              <TableHead>Scheduled end</TableHead>
+                              <TableHead>Status</TableHead>
+                              <TableHead>Dependency</TableHead>
+                              <TableHead>Dependent deliverable</TableHead>
+                              <TableHead>Scheduled start</TableHead>
+                              <TableHead>Status</TableHead>
+                              <TableHead>Handoff</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {rows.map((r) => {
+                              const h = M.latestHandoff(p.data, r.id);
+                              return (
+                                <React.Fragment key={r.id}>
+                                  <TableRow>
+                                    <TableCell>{end(r.up)}</TableCell>
+                                    <TableCell>
+                                      {date(r.up, "end")}
+                                      {r.up.why && <small className="dep-why">{r.up.why}</small>}
+                                    </TableCell>
+                                    <TableCell title={r.up.reason}>
+                                      <Status value={r.up.level} />
+                                    </TableCell>
+                                    <TableCell>
+                                      <span className={"dep-needed" + (r.needed ? "" : " info")}>
+                                        {r.needed ? "needed by" : "informs"}
+                                        <Icon name="ArrowRight" size={12} />
+                                      </span>
+                                    </TableCell>
+                                    <TableCell>{end(r.down)}</TableCell>
+                                    <TableCell>
+                                      {date(r.down, "start")}
+                                      {r.drives && r.down.startLate > 0 && <small className="dep-why">Waits for {r.up.code}</small>}
+                                    </TableCell>
+                                    <TableCell title={r.down.reason}>
+                                      <Status value={r.down.level} />
+                                    </TableCell>
+                                    <TableCell>
+                                      {/*
+                                        P10 (wireframe build): "Review required" opens
+                                        the contract change in place under the row
+                                        (who changed it, the receiver, v1 and v2 terms,
+                                        Notify), the same detail the Inbox row opens.
+                                      */}
+                                      {h?.contract_changed_unagreed ? (
+                                        <button
+                                          type="button"
+                                          className="amber review-toggle"
+                                          aria-expanded={openHandoff === h.id}
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            setOpenHandoff(openHandoff === h.id ? null : h.id);
+                                          }}
+                                        >
+                                          Review required
+                                          <Icon name="ChevronDown" size={13} />
+                                        </button>
+                                      ) : h?.state ? (
+                                        <span className={"handoff-pill" + (/AGREED|ACCEPTED|DELIVERED|RECEIVED/.test(h.state) ? " ok" : "")}>
+                                          {/AGREED|ACCEPTED|DELIVERED|RECEIVED/.test(h.state) && <Icon name="Check" size={12} />}
+                                          {h.state.charAt(0) + h.state.slice(1).toLowerCase().replaceAll("_", " ")}
+                                        </span>
+                                      ) : (
+                                        <span className="muted">None</span>
+                                      )}
+                                    </TableCell>
+                                  </TableRow>
+                                  {h?.contract_changed_unagreed && openHandoff === h.id && (
+                                    <TableRow className="detail-row">
+                                      <TableCell colSpan={8}>
+                                        <ContractDetail contract={M.contractChange(p.data, h.id)} p={p} me={me} update={update} />
+                                      </TableCell>
+                                    </TableRow>
+                                  )}
+                                </React.Fragment>
+                              );
+                            })}
+                          </TableBody>
+                        </Table>
+                        {!rows.length && <div className="empty-inline">No links match these filters.</div>}
+                      </>
+                    );
+                  })()
                   )}
                 </Card>
               )}

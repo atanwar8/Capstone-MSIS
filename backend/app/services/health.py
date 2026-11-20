@@ -11,6 +11,13 @@ Precedence per deliverable: cancelled -> closed (done) -> open blocker (blocked)
 -> at risk (a forecast past the planned end, an open or escalated risk, feeding
 an overdue unpassed gate, or past its end undelivered) -> done (delivered, or
 accepted and 100 % complete) -> on plan.
+
+20 Nov 2026 (Aryan: "C-15 shows that it's late because someone is away"): the
+forecast past the planned end includes Ripple's own, not only a team's check-in:
+when someone's planned hours wait for them (away, moved off, double-booked;
+services/absence.py) and that pushes the deliverable past its planned end, it is
+at risk, and the reason names them, so the status beside a date that moved says
+why it moved.
 """
 from __future__ import annotations
 
@@ -24,6 +31,19 @@ def _gate_passed(data: Data, milestone_id: str, cache: dict) -> bool:
     if milestone_id not in cache:
         cache[milestone_id] = gate_outcome(data, milestone_id)["outcome"] == "PASSED"
     return cache[milestone_id]
+
+
+def _waiting(data: Data, deliverable_id: str, cache: dict) -> dict | None:
+    """The shortfall that pushes this deliverable (absence.effects), one call per project."""
+    from .absence import effects
+    pr = data.deliverables[deliverable_id].project_id
+    key = ("waits", pr)
+    if key not in cache:
+        try:
+            cache[key] = effects(data, pr)
+        except Exception:                       # a schedule that cannot be computed has no shortfalls to show
+            cache[key] = {}
+    return cache[key].get(deliverable_id)
 
 
 def deliverable_health(data: Data, deliverable_id: str, cache: dict | None = None) -> dict:
@@ -43,6 +63,10 @@ def deliverable_health(data: Data, deliverable_id: str, cache: dict | None = Non
     u = data.latest_update(deliverable_id)
     if u and u.forecast_end and u.forecast_end > c.planned_end:
         reasons.append(f"Forecast {u.forecast_end.isoformat()} past planned end {c.planned_end.isoformat()}")
+    w = _waiting(data, deliverable_id, cache)
+    if w and w["end"] and w["end"] > c.planned_end and not (u and u.forecast_end and u.forecast_end >= w["end"]):
+        who = "; ".join(f"{x['name']} {x['reason']}, {x['waiting_hours']:g} h waiting" for x in w["people"] if x["waiting_hours"] > 0)
+        reasons.append(f"{who}: forecast {w['end'].isoformat()} past planned end {c.planned_end.isoformat()}")
     risks = [i for i in imps if i.kind == "RISK" and i.state in ("OPEN", "ESCALATED")]
     if risks:
         reasons.append("Open risk: " + risks[0].name)

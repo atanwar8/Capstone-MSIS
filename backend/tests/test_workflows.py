@@ -307,13 +307,30 @@ def test_intake_team_person_availability_and_project(client):
     assert client.post("/api/projects", json=proj, headers=as_(SEARCH_MGR)).status_code == 403
 
 
-def test_swap_asks_only_the_staffed_team_for_a_revised_plan_and_explains_no_date_effect(client):
+def test_swap_asks_only_the_staffed_team_for_a_revised_plan_and_explains_the_ramp_up(client):
+    """Xenia Popov's refresh hours (ALC-B07) staff the service change B-05 (ASG-B06, 20 Nov
+    2026); swapping in Bruno Almeida, new to the project, slows B-05 by the ramp-up only
+    (D04) and the refresh's slack absorbs it."""
     body = {"changes": [{"target_type": "staffing", "target_id": "ALC-B07", "field": "swap",
                          "value": {"person_id": "RS-0028", "familiarity": "NEW_TO_PROJECT", "from": "2026-12-07"}}]}
     r = client.post("/api/projects/PRJ-0002/scenarios/preview", json=body, headers=as_(PM)).json()
     assert r["needs"]["revised_plans"] == ["TM-12"]
-    assert r["schedule"]["notes"] and "not named on any deliverable" in r["schedule"]["notes"][0]
+    expl = {e["deliverable_id"]: e["explanation"] for e in r["schedule"]["explanations"]}
+    assert "new to this project" in expl["DLV-0005"]
+    assert r["schedule"]["launch_after"] == r["schedule"]["launch_before"] == "2027-02-26"
     assert r["cost"]["added"] < 0                        # a mid replaces a senior: cheaper, and no speed multiplier (D04)
+
+
+def test_a_swap_of_hours_named_on_no_deliverable_explains_no_date_effect(client):
+    """Hours that staff no assigned work (here a week added for Yusuf Kaya) cannot move a
+    date when someone else takes them; the preview says so instead of guessing."""
+    add = client.post("/api/plans/RP-B04/allocations", headers=as_(EXP_MGR), json={
+        "person_id": "RS-0025", "hours_per_week": 20, "from_date": "2026-12-07", "to_date": "2026-12-11"})
+    assert add.status_code == 200, add.text
+    body = {"changes": [{"target_type": "staffing", "target_id": add.json()["allocation_id"], "field": "swap",
+                         "value": {"person_id": "RS-0027", "familiarity": "FAMILIAR", "from": "2026-12-07"}}]}
+    r = client.post("/api/projects/PRJ-0002/scenarios/preview", json=body, headers=as_(PM)).json()
+    assert r["schedule"]["notes"] and "not named on any deliverable" in r["schedule"]["notes"][0]
 
 
 def test_scenario_decision_reaches_the_requester_only(client):

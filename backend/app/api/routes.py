@@ -181,6 +181,14 @@ def delete_allocation(allocation_id: str, actor: Actor = Depends(get_actor), ses
     return write(session, plans.remove_allocation, session, fresh(session), actor, allocation_id)
 
 
+@router.post("/people/{person_id}/move", tags=["plans"])
+def post_move(person_id: str, body: S.MoveIn, actor: Actor = Depends(get_actor), session: Session = Depends(get_session)):
+    """Move someone's hours from one project to another for a window; their own team manager only."""
+    return write(session, plans.move_person, session, fresh(session), actor, person_id,
+                 from_project_id=body.from_project_id, to_project_id=body.to_project_id, from_date=body.from_date,
+                 to_date=body.to_date, hours_per_week=body.hours_per_week, note=body.note)
+
+
 @router.post("/plans/{plan_id}/submit", tags=["plans"])
 def post_submit(plan_id: str, body: S.Note, actor: Actor = Depends(get_actor), session: Session = Depends(get_session)):
     plan = write(session, plans.submit_plan, session, fresh(session), actor, plan_id, body.note)

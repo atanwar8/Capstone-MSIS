@@ -115,14 +115,22 @@ def load_skills(session: Session, data: Data) -> None:
 def _absence_block(data: Data, project_id: str, fc: dict, launch: str | None, launch_date) -> dict:
     """19 Nov 2026 (Aryan; services/absence.py): the absences moving this forecast,
     and go-live without them, so the screens can say why the date moved."""
-    away = [{"deliverable_id": d_id, "label": data.deliverables[d_id].planning_label, "end": iso(v["end"]), **x}
+    away = [{"deliverable_id": d_id, "label": data.deliverables[d_id].planning_label or data.deliverables[d_id].name,
+             "end": iso(v["end"]), **x}
             for d_id, v in fc.items() for x in v.get("away", [])]
     if not away or not launch:
         return {"absences": away, "launch_without_absences": iso(launch_date)}
     try:
-        base = milestone_forecast(data, project_id, forecast(data, project_id, with_absences=False)).get(launch)
+        plain = forecast(data, project_id, with_absences=False)
+        base = milestone_forecast(data, project_id, plain).get(launch)
     except CycleError:
-        base = None
+        plain, base = {}, None
+    # 20 Nov 2026: whether this waiting work moves its deliverable at all. Waiting hours
+    # the deliverable's slack absorbs (Xenia Popov's PTO conflict on B-05) are listed
+    # for the Assistant, but the go-live card names only the people who move something.
+    for x in away:
+        d_id = x["deliverable_id"]
+        x["moves_deliverable"] = bool(d_id in plain and fc[d_id]["end"] > plain[d_id]["end"])
     return {"absences": sorted(away, key=lambda x: (x["end"], x["label"])), "launch_without_absences": iso(base)}
 
 

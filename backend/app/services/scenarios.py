@@ -55,6 +55,7 @@ from .events import fmt_date
 from .ramp import FAMILIARITY, validate_curve
 from .rights import Actor, Forbidden, require
 from .schedule import CycleError, simulate
+from .plans import window_pieces
 
 CHANGE_TYPES = {
     ("deliverable", "forecast_end"): "A team needs more or less time",
@@ -67,6 +68,10 @@ CHANGE_TYPES = {
     # previewed through the same rule a recorded one follows (services/absence.py);
     # it is never applied: the person's own manager records time away.
     ("person", "away"): "Someone away",
+    # 20 Nov 2026 (Aryan): "what if I move someone from the refresh to the launch?"
+    # Previewed with plans.move_person's own split (window_pieces); never applied: their
+    # team manager makes the move (Move on the team page) and the forecast follows.
+    ("person", "move"): "Someone moved to another project",
 }
 
 
@@ -164,6 +169,32 @@ def parse_changes(data: Data, project_id: str, raw: list[dict]) -> list[dict]:
             if cover < 0:
                 raise ValueError("Cover hours are zero or more")
             v = {"from": start, "to": end, "fraction": fraction, "cover_hours": cover}
+        elif key == ("person", "move"):
+            p = data.persons.get(tid)
+            if p is None:
+                raise LookupError(f"No person {tid}")
+            v = v or {}
+            src, dst = v.get("from_project"), v.get("to_project")
+            if src not in data.projects or dst not in data.projects:
+                raise LookupError("A move names the project the person leaves and the one they join")
+            if src == dst:
+                raise ValueError("Choose two different projects")
+            if project_id not in (src, dst):
+                raise ValueError("A move previewed here leaves or joins this project")
+            start, end = _date(v.get("from"), "The first day moved"), _date(v.get("to"), "The last day moved")
+            if end < start:
+                raise ValueError("The last day moved is before the first")
+            if start <= data.as_of:
+                raise ValueError(f"A move starts after today ({fmt_date(data.as_of)})")
+            hours = v.get("hours_per_week")
+            hours = None if hours in (None, "") else float(hours)
+            if hours is not None and hours <= 0:
+                raise ValueError("Hours per week to move must be more than zero, or blank for all of them")
+            if not any(a.person_id == tid and a.project_id == src and a.from_date <= end and start <= a.to_date
+                       for a in (_alloc_copy(x, data) for x in data.active_allocations())):
+                raise ValueError(f"{p.name} has no hours on {data.projects[src].short_name or src} between "
+                                 f"{fmt_date(start)} and {fmt_date(end)}")
+            v = {"from_project": src, "to_project": dst, "from": start, "to": end, "hours_per_week": hours}
         elif key == ("project", "approved_budget"):
             if tid != project_id:
                 raise ValueError("A budget change targets this project")
@@ -258,6 +289,33 @@ def evaluate(data: Data, project_id: str, changes: list[dict]) -> dict:
                                              fraction=v["fraction"]))
             if v["cover_hours"]:
                 away_cover[ch["target_id"]] = away_cover.get(ch["target_id"], 0) + v["cover_hours"]
+        elif (t, f) == ("person", "move"):
+            pid, s_, e_ = ch["target_id"], v["from"], v["to"]
+            team = data.persons[pid].team_id
+            dst_plan = next((pl.plan_id for pl in data.plans.values() if pl.project_id == v["to_project"]
+                             and pl.team_id == team and pl.active), None)
+            kept, moved = [], []
+            work = data.calendar_of_person(pid).is_working
+            for a in all_allocs:
+                before, inside, after = window_pieces(a.from_date, a.to_date, s_, e_, work)
+                if a.person_id != pid or a.project_id != v["from_project"] or inside is None:
+                    kept.append(a)
+                    continue
+                take = a.hours_per_week if v["hours_per_week"] is None else min(v["hours_per_week"], a.hours_per_week)
+                for piece, hours in ((before, a.hours_per_week), (inside, a.hours_per_week - take), (after, a.hours_per_week)):
+                    if piece and hours > 0:
+                        kept.append(SimpleNamespace(**{**vars(a), "allocation_id": f"{a.allocation_id}:{piece[0]}",
+                                                       "from_date": piece[0], "to_date": piece[1], "hours_per_week": hours}))
+                if take > 0:
+                    moved.append((*inside, take))
+            all_allocs = kept
+            for ms, me, h in moved:          # the same hours, on the same days, on the project they join
+                all_allocs.append(SimpleNamespace(allocation_id=f"moved:{ms}", plan_id=dst_plan, team_id=team,
+                                                  project_id=v["to_project"], person_id=pid, hours_per_week=h,
+                                                  from_date=ms, to_date=me, familiarity="UNSPECIFIED", join_date=None,
+                                                  assignment_ids=[]))
+            staffing_changed = True
+            named[pid] = (s_, e_)
         elif (t, f) == ("project", "approved_budget"):
             budget_after = v
     try:
@@ -478,6 +536,12 @@ def _summary(data: Data, changes: list[dict]) -> str:
             v = c["value"]
             parts.append(f"{data.persons[c['target_id']].name} away {fmt_date(v['from'])} to {fmt_date(v['to'])}"
                          + (f", {v['cover_hours']:g} h covered" if v["cover_hours"] else ", no cover"))
+        elif c["field"] == "move":
+            v = c["value"]
+            name = lambda pr: data.projects[pr].short_name or data.projects[pr].name
+            hours = "all their hours" if v["hours_per_week"] is None else f"{v['hours_per_week']:g} h a week"
+            parts.append(f"{data.persons[c['target_id']].name} moves {hours} from {name(v['from_project'])} to "
+                         f"{name(v['to_project'])}, {fmt_date(v['from'])} to {fmt_date(v['to'])}")
         else:
             parts.append("budget change")
     return "; ".join(parts)
@@ -544,8 +608,8 @@ def apply(session: Session, data: Data, actor: Actor, scenario_id: str, confirma
                        "recompute it as a new revision before applying")
     changes = _changes_of(session, scenario_id)
     if any(ch["target_type"] == "person" for ch in changes):
-        raise Conflict("A What-if with someone away is a preview only: their team manager records the time away, "
-                       "and the forecast then moves by itself")
+        raise Conflict("A What-if with someone away or moved is a preview only: their team manager records the time "
+                       "away or makes the move, and the forecast then moves by itself")
     budget = _budget_state(data, scenario_id, actor)
     if result["needs"]["leadership_approval"] and not (budget and budget["outcome"] == "APPROVED"):
         raise Conflict("This scenario adds cost or changes the budget; leadership must approve it before it is applied")

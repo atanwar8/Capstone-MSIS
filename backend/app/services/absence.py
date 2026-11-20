@@ -271,7 +271,8 @@ def change_effect(before, after: Data, project_id: str, person_id: str) -> dict 
     launch = launch_milestone(after, project_id)
     if not new or launch is None:
         return None
-    labels = sorted({after.deliverables[d_id].planning_label for d_id, _ in new})
+    # A deliverable built in the app has no planning code; its name stands in (20 Nov 2026).
+    labels = sorted({after.deliverables[d_id].planning_label or after.deliverables[d_id].name for d_id, _ in new})
     causes = {x["reason"] for _, x in new}
     return {"waiting": round(sum(x["waiting_hours"] for _, x in new), 1),
             "covered": round(sum(x["cover_hours"] for _, x in new), 1),

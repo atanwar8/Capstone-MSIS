@@ -52,6 +52,17 @@ class CheckIn(BaseModel):
     corrects_update_id: Optional[str] = None
 
 
+class MoveIn(BaseModel):
+    """20 Nov 2026: a team manager moves someone's hours from one project to another
+    for a window (services/plans.move_person). Blank hours: all of their hours there."""
+    from_project_id: str
+    to_project_id: str
+    from_date: dt.date
+    to_date: dt.date
+    hours_per_week: Optional[float] = None
+    note: Optional[str] = None
+
+
 class AllocationIn(BaseModel):
     person_id: Optional[str] = None
     hours_per_week: float

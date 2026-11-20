@@ -2,7 +2,7 @@
 
 > **Retired on 19 Nov 2026** (Aryan: the team now builds its own scenario). The calendar has since moved to autumn 2026 (AM-35), so the dates below are the old ones; the counts in section 4 are current.
 
-**Date:** 19 November 2026 · **Branch:** `codex/ui-polish` (production: `codex/cloud-launch`) · **Verdict: ready.** Every check below passes; nothing is open that the demo depends on.
+**Date:** 19 November 2026 · **Branch:** `codex/ui-polish` (production then: `codex/cloud-launch`; `main` since 20 Nov) · **Verdict: ready.** Every check below passes; nothing is open that the demo depends on.
 
 The demo steps are in [`php-patch-demo.md`](php-patch-demo.md). This report says what was tested so the demo does not break, whatever variation the presenters run.
 

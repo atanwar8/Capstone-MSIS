@@ -1,8 +1,9 @@
 # Deployment: Vercel + Supabase
 
 How Ripple runs in the cloud, set up on 15 Oct 2026 (branch `codex/cloud-launch`).
-Live at **https://msis-capstone.vercel.app** (production follows `codex/cloud-launch` until the
-pull request merges; then switch Settings → Environments → Production → Branch Tracking to `main`).
+Live at **https://msis-capstone.vercel.app**. Production follows `main` since 20 Nov 2026 (Settings →
+Environments → Production → Branch Tracking; it followed `codex/cloud-launch` until then), so a change
+reaches the live site when its pull request is merged.
 Locally nothing changes: SQLite, `uvicorn` and `npm run dev`, as in
 [`development.md`](development.md).
 
@@ -24,7 +25,7 @@ Locally nothing changes: SQLite, `uvicorn` and `npm run dev`, as in
 | Backend | Vercel Python function `api/index.py` | Imports `backend/app/main.py` unchanged: same routes, same server-side rights (D06). Dependencies in `api/requirements.txt`, kept equal to `backend/requirements.txt` by `backend/tests/test_deploy.py`. Region `iad1`, next to the database. |
 | Database | Supabase project **MSIS Capstone** (ref `zbjbaalmrlwjeynwjtwf`, org "atanwar", free plan) | Postgres through Supabase's transaction pooler (port 6543). `backend/app/db.py` uses no pool of its own and no prepared statements, which the pooler needs. Row Level Security is on for every table with no policies, so Supabase's public REST API returns nothing; only the backend (the `postgres` role) reads and writes. |
 | Assistant | The visitor's browser tab | No server key is needed: a visitor enters their own OpenAI-compatible address, model and key under **Model settings** (OpenRouter's free models, REALLMS, or another service). See *The assistant's keys* below. |
-| GitHub | `atanwar8/Capstone-MSIS` | Vercel deploys every push: `codex/cloud-launch` (production until it merges), every other branch as a preview, then `main` once the pull request is merged. |
+| GitHub | `atanwar8/Capstone-MSIS` | Vercel deploys every push: `main` to production (since 20 Nov 2026), every other branch as a preview. |
 
 ## Environment variables (Vercel → msis-capstone → Settings → Environment Variables)
 
@@ -60,8 +61,8 @@ Never commit any of these. Locally they go in `backend/.env` (git-ignored; `back
 3. **Vercel.** Add New → Project → import `atanwar8/Capstone-MSIS`, name it
    `msis-capstone`. Leave the framework and commands as detected (they come
    from `vercel.json`). Add `RIPPLE_DATABASE_URL`, deploy. Then Settings → Git →
-   Production Branch = `codex/cloud-launch` until the pull request merges (then
-   `main`), and Analytics → Enable.
+   Production Branch = `main` (Settings → Environments → Production → Branch
+   Tracking), and Analytics → Enable.
 4. **Check.** `https://<deployment>/api/health` answers `{"ok": true, "projects": 2, "synthetic": true, …}`; the
    sign-in page loads; signing in as Maya Thompson shows both projects.
 

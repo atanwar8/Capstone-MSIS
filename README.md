@@ -323,7 +323,7 @@ What the demo tests cover, and what they found and fixed, is in [`docs/demo/read
 
 | | |
 |---|---|
-| **Production** | Vercel project `msis-capstone`, production branch `codex/cloud-launch`; every push deploys |
+| **Production** | Vercel project `msis-capstone`, production branch `main`: a merged pull request goes live; every other branch gets a preview |
 | **Database** | Supabase project "MSIS Capstone" (Postgres, us-east-1) through the transaction pooler |
 | **Keep-alive** | A daily Vercel cron calls `/api/health` so the free database never pauses |
 | **Health** | `GET /api/health` → `{"ok": true, "as_of": "2026-11-20", "projects": 2, "synthetic": true}` |

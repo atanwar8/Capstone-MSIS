@@ -885,7 +885,7 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
   const awayPeople = useMemo(() => {
     const open = new Set(p.data.commitments.filter((c: any) => !M.done(c) && c.state !== "CANCELLED").map((c: any) => c.id)),
       names: Record<string, string> = Object.fromEntries(
-        M.teams.flatMap((t: any) => (t.members || []).map((m: any) => [m.id, m.name])),
+        M.teams.flatMap((t: any) => (t.members || []).filter((m: any) => !m.is_unit).map((m: any) => [m.id, m.name])),
       ),
       ids = [...new Set(((M.ASSIGNMENTS as any[]) || []).filter((a) => open.has(a.commitment_id)).map((a) => a.resource_id))];
     return ids.filter((x) => names[x]).map((x) => ({ id: x, name: names[x] })).sort((a, b) => a.name.localeCompare(b.name));

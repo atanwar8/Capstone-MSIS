@@ -79,7 +79,7 @@ The live site has no reset (19 Nov 2026, Aryan's decision: "this reset button sh
 
 | Suite | Result |
 |---|---|
-| Backend (`python -m pytest -q`) | **325 passed, 1 skipped** on SQLite (326 tests: 127 rule, API, assistant, deployment and documentation tests + 186 demo tests + 13 absence tests; the skipped one checks Row Level Security, Postgres only) |
+| Backend (`python -m pytest -q`) | **338 passed, 1 skipped** on SQLite (339 tests: 127 rule, API, assistant, deployment and documentation tests + 186 demo tests + 16 absence tests + 10 staffing tests; the skipped one checks Row Level Security, Postgres only) |
 | Backend on Supabase Postgres | The reset paths pass on the Supabase server itself, in throwaway databases (5 of 5: workspace and seed marker, manual reset with Row Level Security kept, same IDs after a reset, browsers told to forget, no reset endpoint) |
 | Frontend (`npm test`) | **516 checks**: 110 earlier + 406 demo, reset and What-if checks |
 | Type check, production build | clean |

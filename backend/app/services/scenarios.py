@@ -195,7 +195,8 @@ def _alloc_copy(a, data: Data) -> SimpleNamespace:
     return SimpleNamespace(allocation_id=a.allocation_id, plan_id=a.plan_id, team_id=data.plans[a.plan_id].team_id,
                            project_id=data.plans[a.plan_id].project_id, person_id=a.person_id,
                            hours_per_week=a.hours_per_week, from_date=a.from_date, to_date=a.to_date,
-                           familiarity=a.familiarity, join_date=a.join_date)
+                           familiarity=a.familiarity, join_date=a.join_date,
+                           assignment_ids=list(a.assignment_ids or []))
 
 
 def evaluate(data: Data, project_id: str, changes: list[dict]) -> dict:
@@ -205,7 +206,7 @@ def evaluate(data: Data, project_id: str, changes: list[dict]) -> dict:
     all_allocs = [_alloc_copy(a, data) for a in data.active_allocations()]       # every project, for capacity
     budget_after = project.approved_budget_cents
     named: dict[str, tuple[dt.date, dt.date]] = {}
-    away_rows, away_cover = [], {}
+    away_rows, away_cover, staffing_changed = [], {}, False
     for ch in changes:
         t, f, v = ch["target_type"], ch["field"], ch["value"]
         if (t, f) == ("deliverable", "forecast_end"):
@@ -222,6 +223,12 @@ def evaluate(data: Data, project_id: str, changes: list[dict]) -> dict:
                 all_allocs.append(SimpleNamespace(**{**vars(a), "allocation_id": a.allocation_id + ":before",
                                                      "to_date": start - dt.timedelta(days=1)}))
             a.person_id, a.from_date, a.familiarity, a.join_date = v["person_id"], start, v["familiarity"], start
+            # 19 Nov 2026 (absence.py): the new person's hours cover the old person's assigned
+            # work from the swap date, so the old person's planned hours do not also wait.
+            a.assignment_ids = sorted(x.assignment_id for x in data.assignments if x.person_id == old
+                                      and x.from_date <= a.to_date and x.to_date >= start
+                                      and data.deliverables[x.deliverable_id].project_id == project_id)
+            staffing_changed = True
             named[v["person_id"]] = (start, a.to_date)
             touched = sorted({x.deliverable_id for x in data.assignments if x.person_id == old
                               and x.from_date <= a.to_date and x.to_date >= start
@@ -243,6 +250,7 @@ def evaluate(data: Data, project_id: str, changes: list[dict]) -> dict:
                                   person_id=v["person_id"], hours_per_week=v["hours_per_week"], from_date=v["from"],
                                   to_date=v["to"], familiarity=v["familiarity"], join_date=v["from"])
             all_allocs.append(row)
+            staffing_changed = True
             if v["person_id"]:
                 named[v["person_id"]] = (v["from"], v["to"])
         elif (t, f) == ("person", "away"):
@@ -253,9 +261,26 @@ def evaluate(data: Data, project_id: str, changes: list[dict]) -> dict:
         elif (t, f) == ("project", "approved_budget"):
             budget_after = v
     try:
-        sim = simulate(data, project_id, overrides, starts, edges, (away_rows, away_cover) if away_rows else None)
+        hypo = (away_rows, away_cover, all_allocs if staffing_changed else None)
+        sim = simulate(data, project_id, overrides, starts, edges, hypo if (away_rows or staffing_changed) else None)
     except CycleError as e:
         raise ValueError(str(e) + " The proposed dependency would create a loop.")
+    # 19 Nov 2026 (absence.py): a change to someone who also works on another project
+    # moves that project too (double-booking shares the slip); say how far.
+    elsewhere = []
+    if away_rows or staffing_changed:
+        touched = {r.person_id for r in away_rows} | set(named)
+        for pr in sorted(data.projects):
+            if pr == project_id or not any(a.person_id in touched and a.deliverable_id in data.deliverables
+                                           and data.deliverables[a.deliverable_id].project_id == pr for a in data.assignments):
+                continue
+            try:
+                o = simulate(data, pr, None, None, None, hypo)
+            except CycleError:
+                continue
+            if o["launch_after"] != o["launch_before"]:
+                elsewhere.append({"project_id": pr, "name": data.projects[pr].name,
+                                  "launch_before": o["launch_before"], "launch_after": o["launch_after"]})
     mine = [a for a in all_allocs if a.project_id == project_id]
     cost_before = project_cost(data, project_id)
     cost_after = project_cost(data, project_id, allocations=mine, approved_budget_cents=budget_after)
@@ -303,7 +328,8 @@ def evaluate(data: Data, project_id: str, changes: list[dict]) -> dict:
         "schedule": {"sources": sim["sources"], "affected": sim["affected"], "gates": sim["gates"],
                      "launch_milestone": sim["launch_milestone"], "launch_before": sim["launch_before"],
                      "launch_after": sim["launch_after"], "launch_delta": sim["launch_delta"],
-                     "after_ends": sim["after_ends"], "explanations": explanations, "notes": notes},
+                     "after_ends": sim["after_ends"], "explanations": explanations, "notes": notes,
+                     "elsewhere": elsewhere},
         "target": {"date": target.date_value.isoformat() if target and target.date_value else None,
                    "late": bool(target and launch_after and launch_after > target.date_value),
                    **(cal.days_between(target.date_value, launch_after) if target and launch_after else {})},

@@ -1300,7 +1300,8 @@ export function launchForecast(p) {
     if (!s || !s.launch_forecast) return null;
     // 19 Nov 2026 (backend services/absence.py): a recorded absence moves the
     // forecast by itself; the service says who is away and the date without them.
-    const away = [...new Set((s.absences || []).map((a) => a.name))];
+    // "Lena Fischer away", "Kevin Wu moved off", "Will Hastings double-booked" (absence.py reasons).
+    const away = [...new Set((s.absences || []).map((a) => `${a.name} ${a.reason || "away"}`))];
     return {
       date: s.launch_forecast,
       days: days(p.target, s.launch_forecast),

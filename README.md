@@ -197,13 +197,15 @@ flowchart LR
     AS --> SR["One staffing request for all those weeks →<br/>that person's manager approves → the forecast comes back"]
 ```
 
-### 5.5 Someone is away: the forecast moves by itself
+### 5.5 Someone is away, moved off or double-booked: the forecast moves by itself
 
-When a team manager records time away, the absent person's planned hours on their working days away wait for their return, and the forecast moves at once: the deliverable, everything downstream, the checkpoints in order and go-live. Nobody's spare hours absorb the work automatically. Cover counts only when a manager approves it (the Assistant's **Request person**), and then by exactly the hours covered. The What-if previews the same thing ahead of time (**Someone is away**: person, dates, cover found). A forecast a team reports, or a What-if the program manager applies, after the absence wins over it.
+One rule covers every people change (`backend/app/services/absence.py`). For each person and working day, the hours planned for them on a project's deliverables are compared with what they can give that project. Time away lowers what they have. Being moved off (their hours on the project cut or removed from the plan) lowers what the project is staffed for. Being booked above their hours across projects splits what they have between the projects in proportion, so both projects share the slip. Whatever does not fit waits for them, after the planned end and after their return, and the forecast moves at once: the deliverable, everything downstream, the checkpoints in order and go-live. The program manager is told ("Lena Fischer is away: go-live moves to Mar 17", "… hours were cut …", "… is double-booked …").
+
+Nobody's spare hours absorb the work automatically. Cover counts only when a manager approves it (the Assistant's **Request person**), and then by exactly the hours covered. The What-if previews an absence ahead of time (**Someone is away**: person, dates, cover found); the API's staffing previews (a swap, extra hours) also say what happens to the other projects that person works on. A forecast a team reports, or a What-if the program manager applies, after the change wins over it. Every scenario Ripple handles, with the test that runs it, is listed in [`docs/scenarios.md`](docs/scenarios.md).
 
 ```mermaid
 flowchart LR
-    TM["Team manager records Lena away"] --> LOST["Her planned hours on the days away<br/>(holidays excluded) wait for her"]
+    TM["Lena recorded away, moved off,<br/>or booked above her hours"] --> LOST["Her planned hours that no longer fit<br/>(holidays excluded) wait for her"]
     LOST --> COV{"Cover approved?"}
     COV -- "yes: those hours" --> LESS["Fewer hours wait"]
     COV -- no --> ALL["All of them wait"]
@@ -306,7 +308,7 @@ Approved 28 September 2026 ([`docs/backend-w4-w5/decisions.md`](docs/backend-w4-
 
 | Suite | Command | Result |
 |---|---|---|
-| Backend: rules, API, assistant, deployment, documentation | `cd backend && python -m pytest -q` | **326 tests** (127 + 186 demo + 13 absence tests): SQLite 325 passed, 1 skipped (Postgres-only); the reset tests also pass on Supabase Postgres |
+| Backend: rules, API, assistant, deployment, documentation | `cd backend && python -m pytest -q` | **339 tests** (127 + 186 demo + 16 absence + 10 staffing tests): SQLite 338 passed, 1 skipped (Postgres-only); the reset tests also pass on Supabase Postgres |
 | Frontend: scheduling, allocation, rights, search, CSV, phases, layout, demo combinations | `cd ripple-ui && npm test` | **516 checks** (406 for the demo: 71 builder combinations) |
 | Type check and build | `npx tsc --noEmit && npm run build` | clean, built |
 | Data package | `python3 verification/verify_baseline.py`, `verify_semantics.py` | 66/0/0/3 and 67/0/2/1 (PASS/FAIL/WARN/INFO) |
@@ -370,7 +372,7 @@ Capstone-MSIS/
 ├── backend/                       FastAPI + SQLAlchemy + Alembic: every rule, right and write
 │   ├── app/                       api/ (routes, schemas) · services/ (one module per golden rule) · seed · cli
 │   ├── migrations/ · seeds/       the schema; overlays loaded with the data package
-│   └── tests/                     326 tests (SQLite, and Postgres on request); fixtures/ for the demo
+│   └── tests/                     339 tests (SQLite, and Postgres on request); fixtures/ for the demo
 ├── ripple-ui/                     React app: src/ (screens, roles/, api/), tests/, tools/
 ├── ripple-data-foundation-v0.3/   the synthetic data package (fourteen teams), model docs, verifiers
 ├── ripple-data-foundation-v0.2/   the ten-team package of 11 Sep (history, never edited)
@@ -380,9 +382,10 @@ Capstone-MSIS/
 ```
 
 1. [`docs/demo/someone-away-demo.md`](docs/demo/someone-away-demo.md) — the demo, step by step for each presenter.
-2. [`docs/demo/readiness-report.md`](docs/demo/readiness-report.md) — every combination tested for the earlier PHP demo (retired 19 Nov 2026), and the result.
-3. [`docs/handoff.md`](docs/handoff.md) — where the project stands, its history and open items.
-4. [`docs/architecture.md`](docs/architecture.md) and [`docs/development.md`](docs/development.md) — how it is built and changed.
-5. [`docs/README.md`](docs/README.md) — the index of every document; [`docs/glossary.md`](docs/glossary.md) for any ID.
+2. [`docs/scenarios.md`](docs/scenarios.md) — every project-management scenario Ripple handles (staffing, time off, cover, dependencies, checkpoints, What-if, cost, rights), what it does, and the test that runs it.
+3. [`docs/demo/readiness-report.md`](docs/demo/readiness-report.md) — every combination tested for the earlier PHP demo (retired 19 Nov 2026), and the result.
+4. [`docs/handoff.md`](docs/handoff.md) — where the project stands, its history and open items.
+5. [`docs/architecture.md`](docs/architecture.md) and [`docs/development.md`](docs/development.md) — how it is built and changed.
+6. [`docs/README.md`](docs/README.md) — the index of every document; [`docs/glossary.md`](docs/glossary.md) for any ID.
 
 **Status:** capstone proof of concept on synthetic data, 19 November 2026. The demo sign-in is not authentication; the public site is a demonstration only.

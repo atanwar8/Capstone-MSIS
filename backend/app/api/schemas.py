@@ -7,6 +7,19 @@ from typing import Any, Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field
 
 
+class AssistantTurn(BaseModel):
+    role: Literal["user", "assistant"]
+    text: str
+
+
+class AssistantIn(BaseModel):
+    """A question to the project assistant with the facts the app computed (services/assistant.py)."""
+    project_id: str
+    question: str = Field(min_length=1, max_length=4000)
+    facts: str = Field(default="", max_length=20000)
+    history: list[AssistantTurn] = []
+
+
 class ResourceChange(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
     away_person_id: str
@@ -48,6 +61,9 @@ class AllocationIn(BaseModel):
     join_date: Optional[dt.date] = None
     note: Optional[str] = None
     expected_revision: Optional[int] = None
+    # 19 Nov 2026: cover for someone away (a staffing request); their assigned work in
+    # this window is linked, so the cover's hours bring the forecast back (absence.py).
+    covers_person_id: Optional[str] = None
 
 
 class AllocationCheck(BaseModel):

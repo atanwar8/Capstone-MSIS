@@ -14,8 +14,8 @@
       "project_id": "launch-f",
       "team_id": "TM-01",
       "hours_per_week": 40,
-      "from": "2027-01-11",
-      "to": "2027-01-15",
+      "from": "2026-09-28",
+      "to": "2026-10-02",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0001",
@@ -28,8 +28,8 @@
       "project_id": "launch-f",
       "team_id": "TM-01",
       "hours_per_week": 20,
-      "from": "2027-01-11",
-      "to": "2027-01-15",
+      "from": "2026-09-28",
+      "to": "2026-10-02",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0003"
@@ -41,8 +41,8 @@
       "project_id": "launch-f",
       "team_id": "TM-01",
       "hours_per_week": 20,
-      "from": "2027-01-18",
-      "to": "2027-01-29",
+      "from": "2026-10-05",
+      "to": "2026-10-16",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0004"
@@ -54,8 +54,8 @@
       "project_id": "launch-f",
       "team_id": "TM-01",
       "hours_per_week": 20,
-      "from": "2027-04-26",
-      "to": "2027-05-07",
+      "from": "2027-01-11",
+      "to": "2027-01-22",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0051"
@@ -67,8 +67,8 @@
       "project_id": "launch-f",
       "team_id": "TM-01",
       "hours_per_week": 10,
-      "from": "2027-01-18",
-      "to": "2027-01-29",
+      "from": "2026-10-05",
+      "to": "2026-10-16",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0005"
@@ -80,8 +80,8 @@
       "project_id": "launch-f",
       "team_id": "TM-02",
       "hours_per_week": 20,
-      "from": "2027-02-08",
-      "to": "2027-02-26",
+      "from": "2026-10-26",
+      "to": "2026-11-13",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0008"
@@ -93,8 +93,8 @@
       "project_id": "launch-f",
       "team_id": "TM-02",
       "hours_per_week": 40,
-      "from": "2027-02-08",
-      "to": "2027-02-26",
+      "from": "2026-10-26",
+      "to": "2026-11-13",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0009"
@@ -106,8 +106,8 @@
       "project_id": "launch-f",
       "team_id": "TM-02",
       "hours_per_week": 20,
-      "from": "2027-02-01",
-      "to": "2027-02-05",
+      "from": "2026-10-19",
+      "to": "2026-10-23",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0006"
@@ -119,8 +119,8 @@
       "project_id": "launch-f",
       "team_id": "TM-02",
       "hours_per_week": 40,
-      "from": "2027-02-15",
-      "to": "2027-02-26",
+      "from": "2026-11-02",
+      "to": "2026-11-13",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0011"
@@ -132,8 +132,8 @@
       "project_id": "launch-f",
       "team_id": "TM-02",
       "hours_per_week": 40,
-      "from": "2027-02-01",
-      "to": "2027-02-05",
+      "from": "2026-10-19",
+      "to": "2026-10-23",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0007"
@@ -145,8 +145,8 @@
       "project_id": "launch-f",
       "team_id": "TM-02",
       "hours_per_week": 40,
-      "from": "2027-02-08",
-      "to": "2027-02-26",
+      "from": "2026-10-26",
+      "to": "2026-11-13",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0010"
@@ -158,8 +158,8 @@
       "project_id": "launch-f",
       "team_id": "TM-03",
       "hours_per_week": 40,
-      "from": "2027-02-01",
-      "to": "2027-03-05",
+      "from": "2026-10-19",
+      "to": "2026-11-20",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0012"
@@ -171,8 +171,8 @@
       "project_id": "launch-f",
       "team_id": "TM-03",
       "hours_per_week": 40,
-      "from": "2027-02-01",
-      "to": "2027-03-05",
+      "from": "2026-10-19",
+      "to": "2026-11-20",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0013"
@@ -184,8 +184,8 @@
       "project_id": "launch-f",
       "team_id": "TM-03",
       "hours_per_week": 40,
-      "from": "2027-03-08",
-      "to": "2027-03-12",
+      "from": "2026-11-23",
+      "to": "2026-11-27",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0015"
@@ -197,8 +197,8 @@
       "project_id": "launch-f",
       "team_id": "TM-03",
       "hours_per_week": 20,
-      "from": "2027-03-08",
-      "to": "2027-03-12",
+      "from": "2026-11-23",
+      "to": "2026-11-27",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0016"
@@ -210,8 +210,8 @@
       "project_id": "launch-f",
       "team_id": "TM-03",
       "hours_per_week": 20,
-      "from": "2027-03-22",
-      "to": "2027-04-09",
+      "from": "2026-12-07",
+      "to": "2026-12-24",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0063"
@@ -223,8 +223,8 @@
       "project_id": "launch-f",
       "team_id": "TM-04",
       "hours_per_week": 20,
-      "from": "2027-02-01",
-      "to": "2027-02-12",
+      "from": "2026-10-19",
+      "to": "2026-10-30",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0017"
@@ -236,8 +236,8 @@
       "project_id": "launch-f",
       "team_id": "TM-04",
       "hours_per_week": 20,
-      "from": "2027-02-15",
-      "to": "2027-02-19",
+      "from": "2026-11-02",
+      "to": "2026-11-06",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0019"
@@ -249,8 +249,8 @@
       "project_id": "launch-f",
       "team_id": "TM-04",
       "hours_per_week": 20,
-      "from": "2027-02-22",
-      "to": "2027-02-26",
+      "from": "2026-11-09",
+      "to": "2026-11-13",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0021"
@@ -262,8 +262,8 @@
       "project_id": "launch-f",
       "team_id": "TM-04",
       "hours_per_week": 20,
-      "from": "2027-03-22",
-      "to": "2027-04-09",
+      "from": "2026-12-07",
+      "to": "2026-12-24",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0064"
@@ -275,8 +275,8 @@
       "project_id": "launch-f",
       "team_id": "TM-04",
       "hours_per_week": 20,
-      "from": "2027-02-01",
-      "to": "2027-02-12",
+      "from": "2026-10-19",
+      "to": "2026-10-30",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0018"
@@ -288,8 +288,8 @@
       "project_id": "launch-f",
       "team_id": "TM-04",
       "hours_per_week": 20,
-      "from": "2027-02-15",
-      "to": "2027-02-19",
+      "from": "2026-11-02",
+      "to": "2026-11-06",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0020"
@@ -301,8 +301,8 @@
       "project_id": "launch-f",
       "team_id": "TM-05",
       "hours_per_week": 20,
-      "from": "2027-02-01",
-      "to": "2027-02-12",
+      "from": "2026-10-19",
+      "to": "2026-10-30",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0022"
@@ -314,8 +314,8 @@
       "project_id": "launch-f",
       "team_id": "TM-05",
       "hours_per_week": 10,
-      "from": "2027-03-15",
-      "to": "2027-04-02",
+      "from": "2026-11-30",
+      "to": "2026-12-18",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0025"
@@ -327,8 +327,8 @@
       "project_id": "launch-f",
       "team_id": "TM-05",
       "hours_per_week": 40,
-      "from": "2027-02-01",
-      "to": "2027-02-12",
+      "from": "2026-10-19",
+      "to": "2026-10-30",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0023"
@@ -340,8 +340,8 @@
       "project_id": "launch-f",
       "team_id": "TM-05",
       "hours_per_week": 20,
-      "from": "2027-03-22",
-      "to": "2027-04-09",
+      "from": "2026-12-07",
+      "to": "2026-12-24",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0065"
@@ -353,8 +353,8 @@
       "project_id": "launch-f",
       "team_id": "TM-05",
       "hours_per_week": 40,
-      "from": "2027-02-15",
-      "to": "2027-02-26",
+      "from": "2026-11-02",
+      "to": "2026-11-13",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0024"
@@ -366,8 +366,8 @@
       "project_id": "launch-f",
       "team_id": "TM-06",
       "hours_per_week": 20,
-      "from": "2027-03-01",
-      "to": "2027-03-07",
+      "from": "2026-11-16",
+      "to": "2026-11-22",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0026"
@@ -379,8 +379,8 @@
       "project_id": "launch-f",
       "team_id": "TM-06",
       "hours_per_week": 40,
-      "from": "2027-03-08",
-      "to": "2027-03-12",
+      "from": "2026-11-23",
+      "to": "2026-11-27",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0026",
@@ -393,8 +393,8 @@
       "project_id": "launch-f",
       "team_id": "TM-06",
       "hours_per_week": 20,
-      "from": "2027-03-13",
-      "to": "2027-03-19",
+      "from": "2026-11-28",
+      "to": "2026-12-04",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0029"
@@ -406,8 +406,8 @@
       "project_id": "launch-f",
       "team_id": "TM-06",
       "hours_per_week": 20,
-      "from": "2027-03-01",
-      "to": "2027-03-07",
+      "from": "2026-11-16",
+      "to": "2026-11-22",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0027"
@@ -419,8 +419,8 @@
       "project_id": "launch-f",
       "team_id": "TM-06",
       "hours_per_week": 40,
-      "from": "2027-03-08",
-      "to": "2027-03-12",
+      "from": "2026-11-23",
+      "to": "2026-11-27",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0027",
@@ -433,8 +433,8 @@
       "project_id": "launch-f",
       "team_id": "TM-06",
       "hours_per_week": 20,
-      "from": "2027-03-13",
-      "to": "2027-03-19",
+      "from": "2026-11-28",
+      "to": "2026-12-04",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0031"
@@ -446,8 +446,8 @@
       "project_id": "launch-f",
       "team_id": "TM-06",
       "hours_per_week": 40,
-      "from": "2027-03-22",
-      "to": "2027-04-09",
+      "from": "2026-12-07",
+      "to": "2026-12-24",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0066"
@@ -459,8 +459,8 @@
       "project_id": "launch-f",
       "team_id": "TM-06",
       "hours_per_week": 40,
-      "from": "2027-03-01",
-      "to": "2027-03-12",
+      "from": "2026-11-16",
+      "to": "2026-11-27",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0028"
@@ -472,8 +472,8 @@
       "project_id": "launch-f",
       "team_id": "TM-06",
       "hours_per_week": 40,
-      "from": "2027-03-08",
-      "to": "2027-03-19",
+      "from": "2026-11-23",
+      "to": "2026-12-04",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0030"
@@ -485,8 +485,8 @@
       "project_id": "launch-f",
       "team_id": "TM-07",
       "hours_per_week": 20,
-      "from": "2027-02-08",
-      "to": "2027-02-19",
+      "from": "2026-10-26",
+      "to": "2026-11-06",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0039"
@@ -498,8 +498,8 @@
       "project_id": "launch-f",
       "team_id": "TM-07",
       "hours_per_week": 20,
-      "from": "2027-02-22",
-      "to": "2027-03-19",
+      "from": "2026-11-09",
+      "to": "2026-12-04",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0037"
@@ -511,8 +511,8 @@
       "project_id": "launch-f",
       "team_id": "TM-07",
       "hours_per_week": 40,
-      "from": "2027-04-19",
-      "to": "2027-04-23",
+      "from": "2027-01-04",
+      "to": "2027-01-08",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0048"
@@ -524,8 +524,8 @@
       "project_id": "launch-f",
       "team_id": "TM-07",
       "hours_per_week": 40,
-      "from": "2027-03-01",
-      "to": "2027-03-05",
+      "from": "2026-11-16",
+      "to": "2026-11-20",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0032"
@@ -537,8 +537,8 @@
       "project_id": "launch-f",
       "team_id": "TM-07",
       "hours_per_week": 40,
-      "from": "2027-04-19",
-      "to": "2027-04-23",
+      "from": "2027-01-04",
+      "to": "2027-01-08",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0049"
@@ -550,8 +550,8 @@
       "project_id": "launch-f",
       "team_id": "TM-07",
       "hours_per_week": 20,
-      "from": "2027-02-08",
-      "to": "2027-02-19",
+      "from": "2026-10-26",
+      "to": "2026-11-06",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0040"
@@ -563,8 +563,8 @@
       "project_id": "launch-f",
       "team_id": "TM-07",
       "hours_per_week": 40,
-      "from": "2027-03-01",
-      "to": "2027-03-12",
+      "from": "2026-11-16",
+      "to": "2026-11-27",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0035"
@@ -576,8 +576,8 @@
       "project_id": "launch-f",
       "team_id": "TM-07",
       "hours_per_week": 40,
-      "from": "2027-02-22",
-      "to": "2027-03-19",
+      "from": "2026-11-09",
+      "to": "2026-12-04",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0038"
@@ -589,8 +589,8 @@
       "project_id": "launch-f",
       "team_id": "TM-07",
       "hours_per_week": 40,
-      "from": "2027-03-01",
-      "to": "2027-03-19",
+      "from": "2026-11-16",
+      "to": "2026-12-04",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0034"
@@ -602,8 +602,8 @@
       "project_id": "launch-f",
       "team_id": "TM-07",
       "hours_per_week": 40,
-      "from": "2027-03-22",
-      "to": "2027-04-09",
+      "from": "2026-12-07",
+      "to": "2026-12-24",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0067"
@@ -615,8 +615,8 @@
       "project_id": "launch-f",
       "team_id": "TM-07",
       "hours_per_week": 40,
-      "from": "2027-03-01",
-      "to": "2027-03-12",
+      "from": "2026-11-16",
+      "to": "2026-11-27",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0036"
@@ -628,8 +628,8 @@
       "project_id": "launch-f",
       "team_id": "TM-07",
       "hours_per_week": 40,
-      "from": "2027-03-01",
-      "to": "2027-03-19",
+      "from": "2026-11-16",
+      "to": "2026-12-04",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0041"
@@ -641,8 +641,8 @@
       "project_id": "launch-f",
       "team_id": "TM-07",
       "hours_per_week": 40,
-      "from": "2027-03-22",
-      "to": "2027-04-09",
+      "from": "2026-12-07",
+      "to": "2026-12-24",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0068"
@@ -654,8 +654,8 @@
       "project_id": "launch-f",
       "team_id": "TM-07",
       "hours_per_week": 40,
-      "from": "2027-03-08",
-      "to": "2027-03-19",
+      "from": "2026-11-23",
+      "to": "2026-12-04",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0033"
@@ -667,8 +667,8 @@
       "project_id": "launch-f",
       "team_id": "TM-08",
       "hours_per_week": 20,
-      "from": "2027-01-18",
-      "to": "2027-01-29",
+      "from": "2026-10-05",
+      "to": "2026-10-16",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0042"
@@ -680,8 +680,8 @@
       "project_id": "launch-f",
       "team_id": "TM-08",
       "hours_per_week": 20,
-      "from": "2027-03-22",
-      "to": "2027-04-02",
+      "from": "2026-12-07",
+      "to": "2026-12-18",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0044"
@@ -693,8 +693,8 @@
       "project_id": "launch-f",
       "team_id": "TM-08",
       "hours_per_week": 20,
-      "from": "2027-04-12",
-      "to": "2027-04-16",
+      "from": "2026-12-28",
+      "to": "2026-12-31",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0045"
@@ -706,8 +706,8 @@
       "project_id": "launch-f",
       "team_id": "TM-08",
       "hours_per_week": 20,
-      "from": "2027-01-18",
-      "to": "2027-01-29",
+      "from": "2026-10-05",
+      "to": "2026-10-16",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0043"
@@ -719,8 +719,8 @@
       "project_id": "launch-f",
       "team_id": "TM-08",
       "hours_per_week": 40,
-      "from": "2027-03-22",
-      "to": "2027-04-16",
+      "from": "2026-12-07",
+      "to": "2026-12-31",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0046"
@@ -732,8 +732,8 @@
       "project_id": "launch-f",
       "team_id": "TM-08",
       "hours_per_week": 40,
-      "from": "2027-03-22",
-      "to": "2027-04-16",
+      "from": "2026-12-07",
+      "to": "2026-12-31",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0047"
@@ -745,8 +745,8 @@
       "project_id": "launch-f",
       "team_id": "TM-08",
       "hours_per_week": 40,
-      "from": "2027-04-05",
-      "to": "2027-04-16",
+      "from": "2026-12-21",
+      "to": "2026-12-31",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0050"
@@ -758,8 +758,8 @@
       "project_id": "launch-f",
       "team_id": "TM-09",
       "hours_per_week": 20,
-      "from": "2027-04-05",
-      "to": "2027-04-16",
+      "from": "2026-12-21",
+      "to": "2026-12-31",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0052"
@@ -771,8 +771,8 @@
       "project_id": "launch-f",
       "team_id": "TM-09",
       "hours_per_week": 20,
-      "from": "2027-04-26",
-      "to": "2027-05-07",
+      "from": "2027-01-11",
+      "to": "2027-01-22",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0056"
@@ -784,8 +784,8 @@
       "project_id": "launch-f",
       "team_id": "TM-09",
       "hours_per_week": 40,
-      "from": "2027-04-05",
-      "to": "2027-04-16",
+      "from": "2026-12-21",
+      "to": "2026-12-31",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0053"
@@ -797,8 +797,8 @@
       "project_id": "launch-f",
       "team_id": "TM-09",
       "hours_per_week": 40,
-      "from": "2027-03-29",
-      "to": "2027-04-16",
+      "from": "2026-12-14",
+      "to": "2026-12-31",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0054"
@@ -810,8 +810,8 @@
       "project_id": "launch-f",
       "team_id": "TM-09",
       "hours_per_week": 20,
-      "from": "2027-04-26",
-      "to": "2027-05-07",
+      "from": "2027-01-11",
+      "to": "2027-01-22",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0057"
@@ -823,8 +823,8 @@
       "project_id": "launch-f",
       "team_id": "TM-09",
       "hours_per_week": 20,
-      "from": "2027-03-29",
-      "to": "2027-04-16",
+      "from": "2026-12-14",
+      "to": "2026-12-31",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0055"
@@ -836,8 +836,8 @@
       "project_id": "launch-f",
       "team_id": "TM-10",
       "hours_per_week": 40,
-      "from": "2027-03-22",
-      "to": "2027-03-26",
+      "from": "2026-12-07",
+      "to": "2026-12-11",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0058"
@@ -849,8 +849,8 @@
       "project_id": "launch-f",
       "team_id": "TM-10",
       "hours_per_week": 40,
-      "from": "2027-04-05",
-      "to": "2027-04-09",
+      "from": "2026-12-21",
+      "to": "2026-12-24",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0059"
@@ -862,8 +862,8 @@
       "project_id": "launch-f",
       "team_id": "TM-10",
       "hours_per_week": 20,
-      "from": "2027-03-22",
-      "to": "2027-04-09",
+      "from": "2026-12-07",
+      "to": "2026-12-24",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0060"
@@ -875,8 +875,8 @@
       "project_id": "launch-f",
       "team_id": "TM-10",
       "hours_per_week": 20,
-      "from": "2027-01-18",
-      "to": "2027-01-29",
+      "from": "2026-10-05",
+      "to": "2026-10-16",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0061"
@@ -888,8 +888,8 @@
       "project_id": "launch-f",
       "team_id": "TM-10",
       "hours_per_week": 20,
-      "from": "2027-03-22",
-      "to": "2027-04-02",
+      "from": "2026-12-07",
+      "to": "2026-12-18",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0062"
@@ -901,8 +901,8 @@
       "project_id": "launch-f",
       "team_id": "TM-03",
       "hours_per_week": 40,
-      "from": "2027-02-01",
-      "to": "2027-03-05",
+      "from": "2026-10-19",
+      "to": "2026-11-20",
       "source": "DERIVED_FROM_ASSIGNMENTS",
       "assignment_ids": [
         "ASG-0014"

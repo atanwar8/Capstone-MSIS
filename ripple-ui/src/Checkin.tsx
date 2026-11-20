@@ -131,7 +131,7 @@ function asText(p, since, sum, rows) {
   return out;
 }
 
-export function CheckinSheet({ open, onClose, p, openCommit }: any) {
+export function CheckinSheet({ open, onClose, p }: any) {
   // Default to the last check-in before the snapshot, so the sheet opens on
   // "since the last check-in" rather than the whole project.
   const dates = M.CHECKINS.filter((d) => d < M.SNAPSHOT),
@@ -222,11 +222,7 @@ export function CheckinSheet({ open, onClose, p, openCommit }: any) {
                 </TableHeader>
                 <TableBody>
                   {rows.map((r) => (
-                    <TableRow
-                      key={r.id}
-                      className={r.commitId ? "clickable" : ""}
-                      onClick={() => r.commitId && openCommit(r.commitId)}
-                    >
+                    <TableRow key={r.id}>
                       <TableCell className="checkin-item">
                         <strong>{r.item}</strong>
                         <small>
@@ -259,19 +255,14 @@ export function CheckinSheet({ open, onClose, p, openCommit }: any) {
                 subtitle="Blockers, escalations, disputed handoffs and changed contracts"
               />
               {sum.signals.map((e) => (
-                <button
-                  key={e.id}
-                  className="panel-deliverable"
-                  onClick={() => e.commitment_id && openCommit(e.commitment_id)}
-                >
+                <div key={e.id} className="panel-deliverable">
                   <span>
                     <strong>{e.title}</strong>
                     <small>
                       {[e.detail, e.byName, M.fmt(e.at)].filter(Boolean).join(" · ")}
                     </small>
                   </span>
-                  <Icon name="ChevronRight" size={15} />
-                </button>
+                </div>
               ))}
             </>
           )}

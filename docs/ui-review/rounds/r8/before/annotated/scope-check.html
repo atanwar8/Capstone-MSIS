@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Role views: scope check and UI plan</title>
+<style>
+  :root { color-scheme: dark; --bg:#0b0b0b; --fg:#ededed; --card:#171717; --border:#2b2b2b; --muted:#979797; --amber:#efa520; --red:#fa4758; --done:#c9c9c9; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.5 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 32px 16px 80px; }
+  h1 { font-size: 24px; font-weight: 600; margin: 0 0 4px; }
+  h2 { font-size: 17px; font-weight: 600; margin: 40px 0 10px; padding-top: 16px; border-top: 1px solid var(--border); }
+  h3 { font-size: 14px; font-weight: 600; margin: 22px 0 6px; }
+  p, li { color: #d4d4d4; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0 14px; font-size: 13px; }
+  th, td { text-align: left; vertical-align: top; padding: 7px 10px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+  td:first-child { white-space: nowrap; }
+  code { font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background: #1b1b1b; padding: 1px 5px; border-radius: 4px; }
+  .tag { display:inline-block; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--border); color: var(--fg); }
+  .out { border-color: #fa475866; color: #ffb4bc; }
+  .keep { border-color: #4fcb9666; color: #9ee9c6; }
+  .defer { border-color: #efa52066; color: #ffd892; }
+  .missing { border-color: #efa52066; color: #ffd892; }
+  .rec { background: #1b1b1b; border: 1px solid var(--border); border-left: 3px solid var(--amber); border-radius: 8px; padding: 14px 16px; margin: 14px 0; }
+  .rec strong { color: var(--fg); }
+  figure { margin: 18px 0 8px; }
+  figure img { width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; display: block; }
+  figcaption { color: var(--muted); font-size: 12px; margin-top: 6px; }
+  .legend td:first-child { color: var(--amber); font-weight: 600; }
+  blockquote { margin: 8px 0; padding: 8px 14px; border-left: 2px solid var(--border); color: #c9c9c9; font-size: 13px; }
+  blockquote small { color: var(--muted); display:block; margin-top: 2px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 800px) { .grid2 { grid-template-columns: 1fr; } td:first-child { white-space: normal; } }
+  .num { text-align: right; }
+  .foot { color: var(--muted); font-size: 12px; margin-top: 40px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Aryan's role views: scope check and the UI plan</h1>
+<div class="rec"><strong>Decided, 1 Oct 2026 (after this page was written).</strong> Aneesh chose to keep the board, the demo passwords and the standalone pages, and to improve Aryan's screens in place (RV1–RV10 in <code>docs/ui-review/DECISIONS.md</code>). The recommendations in sections 3 and 5 below are superseded by those picks; the plan of record is <code>docs/role-views/PLAN.md</code> on the branch.</div>
+<p class="sub">1 October 2026 · for Aneesh's decision · every quote is from the charter v3.2, the sponsor decks (4, 11, 16, 25 Sep) or the foundation documents, with its locator · all data on the screens is synthetic</p>
+
+<p>Aryan's branch adds a sign-in page, a team manager page, a leadership page, a Kanban board in place of the Deliverables table, a person profile with a month calendar, and an add-person form. Before any styling question, each of those was checked against what the sponsors asked for and what the charter puts out of scope. The result sorts into four kinds: <span class="tag keep">in scope, keep</span>, <span class="tag out">out of scope</span>, <span class="tag defer">deferred by a sponsor deck</span>, and <span class="tag missing">a Must the page lost</span>. The plan then standardises what stays onto Ripple's own patterns, and only then improves it, one variable at a time, with screenshots you judge.</p>
+
+<h2>1. The scope lines that apply</h2>
+<blockquote>Duplicating Jira or Monday.com. No boards and no cards moving across a screen. Ripple is for project insight, and task administration stays in the tools [the sponsor] already uses.<small>Project Charter v3.2, Scope, "Out of scope"</small></blockquote>
+<blockquote>Deliverables: every team commitment in one list, not a task board … "We don't want cards going across the screen. We want project insights." (the engineering-manager sponsor, 28 Aug kickoff)<small>Wireframe review deck, 16 Sep, screen 7 of 12 · the twelve screens were approved on 18 Sep (25 Sep deck, slide 3: "Unchanged: the twelve screens")</small></blockquote>
+<blockquote>Hour-by-hour reporting and engineer logins. Engineers do not use Ripple, and it does not report what each person worked on hour by hour.<small>Charter v3.2, "Out of scope"</small></blockquote>
+<blockquote>PTO grid and skill levels are deferred until the core is complete.<small>Sponsor sync deck, 25 Sep, slide 5</small></blockquote>
+<blockquote>Production hardening. Single sign-on, an enterprise security review … Access by role: managers and above only, with no engineer logins. … Usable by a program manager as delivered: it opens from a web link.<small>Charter v3.2, Layer 4 and "Out of scope" · D11: "Preserve the persona switcher in an explicit synthetic local-demo mode … It is not production authentication"</small></blockquote>
+<blockquote>Anyone views everything; you edit your own team. (the engineering-manager sponsor, 18 Sep)<small>25 Sep deck, slides 3 and 9</small></blockquote>
+<blockquote>P2: "What do I owe, what am I owed, whom do I hurt if I slip?" · P3: "On track or not, and why?" · P3 level of detail: launch, milestone and gate only.<small>03_decision_rights §1 · 02_personas §4.4, §5.4, §5.11</small></blockquote>
+<blockquote>F2 (Must): deliverable-level check-in by the owning team manager. F4 (Must): a change notifies the affected managers, who can acknowledge or dispute it. F14 (Must): team managers enter resource plans.<small>Charter v3.2, functional requirements</small></blockquote>
+
+<h2>2. Verdict, element by element</h2>
+<table>
+<tr><th>Aryan's element</th><th>Verdict</th><th>Why (source)</th><th>What happens to it</th></tr>
+<tr><td>Sign-in: choose a role and a person</td><td><span class="tag keep">keep</span></td><td>The acceptance test is a walkthrough by persona across laptops (charter; 25 Sep slide 11). A door that asks "who are you" serves it.</td><td>Stays, rebuilt from the workspace's own "Preview as" list (<code>App.tsx</code> 825–837).</td></tr>
+<tr><td>Sign-in: password (P / L / first letter)</td><td><span class="tag out">out</span></td><td>Imitates authentication the charter excludes (SSO, security review); D11 keeps the persona switcher as an explicit demo device. The password is printed on the page anyway.</td><td>Removed.</td></tr>
+<tr><td>Sign-in: marquee of risk signals</td><td><span class="tag out">out</span></td><td>Decoration with no sponsor ask; N5 "clean, simple interface". Shows deliverable risk to no one in particular.</td><td>Removed.</td></tr>
+<tr><td>Deliverables as a Kanban board, drag between stages</td><td><span class="tag out">out</span></td><td>Charter "no boards and no cards moving across a screen"; the approved screen 7 is one list; the engineering-manager sponsor, 28 Aug.</td><td>The approved table returns. Two things from the board are in scope and move to the table: the launch-phase strip as a filter bar, and the stage word.</td></tr>
+<tr><td>Board: Approve / Send back a delivery</td><td><span class="tag out">out</span></td><td>"Delivery review" is not in the charter's F-list; a deliverable closes through its team's check-in and the receiving teams' receipts (D08, D09).</td><td>Removed.</td></tr>
+<tr><td>Board: propose a new deliverable to a team</td><td><span class="tag keep">keep (form)</span></td><td>F1: managers maintain deliverables through structured forms; D11: entry forms inside existing panels.</td><td>Becomes an Intake form on the table. Needs a service endpoint first (backend item).</td></tr>
+<tr><td>Team page: hours assigned, free to staff, people cards with the week and free hours</td><td><span class="tag keep">keep</span></td><td>F12; 25 Sep "the purpose is to show who is available"; P2 "is my capacity statement still true?"</td><td>Stays; words and colours aligned to the team sheet and D02.</td></tr>
+<tr><td>Team page: Due next, Needs you</td><td><span class="tag keep">keep</span></td><td>P2 "what do I owe" and "what did I owe after the last check-in".</td><td>Stays; rows open the deliverable sheet (check-in) and use the Inbox row (Acknowledge and Dispute).</td></tr>
+<tr><td>Team page: one department per sign-in</td><td><span class="tag missing">narrower than agreed</span></td><td>"Anyone views everything" (18 Sep); D12 a manager of two teams receives both scopes (Rahul: Search and Merchandising).</td><td>The page lives inside the workspace shell; a two-team manager gets a team switcher.</td></tr>
+<tr><td>Team page: no weekly check-in, no Dispute, no resource-plan entry</td><td><span class="tag missing">Musts lost</span></td><td>F2, F4, F14 are Musts the connected app already has (CommitmentPanel, NotificationList, Builder plans).</td><td>Reached from the page through the workspace's existing sheets and the sidebar.</td></tr>
+<tr><td>Person profile: Overview tab</td><td><span class="tag keep">duplicate</span></td><td>The workspace's person sheet already shows hours by project, free hours, offers to the PM and Record availability (P15/P17, h35).</td><td>The card opens the person sheet.</td></tr>
+<tr><td>Person profile: month calendar with PTO blocks</td><td><span class="tag defer">deferred</span></td><td>25 Sep slide 5: "PTO grid … deferred until the core is complete".</td><td>Your call (Q4): keep only as the date picker for time off, or drop.</td></tr>
+<tr><td>Person profile: 09:00–16:00 hour slots</td><td><span class="tag out">out</span></td><td>Charter: no hour-by-hour reporting; the data has no hours of the day.</td><td>Removed.</td></tr>
+<tr><td>Person profile: Reporting line tab</td><td><span class="tag keep">duplicate</span></td><td>The team sheet's org chart (D3: keep the side sheet).</td><td>The card's team link opens the team sheet.</td></tr>
+<tr><td>Add person form; "saved" animation with Replay</td><td><span class="tag keep">keep the form</span></td><td>F1; the fields match the service. The animation is decoration (N5).</td><td>One form for the product: the workspace's (it also has file import, h53). Aryan's level and hours controls are a candidate improvement to it.</td></tr>
+<tr><td>Leadership: Budget and Complete answers, dates, gates, decisions, projects</td><td><span class="tag keep">keep</span></td><td>F6; P3 §5.4; 02 §5.11 launch, milestone and gate level.</td><td>Stays, in the Overview's card pattern, one screen tall.</td></tr>
+<tr><td>Leadership: delivery pace, sparkline tiles, weekly labour, cost by level and phase</td><td><span class="tag out">beyond P3's level</span></td><td>02 §5.11: launch, milestone and gate level only; D03: the service prices by team; the chart duplicates the Overview.</td><td>Removed from the leadership page (the Overview keeps delivery pace).</td></tr>
+<tr><td>Leadership: "Approve budget" with an amount</td><td><span class="tag out">different flow</span></td><td>F14: leadership approves the program manager's roll-up; the service's budget is set by deciding that request (already wired).</td><td>Removed; the Decisions rows do it.</td></tr>
+<tr><td>Leadership: read-only timeline</td><td><span class="tag keep">ask</span></td><td>Phase level; the gates list answers the same question.</td><td>Your call (Q5).</td></tr>
+</table>
+
+<h2>3. The best way through, and the two I would not take</h2>
+<div class="rec"><strong>Recommended: one product, one shell.</strong> The three views stay, but as pages of the existing workspace rather than a second application: the sidebar, topbar, search, Inbox bell, synthetic marker and profile are the same for everyone; a team manager lands on their team page and still reaches Deliverables (filtered to their team, h03), Workload, What-if and the Inbox; leadership lands on a one-screen summary and can open the rest read-only. The Deliverables table returns with the launch-phase strip above it. The sign-in page becomes a persona door without a password. Every component is one the workspace already has (person sheet, deliverable sheet, Inbox rows, Add person form, Status, Head, Metric cards), so the "same product, one thing better" rule holds and nothing on the three views is styled twice.<br><br>Why this and not the others: it removes every out-of-scope element, restores the three lost Musts without building anything new, and makes the design-language question mostly disappear (the views inherit the shell). Estimated effort: round 8 about 24 hours of build plus screenshots; round 9 about 10 hours.</div>
+<div class="grid2">
+<div class="rec" style="border-left-color:#444"><strong>Not recommended: three doors, restyled.</strong> Keep Aryan's architecture (gateway, standalone pages with their own top bar) and align tokens, buttons and words. Cheaper by about a third, but it leaves two shells and two sets of components for the same jobs (two truths, the risk the 17 Sep evaluation named for the leadership strip), and the team manager's Musts (check-in, Dispute, resource plans) would have to be duplicated or linked out.</div>
+<div class="rec" style="border-left-color:#444"><strong>Not recommended: keep the board.</strong> Restyle the Kanban and keep it. It contradicts the charter's out-of-scope line and the approved screen 7 in the sponsors' own words; no amount of polish changes that.</div>
+</div>
+
+<h2>4. What changes where: the five screens, marked</h2>
+<p>Amber boxes mark the regions a decision or hypothesis touches; the number refers to the tables in sections 5 and 6. The pictures are of the branch as it runs today, connected to your backend on a throwaway database.</p>
+
+<h3>A · Sign-in</h3>
+<figure><img src="A-signin.png" alt="Sign-in page with four marked regions"></figure>
+<table class="legend">
+<tr><td>Q2</td><td>Keep the role choice (program manager, team manager, leadership) and the person list; rebuild the list from the workspace's "Preview as" entries (<code>App.tsx</code> 825–837: name, title, the roles the person holds).</td></tr>
+<tr><td>Q2</td><td>Remove the password field and its hint: a password imitates authentication the charter puts out of scope (SSO, security review); D11 keeps the demo switcher explicit.</td></tr>
+<tr><td>Q2</td><td>Remove the marquee of risk signals on the right (decoration; N5). The page keeps the brand, the synthetic-data line and the project's name from the data.</td></tr>
+</table>
+
+<h3>B · Deliverables (program manager)</h3>
+<figure><img src="B-board.png" alt="The Kanban board with four marked regions"></figure>
+<table class="legend">
+<tr><td>Q1</td><td>The five-column board is out of scope ("no boards and no cards moving across a screen"); the approved screen 7 returns: the table with status chips (h07), the team chip (h03), search by code and the check-in summary link (P11).</td></tr>
+<tr><td>h65</td><td>The launch-phase strip (L0 to L9, n of m, health dot, "now") is in scope: it is the reference lifecycle (04_ §2) and answers "where in the launch are we". It becomes a filter bar above the table, in the same chip style as the status chips.</td></tr>
+<tr><td>—</td><td>Approve and Send back go: "delivery review" is not in the charter; a deliverable closes through its team's check-in once every receiving team has confirmed receipt (D08, D09).</td></tr>
+<tr><td>F1</td><td>"Propose a deliverable" is in scope as a structured form (F1, D11). It needs a service endpoint for adding a deliverable to an existing project (backend item, section 7); the form then sits in the table's head like the other Intake forms, not on a board.</td></tr>
+</table>
+
+<h3>C · Team manager</h3>
+<figure><img src="C-team.png" alt="The team page with eight marked regions"></figure>
+<table class="legend">
+<tr><td>Q3</td><td>The page's own top bar becomes the workspace shell: sidebar and topbar, with search (⌘K), the Inbox bell, the synthetic marker and the profile menu. "Anyone views everything" (18 Sep): the team manager still reaches Deliverables, Workload, What-if and the Inbox from the sidebar.</td></tr>
+<tr><td>h57</td><td>A manager of two teams (Rahul: Search and Merchandising) gets a team switcher in the page head instead of one department per sign-in (D12; the data's shared managers, AM-26).</td></tr>
+<tr><td>h60</td><td>"25% load" becomes the team sheet's own words, "20h assigned of 80h · 60h free" (<code>Panels.tsx</code> 222–226, <code>M.capacity</code>), so the manager and the program manager read the same numbers in the same words.</td></tr>
+<tr><td>h55 · h58</td><td>A "Due next" row opens the deliverable sheet with the weekly check-in (F2, <code>CommitmentPanel</code>) instead of a stage dialog, and the row says what the deliverable waits on and whether that has slipped (P2's second question, 02 §4.4). "Mark delivered" goes: the stage changes through the check-in (D09).</td></tr>
+<tr><td>h56</td><td>"Needs you" uses the Inbox's notification row with Acknowledge and Dispute (F4, <code>NotificationList</code>); proposals to accept keep their Accept button.</td></tr>
+<tr><td>h54</td><td>Five availability words (Available, Partly booked, Fully booked, Over capacity, Away) become the sponsors' three (assigned, unassigned, away; 25 Sep slide 5, <code>M.personState</code>) plus the amber over-capacity flag; a fully booked person is not red (D02: exactly full is not over capacity).</td></tr>
+<tr><td>Q4</td><td>Profile opens the workspace's person sheet (hours by project, free hours, offers to the PM, Record availability); Calendar: see Q4.</td></tr>
+<tr><td>h59</td><td>Add person opens the workspace's form (<code>Intake.tsx</code> AddPersonForm: name, title, level, hours a week, plus file import); the "saved" animation and Replay go. Aryan's level and hours segmented controls are offered as a separate hypothesis on that form.</td></tr>
+</table>
+
+<h3>D · Person profile and calendar</h3>
+<figure><img src="D-calendar.png" alt="The person profile's calendar tab with four marked regions"></figure>
+<table class="legend">
+<tr><td>—</td><td>The 09:00–16:00 column is out of scope (no hour-by-hour reporting; the data has no hours of the day).</td></tr>
+<tr><td>Q4</td><td>The month calendar is the "PTO grid" the 25 Sep deck deferred. Either keep it only as the date picker for Log time off, or drop it and keep the week strip on the card and the list of periods in the person sheet.</td></tr>
+<tr><td>Q4</td><td>Log time off becomes the workspace's Record availability form (from, to, reason, share), already wired to the service and flagging planned hours in the period (D02).</td></tr>
+<tr><td>Q4</td><td>The Reporting line tab duplicates the team sheet's org chart (D3: keep the side sheet); the card's team name opens that sheet.</td></tr>
+</table>
+
+<h3>E · Leadership</h3>
+<figure><img src="E-leadership.png" alt="The leadership page with nine marked regions"></figure>
+<table class="legend">
+<tr><td>Q3</td><td>Inside the workspace shell; leadership stays read-only (02 §5; the server already refuses).</td></tr>
+<tr><td>Q5 keep</td><td>The two answers: on track against the target and the hard stop (which P3 may see, I-09) and budget under, met or over (F6; the service's words). Built from the Overview's card pattern (<code>Metric</code>, the budget card with h47's if-approved line).</td></tr>
+<tr><td>Q5 cut</td><td>Delivery pace duplicates the Overview; the four sparkline tiles repeat the two answers above.</td></tr>
+<tr><td>Q5 cut</td><td>Weekly labour is a program-manager workload question (02 §5.11: launch, milestone and gate level).</td></tr>
+<tr><td>Q5 keep</td><td>Dates and gates: launch and gate level, exactly P3's level; the gate rows use the <code>Status</code> component as the Checkpoints view does.</td></tr>
+<tr><td>Q5 cut</td><td>Cost by level and by phase is rate-table detail; the service prices by team (D03).</td></tr>
+<tr><td>Q5 keep</td><td>Projects: both projects with status and budget position (F6).</td></tr>
+<tr><td>Q5 ask</td><td>The read-only timeline: phase level, the one picture on the page, or drop it for the gates list above.</td></tr>
+<tr><td>Q5 keep</td><td>"What is being asked of leadership" (02 §5.4): the Inbox's decision rows with notes (Q10). Add P3's other question, "what changed since last time", as the check-in summary link (P11) the Overview already has.</td></tr>
+</table>
+
+<h2>5. The decisions that are yours (structure, S3)</h2>
+<table>
+<tr><th>#</th><th>Question</th><th>Recommended</th><th>Alternatives</th></tr>
+<tr><td>Q1</td><td>Deliverables</td><td>The approved table returns, with the launch-phase strip as a filter bar (h65) and the stage word in the row (h66). The board is kept only in the design lab (<code>?lab</code>) as a record of the exploration.</td><td>Board stays in the offline design build only · board stays (against the charter)</td></tr>
+<tr><td>Q2</td><td>The door</td><td>A persona door: role, then person, no password, no marquee; built from the "Preview as" list. Sign out returns to it.</td><td>Keep passwords · no door, the profile menu only (as main today)</td></tr>
+<tr><td>Q3</td><td>Where the team and leadership pages live</td><td>Inside the workspace shell as the P2 and P3 landing pages; the rest of the workspace stays reachable (18 Sep "anyone views everything").</td><td>Standalone pages as built, restyled to the tokens</td></tr>
+<tr><td>Q4</td><td>Person detail</td><td>The card opens the workspace's person sheet; Log time off is the Record availability form; the month calendar and the reporting-line tab go (deferred, duplicate).</td><td>Keep the profile dialog with the calendar, minus the hour slots</td></tr>
+<tr><td>Q5</td><td>Leadership page</td><td>One screen: on track, budget position, dates and gates, projects, decisions, "what changed"; the timeline dropped.</td><td>Keep the timeline · keep the long page restyled · no separate page: the Overview read-only for P3 (the 17 Sep evaluation's answer)</td></tr>
+</table>
+
+<h2>6. The hypotheses (Touchable; one variable each; judged live on <code>ab/r8-h&lt;id&gt;</code>)</h2>
+<table>
+<tr><th>Id</th><th>Persona</th><th>Change</th><th>Ripple pattern reused</th><th>Evidence</th><th class="num">Est. h</th></tr>
+<tr><td>h54</td><td>P2</td><td>Three availability words plus the amber over-capacity flag; full is not red</td><td><code>M.personState</code>, <code>.status</code> colours (<code>index.css</code> 754–781)</td><td>25 Sep slide 5; D02</td><td class="num">1</td></tr>
+<tr><td>h55</td><td>P2</td><td>Due next opens the deliverable sheet with the check-in; Mark delivered goes</td><td><code>CommitmentPanel</code> (<code>Panels.tsx</code> 1079)</td><td>F2 Must; D09</td><td class="num">1.5</td></tr>
+<tr><td>h56</td><td>P2</td><td>Needs you uses the Inbox notification row (Acknowledge, Dispute)</td><td><code>NotificationList</code></td><td>F4 Must</td><td class="num">1.5</td></tr>
+<tr><td>h57</td><td>P2</td><td>Team switcher for a manager of two teams</td><td>the project switcher's chip pattern in the page head</td><td>D12; AM-26</td><td class="num">2</td></tr>
+<tr><td>h58</td><td>P2</td><td>Due next row says what it waits on and whether that slipped</td><td>inline reason text (<code>.impact-row small.reason</code>, h41)</td><td>02 §4.4</td><td class="num">2</td></tr>
+<tr><td>h59</td><td>P2</td><td>Add person opens the workspace's form; no saved animation</td><td><code>Intake.tsx</code> AddPersonForm, ImportDialog (h53)</td><td>F1; N5</td><td class="num">1.5</td></tr>
+<tr><td>h60</td><td>P2</td><td>Capacity tile in the team sheet's words</td><td><code>Panels.tsx</code> 222–226, <code>M.capacity</code></td><td>same numbers, same words</td><td class="num">0.5</td></tr>
+<tr><td>h61</td><td>all</td><td>Tokens and type: <code>roles.css</code> surfaces, borders and text colours to <code>index.css</code> tokens; the 42 colours not in <code>index.css</code> out; the "workspace rules" block (grey at-risk dots, grey bell count) removed</td><td><code>index.css</code> :root 27–39; status colours</td><td>frozen palette (S1)</td><td class="num">4</td></tr>
+<tr><td>h62</td><td>P2</td><td>Aryan's level and hours segmented controls on the workspace's Add person form</td><td>the ramp-weeks segmented control (h42)</td><td>25 Sep: type as little as possible</td><td class="num">1.5</td></tr>
+<tr><td>h65</td><td>P1, P3</td><td>Launch-phase strip as a filter bar above the Deliverables table</td><td><code>.filter-chip-btn</code> (h07), <code>.status</code> dot</td><td>04_ §2 lifecycle; "where are we"</td><td class="num">3</td></tr>
+<tr><td>h66</td><td>P1</td><td>The lifecycle stage word in the table row beside the computed status</td><td>the row's <code>small</code> label</td><td>D09: stage is a stored fact, health computed</td><td class="num">1</td></tr>
+<tr><td>h67</td><td>P3</td><td>"What changed since last check-in" link on the leadership page</td><td><code>CheckinSheet</code> (P11), the Overview's link</td><td>02 §5.4</td><td class="num">1</td></tr>
+</table>
+<p>Structural builds (Q1 to Q5) are not hypotheses; they are built once you say yes, each as its own commit, and shown the same way (before and after, same person and steps, you click through).</p>
+
+<h2>7. Backend items this surfaces (not UI; for the backend workstream and decisions.md)</h2>
+<ul>
+<li>An endpoint to add a deliverable to an existing project (F1), with the owning team's acceptance (PROPOSED → ACCEPTED) under the team manager's right.</li>
+<li>Whether the connected app needs a "remove availability" endpoint (today a period is replaced, not removed; D02).</li>
+<li>Nothing for delivery review or a typed budget amount: both are out.</li>
+</ul>
+
+<h2>8. Measured, for the record</h2>
+<table>
+<tr><th>Measure</th><th><code>index.css</code></th><th><code>roles.css</code></th></tr>
+<tr><td>Lines</td><td>4,699</td><td>3,819</td></tr>
+<tr><td>Hex colour literals</td><td>485</td><td>267, of which 42 distinct values appear nowhere in <code>index.css</code> (a second surface scale #0f0f0f…#212121, pastel text tints #ffd892 #ffb4bc #9ee9c6; the violet "today" #7c6cff and the green #4fcb96 are in <code>index.css</code> already, lines 1963 and 2712)</td></tr>
+<tr><td>Distinct font sizes</td><td>26</td><td>22</td></tr>
+<tr><td><code>!important</code></td><td>32</td><td>38 (dialog and popover overrides)</td></tr>
+<tr><td>Board at 1440×900</td><td colspan="2">columns start 606 px down; about two cards visible per column; each column scrolls on its own (Accepted: 19 cards in a 676 px box)</td></tr>
+<tr><td>Leadership page height at 1440</td><td colspan="2">2,965 px (3.3 screens)</td></tr>
+</table>
+<p>Neither stylesheet is a strict system; the point of h61 is one set of values, the frozen ones, not a claim that <code>index.css</code> is tidy.</p>
+
+<p class="foot">Branch <code>codex/role-views-polish</code> at f1fd427 (merged with main, connected to the service; push pending). Screenshots from the connected app on :5188 against a throwaway database, 1 Oct 2026. Nothing in this plan has been built.</p>
+</main>
+</body>
+</html>

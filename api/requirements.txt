@@ -1,0 +1,22 @@
+# The Vercel function's Python dependencies (api/index.py): the runtime part of
+# backend/requirements.txt, at the same versions (backend/tests/test_deploy.py
+# keeps the two in step). No test tools and no uvicorn: Vercel serves the ASGI app.
+alembic==1.15.2
+annotated-types==0.8.0
+anyio==4.15.1
+certifi==2026.7.22
+click==8.5.0
+fastapi==0.115.12
+h11==0.16.0
+idna==3.20
+Mako==1.4.3
+MarkupSafe==3.0.3
+packaging==26.3
+psycopg-binary==3.2.10
+psycopg==3.2.10
+pydantic==2.11.4
+pydantic_core==2.33.2
+SQLAlchemy==2.0.40
+starlette==0.46.2
+typing-inspection==0.4.4
+typing_extensions==4.16.0

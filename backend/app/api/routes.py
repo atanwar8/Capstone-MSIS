@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import datetime as dt
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from ..db import get_session
@@ -17,6 +17,7 @@ from ..services import (admin, approvals, capacity as capacity_svc, checkins, ev
 from ..services.cost import project_cost
 from ..services.data import Data
 from ..services.rights import Actor, Forbidden, can
+from ..services import assistant as assistant_svc
 from .deps import get_actor, write
 from . import schemas as S
 
@@ -159,7 +160,7 @@ def post_plan_request(project_id: str, body: S.PlanRequest, actor: Actor = Depen
 def post_allocation(plan_id: str, body: S.AllocationIn, actor: Actor = Depends(get_actor), session: Session = Depends(get_session)):
     return write(session, plans.save_allocation, session, fresh(session), actor, plan_id, person_id=body.person_id,
                  hours_per_week=body.hours_per_week, from_date=body.from_date, to_date=body.to_date,
-                 familiarity=body.familiarity, join_date=body.join_date, note=body.note)
+                 familiarity=body.familiarity, join_date=body.join_date, note=body.note, covers_person_id=body.covers_person_id)
 
 
 @router.put("/allocations/{allocation_id}", tags=["plans"])
@@ -343,3 +344,41 @@ def post_cost_item(project_id: str, body: S.CostItemIn, actor: Actor = Depends(g
 def delete_cost_item(cost_item_id: str, actor: Actor = Depends(get_actor), session: Session = Depends(get_session)):
     write(session, admin.remove_cost_item, session, fresh(session), actor, cost_item_id)
     return {"removed": cost_item_id}
+
+
+# -- the project assistant (9 Oct 2026) ------------------------------------------------
+def _visitor_llm(base: str | None, model: str | None, key: str | None) -> dict | None:
+    """The visitor's own model settings from the request headers (bring your own
+    key, 15 Oct 2026); used for this call only, never stored or logged."""
+    try:
+        return assistant_svc.visitor_settings(base, model, key)
+    except assistant_svc.AssistantUnavailable as e:
+        raise HTTPException(status_code=422, detail=str(e))
+
+
+@router.get("/assistant/status", tags=["assistant"])
+def get_assistant_status(actor: Actor = Depends(get_actor),
+                         x_ripple_llm_base: str | None = Header(default=None),
+                         x_ripple_llm_model: str | None = Header(default=None),
+                         x_ripple_llm_key: str | None = Header(default=None)):
+    """Whether a model service is reachable with the visitor's key (headers) or the
+    server's (backend/.env); never returns the key."""
+    return assistant_svc.status(_visitor_llm(x_ripple_llm_base, x_ripple_llm_model, x_ripple_llm_key))
+
+
+@router.post("/assistant", tags=["assistant"])
+def post_assistant(body: S.AssistantIn, actor: Actor = Depends(get_actor), session: Session = Depends(get_session),
+                   x_ripple_llm_base: str | None = Header(default=None),
+                   x_ripple_llm_model: str | None = Header(default=None),
+                   x_ripple_llm_key: str | None = Header(default=None)):
+    """A program manager's question about a project, answered by the configured model
+    from the facts the app sends. Proposes only (D12): nothing is written."""
+    if not can(actor, "request_plan"):
+        raise HTTPException(status_code=403, detail="The project assistant is for the program manager")
+    if body.project_id not in Data(session).projects:
+        raise HTTPException(status_code=404, detail=f"No project {body.project_id}")
+    override = _visitor_llm(x_ripple_llm_base, x_ripple_llm_model, x_ripple_llm_key)
+    try:
+        return assistant_svc.ask(body.question, body.facts, [t.model_dump() for t in body.history], override)
+    except assistant_svc.AssistantUnavailable as e:
+        raise HTTPException(status_code=503, detail=str(e))

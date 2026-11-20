@@ -112,6 +112,20 @@ def load_skills(session: Session, data: Data) -> None:
     data._skills = out
 
 
+def _absence_block(data: Data, project_id: str, fc: dict, launch: str | None, launch_date) -> dict:
+    """19 Nov 2026 (Aryan; services/absence.py): the absences moving this forecast,
+    and go-live without them, so the screens can say why the date moved."""
+    away = [{"deliverable_id": d_id, "label": data.deliverables[d_id].planning_label, "end": iso(v["end"]), **x}
+            for d_id, v in fc.items() for x in v.get("away", [])]
+    if not away or not launch:
+        return {"absences": away, "launch_without_absences": iso(launch_date)}
+    try:
+        base = milestone_forecast(data, project_id, forecast(data, project_id, with_absences=False)).get(launch)
+    except CycleError:
+        base = None
+    return {"absences": sorted(away, key=lambda x: (x["end"], x["label"])), "launch_without_absences": iso(base)}
+
+
 def project_data(data: Data, project_id: str, actor: Actor) -> dict:
     p = data.projects[project_id]
     health = all_health(data, project_id)
@@ -209,7 +223,7 @@ def project_data(data: Data, project_id: str, actor: Actor) -> dict:
         "team_health": {t: team_health(data, t, project_id, health) for t in data.project_teams.get(project_id, [])},
         "schedule": {"launch_milestone": launch, "launch_forecast": iso(launch_date), "target": iso(target.date_value) if target else None,
                      "late": late, **({"launch_vs_target": cal.days_between(target.date_value, launch_date)} if target and launch_date else {}),
-                     "error": schedule_error},
+                     "error": schedule_error, **_absence_block(data, project_id, fc, launch, launch_date)},
         "status": {"level": status_level, "counts": counts, "total": len(health), "completion": comp,
                    "reason": (comp["reason"] if comp["complete"] else
                               f"Launch forecast {iso(launch_date)} is after the target {iso(target.date_value)}" if late else
@@ -311,6 +325,8 @@ def allocation_rows(data: Data) -> list[dict]:
 
 def build(session: Session, data: Data, actor: Actor) -> dict:
     """The whole workspace for one actor."""
+    from sqlalchemy import func, select
+    from .. import models as m
     load_skills(session, data)
     data._scope_project = {ls.launch_scope_id: ls.project_id for ls in _scopes(session)}
     projects = []
@@ -324,7 +340,11 @@ def build(session: Session, data: Data, actor: Actor) -> dict:
         projects.append(row)
     payload = {
         "meta": {"synthetic": True, "as_of": iso(data.as_of), "generated_by": "ripple-backend",
-                 "description": "Synthetic data only. No real company, team, person, system, date or metric."},
+                 "description": "Synthetic data only. No real company, team, person, system, date or metric.",
+                 # 19 Nov 2026: when the data was last seeded (the newest import run).
+                 # A manual reset (services/demo.py) seeds again, and a browser that
+                 # sees a new value forgets its own requests (ripple-ui/src/api/live.ts).
+                 "seeded_at": iso(session.scalar(select(func.max(m.ImportRun.started_at))))},
         "actor": next((x for x in personas(data) if x["person_id"] == actor.person_id), None),
         "personas": personas(data),
         "teams": team_rows(data),

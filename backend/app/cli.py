@@ -7,6 +7,9 @@ Local commands (run from backend/ with the virtual environment active):
     python -m app.cli report       # print the import report of the current database
     python -m app.cli dictionary   # print the data dictionary (tables, columns, keys) as Markdown
     python -m app.cli api-docs     # print the API reference (every endpoint) as Markdown
+    python -m app.cli reset-cloud  # put the CLOUD (Supabase) database back to the baseline (app/cloud.py)
+    python -m app.cli reset-demo [--cloud]  # the demo reset: empty and re-seed in one transaction
+                                             # (services/demo.py), locally or on the CLOUD database
 
 `reset` is the only destructive command and only touches the SQLite file named
 by RIPPLE_DATABASE_URL (default backend/var/ripple.db). Database files are never
@@ -21,7 +24,7 @@ import sys
 
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from . import config, db
 from . import models as m
@@ -178,11 +181,15 @@ def api_docs() -> str:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="python -m app.cli", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=["migrate", "seed", "reset", "report", "dictionary", "api-docs"])
+    ap.add_argument("command", choices=["migrate", "seed", "reset", "report", "dictionary", "api-docs", "reset-cloud",
+                                        "reset-demo"])
+    ap.add_argument("--yes", action="store_true", help="reset-cloud / reset-demo: do not ask for confirmation")
+    ap.add_argument("--cloud", action="store_true", help="reset-demo: the cloud database (RIPPLE_CLOUD_DATABASE_URL)")
     args = ap.parse_args(argv)
     if args.command == "migrate":
         migrate()
-        print("Schema is up to date:", config.DATABASE_URL)
+        from .cloud import mask
+        print("Schema is up to date:", mask(config.DATABASE_URL))
     elif args.command in ("seed", "reset"):
         report = reset() if args.command == "reset" else seed_database()
         if report.get("skipped"):
@@ -198,6 +205,65 @@ def main(argv=None) -> int:
         print(dictionary())
     elif args.command == "api-docs":
         sys.stdout.write(api_docs())
+    elif args.command == "reset-cloud":
+        from . import cloud
+        url = cloud.cloud_url()
+        print("This deletes every change made on the live site and restores the baseline in", cloud.mask(url))
+        if not args.yes:
+            try:
+                answer = input("Type RESET to continue: ").strip()
+            except EOFError:                     # no keyboard (a script or an agent without --yes)
+                answer = ""
+            if answer != "RESET":
+                print("Nothing changed. (Run with --yes to skip this question.)")
+                return 1
+        summary = cloud.reset_cloud(url)
+        print(json.dumps(summary, indent=2))
+        return 0 if summary["ok"] else 2
+    elif args.command == "reset-demo":
+        # 19 Nov 2026: the manual demo reset (services/demo.py). There is no button or
+        # endpoint for it: an agent or a person with the database address runs it,
+        # after a yes in the chat (docs/runbooks/reset-supabase.md).
+        import time
+        from sqlalchemy.orm import sessionmaker
+        from .cloud import cloud_url, mask
+        from .services.demo import reset_to_baseline
+        url = cloud_url() if args.cloud else config.DATABASE_URL
+        print("Reset demo: every change since the seed is removed in", mask(url))
+        if args.cloud and not args.yes:
+            try:
+                answer = input("Type RESET to continue: ").strip()
+            except EOFError:
+                answer = ""
+            if answer != "RESET":
+                print("Nothing changed. (Run with --yes to skip this question.)")
+                return 1
+        engine = db.make_engine(url)
+        started = time.monotonic()
+        # Row Level Security per table, before and after (Postgres only): the reset
+        # must leave it exactly as it was (on Supabase: on for all 47 tables).
+        rls_sql = ("select count(*), count(*) filter (where rowsecurity) from pg_tables "
+                   "where schemaname = 'public'")
+        rls_before = None
+        if engine.dialect.name == "postgresql":
+            from sqlalchemy import text
+            with engine.connect() as c:
+                rls_before = tuple(c.execute(text(rls_sql)).one())
+        with sessionmaker(bind=engine, expire_on_commit=False, future=True)() as s:
+            try:
+                report = reset_to_baseline(s)
+                s.commit()
+            except Exception:
+                s.rollback()
+                raise
+            projects = s.scalar(select(func.count()).select_from(m.Project))
+            out = {"projects": projects, "rows": sum(report["row_counts"].values())}
+            if rls_before is not None:
+                out["tables"], out["rls_on"] = s.execute(text(rls_sql)).one()
+        engine.dispose()
+        ok = projects == 2 and (rls_before is None or (out["tables"], out["rls_on"]) == rls_before)
+        print(json.dumps({"ok": ok, **out, "seconds": round(time.monotonic() - started, 1)}, indent=2))
+        return 0 if ok else 2
     return 0
 
 

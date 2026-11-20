@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Icon, Status } from "./App";
@@ -101,9 +101,12 @@ function pack(list, first) {
  * coloured by the deliverable's computed status, and where the owning team's
  * forecast runs past its planned end, a striped amber tail carries the
  * forecast date. Week ticks above, the phase window as the frame. Clicking a
- * lane opens that deliverable. Status is computed live (I-13).
+ * lane opens that deliverable; without `open` (the employee's read-only
+ * timeline, 7 Oct 2026) a lane is a plain row, so nothing looks clickable
+ * that is not. Status is computed live (I-13).
  */
 function PhaseLanes({ phase, p, open }: any) {
+  const Lane: any = open ? "button" : "div";
   const items = phase.items.map((c) => ({
       c,
       team: M.team(c.owner_team_id),
@@ -141,10 +144,10 @@ function PhaseLanes({ phase, p, open }: any) {
           ))}
         </div>
         {items.map(({ c, team, level, fc }) => (
-          <button
+          <Lane
             key={c.id}
-            className="tl-lane"
-            onClick={() => open(c.id)}
+            className={"tl-lane" + (open ? "" : " static")}
+            onClick={open ? () => open(c.id) : undefined}
             title={`${c.name} · ${team?.name}`}
           >
             <span className="tl-lane-name">
@@ -171,22 +174,49 @@ function PhaseLanes({ phase, p, open }: any) {
               )}
             </span>
             <Status value={level} />
-          </button>
+          </Lane>
         ))}
       </div>
     </div>
   );
 }
-export default function TimelineBoard({ p, state, update, open }: any) {
-  const [zoom, setZoomRaw] = useState(1),
+/*
+ * Role views (29 Sep 2026): a read-only viewer sees this same board.
+ * `readOnly` keeps panning, zoom and
+ * the phase lanes but turns off moving and resizing cards (P3 is read-only,
+ * foundation 02 §5) and shows the plan, not the program manager's saved
+ * layout adjustments. `compact` shortens the lanes; `initialZoom` sets the
+ * starting scale. The program manager's board is unchanged (all default).
+ * 7 Oct 2026: the employee view shows the board read-only with no `open`
+ * (see PhaseLanes); the leadership view that used it before is removed.
+ */
+export default function TimelineBoard({
+  p,
+  state,
+  update,
+  open,
+  readOnly = false,
+  compact = false,
+  initialZoom = 1,
+  // The phase whose team lanes open first (the team manager's page opens on
+  // the phase of the team's next deliverable); the current phase otherwise.
+  initialPhase = null,
+  // 9 Oct 2026: a phase handed over from the Overview's Team progress: the
+  // board scrolls to its card, opens its team lanes and outlines the card
+  // until the cursor moves (onClearHighlight).
+  highlight = null,
+  onClearHighlight = null,
+}: any) {
+  const LANE = compact ? 78 : LANE_H;
+  const [zoom, setZoomRaw] = useState(initialZoom),
     [drag, setDrag] = useState<any>(null),
-    [sel, setSel] = useState<string | null>(null),
+    [sel, setSel] = useState<string | null>(initialPhase),
     [scrollX, setScrollX] = useState(0),
     scroll = useRef<HTMLDivElement>(null),
     anchorDay = useRef<number | null>(null),
     base = useMemo(() => chunksOf(p), [p]);
   const px = BASE * zoom,
-    edits = state.timeline?.[p.id] || {},
+    edits = (!readOnly && state.timeline?.[p.id]) || {},
     committed = base.map((c) => ({
       ...c,
       ...edits[c.id],
@@ -216,6 +246,24 @@ export default function TimelineBoard({ p, state, update, open }: any) {
       });
   };
   useLayoutEffect(() => toToday(false), [p.id]);
+  useEffect(() => {
+    if (!highlight) return;
+    setSel(highlight);
+    const c = base.find((x) => x.id === highlight),
+      el = scroll.current;
+    if (c && el) {
+      el.scrollTo({ left: Math.max(0, x(c.start) - el.clientWidth * 0.3), behavior: "smooth" });
+      el.querySelector(`[data-phase="${highlight}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+    let armed = false;
+    const arm = setTimeout(() => (armed = true), 700),
+      move = () => armed && onClearHighlight?.();
+    window.addEventListener("mousemove", move);
+    return () => {
+      clearTimeout(arm);
+      window.removeEventListener("mousemove", move);
+    };
+  }, [highlight]);
   // Keep the centred date in place when zooming.
   const setZoom = (next) => {
     const el = scroll.current;
@@ -257,6 +305,12 @@ export default function TimelineBoard({ p, state, update, open }: any) {
   function grab(e, c, mode) {
     if (e.button !== 0) return;
     e.stopPropagation();
+    if (readOnly) {
+      // Read-only: a click selects the phase (its team lanes open below);
+      // nothing moves.
+      if (mode === "move") setSel(c.id);
+      return;
+    }
     const el = e.currentTarget,
       x0 = e.clientX,
       y0 = e.clientY,
@@ -277,7 +331,7 @@ export default function TimelineBoard({ p, state, update, open }: any) {
         const d = clamp(dd, M.days(c.start, t0), M.days(c.end, t1));
         start = M.addDays(c.start, d);
         end = M.addDays(c.end, d);
-        lane = clamp(lane0 + Math.round(dy / LANE_H), 0, lanes);
+        lane = clamp(lane0 + Math.round(dy / LANE), 0, lanes);
       } else if (mode === "start")
         start = M.addDays(c.start, clamp(dd, M.days(c.start, t0), len));
       else end = M.addDays(c.end, clamp(dd, -len, M.days(c.end, t1)));
@@ -305,7 +359,7 @@ export default function TimelineBoard({ p, state, update, open }: any) {
       setSel(c.id);
       return;
     }
-    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    if (readOnly || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
     e.preventDefault();
     const d = e.key === "ArrowLeft" ? -1 : 1,
       end = M.addDays(c.end, d),
@@ -327,10 +381,11 @@ export default function TimelineBoard({ p, state, update, open }: any) {
         </Button>
         <span className="tl-hint">
           <Icon name="MousePointer2" size={14} />
-          Drag the board to pan, a card to move it, or its edges to change
-          dates. Board changes don’t alter reported forecasts.
+          {readOnly
+            ? "Drag the board to pan. Click a phase to see each team’s part of it. Read-only."
+            : "Drag the board to pan, a card to move it, or its edges to change dates. Board changes don’t alter reported forecasts."}
         </span>
-        {Object.keys(edits).length > 0 && (
+        {!readOnly && Object.keys(edits).length > 0 && (
           <Button
             variant="ghost"
             size="sm"
@@ -346,7 +401,7 @@ export default function TimelineBoard({ p, state, update, open }: any) {
           </Button>
         )}
       </div>
-      <div className="tl-wrap">
+      <div className={"tl-wrap" + (compact ? " tl-compact" : "") + (readOnly ? " tl-readonly" : "")}>
         <div
           className="tl-scroll"
           ref={scroll}
@@ -356,7 +411,7 @@ export default function TimelineBoard({ p, state, update, open }: any) {
             className="tl-board"
             style={{
               width: total * px,
-              height: HEAD_H + 14 + packed.count * LANE_H + 44,
+              height: HEAD_H + 14 + packed.count * LANE + (compact ? 24 : 44),
             }}
             onPointerDown={pan}
           >
@@ -418,12 +473,14 @@ export default function TimelineBoard({ p, state, update, open }: any) {
               return (
                 <div
                   key={c.id}
+                  data-phase={c.id}
                   role="button"
                   tabIndex={0}
-                  aria-label={`${c.label} ${c.name}, ${M.fmt(c.start)} to ${M.fmt(c.end)}. Arrow keys move it a day; Shift changes its length.`}
+                  aria-label={`${c.label} ${c.name}, ${M.fmt(c.start)} to ${M.fmt(c.end)}.${readOnly ? " Enter shows its teams." : " Arrow keys move it a day; Shift changes its length."}`}
                   className={[
                     "tl-card",
                     selected?.id === c.id ? "selected" : "",
+                    highlight === c.id ? "tl-highlight" : "",
                     drag?.id === c.id ? "dragging" : "",
                     w < 190 ? "compact" : "",
                     w < 90 ? "tiny" : "",
@@ -431,7 +488,7 @@ export default function TimelineBoard({ p, state, update, open }: any) {
                   style={
                     {
                       left,
-                      top: HEAD_H + 14 + packed.lane[c.id] * LANE_H,
+                      top: HEAD_H + 14 + packed.lane[c.id] * LANE,
                       width: w,
                       "--tone": c.tone,
                     } as any
@@ -439,16 +496,24 @@ export default function TimelineBoard({ p, state, update, open }: any) {
                   onPointerDown={(e) => grab(e, c, "move")}
                   onKeyDown={(e) => onKey(e, c)}
                 >
-                  <span
-                    className="tl-handle start"
-                    onPointerDown={(e) => grab(e, c, "start")}
-                  />
-                  <span
-                    className="tl-handle end"
-                    onPointerDown={(e) => grab(e, c, "end")}
-                  />
+                  {!readOnly && (
+                    <>
+                      <span
+                        className="tl-handle start"
+                        onPointerDown={(e) => grab(e, c, "start")}
+                      />
+                      <span
+                        className="tl-handle end"
+                        onPointerDown={(e) => grab(e, c, "end")}
+                      />
+                    </>
+                  )}
                   <div className="tl-card-body" style={{ marginLeft: shift }}>
-                    <strong title={c.name}>{c.name}</strong>
+                    {/* 7 Oct 2026: the phase's workstream label (phases.js) before its name. */}
+                    <strong title={`${c.label} · ${c.name}`}>
+                      <span className="tl-card-label">{c.label}</span>
+                      {c.name}
+                    </strong>
                     <div className="tl-card-meta">
                       <Icon name="Flag" size={13} />
                       {M.fmt(c.start)} – {M.fmt(c.end)}

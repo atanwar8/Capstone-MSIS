@@ -94,6 +94,22 @@ AM-34  The five test exits gate the cutover (30 Sep 2026, decided by the data
        it: C-25.1..C-25.5 -> C-26 (DEP-0045..DEP-0049), declared, acknowledged
        and confirmed as AM-32's. No planned date moves (every test exit ends
        9 Apr, the cutover starts 19 Apr). ASM-0040 supersedes ASM-0039.
+AM-35  The calendar moves to autumn 2026 (19 Nov 2026, decided by Aryan, the
+       product owner, so a demo speaks of this autumn's dates). Every synthetic
+       date moves back 105 days (15 weeks: each date keeps its weekday, so both
+       working weeks hold): work from 28 Sep 2026, snapshot Fri 20 Nov 2026,
+       go-live Fri 8 Jan 2027. Only 2027 dates are synthetic; the 2026 dates
+       are the real dates of the source documents and do not move. Applied last,
+       after the guard rails, to the whole package (records and header), so every
+       amendment above is written in the dates it was decided in. Thanksgiving,
+       Christmas and New Year's Day now fall inside the window (company
+       calendar, D01): the 26 planned ends, checkpoints and targets that fell on
+       one move to the working day before; the effort of the two commitments
+       whose staffing lost a day is re-derived (AM-08), and the integrated QA
+       window C-25 opens on Fri 4 Dec, one day before its phase, under an
+       approved phase-window exception (APR-0051, as APR-0044 for C-14), so it
+       stays as long as the build it validates (AM-20). ASM-0041 supersedes ASM-0001 (dates disjoint from the
+       capstone's autumn) and ASM-0042 supersedes ASM-0007 (no holidays).
 
 Nothing else changes. Deterministic: no randomness; new IDs continue each
 series in a fixed order. The script refuses to write if a guard rail fails.
@@ -710,3 +726,96 @@ report = {
 }
 (MAP_DIR / 'pkg0003_upgrade_report.json').write_text(json.dumps(report, indent=1, ensure_ascii=False) + '\n')
 print(f"written {MAP_DIR / 'legacy_team_map.csv'} and {MAP_DIR / 'pkg0003_upgrade_report.json'}")
+
+# ==========================================================================
+# AM-35 — the calendar moves to autumn 2026 (19 Nov 2026, product owner).
+# Applied last: the guard rails and the report above ran on the dates every
+# earlier amendment was decided in; the shift keeps every interval and weekday.
+# ==========================================================================
+import datetime as _dtm
+AM35_DAYS = -105                                   # 15 weeks: weekdays and working weeks hold
+_ISO27 = re.compile(r'2027-\d{2}-\d{2}')            # synthetic dates only; 2026 source dates are real
+def am35_text(s_):
+    return _ISO27.sub(lambda m_: (_dtm.date.fromisoformat(m_.group(0)) + _dtm.timedelta(days=AM35_DAYS)).isoformat(), s_)
+def _am35(x):
+    """Every synthetic date, wherever it sits (fields and text), moved exactly once:
+    the structure is shifted as one serialized text, so a record shared by two
+    collections cannot be moved twice."""
+    return json.loads(am35_text(json.dumps(x)))
+src('SRC-0034', 'TEAM_DECISION', 'docs/backend-w4-w5/decisions.md', 'Calendar moved to autumn 2026, decided 19 Nov 2026', '2026-11-19',
+    "Every synthetic date moves back 15 weeks so the demo uses this autumn's dates; the data stays synthetic (AM-35)",
+    'product owner decision; not sponsor-approved')
+asm('ASM-0041', 'SCOPE', 'Synthetic launch calendar placed around the presentation: work from 28 Sep 2026, snapshot 20 Nov 2026, go-live 8 Jan 2027',
+    "Product owner, 19 Nov 2026: a demo is easier to follow in this autumn's dates; the app still labels the workspace synthetic, so the dates are not read as the engagement's own plan",
+    'All dates shift by a constant', 'ASM-0001')
+asm('ASM-0042', 'DURATION', "Thanksgiving, Christmas and New Year's Day fall inside the launch window and are company holidays (D01); a planned end, checkpoint or target that fell on one is on the working day before",
+    'The calendar moved to autumn 2026 (AM-35); the company calendar observes six holidays',
+    'Windows shift by up to two days', 'ASM-0007')
+rsr('ASSUMPTION', 'ASM-0041', 'SRC-0034'); rsr('ASSUMPTION', 'ASM-0042', 'SRC-0034')
+for x in R['record_assumptions']:
+    if x['assumption_id'] == 'ASM-0001': x['assumption_id'] = 'ASM-0041'
+    if x['assumption_id'] == 'ASM-0007': x['assumption_id'] = 'ASM-0042'
+_latest = max(_ISO27.findall(json.dumps(d)))
+d = _am35(d); R = d['records']
+_dates = re.findall(r'20\d\d-\d{2}-\d{2}', json.dumps(d))
+assert max(_dates) == am35_text(_latest) <= '2027-01-31', ('a date was not moved', max(_dates))
+assert all(sr['source_date'] < '2027' for sr in R['source_references']), 'a source date moved'
+# A plan ends before a company holiday, not on it: every planned end, window end,
+# checkpoint and target date that now falls on Thanksgiving, Christmas or New
+# Year's Day moves to the working day before (Thu 24 Dec, Thu 31 Dec, Wed 25 Nov),
+# as a planner would have written it. Starts are untouched (none falls on one).
+_HOLI = {'2026-11-26', '2026-12-25', '2027-01-01'}
+_ENDS = {'planned_end', 'effective_to', 'planned_date', 'target_resolution_date'}
+def _before(day):
+    x = _dtm.date.fromisoformat(day) - _dtm.timedelta(days=1)
+    while x.isoweekday() > 5 or x.isoformat() in _HOLI: x -= _dtm.timedelta(days=1)
+    return x.isoformat()
+am35_rolled = []
+for coll, rows in R.items():
+    for r_ in rows:
+        for k_ in _ENDS & set(r_):
+            if isinstance(r_[k_], str) and r_[k_] in _HOLI:
+                am35_rolled.append({'collection': coll, 'field': k_, 'id': next(iter(r_.values())), 'from': r_[k_], 'to': _before(r_[k_])})
+                r_[k_] = _before(r_[k_])
+# Two authored rules stay true after that move. AM-08: a commitment's effort is its
+# staffing (fraction x inclusive calendar weeks, in half person-weeks), so a commitment
+# whose staffing lost a holiday is re-derived. AM-20 (CN-0004, ratio 1.0): the integrated
+# QA window C-25 is no shorter, in weekdays, than the longest build its test exits
+# validate (C-21, 20 days); ending on Thu 31 Dec instead of New Year's Day cost it one,
+# so it opens one working day earlier, Fri 4 Dec (its test exits still start 7 Dec).
+_asg = defaultdict(list)
+for a_ in R['assignments']: _asg[a_['commitment_id']].append(a_)
+_rolled_c = {x['id'] for x in am35_rolled if x['collection'] == 'assignments'}
+am35_effort = []
+for c in R['commitments']:
+    if c['state_code'] == 'CANCELLED' or not any(a_['assignment_id'] in _rolled_c for a_ in _asg[c['commitment_id']]): continue
+    tot = sum(a_['effort_fraction'] * ((_dtm.date.fromisoformat(a_['effective_to']) - _dtm.date.fromisoformat(a_['effective_from'])).days + 1) / 7
+              for a_ in _asg[c['commitment_id']])
+    calc = round(tot * 2) / 2
+    if calc != c['planned_effort_value']:
+        am35_effort.append({'commitment_id': c['commitment_id'], 'from': c['planned_effort_value'], 'to': calc})
+        c['planned_effort_value'] = calc
+_C = {c['commitment_id']: c for c in R['commitments']}
+assert _C['CMT-0025']['planned_start'] == '2026-12-07' and _C['CMT-0025']['planned_end'] == '2026-12-31'
+_C['CMT-0025']['planned_start'] = '2026-12-04'
+am35_effort.append({'commitment_id': 'CMT-0025', 'field': 'planned_start', 'from': '2026-12-07', 'to': '2026-12-04'})
+# I-10: a window outside its phase needs an approved exception (as APR-0044 does for
+# C-14). The phase itself keeps 7 Dec, so the timeline's phase lanes do not change.
+assert not any(a_['approval_id'] == 'APR-0051' for a_ in R['approvals'])
+_apr = {k_: v_ for k_, v_ in next(a_ for a_ in R['approvals'] if a_['approval_id'] == 'APR-0044').items()}
+_apr.update(approval_id='APR-0051', target_record_id='CMT-0025', created_at='2026-11-20T17:00:00Z', as_of='2026-11-20T17:00:00Z',
+            rationale="Integrated test exit opens on Fri 4 Dec, one working day before L7, so it stays as long as the build it validates (CN-0004) now that New Year's Day falls on its last day (AM-35)")
+R['approvals'].append(_apr)
+rsr('APPROVAL', 'APR-0051', 'SRC-0034')
+R['record_sources'][-1] = _am35(R['record_sources'][-1])     # written after the shift: its stamp moves too
+am35_effort.append({'approval_id': 'APR-0051', 'kind': 'PHASE_WINDOW_EXCEPTION', 'target': 'CMT-0025'})
+for c in R['commitments']:
+    assert c['planned_start'] <= c['planned_end'] and c['planned_end'] not in _HOLI, c['commitment_id']
+DST.write_text(json.dumps(d, indent=1))
+report['calendar_shift'] = {'amendment': 'AM-35', 'days': AM35_DAYS, 'snapshot_at': d['package']['snapshot_at'],
+                            'assumptions': {'added': ['ASM-0041', 'ASM-0042'], 'superseded': {'ASM-0001': 'ASM-0041', 'ASM-0007': 'ASM-0042'}},
+                            'sources_added': ['SRC-0034'], 'off_holidays': am35_rolled, 'kept_rules': am35_effort}
+report['row_counts']['after'] = {k: len(v) for k, v in R.items()}
+report = _am35(report)
+(MAP_DIR / 'pkg0003_upgrade_report.json').write_text(json.dumps(report, indent=1, ensure_ascii=False) + '\n')
+print(f"AM-35: every synthetic date moved {AM35_DAYS} days; {len(am35_rolled)} planned dates moved off a holiday; snapshot {d['package']['snapshot_at']}; written {DST}")

@@ -20,3 +20,5 @@ dist/
 # Local environment
 .env
 .env.*
+# The example settings file has no secrets and is committed.
+!.env.example

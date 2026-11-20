@@ -1976,8 +1976,8 @@ export default function DesignLab({ me }: any) {
         .sort((a, b) => a.planned_start.localeCompare(b.planned_start))
         .findIndex((ph) => ph.id === phase?.id);
     // F08 — the person with the most concurrent deliverables this week.
-    const week0 = "2027-03-08",
-      week1 = "2027-03-12",
+    const week0 = "2026-11-23",
+      week1 = "2026-11-27",
       loads = {};
     for (const a of M.ASSIGNMENTS)
       if (a.effective_from <= week1 && a.effective_to >= week0)

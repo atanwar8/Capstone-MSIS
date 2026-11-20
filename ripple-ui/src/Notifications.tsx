@@ -32,6 +32,7 @@ import {
   Megaphone,
   ListFilter,
   CircleCheck,
+  CalendarOff,
   Plus,
 } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -67,6 +68,8 @@ const ICON = {
   decision: Megaphone,
   // ERD v2 follow-up: a plan that puts a person over capacity.
   capacity: TriangleAlert,
+  // Role views: time off a team manager logged (AVAILABILITY change).
+  availability: CalendarOff,
 };
 
 /*
@@ -101,7 +104,7 @@ export function AnswerNote({ value, onChange, label, placeholder }: any) {
   );
 }
 
-export function NotificationList({ p, state, me, update, openCommit }: any) {
+export function NotificationList({ p, state, me, update }: any) {
   const feed = useMemo(
       () => M.notificationFeed(p.data, state, p.id),
       [p.data, state.notifications, p.id],
@@ -279,15 +282,6 @@ export function NotificationList({ p, state, me, update, openCommit }: any) {
                     </Badge>
                   ) : (
                     <div className="notif-buttons">
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="notif-open"
-                        style={{ visibility: n.commitId ? "visible" : "hidden" }}
-                        onClick={() => n.commitId && openCommit(n.commitId)}
-                      >
-                        Open
-                      </Button>
                       {canAct && (
                         <Button size="sm" variant="secondary" onClick={() => act(n, "ACKNOWLEDGED")}>
                           Acknowledge

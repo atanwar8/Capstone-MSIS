@@ -2,7 +2,7 @@
  {
   "level": "PASS",
   "rule": "V-KEY-01 id pattern+prefix",
-  "detail": "2962 ids checked"
+  "detail": "2969 ids checked"
  },
  {
   "level": "PASS",
@@ -27,17 +27,17 @@
  {
   "level": "PASS",
   "rule": "V-PROV-04 synthetic_flag on every record",
-  "detail": "2962 records all true"
+  "detail": "2969 records all true"
  },
  {
   "level": "PASS",
   "rule": "V-PKG-05 nothing timestamped after snapshot (blocker B-4)",
-  "detail": "0 rows after 2027-03-05T18:00:00Z"
+  "detail": "0 rows after 2026-11-20T18:00:00Z"
  },
  {
   "level": "PASS",
   "rule": "V-PROV-01 every governed/link record cites a source",
-  "detail": "716 records covered by 786 links"
+  "detail": "718 records covered by 789 links"
  },
  {
   "level": "PASS",
@@ -52,7 +52,7 @@
  {
   "level": "PASS",
   "rule": "V-CN-07 hard-stop value leak scan (blocker B-2)",
-  "detail": "hard stop 2027-05-14 appears only on CN row + its S2-inheriting records"
+  "detail": "hard stop 2027-01-29 appears only on CN row + its S2-inheriting records"
  },
  {
   "level": "PASS",
@@ -77,12 +77,12 @@
  {
   "level": "PASS",
   "rule": "V-CN-03 hard stop >= target date",
-  "detail": "target 2027-04-23, hard stop on file"
+  "detail": "target 2027-01-08, hard stop on file"
  },
  {
   "level": "PASS",
   "rule": "V-CN-03 go-live <= target",
-  "detail": "2027-04-23"
+  "detail": "2027-01-08"
  },
  {
   "level": "PASS",
@@ -122,7 +122,7 @@
  {
   "level": "PASS",
   "rule": "V-CMT-06/I-10 windows inside phase or excepted",
-  "detail": "exceptions on file: ['CMT-0014']"
+  "detail": "exceptions on file: ['CMT-0014', 'CMT-0025']"
  },
  {
   "level": "PASS",
@@ -212,7 +212,7 @@
  {
   "level": "PASS",
   "rule": "V-ASG-03 nobody staffed beyond availability x capacity",
-  "detail": "739 resource-days checked, none over"
+  "detail": "727 resource-days checked, none over"
  },
  {
   "level": "PASS",
@@ -282,7 +282,7 @@
  {
   "level": "PASS",
   "rule": "EC-04 senior PTO + junior substitution",
-  "detail": "AV-0001 2027-03-08..2027-03-19; senior ends 2027-03-05, junior starts 2027-03-08"
+  "detail": "AV-0001 2026-11-23..2026-12-04; senior ends 2026-11-20, junior starts 2026-11-23"
  },
  {
   "level": "PASS",
@@ -292,7 +292,7 @@
  {
   "level": "PASS",
   "rule": "EC-06 manager handover mid-launch",
-  "detail": "[('RA-0006', '2027-01-11', '2027-02-21'), ('RA-0007', '2027-02-22', None)]"
+  "detail": "[('RA-0006', '2026-09-28', '2026-11-08'), ('RA-0007', '2026-11-09', None)]"
  },
  {
   "level": "PASS",
@@ -312,7 +312,7 @@
  {
   "level": "PASS",
   "rule": "EC-10 phase-window exception",
-  "detail": "exceptions: ['CMT-0014']"
+  "detail": "exceptions: ['CMT-0014', 'CMT-0025']"
  },
  {
   "level": "PASS",
@@ -327,7 +327,7 @@
  {
   "level": "PASS",
   "rule": "EC-16 gate open and overdue",
-  "detail": "G2a OPEN, planned 2027-02-26, snapshot 2027-03-05"
+  "detail": "G2a OPEN, planned 2026-11-13, snapshot 2026-11-20"
  },
  {
   "level": "PASS",

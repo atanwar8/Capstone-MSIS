@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
+import AccountMenu from "./roles/AccountMenu";
+import { ProfileCard } from "./roles/kit";
 import {
   Activity,
   ArrowDownRight,
@@ -6,6 +8,7 @@ import {
   ArrowUpRight,
   Bell,
   Boxes,
+  CalendarCheck,
   CalendarDays,
   ChartNoAxesCombined,
   Check,
@@ -13,9 +16,13 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  CalendarClock,
+  ChevronsDownUp,
+  Handshake,
   ChevronsUpDown,
   Circle,
   CircleCheck,
+  CircleHelp,
   Clock3,
   Code2,
   Database,
@@ -23,7 +30,9 @@ import {
   FileUp,
   Ellipsis,
   FileCheck2,
+  FolderKanban,
   Flag,
+  KeyRound,
   GitBranch,
   GitPullRequest,
   Image,
@@ -33,17 +42,20 @@ import {
   LayoutGrid,
   LayoutTemplate,
   LockKeyhole,
+  LogOut,
   Minus,
   MousePointer2,
   Network,
   OctagonAlert,
   Package,
   PanelLeft,
+  PanelLeftClose,
   PanelsTopLeft,
   Plus,
   Rocket,
   RotateCcw,
   Search,
+  Send,
   ShieldCheck,
   SquarePlus,
   Table2,
@@ -57,12 +69,14 @@ import {
   X,
 } from "lucide-react";
 const Icons = {
+  KeyRound,
   Activity,
   ArrowDownRight,
   ArrowRight,
   ArrowUpRight,
   Bell,
   Boxes,
+  CalendarCheck,
   CalendarDays,
   ChartNoAxesCombined,
   Check,
@@ -70,9 +84,13 @@ const Icons = {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  CalendarClock,
+  ChevronsDownUp,
+  Handshake,
   ChevronsUpDown,
   Circle,
   CircleCheck,
+  CircleHelp,
   Clock3,
   Code2,
   Database,
@@ -80,6 +98,7 @@ const Icons = {
   FileUp,
   Ellipsis,
   FileCheck2,
+  FolderKanban,
   Flag,
   GitBranch,
   GitPullRequest,
@@ -90,17 +109,20 @@ const Icons = {
   LayoutGrid,
   LayoutTemplate,
   LockKeyhole,
+  LogOut,
   Minus,
   MousePointer2,
   Network,
   OctagonAlert,
   Package,
   PanelLeft,
+  PanelLeftClose,
   PanelsTopLeft,
   Plus,
   Rocket,
   RotateCcw,
   Search,
+  Send,
   ShieldCheck,
   SquarePlus,
   Table2,
@@ -165,8 +187,6 @@ import {
   CommandGroup,
   CommandItem,
 } from "@/components/ui/command";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
 import { Toaster } from "@/components/ui/sonner";
 import { toast } from "sonner";
@@ -184,16 +204,20 @@ import { act, loadWorkspace, registerAct, savePrefs } from "./api/live";
 import { post } from "./api/client";
 import Builder, { ProjectPlans } from "./Builder";
 import { CostLineForm, CostLineRow, ImportDialog, NewTeamDialog } from "./Intake";
-import { AssumptionsCard } from "./Assumptions";
-import { TeamPanel, CommitmentPanel, ScenarioPanel } from "./Panels";
+import { TeamPanel, ScenarioPanel } from "./Panels";
 import TimelineBoard from "./TimelineBoard";
 import DesignLab from "./DesignLab";
 import { AttentionTable, ContractDetail } from "./Attention";
-import { AnswerNote, NotificationList } from "./Notifications";
-import { codeKey, isCodeQuery, matchesDeliverable } from "./search";
+import { NotificationList } from "./Notifications";
 import { CheckinSheet } from "./Checkin";
 import { TeamMap } from "./TeamMap";
 import { PersonSheet } from "./PersonSheet";
+import { BudgetRequest, WorkspaceHub } from "./Workspace";
+import { HelpDialog } from "./Help";
+import { clearRequests } from "./timeoff";
+import { clearStaffing } from "./staffing";
+import { AssistantPanel } from "./Assistant";
+import { ThemeToggle, grey, useTheme } from "./theme";
 const labels = {
   done: "Complete",
   on_plan: "On track",
@@ -204,30 +228,100 @@ const labels = {
 // h06 (A/B round 2): display order for delivery signals, most severe first.
 // A blocker stops a commitment; a risk may (02_… §4.3).
 const SIGNAL_ORDER = ["blocked", "at_risk"];
-// h24 (A/B round 5): the six project views in tab order; the index is also the
+// h24 (A/B round 5): the project views in tab order; the index is also the
 // keyboard shortcut (1–6), so the list lives in one place.
+// 7 Oct 2026: the Deliverables tab is cut, the Activity tab is replaced by an empty Assistant tab (the slot
+// where a chatbot will go), and a Budget revision tab lets the program
+// manager ask leadership for a higher or lower budget (Workspace.tsx).
 const VIEW_TABS = [
   ["overview", "Overview"],
   ["workload", "Workload"],
-  ["deliverables", "Deliverables"],
   ["timeline", "Timeline"],
   ["dependencies", "Dependencies"],
-  ["activity", "Activity"],
+  ["budget", "Budget revision"],
+  ["assistant", "Assistant"],
 ];
 // h02 (A/B round 1): display order for computed team health, most urgent first.
 // Used by the Team readiness table on the Overview so a program manager sees the
 // teams that need a conversation before the teams that do not.
 const HEALTH_ORDER = ["blocked", "at_risk", "on_plan", "done"];
+// 7 Oct 2026: the Team readiness table's phase cells. A phase reads as the
+// data names it ("L5 · Search & discovery readiness"), and a person's line
+// says whether that work is under way, still to start, or finished.
+const phaseName = (ph) => (ph ? `${ph.label} · ${ph.name}` : "No phase recorded");
+/*
+ * A phase name in Team progress is a link to the phase on the Timeline. It
+ * stops the click from also opening the row's team or person sheet.
+ */
+function PhaseLink({ phase, onOpen }: any) {
+  if (!phase) return <strong>{phaseName(phase)}</strong>;
+  return (
+    <button
+      className="phase-link"
+      title={`Show ${phase.label} on the timeline`}
+      onClick={(e) => {
+        e.stopPropagation();
+        onOpen(phase.id);
+      }}
+    >
+      {phaseName(phase)}
+    </button>
+  );
+}
+const staffWhen = (s) =>
+  s.when === "now"
+    ? `Now · until ${M.fmt(s.to)}`
+    : s.when === "next"
+      ? `Starts ${M.fmt(s.from)}`
+      : `Finished ${M.fmt(s.to)}`;
+/*
+ * A team's phase in the readiness table: the phase its people are working on
+ * now (the most common one when they differ), else the next one any of them
+ * starts, else the last one they finished. `staff` is one team's list from
+ * M.projectStaff.
+ */
+function teamPhase(staff) {
+  if (!staff?.length) return null;
+  const now = staff.filter((s) => s.when === "now");
+  if (now.length) {
+    const count = {};
+    for (const s of now) count[s.phase?.id] = (count[s.phase?.id] || 0) + 1;
+    const top = now.reduce((a, b) => (count[b.phase?.id] > count[a.phase?.id] ? b : a));
+    return { phase: top.phase, line: `${now.length} of ${staff.length} working on it now` };
+  }
+  const next = staff.filter((s) => s.when === "next").sort((a, b) => a.from.localeCompare(b.from))[0];
+  if (next) return { phase: next.phase, line: `Next · starts ${M.fmt(next.from)}` };
+  const last = [...staff].sort((a, b) => b.to.localeCompare(a.to))[0];
+  return { phase: last.phase, line: `Finished ${M.fmt(last.to)}` };
+}
 export function Icon({ name, size = 18, ...props }: any) {
   const C = Icons[name] || Icons.Circle;
   return <C size={size} strokeWidth={1.65} {...props} />;
 }
-export function Person({ name, title, small = false }: any) {
+/*
+ * 16 Oct 2026 (product owner: "this is the icon I want everywhere"): a team is
+ * drawn with its own sidebar icon (model.js team.icon), never its initial, so
+ * Search looks the same in the sidebar, Team progress, Workload, Dependencies
+ * and the map.
+ */
+export function TeamIcon({ id, size = 15, className = "" }: any) {
+  return (
+    <span className={"team-icon " + className} aria-hidden="true">
+      <Icon name={M.team(id)?.icon || "UsersRound"} size={size} />
+    </span>
+  );
+}
+// `teamId` draws the team's icon in place of the initials (a team row).
+export function Person({ name, title, small = false, teamId }: any) {
   return (
     <div className="person">
-      <Avatar className={small ? "avatar small" : "avatar"}>
-        <AvatarFallback>{M.initials(name || "?")}</AvatarFallback>
-      </Avatar>
+      {teamId != null ? (
+        <TeamIcon id={teamId} size={small ? 13 : 15} className={small ? "avatar small" : "avatar"} />
+      ) : (
+        <Avatar className={small ? "avatar small" : "avatar"}>
+          <AvatarFallback>{M.initials(name || "?")}</AvatarFallback>
+        </Avatar>
+      )}
       <span>
         <strong>{name}</strong>
         {title && <small>{title}</small>}
@@ -243,6 +337,78 @@ export function Status({ value }: any) {
     </span>
   );
 }
+/*
+ * The Overview's "Delivery pace" chart (cumulative deliverables, plan against
+ * forecast, M.effortTrend), as a component.
+ */
+function DeliveryPaceChart({ p, height }: { p: any; height: number | `${number}%` }) {
+  // 7 Oct 2026: the chart's greys follow the theme (theme.tsx grey).
+  const t = useTheme(),
+    g = (hex) => grey(hex, t);
+  return (
+    <ResponsiveContainer width="100%" height={height}>
+      <AreaChart
+        data={M.effortTrend(p)}
+        margin={{ top: 12, right: 12, left: -22, bottom: 0 }}
+      >
+        <defs>
+          <linearGradient id="area" x1="0" y1="0" x2="0" y2="1">
+            <stop
+              offset="0%"
+              stopColor={g("#fff")}
+              stopOpacity={0.1}
+            />
+            <stop
+              offset="100%"
+              stopColor={g("#fff")}
+              stopOpacity={0}
+            />
+          </linearGradient>
+        </defs>
+        <CartesianGrid stroke={g("#292929")} vertical={false} />
+        <XAxis
+          dataKey="date"
+          stroke={g("#777")}
+          tickLine={false}
+          axisLine={false}
+          minTickGap={35}
+          tick={{ fontSize: 12 }}
+          dy={10}
+        />
+        <YAxis
+          stroke={g("#777")}
+          tickLine={false}
+          axisLine={false}
+          tick={{ fontSize: 12 }}
+        />
+        <Tooltip
+          contentStyle={{
+            background: g("#202020"),
+            border: `1px solid ${g("#393939")}`,
+            borderRadius: 10,
+            color: g("#eee"),
+          }}
+        />
+        <Area
+          type="monotone"
+          dataKey="planned"
+          name="Plan"
+          stroke={g("#eee")}
+          strokeWidth={2}
+          fill="url(#area)"
+        />
+        <Area
+          type="monotone"
+          dataKey="forecast"
+          name="Forecast"
+          stroke={g("#737373")}
+          strokeWidth={2}
+          fill="transparent"
+        />
+      </AreaChart>
+    </ResponsiveContainer>
+  );
+}
 export function Head({ title, subtitle, children }: any) {
   return (
     <div className="card-head">
@@ -254,43 +420,78 @@ export function Head({ title, subtitle, children }: any) {
     </div>
   );
 }
-export function Metric({ label, value, detail, icon, extra }: any) {
+/*
+ * 16 Oct 2026 (UI polish): a headline card in the dashboard style the product
+ * owner chose (studio-admin, Apple): a small icon tile and the label, the value
+ * with an optional badge beside it (tone: ok, warn, danger), then one short
+ * detail line and an optional full-width extra (the progress bar). The long
+ * "Computed forecast … · on target" sentence became value + badge + detail.
+ */
+function Metric({ label, value, detail, icon, extra, badge, tone }: any) {
   return (
     <Card className="metric">
       <div className="metric-label">
+        <span className="metric-icon">
+          <Icon name={icon} size={14} />
+        </span>
         <span>{label}</span>
-        <Icon name={icon} />
       </div>
-      <strong>{value}</strong>
-      <div className="metric-detail">
-        <span>{detail}</span>
-        {extra}
+      <div className="metric-value">
+        <strong>{value}</strong>
+        {badge && <span className={"metric-badge " + (tone || "")}>{badge}</span>}
       </div>
+      {detail && <div className="metric-detail">{detail}</div>}
+      {extra}
     </Card>
   );
 }
-export default function App() {
-  const [state, setState] = useState<any>(M.initial),
+/*
+ * Role views (29 Sep 2026): the Gateway (roles/Gateway.tsx) renders this
+ * workspace for a signed-in program manager and passes who signed in
+ * (personaId, a USR-… id) and how to sign out. Both are optional, so the
+ * design lab (?lab) and any older entry point still render App on its own.
+ */
+export default function App({
+  personaId,
+  onSignOut,
+}: { personaId?: string; onSignOut?: () => void } = {}) {
+  const [state, setState] = useState<any>(() => {
+      const s = M.initial();
+      if (personaId) s.personaId = personaId;
+      return s;
+    }),
     [page, setPage] = useState(() =>
       // Design lab (docs/ui-review/lab): variant sheets for the wireframe
       // build, reachable only through ?lab in the URL. Not a product view.
-      new URLSearchParams(window.location.search).has("lab") ? "lab" : "projects",
+      // 7 Oct 2026: everyone else lands on the workspace hub of all projects
+      // (Workspace.tsx) and opens a project from its tile.
+      new URLSearchParams(window.location.search).has("lab") ? "lab" : "workspace",
     ),
+    // 7 Oct 2026: budget revision requests sent in this session (not
+    // persisted; no email is sent yet, see Workspace.tsx BudgetRequest).
+    [budgetRequests, setBudgetRequests] = useState<any[]>([]),
+    // 7 Oct 2026: the "How to use this tool" dialog (Help.tsx).
+    [help, setHelp] = useState(false),
+    theme = useTheme(),
+    // The phase a Team progress click hands to the Timeline tab, outlined
+    // there until the cursor moves (TimelineBoard highlight; 9 Oct 2026: the
+    // separate Phases tab is removed).
+    [phaseFocus, setPhaseFocus] = useState<string | null>(null),
     [view, setView] = useState("overview"),
     [teamId, setTeamId] = useState<any>(null),
-    [commitId, setCommitId] = useState<string | null>(null),
     [scenario, setScenario] = useState(false),
     [search, setSearch] = useState(false),
     [mobile, setMobile] = useState(false),
+    // 7 Oct 2026: the sidebar can be collapsed on a desktop screen; the
+    // choice is a per-browser convenience kept in localStorage.
+    [navCollapsed, setNavCollapsed] = useState(() => {
+      try {
+        return localStorage.getItem("ripple.nav.collapsed") === "1";
+      } catch {
+        return false;
+      }
+    }),
     [reset, setReset] = useState(false),
-    // Q10: optional notes leadership types on pending decisions, by request id.
-    [decisionNotes, setDecisionNotes] = useState<Record<string, string>>({}),
-    [filter, setFilter] = useState("all"),
-    [query, setQuery] = useState(""),
-    // h03 (A/B round 1): team filter for the Deliverables table. null means
-    // "not chosen yet", which resolves to the persona's own team for a P2 team
-    // manager and to every team for everyone else (see effectiveTeamFilter).
-    [teamFilter, setTeamFilter] = useState<string | null>(null),
     // P10: the handoff whose contract change is open in place on the
     // Dependencies tab (null = none).
     [openHandoff, setOpenHandoff] = useState<string | null>(null),
@@ -301,10 +502,24 @@ export default function App() {
     // filtered the table to (null = every team).
     [depView, setDepView] = useState("table"),
     [depTeam, setDepTeam] = useState<string | null>(null),
+    // 16 Oct 2026: Dependencies groups (one per waiting team) start collapsed.
+    [openDepGroups, setOpenDepGroups] = useState<string[]>([]),
     // P15/P17: the person whose sheet is open, and the week it reads, so a
     // Workload row opens the week on screen and an org node opens the
     // snapshot week.
-    [personSheet, setPersonSheet] = useState<any>(null);
+    [personSheet, setPersonSheet] = useState<any>(null),
+    // 7 Oct 2026: which team statuses the Team readiness table shows; every
+    // status is on until the program manager switches one off.
+    [readyFilter, setReadyFilter] = useState<string[]>(HEALTH_ORDER),
+    // 16 Oct 2026: Team progress shows teams collapsed; a team opens to its people.
+    [openTeams, setOpenTeams] = useState<string[]>([]);
+  /*
+   * Role views (29 Sep 2026): people and time off a team manager entered
+   * (state.people, state.availability) are laid over the roster before any
+   * figure below is computed, so the Workload grid, the person sheet and
+   * the capacity cards include them (model.js applyEntered).
+   */
+  M.applyEntered(state);
   const p =
       state.projects.find((p) => p.id === state.current) || state.projects[0],
     // ERD v2 personas: the person previewing, from the data's users and
@@ -312,20 +527,14 @@ export default function App() {
     me = M.personaFor(state.personaId),
     cs = p.data.commitments;
   /*
-   * h03 (A/B round 1): which team's deliverables the Deliverables table shows
-   * by default. A P2 team manager's persona id is their team id (model.js,
-   * personas: each source team's manager gets the functional team's id), so the
-   * table opens on the rows that team owns. "What is my team committed to, by
-   * when, for whom?" is P2's first question (02_… §4.4). Measured on
-   * Aneesh-branch as Priya Nair (Product Category): her four deliverables sat
-   * at rows 1, 2, 3 and 28 of 40, the last one on the third screen, and the
-   * only filter offered was status. P1 and P3 keep the full list. The chip in
-   * the table tools clears the filter; switching persona resets it; a reload
-   * restores the default because the choice is not persisted.
+   * Role views: another window (a team manager logging time off, leadership
+   * approving a budget) saves the same state; reload it when it does, so
+   * the change reaches this workspace without a refresh. The storage event
+   * only fires in the other windows. A state loaded that way is not written
+   * back (fromStorage), so two open workspaces never re-save each other's
+   * copy in a loop.
    */
-  const effectiveTeamFilter =
-    teamFilter ?? (me.view === "P2" && me.teams[0] ? me.teams[0] : "all");
-  useEffect(() => setTeamFilter(null), [me.id]);
+  const fromStorage = React.useRef(false);
   useEffect(() => {
     // Stage 3: against the backend only the viewer's layout choices are kept in
     // the browser (the facts live in the Ripple service); the offline build
@@ -338,7 +547,14 @@ export default function App() {
         draft: state.draft,
         planNote: state.planNote,
       });
-    else localStorage.setItem("ripple.react.v4", JSON.stringify(state));
+    else {
+      // Role views: a state reloaded from another window is not written back.
+      if (fromStorage.current) {
+        fromStorage.current = false;
+        return;
+      }
+      localStorage.setItem("ripple.react.v4", JSON.stringify(state));
+    }
   }, [state]);
   /*
    * Stage 3: every change to a server fact goes through act(): the API call,
@@ -377,6 +593,17 @@ export default function App() {
       toast.error(e?.message || "That person's workspace could not be loaded");
     }
   };
+  useEffect(() => {
+    const fn = (e: StorageEvent) => {
+      // Connected, the facts live in the Ripple service and the browser keeps
+      // no shared copy (src/api/live.ts), so there is nothing to reload.
+      if (M.LIVE || e.key !== "ripple.react.v4" || !e.newValue) return;
+      fromStorage.current = true;
+      setState((s) => ({ ...M.initial(), personaId: s.personaId }));
+    };
+    window.addEventListener("storage", fn);
+    return () => window.removeEventListener("storage", fn);
+  }, []);
   useEffect(() => {
     const fn = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key === "k") {
@@ -440,14 +667,26 @@ export default function App() {
     setTeamId(id);
     setMobile(false);
   };
+  useEffect(() => {
+    try {
+      localStorage.setItem("ripple.nav.collapsed", navCollapsed ? "1" : "0");
+    } catch {}
+  }, [navCollapsed]);
+  // A phase clicked in Team progress opens the Timeline with that phase's
+  // card outlined and its team lanes open (9 Oct 2026).
+  const openPhase = (id) => {
+    setPhaseFocus(id);
+    setView("timeline");
+  };
   const navigate = (v) => {
     setPage(v);
     setMobile(false);
   };
   const active = cs.filter((c) => c.state !== "CANCELLED"),
     complete = active.filter(M.done).length,
-    // h06 (A/B round 2): the signal list that feeds the Overview's Action queue
-    // (first six) and the Inbox's "Needs attention" is ordered blocked first,
+    // h06 (A/B round 2): the signal list behind the sidebar's Attention items
+    // count (7 Oct 2026: the Overview's Action queue that also read it is cut)
+    // is ordered blocked first,
     // then at risk, instead of bundle order. This mirrors the severity ranking
     // RippleLogic.attentionItems already applies (public/ripple.logic.js) and
     // the P2 distinction between a blocker and a risk (02_… §4.3). Measured on
@@ -466,8 +705,7 @@ export default function App() {
       )
       // h13 (A/B round 3): for a P2 team manager, the persona's own team's
       // signals come first, keeping the blocked-first order (h06) inside each
-      // group, so "my problems" are the first rows of the Action queue and the
-      // Inbox instead of somewhere in nine (02_… §4.2: say "I'm causing a
+      // group, so "my problems" are the first rows of the list instead of somewhere in nine (02_… §4.2: say "I'm causing a
       // problem here" once). M.editable is the ownership test the deliverable
       // sheet uses; for P1 and P3 it is always false, so their order is
       // unchanged. Measured on Aneesh-branch as Amara Diallo (Reliability):
@@ -492,6 +730,29 @@ export default function App() {
   // able to tell a derived value from an entered one (P3 trust need, 03_… §1).
   // When the forecast equals the target the line still shows — "on target" is
   // the answer P3 is looking for, not an absence of warnings.
+  /*
+   * 7 Oct 2026: the Team readiness rows. One row per team (ordered by health,
+   * h02), the people from that team who work on this project under it
+   * (M.projectStaff), and the status filter applied to the team rows.
+   */
+  const staff = M.projectStaff(p),
+    readinessTeams = [...p.teamIds]
+      .map((id) => ({ id, health: M.teamHealth(id, p.data) }))
+      .sort((a, b) => HEALTH_ORDER.indexOf(a.health) - HEALTH_ORDER.indexOf(b.health)),
+    healthCounts = readinessTeams.reduce((acc, r) => ({ ...acc, [r.health]: (acc[r.health] || 0) + 1 }), {}),
+    shownTeams = readinessTeams.filter((r) => readyFilter.includes(r.health));
+  // h85 (round 13): notifications per project for the Attention items switch,
+  // only those that name the project; recomputed when notifications change.
+  const inboxCounts = useMemo(
+    () =>
+      Object.fromEntries(
+        state.projects.map((pr) => [
+          pr.id,
+          M.notificationFeed(pr.data, state, pr.id).filter((n) => !M.LIVE || n.projectId === pr.id).length,
+        ]),
+      ),
+    [state.projects, state.notifications],
+  );
   const forecast = M.launchForecast(p),
     launchForecastLine = forecast
       ? `Computed forecast ${M.fmt(forecast.date)} · ${
@@ -502,21 +763,6 @@ export default function App() {
               : `${-forecast.days} day${forecast.days === -1 ? "" : "s"} early`
         }`
       : `${M.days(M.SNAPSHOT, p.target)} days from snapshot`;
-  // h07 (A/B round 3): counts per computed status for the Deliverables filter
-  // chips, taken over the rows the team chip and the search already allow, so
-  // each count is exactly what clicking that chip will show. Computed live
-  // from RippleLogic.commitmentStatus (I-13).
-  const statusPool = cs.filter(
-      (c) =>
-        (effectiveTeamFilter === "all" ||
-          c.owner_team_id === effectiveTeamFilter) &&
-        matchesDeliverable(c, query, M.team(c.owner_team_id)?.name),
-    ),
-    statusCounts = statusPool.reduce((acc, c) => {
-      const level = M.status(c, p.data).level;
-      acc[level] = (acc[level] || 0) + 1;
-      return acc;
-    }, {});
   /*
    * h12 (A/B round 3): the Dependencies table grouped by the team that waits,
    * that is the owner of the downstream deliverable, in the sidebar's team
@@ -549,37 +795,6 @@ export default function App() {
     if (byTeam.other) ordered.push(["other", "Other", byTeam.other]);
     return ordered;
   })();
-  // h03: the Deliverables rows after the team, status and search filters, in
-  // one place so the table body and its empty state cannot disagree. Team
-  // first; the status filter is unchanged.
-  // 29 Sep 2026 (Aneesh's request): the search also finds a deliverable by its
-  // code, typed loosely ("C-5", "c16"), through the rule in src/search.js that
-  // the ⌘K palette shares; a code query never slips into another number.
-  const visibleDeliverables = cs.filter(
-    (c) =>
-      (effectiveTeamFilter === "all" ||
-        c.owner_team_id === effectiveTeamFilter) &&
-      (filter === "all" || M.status(c, p.data).level === filter) &&
-      matchesDeliverable(c, query, M.team(c.owner_team_id)?.name),
-  );
-  /*
-   * When the search finds nothing, say why and offer the next step (Nielsen
-   * #9, help users recover). A team manager's list opens on their own team
-   * (h03), so a code of another team's deliverable ("C-05" for the Search
-   * manager) would otherwise read as "no match": the message names the
-   * deliverables the filters hide and one click shows them. A code that does
-   * not exist gets the range of codes this project uses.
-   */
-  const hiddenByFilters = visibleDeliverables.length
-      ? []
-      : cs.filter((c) => matchesDeliverable(c, query, M.team(c.owner_team_id)?.name)),
-    codeRange = (() => {
-      const labels = cs
-        .map((c) => String(c.label || ""))
-        .filter(Boolean)
-        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-      return labels.length ? `${labels[0]} to ${labels[labels.length - 1]}` : "";
-    })();
   // h10 (A/B round 2): computed health per team for the sidebar dot. Only teams
   // that own work in the current project get a dot; a team with nothing to
   // deliver here has no health to show. M.teamHealth rolls up
@@ -613,10 +828,6 @@ export default function App() {
             {
               project: exported,
               allocations: state.allocations,
-              decisions:
-                !M.can(me, "see_cost")
-                  ? []
-                  : state.decisions.filter((d) => d.projectId === p.id),
             },
             null,
             2,
@@ -648,7 +859,15 @@ export default function App() {
           */}
           Ripple<small>Synthetic workspace</small>
         </span>
-        <Icon name="ChevronsUpDown" size={15} />
+        {/* 7 Oct 2026: collapses the sidebar (desktop); the top bar's panel button opens it again. */}
+        <button
+          className="nav-collapse"
+          aria-label="Collapse sidebar"
+          title="Collapse sidebar"
+          onClick={() => setNavCollapsed(true)}
+        >
+          <Icon name="PanelLeftClose" size={16} />
+        </button>
       </div>
       <button className="search-button" onClick={() => setSearch(true)}>
         <Icon name="Search" size={17} />
@@ -656,12 +875,13 @@ export default function App() {
         <kbd>⌘ K</kbd>
       </button>
       <div className="nav-group">
+        {/* 7 Oct 2026: the workspace hub of all projects replaces "Current projects"; a project opens from its tile or from the list below. */}
         <button
-          className={page === "projects" ? "nav-item active" : "nav-item"}
-          onClick={() => navigate("projects")}
+          className={page === "workspace" ? "nav-item active" : "nav-item"}
+          onClick={() => navigate("workspace")}
         >
-          <Icon name="PanelsTopLeft" />
-          Current projects<span className="count">{state.projects.length}</span>
+          <Icon name="LayoutGrid" />
+          All projects<span className="count">{state.projects.length}</span>
         </button>
         <button
           className={page === "builder" ? "nav-item active" : "nav-item"}
@@ -682,11 +902,9 @@ export default function App() {
           onClick={() => navigate("inbox")}
         >
           <Icon name="Inbox" />
-          Inbox
-          <span className="count">
-            {risks.length +
-              state.decisions.filter((d) => d.state === "Pending").length}
-          </span>
+          {/* 7 Oct 2026: the Inbox page is renamed "Attention items"; the page id stays "inbox". */}
+          Attention items
+          <span className="count">{risks.length}</span>
         </button>
       </div>
       <div className="sidebar-label">
@@ -753,10 +971,13 @@ export default function App() {
         ))}
       </div>
       <div className="sidebar-bottom">
-        <div className="demo-note">
-          <i />
-          Demo workspace · Mar 5, 2027
-        </div>
+        {/* 7 Oct 2026: a help link, as on most websites: pages, tabs and shortcuts. */}
+        <button className="help-link" onClick={() => setHelp(true)}>
+          <Icon name="CircleHelp" size={14} />
+          How to use this tool
+        </button>
+        {/* 19 Nov 2026 (product owner): the "Demo workspace · Mar 5, 2027" line is removed. */}
+        {!onSignOut && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button className="profile">
@@ -797,17 +1018,35 @@ export default function App() {
               </DropdownMenuItem>
             ))}
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => setReset(true)}>
-              <Icon name="RotateCcw" />
-              Reset demo changes
-            </DropdownMenuItem>
+            {/*
+              19 Nov 2026 (product owner): connected to the service there is no
+              reset in the app, so nobody on the live site can wipe a demo in
+              progress. The demo is reset manually (python -m app.cli reset-demo
+              --cloud, docs/runbooks/reset-supabase.md), and each browser forgets
+              its own requests by itself afterwards (src/api/live.ts). The offline
+              design build keeps its own browser-only reset.
+            */}
+            {!M.LIVE && (
+              <DropdownMenuItem onSelect={() => setReset(true)}>
+                <Icon name="RotateCcw" />
+                Reset demo
+              </DropdownMenuItem>
+            )}
+            {onSignOut && (
+              <DropdownMenuItem onSelect={onSignOut}>
+                <Icon name="LogOut" />
+                Sign out
+              </DropdownMenuItem>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
+        )}
+
       </div>
     </>
   );
   return (
-    <div className="app-shell">
+    <div className={"app-shell" + (navCollapsed ? " nav-collapsed" : "")}>
       <aside className="sidebar">{nav}</aside>
       <main className="main">
         <header className="topbar">
@@ -816,7 +1055,12 @@ export default function App() {
             variant="ghost"
             size="icon"
             aria-label="Open navigation"
-            onClick={() => setMobile(true)}
+            title="Open navigation"
+            // On a phone the navigation slides in; on a wider screen this
+            // button only shows while the sidebar is collapsed, and docks it again.
+            onClick={() =>
+              window.matchMedia("(max-width: 800px)").matches ? setMobile(true) : setNavCollapsed(false)
+            }
           >
             <Icon name="PanelLeft" />
           </Button>
@@ -825,20 +1069,20 @@ export default function App() {
           <strong>
             {page === "lab"
               ? "Design lab"
+              : page === "workspace"
+              ? "All projects"
               : page === "builder"
               ? "New project"
               : page === "capacity"
                 ? "People & capacity"
                 : page === "inbox"
-                  ? "Inbox"
+                  ? "Attention items"
                   : // h49: the project the page shows, not "Launch workspace" on every project.
                     p?.name || "Project"}
           </strong>
           <div className="topbar-right">
-            <span className="snapshot-label">
-              <span className="long">Synthetic demo data</span>
-              <span className="short">Synthetic data</span>
-            </span>
+            <ThemeToggle />
+            {/* 19 Nov 2026: the "Synthetic demo data" label is removed (product owner; AGENTS.md amended). */}
             <Button
               variant="ghost"
               size="icon"
@@ -861,11 +1105,32 @@ export default function App() {
               <Icon name="Bell" />
               {bellCount > 0 && <span className="bell-count">{bellCount}</span>}
             </Button>
+            {onSignOut && <AccountMenu me={me}>
+              <ProfileCard
+                name={me.name}
+                title={me.title}
+                place="Program workspace"
+                tags={["Program manager"]}
+                stats={[
+                  { label: "Projects", value: state.projects.length },
+                  { label: "Teams", value: M.teams.length },
+                ]}
+                onSignOut={onSignOut}
+              />
+              {/* 19 Nov 2026: no reset in the connected app (see the persona menu above). */}
+              {!M.LIVE && (
+                <div className="rv-account-utilities">
+                  <button className="rv-btn ghost" onClick={() => setReset(true)}><Icon name="RotateCcw" size={15} />Reset demo</button>
+                </div>
+              )}
+            </AccountMenu>}
           </div>
         </header>
         <div className="content">
           {page === "lab" ? (
             <DesignLab p={p} state={state} me={me} />
+          ) : page === "workspace" ? (
+            <WorkspaceHub projects={state.projects} onOpen={choose} onBuild={() => navigate("builder")} />
           ) : page === "builder" ? (
             <Builder
               me={me}
@@ -935,12 +1200,8 @@ export default function App() {
             <>
               <div className="page-heading">
                 <div className="heading-copy">
-                  <div className="eyebrow">WORKSPACE</div>
                   <h1>People & capacity</h1>
-                  <p>
-                    A clear view of your teams, their work, and room for what’s
-                    next.
-                  </p>
+                  <p>Each team's people and their weekly hours.</p>
                 </div>
                 <div className="heading-actions">
                   <NewTeamDialog me={me} />
@@ -999,178 +1260,52 @@ export default function App() {
           ) : page === "inbox" ? (
             <>
               <div className="page-heading">
-                <div>
-                  <div className="eyebrow">WORKSPACE</div>
-                  <h1>Inbox</h1>
-                  <p>Decisions and updates that need a closer look.</p>
-                </div>
+                {/*
+                  7 Oct 2026: a status view. The decision requests and their
+                  approve / decline controls are removed; budget changes go
+                  through a project's Budget revision tab.
+                */}
+                <h1>Attention items</h1>
                 <Badge variant="secondary">
                   {risks.length} delivery signals
                 </Badge>
               </div>
-              <Card className="inbox-card">
-                <Head
-                  title="Decision requests"
-                  subtitle="Scenario approvals stay within this demo."
-                />
-                {state.decisions.length ? (
-                  state.decisions.map((d) => (
-                    <div className="inbox-row" key={d.id}>
-                      <div className="action-icon">
-                        <Icon name="GitPullRequest" />
-                      </div>
-                      <div className="grow">
-                        <strong>{d.name}</strong>
-                        {/*
-                          P19: a resource plan sent by the program manager
-                          reads as what leadership is approving — the rolled-up
-                          labour, the teams that are in, and the note the
-                          program manager wrote. A scenario support request
-                          keeps the cost wording and P2's if-approved total.
-                        */}
-                        {/*
-                          c6-03 (slice 6, 19 Sep 2026): the cost fragment is
-                          for the program manager and leadership; a team
-                          manager reads who asked and, for a support request,
-                          the hours behind it (engineer sponsor, 18 Sep,
-                          30:04-30:30).
-                        */}
-                        <p>
-                          {d.kind === "plan"
-                            ? `${d.person}${
-                                M.can(me, "see_cost")
-                                  ? ` · ${M.money(d.cost)} ${M.LIVE ? "forecast total" : "indicative labour"}`
-                                  : ""
-                              }${d.teams?.length ? ` · ${d.teams.join(" · ")}` : ""}`
-                            : !M.can(me, "see_cost")
-                              ? `${d.person}${
-                                  d.hours
-                                    ? ` · ${d.hours}h / week over ${d.weeks} week${d.weeks === 1 ? "" : "s"}`
-                                    : ""
-                                }`
-                              : (() => {
-                                  /*
-                                    h47 (intuitiveness pass, 29 Sep 2026): leadership
-                                    decides here, away from the budget card, so the
-                                    if-approved total is read against the approved
-                                    budget (decision A; the server's cost block,
-                                    p.data.cost.approved_budget), not on its own.
-                                    Over the budget reads in the text amber.
-                                  */
-                                  const total = M.budget(p, state) + d.cost,
-                                    approved = M.LIVE ? p.data.cost?.approved_budget : null;
-                                  return (
-                                    <>
-                                      {d.person} · {M.money(d.cost)} estimated additional cost
-                                      {d.state === "Pending" && d.projectId === p.id && (
-                                        <>
-                                          {" "}· if approved {M.money(total)}
-                                          {approved != null &&
-                                            (total > approved ? (
-                                              <span className="amber">
-                                                , {M.money(total - approved)} over the {M.money(approved)} budget
-                                              </span>
-                                            ) : (
-                                              `, within the ${M.money(approved)} budget`
-                                            ))}
-                                        </>
-                                      )}
-                                    </>
-                                  );
-                                })()}
-                        </p>
-                        {d.kind === "plan" && d.note && (
-                          <p className="decision-note">“{d.note}”</p>
-                        )}
-                        {/*
-                          Q10 (Aneesh, 28 Sep 2026): leadership may add a note
-                          to Decline or Approve; the server keeps it with the
-                          decision and sends it to whoever asked. One click
-                          still decides without one. The note stays visible on
-                          the decided row.
-                        */}
-                        {M.LIVE && M.can(me, "approve_budget") && d.state === "Pending" && (
-                          <AnswerNote
-                            value={decisionNotes[d.id]}
-                            onChange={(v) => setDecisionNotes({ ...decisionNotes, [d.id]: v })}
-                            label="Add a note"
-                            placeholder={`Optional; sent to ${d.person || "the requester"} with your decision`}
-                          />
-                        )}
-                        {d.decisionNote && (
-                          <p className="decision-note">
-                            {d.state}: “{d.decisionNote}”
-                          </p>
-                        )}
-                      </div>
-                      <Badge variant="secondary">{d.state}</Badge>
-                      {M.can(me, "approve_budget") && d.state === "Pending" && (
-                        <>
-                          <Button
-                            variant="outline"
-                            onClick={() =>
-                              M.LIVE
-                                ? act(
-                                    () =>
-                                      post(`/decisions/${d.id}`, {
-                                        outcome: "REJECTED",
-                                        note: (decisionNotes[d.id] || "").trim() || null,
-                                      }),
-                                    "Decision declined",
-                                  )
-                                : update(
-                                (s) => {
-                                  const x = s.decisions.find((y) => y.id === d.id);
-                                  x.state = "Declined";
-                                  // ERD v2, step 4: who decided, and when,
-                                  // on the record itself.
-                                  x.decided_by = me.id;
-                                  x.decided_at = new Date().toISOString();
-                                },
-                                "Decision declined",
-                              )
-                            }
-                          >
-                            Decline
-                          </Button>
-                          <Button
-                            onClick={() =>
-                              M.LIVE
-                                ? act(
-                                    () =>
-                                      post(`/decisions/${d.id}`, {
-                                        outcome: "APPROVED",
-                                        note: (decisionNotes[d.id] || "").trim() || null,
-                                      }),
-                                    "Decision approved",
-                                  )
-                                : update(
-                                (s) => {
-                                  const x = s.decisions.find((y) => y.id === d.id);
-                                  x.state = "Approved";
-                                  x.decided_by = me.id;
-                                  x.decided_at = new Date().toISOString();
-                                },
-                                "Decision approved",
-                              )
-                            }
-                          >
-                            Approve
-                          </Button>
-                        </>
-                      )}
-                    </div>
-                  ))
-                ) : (
-                  <div className="empty-inline">
-                    No pending decisions. Run a what-if scenario to prepare one.
-                  </div>
-                )}
-              </Card>
+              {/*
+                h85 (A/B round 13, 19 Nov 2026; D12, notifications): which project this page shows,
+                switched in place. The page reads the current project (the last
+                one opened), so after building "PHP security patch" the program
+                manager signed back in to an empty page while the clash she came
+                for sat under Product launch (rehearsal of the 19 Nov demo
+                script). Each project shows how many notifications it holds
+                (M.notificationFeed, the list below); choosing one keeps this
+                page open. Nothing is stored beyond the current project.
+              */}
+              {state.projects.length > 1 && (
+                <ToggleGroup
+                  type="single"
+                  size="sm"
+                  value={p.id}
+                  onValueChange={(v) => v && update((s) => (s.current = v), null)}
+                  aria-label="Project shown"
+                  className="status-filter inbox-projects"
+                >
+                  {state.projects.map((pr) => {
+                    // Counted for this project only (a workspace-wide notice
+                    // would otherwise count once per project).
+                    const n = inboxCounts[pr.id] || 0;
+                    return (
+                      <ToggleGroupItem key={pr.id} value={pr.id} aria-label={`${pr.name}: ${n} notifications`}>
+                        <span>{pr.name}</span>
+                        <span className="sf-count">{n}</span>
+                      </ToggleGroupItem>
+                    );
+                  })}
+                </ToggleGroup>
+              )}
               <Card className="inbox-card">
                 <Head
                   title="Notifications"
-                  subtitle="Routed by rule: affected managers always; the program manager when a gate, a contract or a gate-feeding forecast moves, or a dispute or escalation is raised; leadership for decisions."
+                  subtitle="Routed by rule: affected managers always; the program manager when a gate, a contract or a gate-feeding forecast moves, or a dispute or escalation is raised."
                 />
                 {/*
                   P20 (wireframe build, 17 Sep 2026): the impact notification
@@ -1183,13 +1318,11 @@ export default function App() {
                   state={state}
                   me={me}
                   update={update}
-                  openCommit={setCommitId}
                 />
               </Card>
               <Card>
                 <Head
                   title="Needs attention"
-                  subtitle={`${p.name} · blockers, escalations, disputes, contracts, gates, risks and acknowledgements`}
                 />
                 {/*
                   P10 (wireframe build, 17 Sep 2026; review R-09): the list of
@@ -1198,36 +1331,28 @@ export default function App() {
                   dispute, the overdue gate and the qualified approval that
                   RippleLogic.attentionItems already computed are finally
                   shown, with a type filter (design-lab pick F01 C). The
-                  Overview's Action queue and the sidebar count still use the
-                  deliverable-level `risks` list above.
+                  sidebar count still uses the deliverable-level `risks` list
+                  above.
                 */}
                 <AttentionTable
                   p={p}
                   me={me}
                   update={update}
-                  openCommit={setCommitId}
                 />
               </Card>
             </>
           ) : (
             <>
               <div className="page-heading">
+                {/*
+                  7 Oct 2026: the "SYNTHETIC WORKSPACE / CROSS-FUNCTIONAL
+                  LAUNCH" eyebrow is removed as filler; the top bar's
+                  "Synthetic demo data" marker stays on every screen.
+                */}
                 <div className="heading-copy">
-                  <div className="eyebrow">
-                    <span className="project-symbol">
-                      <Icon name="Layers" size={13} />
-                    </span>
-                    {/* h49: the workspace, then this project's own kind (the server's project.kind). */}
-                    SYNTHETIC WORKSPACE /{" "}
-                    {p.kind === "IMPROVEMENT"
-                      ? "IMPROVEMENT PROJECT"
-                      : p.kind === "PRODUCT_LAUNCH" || p.isBaseline
-                        ? "CROSS-FUNCTIONAL LAUNCH"
-                        : "PROJECT"}
-                  </div>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <button className="title-button">
+                      <button className="title-button" title={p.description || undefined}>
                         <h1>{p.name}</h1>
                         <Icon name="ChevronDown" size={20} />
                       </button>
@@ -1243,150 +1368,203 @@ export default function App() {
                       ))}
                     </DropdownMenuContent>
                   </DropdownMenu>
-                  <p>{p.description}</p>
+                  {/* 16 Oct 2026: the description paragraph is removed (product owner: "remove and make it look cleaner"); it is the title's tooltip. */}
+                  <div className="heading-actions">
+                    <Button variant="outline" onClick={exportData}>
+                      <Icon name="Download" />
+                      Export
+                    </Button>
+                    <Button onClick={() => setScenario(true)}>
+                      <Icon name="GitBranch" />
+                      What-if scenario
+                    </Button>
+                  </div>
                 </div>
-                <div className="heading-actions">
-                  <Button variant="outline" onClick={exportData}>
-                    <Icon name="Download" />
-                    Export
-                  </Button>
-                  <Button onClick={() => setScenario(true)}>
-                    <Icon name="GitBranch" />
-                    What-if scenario
-                  </Button>
+                {/*
+                  7 Oct 2026: the headline cards sit to the right of the title,
+                  compact, instead of filling a full-width row under the tabs.
+                  The "Project scope" card (Family F → Channel W, a data code)
+                  is removed; the target, progress and owner cards remain.
+                */}
+                <div className="header-metrics">
+                  {/*
+                    h01 (A/B round 1): the detail line under the launch target now
+                    carries the computed launch forecast instead of "N days from
+                    snapshot". It is the one line on the landing view that answers
+                    P3's "on track or not?" and P1's "does the plan still land?".
+                    The value comes from M.launchForecast (RippleImpact.schedule over
+                    the bundle's dependencies); it compares to the communicated
+                    target only and never reads the privileged hard stop (I-09).
+                    Falls back to the previous text if the schedule cannot run.
+                  */}
+                  <Metric
+                    label="Launch target"
+                    value={M.fmt(p.target) + ", " + p.target.slice(0, 4)}
+                    badge={forecast ? (forecast.days === 0 ? "On target" : forecast.days > 0 ? `${forecast.days}d late` : `${-forecast.days}d early`) : null}
+                    tone={forecast ? (forecast.days > 0 ? "danger" : "ok") : ""}
+                    detail={
+                      forecast
+                        ? `Forecast ${M.fmt(forecast.date)}` +
+                          // 19 Nov 2026: why it moved, when an absence moved it (M.launchForecast).
+                          (forecast.away?.length && forecast.withoutAbsences < forecast.date
+                            ? ` · ${forecast.away.join(", ")} away, was ${M.fmt(forecast.withoutAbsences)}`
+                            : "")
+                        : launchForecastLine
+                    }
+                    icon="CalendarDays"
+                  />
+                  {/*
+                    P1 (wireframe build, 17 Sep 2026): the deck proposed a second
+                    leadership strip under these cards. The 17 Sep evaluation
+                    folded it in instead: the counts leadership came for go in
+                    the detail line of the card that already carries progress,
+                    the labour figure keeps its own card with the pending
+                    decision (P2), and "what changed" is a link on the readiness
+                    card (P11). No strip, and no hard stop on the landing view
+                    (Aneesh, 16 Sep). Counts are computed live from
+                    RippleLogic.commitmentStatus (I-13).
+                  */}
+                  <Metric
+                    label="Delivery progress"
+                    value={`${progress}%`}
+                    badge={`${complete} / ${active.length}`}
+                    detail={
+                      signalCounts.blocked || signalCounts.at_risk ? (
+                        <span className="metric-flags">
+                          {signalCounts.blocked > 0 && (
+                            <span className="metric-flag blocked">
+                              <i />
+                              {signalCounts.blocked} blocked
+                            </span>
+                          )}
+                          {signalCounts.at_risk > 0 && (
+                            <span className="metric-flag at_risk">
+                              <i />
+                              {signalCounts.at_risk} at risk
+                            </span>
+                          )}
+                        </span>
+                      ) : (
+                        "None flagged"
+                      )
+                    }
+                    icon="ChartNoAxesCombined"
+                    extra={<Progress className="metric-bar" value={progress} />}
+                  />
+                  <Metric label="Project owner" value={p.owner} detail="Program manager" icon="UserRound" />
                 </div>
               </div>
               <div className="view-bar">
                 <Tabs value={view} onValueChange={setView}>
                   <TabsList variant="line">
-                    {VIEW_TABS.map(([id, label], i) => (
+                    {/* 7 Oct 2026: the 1–6 number chips are removed from the tabs; the keys still switch tabs. */}
+                    {VIEW_TABS.map(([id, label]) => (
                       <TabsTrigger key={id} value={id}>
                         {label}
-                        <kbd aria-hidden="true">{i + 1}</kbd>
                       </TabsTrigger>
                     ))}
                   </TabsList>
                 </Tabs>
-                <div className="collaborators">
-                  <Button
-                    variant="outline"
-                    size="icon-sm"
-                    aria-label="Add project"
-                    onClick={() => setPage("builder")}
-                  >
-                    <Icon name="Plus" />
-                  </Button>
-                  {p.teamIds.slice(0, 3).map((id) => (
-                    <Avatar
-                      key={id}
-                      className="avatar small"
-                      title={M.team(id)?.manager}
-                    >
-                      <AvatarFallback>
-                        {M.initials(M.team(id)?.manager || "?")}
-                      </AvatarFallback>
-                    </Avatar>
-                  ))}
-                  <span className="avatar-more">
-                    +{Math.max(0, p.teamIds.length - 3)}
-                  </span>
-                </div>
-              </div>
-              <div className="metrics">
-                <Metric
-                  label="Project scope"
-                  value={p.subtitle.split(" · ")[0]}
-                  detail={`${p.teamIds.length} teams · ${active.length} deliverables`}
-                  icon="Layers"
-                />
                 {/*
-                  h01 (A/B round 1): the detail line under the launch target now
-                  carries the computed launch forecast instead of "N days from
-                  snapshot". It is the one line on the landing view that answers
-                  P3's "on track or not?" and P1's "does the plan still land?".
-                  The value comes from M.launchForecast (RippleImpact.schedule over
-                  the bundle's dependencies); it compares to the communicated
-                  target only and never reads the privileged hard stop (I-09).
-                  Falls back to the previous text if the schedule cannot run.
+                  7 Oct 2026: the "Add project" plus and the team-manager
+                  initials beside the tabs are removed; new projects start
+                  from the sidebar or the workspace page.
                 */}
-                <Metric
-                  label="Launch target"
-                  value={M.fmt(p.target) + ", " + p.target.slice(0, 4)}
-                  detail={launchForecastLine}
-                  icon="CalendarDays"
-                  extra={<Badge variant="secondary">Target</Badge>}
-                />
-                {/*
-                  P1 (wireframe build, 17 Sep 2026): the deck proposed a second
-                  leadership strip under these cards. The 17 Sep evaluation
-                  folded it in instead: the counts leadership came for go in
-                  the detail line of the card that already carries progress,
-                  the labour figure keeps its own card with the pending
-                  decision (P2), and "what changed" is a link on the readiness
-                  card (P11). No strip, and no hard stop on the landing view
-                  (Aneesh, 16 Sep). Counts are computed live from
-                  RippleLogic.commitmentStatus (I-13).
-                */}
-                <Metric
-                  label="Delivery progress"
-                  value={`${progress}%`}
-                  detail={
-                    signalCounts.blocked || signalCounts.at_risk
-                      ? `${complete} of ${active.length} complete · ${[
-                          signalCounts.blocked && `${signalCounts.blocked} blocked`,
-                          signalCounts.at_risk && `${signalCounts.at_risk} at risk`,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}`
-                      : `${complete} of ${active.length} complete · none flagged`
-                  }
-                  icon="ChartNoAxesCombined"
-                  extra={
-                    <span className="mini-progress">
-                      <Progress value={progress} />
-                    </span>
-                  }
-                />
-                <Metric
-                  label="Project owner"
-                  value={p.owner}
-                  detail="Cross-functional delivery"
-                  icon="UserRound"
-                  extra={
-                    <Avatar className="avatar small">
-                      <AvatarFallback>{M.initials(p.owner)}</AvatarFallback>
-                    </Avatar>
-                  }
-                />
               </div>
               {view === "overview" && (
                 <div className="dashboard-grid">
                   <Card className="readiness">
+                    {/*
+                      7 Oct 2026: each team is one row with the people from
+                      that team who work on this project listed under it
+                      (M.projectStaff), so a team with several people shows
+                      once. A Phase column says what part of the project each
+                      person, and the team as a whole, is on now. The status
+                      toggles in the head hide or show teams by computed
+                      health; every status is on by default.
+                    */}
+                    {/*
+                      16 Oct 2026 (product owner's notes): the sentence under the
+                      title becomes a compact summary of how many teams are on
+                      the project (and how many people), the status toggles
+                      become Kibo-style status chips (dot, label, count; the
+                      blocked dot pulses while something is blocked), and teams
+                      start collapsed with Expand all beside the chips.
+                    */}
                     <Head
-                      title="Team readiness"
-                      subtitle="Delivery health across your launch teams"
+                      title="Team progress"
+                      subtitle={
+                        <span className="team-summary">
+                          <span className="team-stack" aria-hidden="true">
+                            {p.teamIds.slice(0, 4).map((id) => (
+                              <TeamIcon key={id} id={id} size={11} />
+                            ))}
+                          </span>
+                          <span>
+                            <b>{p.teamIds.length}</b> teams active
+                          </span>
+                          <span className="dot-sep" />
+                          <span>
+                            <b>{Object.values(staff).reduce((n: number, l: any) => n + l.length, 0) as number}</b> people staffed
+                          </span>
+                        </span>
+                      }
                     >
-                      <Badge variant="secondary">
-                        {p.teamIds.length} teams
-                      </Badge>
+                      <div className="readiness-tools">
+                        <button
+                          className="text-action"
+                          onClick={() => setOpenTeams(openTeams.length ? [] : shownTeams.map((r) => r.id))}
+                        >
+                          <Icon name={openTeams.length ? "ChevronsDownUp" : "ChevronsUpDown"} size={14} />
+                          {openTeams.length ? "Collapse all" : "Expand all"}
+                        </button>
+                        {/*
+                          16 Oct 2026: the chips count teams by their rolled-up
+                          health (M.teamHealth): a team is Complete only when
+                          every one of its deliverables is, so the launch can
+                          have 14 complete deliverables and 0 complete teams.
+                          The "Teams" label and the tooltips say so.
+                        */}
+                        <span className="chip-label">Teams</span>
+                        <ToggleGroup
+                          type="multiple"
+                          size="sm"
+                          value={readyFilter}
+                          onValueChange={setReadyFilter}
+                          aria-label="Show teams by status"
+                          className="status-filter"
+                        >
+                          {HEALTH_ORDER.map((h) => (
+                            <ToggleGroupItem
+                              key={h}
+                              value={h}
+                              aria-label={`${labels[h]}: ${healthCounts[h] || 0} teams`}
+                              title={
+                                h === "done"
+                                  ? "Teams whose every deliverable is complete"
+                                  : h === "on_plan"
+                                    ? "Teams with nothing blocked or at risk"
+                                    : `Teams with at least one deliverable ${labels[h].toLowerCase()}`
+                              }
+                            >
+                              <i className={"sf-dot " + h} />
+                              <span>{labels[h]}</span>
+                              <span className="sf-count">{healthCounts[h] || 0}</span>
+                            </ToggleGroupItem>
+                          ))}
+                        </ToggleGroup>
+                      </div>
                     </Head>
                     <Table>
                       <TableHeader>
                         <TableRow>
-                          <TableHead>Team / lead</TableHead>
+                          <TableHead>Team / people</TableHead>
                           <TableHead className="readiness-progress">
                             Progress
                           </TableHead>
-                          {/*
-                            h20 (A/B round 4): "Work" was the one column label in
-                            this table a reader had to infer (it is the count of
-                            the team's deliverables in this launch, the same
-                            items the Deliverables tab lists). Refactoring UI:
-                            label only where the value is ambiguous, and then
-                            with the word the rest of the product uses.
-                          */}
-                          <TableHead>Deliverables</TableHead>
+                          {/* 7 Oct 2026: the Deliverables count column is removed. */}
                           <TableHead>Status</TableHead>
+                          <TableHead>Phase</TableHead>
                           <TableHead />
                         </TableRow>
                       </TableHeader>
@@ -1398,42 +1576,43 @@ export default function App() {
                           model.js. Health comes from M.teamHealth, which rolls up
                           RippleLogic.commitmentStatus over the team's live
                           commitments, so the order follows the data and is never
-                          stored (invariant I-13). Measured on the Mar 5 snapshot
-                          at 1440 × 900: 4 of 14 rows fit above the fold and 4 of
-                          the 6 flagged teams sat below it, with Product Data, the
-                          team feeding the overdue gate, last at row 14. P1 opens
-                          this table to find which team is slipping (02_… §3.4).
-                          The sort is stable, so teams with equal health keep the
-                          order they had before.
+                          stored (invariant I-13). P1 opens this table to find
+                          which team is slipping (02_… §3.4). The sort is stable,
+                          so teams with equal health keep their order.
                         */}
-                        {[...p.teamIds]
-                          .map((id) => ({ id, health: M.teamHealth(id, p.data) }))
-                          .sort(
-                            (a, b) =>
-                              HEALTH_ORDER.indexOf(a.health) -
-                              HEALTH_ORDER.indexOf(b.health),
-                          )
-                          .map(({ id, health }) => {
+                        {shownTeams.flatMap(({ id, health }) => {
                           const t = M.team(id),
-                            items = active.filter(
-                              (c) => c.owner_team_id === id,
-                            ),
+                            items = active.filter((c) => c.owner_team_id === id),
                             pc = Math.round(
                               items.reduce((s, c) => s + M.pct(c), 0) /
                                 Math.max(1, items.length),
-                            );
-                          return (
+                            ),
+                            people = staff[id] || [],
+                            tp = teamPhase(people);
+                          const open = openTeams.includes(id),
+                            toggle = () => setOpenTeams(open ? openTeams.filter((x) => x !== id) : [...openTeams, id]);
+                          return [
                             <TableRow
                               key={id}
-                              onClick={() => showTeam(id)}
-                              className="clickable"
+                              onClick={toggle}
+                              className={"clickable readiness-team" + (open ? " open" : "")}
                             >
                               <TableCell>
                                 <button
-                                  className="team-cell"
-                                  onClick={() => showTeam(id)}
+                                  className="team-cell team-toggle"
+                                  aria-expanded={open}
+                                  aria-label={`${open ? "Hide" : "Show"} ${t.name}'s people`}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    toggle();
+                                  }}
                                 >
-                                  <Person name={t.name} title={t.manager} />
+                                  <Icon name="ChevronRight" size={14} className="disclosure" />
+                                  <Person
+                                    name={t.name}
+                                    teamId={id}
+                                    title={`${t.manager} · ${people.length} ${people.length === 1 ? "person" : "people"} on this project`}
+                                  />
                                 </button>
                               </TableCell>
                               <TableCell>
@@ -1454,25 +1633,112 @@ export default function App() {
                                   }
                                 />
                               </TableCell>
-                              <TableCell className="muted">
-                                {items.length}
+                              <TableCell>
+                                {/*
+                                  h79 (round 13): a Blocked or At-risk team says
+                                  why under its pill, from the computed status
+                                  of the deliverable that gives it that health
+                                  (M.teamReason, the same reason the deliverable
+                                  sheet shows), so the program manager reads the
+                                  cause without opening the team. The full text
+                                  is in the tooltip when two lines cut it.
+                                */}
+                                {(() => {
+                                  const why = M.teamReason(id, p.data);
+                                  return why ? (
+                                    <span className="phase-cell status-why">
+                                      <Status value={health} />
+                                      <small title={`${why.label} ${why.name}: ${why.text}`}>
+                                        {why.label} · {why.text}
+                                        {why.more > 0 ? ` · +${why.more} more` : ""}
+                                      </small>
+                                    </span>
+                                  ) : (
+                                    <Status value={health} />
+                                  );
+                                })()}
                               </TableCell>
                               <TableCell>
-                                <Status value={health} />
+                                {tp ? (
+                                  <span className="phase-cell">
+                                    <PhaseLink phase={tp.phase} onOpen={openPhase} />
+                                    <small>{tp.line}</small>
+                                  </span>
+                                ) : (
+                                  <span className="muted">No one staffed</span>
+                                )}
                               </TableCell>
                               <TableCell>
-                                <Icon name="ChevronRight" size={15} />
+                                <button
+                                  className="row-open"
+                                  aria-label={`Open ${t.name}`}
+                                  title={`Open ${t.name}`}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    showTeam(id);
+                                  }}
+                                >
+                                  <Icon name="ArrowUpRight" size={15} />
+                                </button>
                               </TableCell>
-                            </TableRow>
-                          );
+                            </TableRow>,
+                            /*
+                              The team's people on this project, each with the
+                              deliverable they work on now (or next, or last),
+                              its computed status and its phase. A row opens
+                              the person sheet, as a Workload row does.
+                            */
+                            ...(open ? people : []).map((s) => (
+                              <TableRow
+                                key={id + ":" + s.person.id}
+                                onClick={() => setPersonSheet({ person: s.person })}
+                                className="clickable readiness-person"
+                              >
+                                <TableCell>
+                                  <Person name={s.person.name} title={s.person.title} small />
+                                </TableCell>
+                                <TableCell>
+                                  <span className="phase-cell">
+                                    <small>{s.when === "done" ? "Last worked on" : s.when === "next" ? "Up next" : "Working on"}</small>
+                                    <strong>
+                                      {s.commitment
+                                        ? `${s.commitment.label} · ${s.commitment.name}`
+                                        : "No deliverable of the team in this period"}
+                                    </strong>
+                                  </span>
+                                </TableCell>
+                                <TableCell>
+                                  {s.commitment && <Status value={M.status(s.commitment, p.data).level} />}
+                                </TableCell>
+                                <TableCell>
+                                  <span className="phase-cell">
+                                    <PhaseLink phase={s.phase} onOpen={openPhase} />
+                                    <small>{staffWhen(s)}</small>
+                                  </span>
+                                </TableCell>
+                                <TableCell>
+                                  <Icon name="ChevronRight" size={15} />
+                                </TableCell>
+                              </TableRow>
+                            )),
+                          ];
                         })}
+                        {!shownTeams.length && (
+                          <TableRow>
+                            <TableCell colSpan={5}>
+                              <div className="empty-inline">
+                                No teams with the selected statuses.
+                                <button className="text-action" onClick={() => setReadyFilter(HEALTH_ORDER)}>
+                                  Show all teams
+                                </button>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        )}
                       </TableBody>
                     </Table>
-                    <div className="card-foot">
-                      <span>
-                        <i className="live-dot" />
-                        Computed from team updates
-                      </span>
+                    <div className="card-foot end">
+                      {/* 19 Nov 2026 (product owner): "Computed from team updates" is removed; the link sits right (.card-foot.end). */}
                       {/*
                         P11 (wireframe build, 17 Sep 2026): the link to the
                         check-in summary. The 17 Sep evaluation kept the
@@ -1489,76 +1755,6 @@ export default function App() {
                       </button>
                     </div>
                   </Card>
-                  <div className="right-stack">
-                    <Card className="action-queue">
-                      <Head
-                        title="Action queue"
-                        subtitle={`${risks.length} delivery signals to review`}
-                      >
-                        <Icon name="Ellipsis" />
-                      </Head>
-                      {risks.slice(0, 6).map((c) => (
-                        <div className="action-row" key={c.id}>
-                          <div className="action-icon">
-                            <Icon
-                              name={
-                                M.status(c, p.data).level === "blocked"
-                                  ? "OctagonAlert"
-                                  : "Clock3"
-                              }
-                            />
-                          </div>
-                          <div>
-                            <strong>{c.name}</strong>
-                            {/*
-                              h14 (A/B round 3): the computed status word and
-                              dot beside the team name, as the Inbox row already
-                              shows for the same list. Before, the Action queue
-                              encoded severity only in its icon (octagon for
-                              blocked, clock for at risk), so a reader had to
-                              decode two icons that the Inbox spells out
-                              (Nielsen #4, consistency; #6, recognition over
-                              recall). Level only, computed live (I-13); the
-                              reason stays in the sheet (review R-03).
-                            */}
-                            <p className="action-meta">
-                              {M.team(c.owner_team_id)?.name}
-                              <Status value={M.status(c, p.data).level} />
-                            </p>
-                          </div>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setCommitId(c.id)}
-                          >
-                            Review
-                          </Button>
-                        </div>
-                      ))}
-                      {!risks.length && (
-                        <div className="empty-inline">
-                          <Icon name="CheckCheck" />
-                          No open delivery signals.
-                        </div>
-                      )}
-                      <div className="card-foot">
-                        <span>Based on the Mar 5 snapshot</span>
-                        {/*
-                          h15 (A/B round 4): the card shows the first six signals
-                          of a longer list; the way to the rest was a 17 × 17 px
-                          arrow with no count. This text link says how many there
-                          are and where they live, the same construction as the
-                          "View deliverables" link on the Team readiness card
-                          (Nielsen #6, recognition over recall). risks.length is
-                          computed live from RippleLogic (I-13).
-                        */}
-                        <button onClick={() => setPage("inbox")}>
-                          View all {risks.length} in Inbox
-                          <Icon name="ArrowRight" size={14} />
-                        </button>
-                      </div>
-                    </Card>
-                  </div>
                   <Card className="delivery-chart">
                     <Head
                       title="Delivery pace"
@@ -1575,67 +1771,10 @@ export default function App() {
                         </span>
                       </div>
                     </Head>
-                    <ResponsiveContainer width="100%" height={260}>
-                      <AreaChart
-                        data={M.effortTrend(p)}
-                        margin={{ top: 12, right: 12, left: -22, bottom: 0 }}
-                      >
-                        <defs>
-                          <linearGradient id="area" x1="0" y1="0" x2="0" y2="1">
-                            <stop
-                              offset="0%"
-                              stopColor="#fff"
-                              stopOpacity={0.1}
-                            />
-                            <stop
-                              offset="100%"
-                              stopColor="#fff"
-                              stopOpacity={0}
-                            />
-                          </linearGradient>
-                        </defs>
-                        <CartesianGrid stroke="#292929" vertical={false} />
-                        <XAxis
-                          dataKey="date"
-                          stroke="#777"
-                          tickLine={false}
-                          axisLine={false}
-                          minTickGap={35}
-                          tick={{ fontSize: 12 }}
-                          dy={10}
-                        />
-                        <YAxis
-                          stroke="#777"
-                          tickLine={false}
-                          axisLine={false}
-                          tick={{ fontSize: 12 }}
-                        />
-                        <Tooltip
-                          contentStyle={{
-                            background: "#202020",
-                            border: "1px solid #393939",
-                            borderRadius: 10,
-                            color: "#eee",
-                          }}
-                        />
-                        <Area
-                          type="monotone"
-                          dataKey="planned"
-                          name="Plan"
-                          stroke="#eee"
-                          strokeWidth={2}
-                          fill="url(#area)"
-                        />
-                        <Area
-                          type="monotone"
-                          dataKey="forecast"
-                          name="Forecast"
-                          stroke="#737373"
-                          strokeWidth={2}
-                          fill="transparent"
-                        />
-                      </AreaChart>
-                    </ResponsiveContainer>
+                    {/* 16 Oct 2026: the chart fills the card, so Delivery pace and the budget card stand the same height. */}
+                    <div className="chart-fill">
+                      <DeliveryPaceChart p={p} height="100%" />
+                    </div>
                     <div className="card-foot">
                       <span>Schedule forecast, not actual throughput</span>
                       <span>{active.length} deliverables</span>
@@ -1643,8 +1782,8 @@ export default function App() {
                   </Card>
                   <Card className="budget-card">
                     {/*
-                      c6-01 (slice 6, 19 Sep 2026): the labour figure and the
-                      cost of pending decisions are for the program manager
+                      c6-01 (slice 6, 19 Sep 2026): the labour figure is for
+                      the program manager
                       and leadership. On the 18 Sep sync the engineer sponsor
                       said budgeting means nothing to the teams (30:04-30:30)
                       and that budget belongs with the program or portfolio
@@ -1764,36 +1903,6 @@ export default function App() {
                         ) : (
                           <p>Based on planned allocations and demo role rates.</p>
                         )}
-                        {/*
-                          P2 (wireframe build, 17 Sep 2026): the budget impact of
-                          the decisions waiting in the Inbox, inside the card that
-                          already carries the labour figure instead of a second
-                          panel over the readiness table. Each pending decision
-                          carries the cost the What-if sheet estimated (hours ×
-                          rate × weeks); "If approved" is the labour figure plus
-                          that sum. P3 approves in the Inbox, where the same
-                          figure is repeated on the row (sponsors, 11 Sep).
-                        */}
-                        {(() => {
-                          const pending = state.decisions.filter(
-                              (d) => d.projectId === p.id && d.state === "Pending",
-                            ),
-                            extra = pending.reduce((sum, d) => sum + (d.cost || 0), 0);
-                          return pending.length ? (
-                            <>
-                              <div className="budget-line">
-                                <span>
-                                  Pending decision{pending.length === 1 ? "" : "s"} ({pending.length})
-                                </span>
-                                <strong className="amber">+{M.money(extra)}</strong>
-                              </div>
-                              <div className="budget-line">
-                                <span>If approved</span>
-                                <strong>{M.money(M.budget(p, state) + extra)}</strong>
-                              </div>
-                            </>
-                          ) : null;
-                        })()}
                       </>
                     )}
                     <div className="budget-line">
@@ -1839,176 +1948,14 @@ export default function App() {
                   openPerson={(person, week) => setPersonSheet({ person, week })}
                 />
               )}
-              {view === "deliverables" && (
-                <Card className="deliverables">
-                  <Head
-                    title="Deliverables"
-                    subtitle="The commitments that move this launch forward"
-                  >
-                    <div className="table-tools">
-                      {/* P11: the same check-in summary, from the table P1 runs the check-in on. */}
-                      <button
-                        type="button"
-                        className="filter-chip-btn"
-                        onClick={() => setCheckin(true)}
-                      >
-                        <Icon name="CalendarDays" size={14} />
-                        Check-in summary
-                        <small>{checkinCount}</small>
-                      </button>
-                      {/*
-                        h03: the active team filter as a clearable chip, so a
-                        P2 reader can see why the list is short and widen it in
-                        one click (Nielsen #1, visibility of system status).
-                      */}
-                      {effectiveTeamFilter !== "all" && (
-                        <Badge variant="secondary" className="filter-chip">
-                          {M.team(effectiveTeamFilter)?.name}
-                          <button
-                            type="button"
-                            aria-label="Show all teams"
-                            onClick={() => setTeamFilter("all")}
-                          >
-                            <Icon name="X" size={12} />
-                          </button>
-                        </Badge>
-                      )}
-                      <div className="input-search">
-                        <Icon name="Search" size={16} />
-                        <Input
-                          aria-label="Search deliverables by name, code or team"
-                          placeholder="Name, code or team…"
-                          value={query}
-                          onChange={(e) => setQuery(e.target.value)}
-                        />
-                      </div>
-                      {/*
-                        h07 (A/B round 3): the status filter is a row of chips
-                        with live counts instead of a dropdown, the filter-bar
-                        pattern from the Linear reference file. One click reaches
-                        a status (the dropdown needed open + pick), and the
-                        counts answer "how many are at risk?" before anything is
-                        clicked (Hick's law: the choices are visible). Measured on
-                        Aneesh-branch: 9 flagged of 40. Same five options as the
-                        dropdown it replaces; the team chip (h03) and the search
-                        are unchanged.
-                      */}
-                      <div
-                        className="filter-chips"
-                        role="group"
-                        aria-label="Filter deliverables by status"
-                      >
-                        {[
-                          ["all", "All"],
-                          ["at_risk", "At risk"],
-                          ["blocked", "Blocked"],
-                          ["on_plan", "On track"],
-                          ["done", "Complete"],
-                        ].map(([key, label]) => (
-                          <button
-                            key={key}
-                            type="button"
-                            className={
-                              "filter-chip-btn" + (filter === key ? " active" : "")
-                            }
-                            aria-pressed={filter === key}
-                            onClick={() => setFilter(key)}
-                          >
-                            {label}
-                            <small>
-                              {key === "all"
-                                ? statusPool.length
-                                : statusCounts[key] || 0}
-                            </small>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </Head>
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Deliverable</TableHead>
-                        <TableHead>Team</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>Progress</TableHead>
-                        <TableHead>Forecast</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {visibleDeliverables.map((c) => (
-                          <TableRow
-                            key={c.id}
-                            className="clickable"
-                            onClick={() => setCommitId(c.id)}
-                          >
-                            <TableCell>
-                              <button
-                                className="deliverable-name"
-                                onClick={() => setCommitId(c.id)}
-                              >
-                                <small>{c.label}</small>
-                                <strong>{c.name}</strong>
-                              </button>
-                            </TableCell>
-                            <TableCell>
-                              {M.team(c.owner_team_id)?.name}
-                            </TableCell>
-                            <TableCell>
-                              <Status value={M.status(c, p.data).level} />
-                            </TableCell>
-                            <TableCell>
-                              <div className="table-progress">
-                                <Progress value={M.pct(c)} />
-                                <span>{M.pct(c)}%</span>
-                              </div>
-                            </TableCell>
-                            <TableCell>
-                              {M.fmt(
-                                c.latest_update?.forecast || c.planned_end,
-                              )}
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                    </TableBody>
-                  </Table>
-                  {!visibleDeliverables.length && (
-                    <div className="empty-inline">
-                      {hiddenByFilters.length ? (
-                        <>
-                          {!query.trim()
-                            ? "Nothing matches the filters above."
-                            : hiddenByFilters.length === 1
-                              ? `${hiddenByFilters[0].label} ${hiddenByFilters[0].name} is hidden by the filters above.`
-                              : `${hiddenByFilters.length} matching deliverables are hidden by the filters above.`}{" "}
-                          <button
-                            type="button"
-                            className="text-action"
-                            onClick={() => {
-                              setTeamFilter("all");
-                              setFilter("all");
-                            }}
-                          >
-                            {!query.trim() ? "Show all" : hiddenByFilters.length === 1 ? "Show it" : "Show them"}
-                            <Icon name="ArrowRight" size={14} />
-                          </button>
-                        </>
-                      ) : isCodeQuery(query) ? (
-                        `No deliverable ${query.trim().toUpperCase()} in this project${codeRange ? `; codes run ${codeRange}` : ""}.`
-                      ) : (
-                        "No deliverables match your search."
-                      )}
-                    </div>
-                  )}
-                </Card>
-              )}
               {view === "timeline" && (
                 <Timeline
                   p={p}
-                  open={setCommitId}
                   state={state}
                   update={update}
                   me={me}
+                  highlight={phaseFocus}
+                  onClearHighlight={() => setPhaseFocus(null)}
                 />
               )}
               {view === "dependencies" && (
@@ -2067,11 +2014,19 @@ export default function App() {
                       }}
                     />
                   ) : (
-                  <Table>
+                  <Table className="dep-table">
                     <TableHeader>
                       <TableRow>
                         <TableHead>Upstream deliverable</TableHead>
-                        <TableHead />
+                        <TableHead className="dep-flow-head">
+                          <button
+                            className="text-action"
+                            onClick={() => setOpenDepGroups(openDepGroups.length ? [] : depGroups.map(([id]) => id))}
+                          >
+                            <Icon name={openDepGroups.length ? "ChevronsDownUp" : "ChevronsUpDown"} size={13} />
+                            {openDepGroups.length ? "Collapse all" : "Expand all"}
+                          </button>
+                        </TableHead>
                         <TableHead>Downstream deliverable</TableHead>
                         <TableHead>Relationship</TableHead>
                         <TableHead>Handoff</TableHead>
@@ -2083,13 +2038,59 @@ export default function App() {
                         5"), then that team's dependency rows, unchanged. The
                         header uses the sheet-eyebrow grey; no new colour.
                       */}
-                      {depGroups.flatMap(([teamId, teamName, deps]) => [
-                        <TableRow key={"group-" + teamId} className="group-row">
+                      {/*
+                        16 Oct 2026 (product owner's notes): each waiting team is
+                        a collapsible group, closed until selected, with a summary
+                        of its links (how many upstreams are blocked or at risk,
+                        how many handoffs are agreed). Filtering from the map
+                        opens that team's group.
+                      */}
+                      {depGroups.flatMap(([teamId, teamName, deps]) => {
+                        const open = openDepGroups.includes(teamId) || !!depTeam,
+                          toggle = () =>
+                            setOpenDepGroups(open ? openDepGroups.filter((x) => x !== teamId) : [...openDepGroups, teamId]),
+                          ups = deps.map((d) => cs.find((c) => c.id === d.predecessor)).filter(Boolean),
+                          upBlocked = ups.filter((c) => M.status(c, p.data).level === "blocked").length,
+                          upRisk = ups.filter((c) => M.status(c, p.data).level === "at_risk").length,
+                          agreed = deps.filter((d) => /AGREED|ACCEPTED|DELIVERED|RECEIVED/.test(M.latestHandoff(p.data, d.id)?.state || "")).length;
+                        return [
+                        <TableRow key={"group-" + teamId} className={"group-row dep-group clickable" + (open ? " open" : "")} onClick={toggle}>
                           <TableCell colSpan={5}>
-                            {teamName} · waits on {deps.length}
+                            <div className="dep-group-head">
+                              <button
+                                className="team-toggle"
+                                aria-expanded={open}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  toggle();
+                                }}
+                              >
+                                <Icon name="ChevronRight" size={14} className="disclosure" />
+                                <TeamIcon id={teamId} size={13} className="dep-team-avatar" />
+                                <strong>{teamName}</strong>
+                                <span className="muted">waits on {deps.length}</span>
+                              </button>
+                              <span className="dep-group-stats">
+                                {upBlocked > 0 && (
+                                  <span className="metric-flag blocked">
+                                    <i />
+                                    {upBlocked} blocked
+                                  </span>
+                                )}
+                                {upRisk > 0 && (
+                                  <span className="metric-flag at_risk">
+                                    <i />
+                                    {upRisk} at risk
+                                  </span>
+                                )}
+                                <span className="dep-agreed">
+                                  {agreed} of {deps.length} agreed
+                                </span>
+                              </span>
+                            </div>
                           </TableCell>
                         </TableRow>,
-                        ...deps.map((d) => {
+                        ...(open ? deps : []).map((d) => {
                         const a = cs.find((c) => c.id === d.predecessor),
                           b = cs.find((c) => c.id === d.successor),
                           h = M.latestHandoff(p.data, d.id);
@@ -2109,10 +2110,7 @@ export default function App() {
                                 P1's "who owes what" (03_… §1). Level only; the
                                 reason text stays in the sheet (review R-03).
                               */}
-                              <button
-                                className="text-link"
-                                onClick={() => setCommitId(a.id)}
-                              >
+                              <span className="dep-end">
                                 {a?.name}
                                 <small className="dep-meta">
                                   {M.team(a?.owner_team_id)?.name}
@@ -2120,16 +2118,30 @@ export default function App() {
                                     <Status value={M.status(a, p.data).level} />
                                   )}
                                 </small>
-                              </button>
+                              </span>
                             </TableCell>
                             <TableCell>
-                              <Icon name="ArrowRight" size={16} />
-                            </TableCell>
-                            <TableCell>
-                              <button
-                                className="text-link"
-                                onClick={() => setCommitId(b.id)}
+                              {/*
+                                16 Oct 2026: the plain arrow becomes a flow
+                                connector: the dot takes the upstream's status
+                                colour, the line is solid once the handoff is
+                                agreed and dashed while it is not.
+                              */}
+                              <span
+                                className={
+                                  "dep-flow " +
+                                  (a ? M.status(a, p.data).level : "") +
+                                  (/AGREED|ACCEPTED|DELIVERED|RECEIVED/.test(h?.state || "") ? " agreed" : "")
+                                }
+                                aria-hidden="true"
                               >
+                                <i />
+                                <span />
+                                <Icon name="ChevronRight" size={13} />
+                              </span>
+                            </TableCell>
+                            <TableCell>
+                              <span className="dep-end">
                                 {b?.name}
                                 <small className="dep-meta">
                                   {M.team(b?.owner_team_id)?.name}
@@ -2137,14 +2149,13 @@ export default function App() {
                                     <Status value={M.status(b, p.data).level} />
                                   )}
                                 </small>
-                              </button>
+                              </span>
                             </TableCell>
                             <TableCell>
-                              <Badge variant="secondary">
-                                {d.schedule_bearing
-                                  ? "Schedule"
-                                  : "Informational"}
-                              </Badge>
+                              <span className="dep-kind">
+                                <Icon name={d.schedule_bearing ? "CalendarClock" : "Info"} size={13} />
+                                {d.schedule_bearing ? "Schedule" : "Informational"}
+                              </span>
                             </TableCell>
                             <TableCell>
                               {/*
@@ -2166,8 +2177,13 @@ export default function App() {
                                   Review required
                                   <Icon name="ChevronDown" size={13} />
                                 </button>
+                              ) : h?.state ? (
+                                <span className={"handoff-pill" + (/AGREED|ACCEPTED|DELIVERED|RECEIVED/.test(h.state) ? " ok" : "")}>
+                                  {/AGREED|ACCEPTED|DELIVERED|RECEIVED/.test(h.state) && <Icon name="Check" size={12} />}
+                                  {h.state.charAt(0) + h.state.slice(1).toLowerCase().replaceAll("_", " ")}
+                                </span>
                               ) : (
-                                h?.state?.replaceAll("_", " ") || "—"
+                                <span className="muted">No handoff yet</span>
                               )}
                             </TableCell>
                           </TableRow>
@@ -2179,7 +2195,6 @@ export default function App() {
                                   p={p}
                                   me={me}
                                   update={update}
-                                  openCommit={setCommitId}
                                 />
                               </TableCell>
                             </TableRow>
@@ -2187,7 +2202,8 @@ export default function App() {
                           </React.Fragment>
                         );
                         }),
-                      ])}
+                      ];
+                      })}
                     </TableBody>
                   </Table>
                   )}
@@ -2198,49 +2214,21 @@ export default function App() {
                   )}
                 </Card>
               )}
-              {view === "activity" && (
-                <Card>
-                  <Head
-                    title="Project activity"
-                    subtitle="A shared record of updates and decisions"
-                  />
-                  {state.activity
-                    .filter((a) => a.projectId === p.id)
-                    .map((a) => (
-                      <div className="inbox-row" key={a.id}>
-                        <Avatar className="avatar">
-                          <AvatarFallback>
-                            {M.initials(a.person)}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div>
-                          <strong>{a.text}</strong>
-                          <p>
-                            {a.person} · {new Date(a.at).toLocaleString()}
-                          </p>
-                        </div>
-                      </div>
-                    ))}
-                  {!state.activity.some((a) => a.projectId === p.id) && (
-                    <div className="empty-state">
-                      <Icon name="Activity" size={30} />
-                      <h3>Your project history starts here</h3>
-                      <p>
-                        Updates, allocations, and scenario decisions appear as
-                        you work.
-                      </p>
-                      <Button
-                        variant="outline"
-                        onClick={() => setView("deliverables")}
-                      >
-                        Explore deliverables
-                      </Button>
-                    </div>
-                  )}
-                </Card>
+              {view === "budget" && (
+                <BudgetRequest
+                  key={p.id}
+                  p={p}
+                  state={state}
+                  me={me}
+                  sent={budgetRequests}
+                  onSent={(r) => setBudgetRequests((list) => [r, ...list])}
+                />
               )}
-              {/* h39 (R6): the assumptions Ripple calculates with, under the activity record. */}
-              {view === "activity" && M.LIVE && <AssumptionsCard me={me} />}
+              {/*
+                9 Oct 2026: the Assistant tab, the interface for the AI
+                assistant (Assistant.tsx, assistant.ts); not connected yet.
+              */}
+              {view === "assistant" && <AssistantPanel p={p} state={state} me={me} />}
             </>
           )}
           <footer className="workspace-footer">
@@ -2267,17 +2255,6 @@ export default function App() {
         me={me}
         p={p}
         update={update}
-        openCommit={(id) => {
-          setTeamId(null);
-          setCommitId(id);
-        }}
-      />
-      <CommitmentPanel
-        id={commitId}
-        onClose={() => setCommitId(null)}
-        p={p}
-        me={me}
-        update={update}
       />
       <PersonSheet
         person={personSheet?.person}
@@ -2287,19 +2264,11 @@ export default function App() {
         state={state}
         me={me}
         update={update}
-        openCommit={(id) => {
-          setPersonSheet(null);
-          setCommitId(id);
-        }}
       />
       <CheckinSheet
         open={checkin}
         onClose={() => setCheckin(false)}
         p={p}
-        openCommit={(id) => {
-          setCheckin(false);
-          setCommitId(id);
-        }}
       />
       <ScenarioPanel
         open={scenario}
@@ -2318,7 +2287,7 @@ export default function App() {
         </SheetContent>
       </Sheet>
       <CommandDialog open={search} onOpenChange={setSearch}>
-        <CommandInput placeholder="Find a project, team, or deliverable by name or code…" />
+        <CommandInput placeholder="Find a project or team…" />
         <CommandList>
           <CommandEmpty>No results found.</CommandEmpty>
           <CommandGroup heading="Projects">
@@ -2349,49 +2318,20 @@ export default function App() {
               </CommandItem>
             ))}
           </CommandGroup>
-          <CommandGroup heading="Deliverables">
-            {cs.map((c) => (
-              <CommandItem
-                key={c.id}
-                // 29 Sep 2026: the code is on the row and a keyword in its
-                // normalised form (src/search.js codeKey), so "C-16", "c16"
-                // and "C-5" find the deliverable here as in the Deliverables list.
-                keywords={[codeKey(c.label)]}
-                onSelect={() => {
-                  setCommitId(c.id);
-                  setSearch(false);
-                }}
-              >
-                <Icon name="CircleCheck" />
-                <span className="item-code">{c.label}</span>
-                {c.name}
-                {/*
-                  h21 (A/B round 5): the owning team and the computed status
-                  beside each deliverable in the search palette, so a result can
-                  be chosen without opening it (Nielsen #6, recognition over
-                  recall; the Linear reference file's command-bar rows carry
-                  status). Because cmdk matches on the row's text, typing a team
-                  name now also finds that team's deliverables, the same rule the
-                  Deliverables search already applies. Status is computed live
-                  by M.status (RippleLogic, I-13).
-                */}
-                <span className="cmdk-meta">
-                  {M.team(c.owner_team_id)?.name}
-                  <Status value={M.status(c, p.data).level} />
-                </span>
-              </CommandItem>
-            ))}
-          </CommandGroup>
         </CommandList>
       </CommandDialog>
+      <HelpDialog open={help} onOpenChange={setHelp} />
       <Dialog open={reset} onOpenChange={setReset}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Reset this demo?</DialogTitle>
+            {/*
+              Offline design build only (19 Nov 2026: the connected app has no
+              reset; see the persona menu). Everything lives in this browser, so
+              clearing it restores the bundled launch data.
+            */}
             <DialogDescription>
-              {M.LIVE
-                ? "The demo data lives in the Ripple service. This clears the layout saved in this browser; to restore the data itself, run python -m app.cli reset in backend/."
-                : "This removes projects and changes saved in this browser and restores the original launch data."}
+              This removes projects and changes saved in this browser and restores the original launch data.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -2400,18 +2340,15 @@ export default function App() {
             </Button>
             <Button
               onClick={() => {
-                if (M.LIVE) {
-                  try {
-                    localStorage.removeItem("ripple.api.v1");
-                  } catch {}
-                  setState((s) => ({ ...M.initial(), personaId: s.personaId, timeline: {}, draft: null, planNote: "" }));
-                  setReset(false);
-                  setPage("projects");
-                  toast.success("Layout cleared");
-                  return;
-                }
+                // 23 Oct 2026: time-off and staffing requests are kept in this
+                // browser (timeoff.ts, staffing.ts), so a reset before a demo
+                // clears them too and the demo starts with no requests.
+                clearRequests();
+                clearStaffing();
                 localStorage.removeItem("ripple.react.v4");
                 localStorage.removeItem("ripple.frontend.v3");
+                // Role views: people and time off added on the team page.
+                localStorage.removeItem("ripple.team.v1");
                 setState(M.initial());
                 setReset(false);
                 setPage("projects");
@@ -2423,7 +2360,7 @@ export default function App() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <Toaster theme="dark" position="bottom-right" richColors closeButton />
+      <Toaster theme={theme} position="bottom-right" richColors closeButton />
     </div>
   );
 }
@@ -2439,7 +2376,7 @@ function Workload({ p, state, showTeam, me, openPerson }: any) {
    */
   const ownTeam = () =>
     (me?.view === "P2" && me.teams.find((id) => p.teamIds.includes(id))) || "all";
-  const [week, setWeek] = useState("2027-03-01"),
+  const [week, setWeek] = useState("2026-11-16"),
     [selected, setSelected] = useState(ownTeam);
   useEffect(() => setSelected(ownTeam()), [me?.id]);
   const dates = Array.from({ length: 7 }, (_, i) => M.addDays(week, i)),
@@ -2464,11 +2401,86 @@ function Workload({ p, state, showTeam, me, openPerson }: any) {
     (s, r) => s + dates.reduce((sum, d) => sum + value(r, d), 0),
     0,
   );
+  /*
+   * 16 Oct 2026 (product owner's note): the grid is grouped by team. Each team
+   * gets one summary row (its hours per day against the team's capacity that
+   * day, the week's total and how many people are over capacity); its people
+   * show only when the team is opened. Teams with someone over capacity come
+   * first, then by hours; inside a team, people over capacity first. Picking a
+   * team in the filter opens it. Same figures as before (M.resourceDay), only
+   * summed per team; nothing is stored.
+   */
+  const [openTeams, setOpenTeams] = useState<string[]>(() => (selected !== "all" ? [String(selected)] : []));
+  useEffect(() => {
+    if (selected !== "all") setOpenTeams([String(selected)]);
+  }, [selected]);
+  const capOf = (r, d) => (workday(r, d) ? M.resourceDay(r, d).capacity : 0);
+  const groups = M.teams
+    .filter((t) => p.teamIds.includes(t.id) && (selected === "all" || t.id === selected))
+    .map((t) => {
+      const members = list
+        .filter((r) => r.functionalTeam.id === t.id)
+        .map((r) => {
+          const sum = dates.reduce((n, d) => n + value(r, d), 0),
+            cap = dates.reduce((n, d) => n + capOf(r, d), 0);
+          return { r, sum, cap, over: sum > cap + 0.5 };
+        })
+        .sort((a, b) => Number(b.over) - Number(a.over) || b.sum - a.sum);
+      const day = dates.map((d) => ({
+        hours: members.reduce((n, m) => n + value(m.r, d), 0),
+        cap: members.reduce((n, m) => n + capOf(m.r, d), 0),
+      }));
+      return {
+        team: t,
+        members,
+        day,
+        sum: members.reduce((n, m) => n + m.sum, 0),
+        cap: members.reduce((n, m) => n + m.cap, 0),
+        over: members.filter((m) => m.over).length,
+      };
+    })
+    .sort((a, b) => b.over - a.over || b.sum - a.sum);
+  const teamRow = (g) => {
+    const id = String(g.team.id),
+      open = openTeams.includes(id),
+      toggle = () => setOpenTeams(open ? openTeams.filter((x) => x !== id) : [...openTeams, id]);
+    return (
+      <TableRow key={"team-" + g.team.id} className={"clickable workload-team" + (open ? " open" : "")} onClick={toggle}>
+        <TableCell>
+          <button
+            className="team-cell team-toggle"
+            aria-expanded={open}
+            aria-label={`${open ? "Hide" : "Show"} ${g.team.name}'s people`}
+            onClick={(e) => {
+              e.stopPropagation();
+              toggle();
+            }}
+          >
+            <Icon name="ChevronRight" size={14} className="disclosure" />
+            <Person name={g.team.name} teamId={g.team.id} title={`${g.members.length} ${g.members.length === 1 ? "person" : "people"} · ${g.team.manager}`} />
+          </button>
+        </TableCell>
+        {g.day.map((x, i) => (
+          <TableCell key={dates[i]} className={"day-cell team-day" + (!x.cap ? " off" : "")}>
+            <strong className={x.hours > x.cap + 0.5 ? "amber" : undefined}>{x.hours ? `${Number(x.hours.toFixed(1))}h` : "–"}</strong>
+            <Progress value={x.cap ? Math.min(100, (x.hours / x.cap) * 100) : 0} />
+            <small>{x.cap ? `of ${Number(x.cap.toFixed(1))}h` : "Off"}</small>
+          </TableCell>
+        ))}
+        <TableCell className="right">
+          <strong className={g.over ? "amber" : undefined}>{Number(g.sum.toFixed(1))}h</strong>
+          <small className={"block " + (g.over ? "amber" : "muted")}>
+            {g.cap ? Math.round((g.sum / g.cap) * 100) : 0}% of {Math.round(g.cap)}h{g.over ? ` · ${g.over} over` : ""}
+          </small>
+        </TableCell>
+      </TableRow>
+    );
+  };
   return (
     <Card className="worklogs">
       <Head
         title="Workload"
-        subtitle={`${total.toLocaleString(undefined, { maximumFractionDigits: 1 })}h planned · Workspace allocations for these teams`}
+        subtitle={`${groups.length} ${groups.length === 1 ? "team" : "teams"} · ${total.toLocaleString(undefined, { maximumFractionDigits: 1 })}h planned this week`}
       >
         <div className="table-tools">
           <Select value={selected} onValueChange={setSelected}>
@@ -2523,11 +2535,9 @@ function Workload({ p, state, showTeam, me, openPerson }: any) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {[...list]
-            .sort((a, b) =>
-              dates.reduce((s, d) => s + value(b, d) - value(a, d), 0),
-            )
-            .map((r) => {
+          {groups.flatMap((g) => [
+            teamRow(g),
+            ...(openTeams.includes(String(g.team.id)) ? g.members : []).map(({ r }) => {
               const sum = dates.reduce((s, d) => s + value(r, d), 0),
                 cap = dates.reduce(
                   (s, d) =>
@@ -2535,7 +2545,7 @@ function Workload({ p, state, showTeam, me, openPerson }: any) {
                   0,
                 );
               return (
-                <TableRow key={r.id}>
+                <TableRow key={r.id} className="workload-person">
                   <TableCell>
                     {/*
                       P15 (wireframe build, 18 Sep 2026): the row opens the
@@ -2622,9 +2632,11 @@ function Workload({ p, state, showTeam, me, openPerson }: any) {
                               ? away
                                 ? "Away"
                                 : `${Math.round(av.fraction * 100)}%`
-                              : h
-                                ? "Assigned"
-                                : "Available"}
+                              : h > 8.5
+                                ? "Over"
+                                : h
+                                  ? "\u00a0"
+                                  : "Available"}
                         </small>
                       </TableCell>
                     );
@@ -2638,7 +2650,8 @@ function Workload({ p, state, showTeam, me, openPerson }: any) {
                   </TableCell>
                 </TableRow>
               );
-            })}
+            }),
+          ])}
         </TableBody>
       </Table>
       <div className="card-foot">
@@ -2752,62 +2765,95 @@ function GateSignoffs({ ms, p, state, me, update }: any) {
     </div>
   );
 }
-function Timeline({ p, open, state, update, me }: any) {
+/*
+ * 16 Oct 2026 (product owner's note: the checkpoint cards were "very
+ * cluttered"): the shared checkpoints as one quiet list, in date order, in the
+ * manner of the Kibo UI Gantt sidebar. A row reads date, name, computed status
+ * (M.gateStatus, never stored, I-13), a sign-off meter (M.gateSignoffs) and
+ * how many criteria are met; a "Today" rule separates passed from upcoming.
+ * Opening a row shows what the cards showed before, unchanged: the sign-off
+ * panel (with Sign for the approver previewing, P8) and the criteria.
+ */
+function CheckpointList({ p, state, me, update }: any) {
+  const [open, setOpen] = useState<string | null>(null);
+  const gates = [...p.data.milestones].sort((a, b) => String(a.planned_date).localeCompare(String(b.planned_date))),
+    firstUpcoming = gates.findIndex((g) => g.planned_date >= M.SNAPSHOT);
+  return (
+    <div className="checkpoints" role="list">
+      {gates.map((g, i) => {
+        const so = M.gateSignoffs(g, state),
+          level = M.gateStatus(g, p.data).level,
+          criteria = g.criteria || [],
+          met = criteria.filter((c) => c.state === "MET").length,
+          isOpen = open === g.id,
+          passed = g.state === "PASSED";
+        return (
+          <React.Fragment key={g.id}>
+            {i === firstUpcoming && (
+              <div className="checkpoint-today" role="presentation">
+                <span>Today · {M.fmt(M.SNAPSHOT)}</span>
+              </div>
+            )}
+            <div role="listitem" className={"checkpoint" + (isOpen ? " open" : "") + (passed ? " passed" : "")}>
+              <button className="checkpoint-row" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : g.id)}>
+                <Icon name="ChevronRight" size={14} className="disclosure" />
+                <span className={"checkpoint-mark " + level}>
+                  <Icon name={passed ? "Check" : "Flag"} size={11} />
+                </span>
+                <span className="checkpoint-date">{M.fmt(g.planned_date)}</span>
+                <strong className="checkpoint-name">{g.name}</strong>
+                <Status value={level} />
+                <span className="checkpoint-meta checkpoint-signed">
+                  {so.total > 0 ? (
+                    <>
+                      <span className="mini-meter" aria-hidden="true">
+                        <i style={{ width: `${(so.signed / so.total) * 100}%` }} />
+                      </span>
+                      {so.signed}/{so.total} signed
+                    </>
+                  ) : (
+                    "No sign-off"
+                  )}
+                </span>
+                <span className="checkpoint-meta">
+                  {met}/{criteria.length} criteria
+                </span>
+              </button>
+              {isOpen && (
+                <div className="checkpoint-detail">
+                  <GateSignoffs ms={g} p={p} state={state} me={me} update={update} />
+                  {criteria.length > 0 && (
+                    <div className="checkpoint-criteria">
+                      <span className="checkpoint-label">Criteria</span>
+                      {criteria.map((ac, k) => (
+                        <p key={ac.id || k}>
+                          <Icon name={ac.state === "MET" ? "CircleCheck" : "Circle"} size={13} />
+                          {ac.text}
+                        </p>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </React.Fragment>
+        );
+      })}
+    </div>
+  );
+}
+function Timeline({ p, state, update, me, highlight, onClearHighlight }: any) {
   return (
     <Card className="timeline-card">
-      <Head
-        title="Launch timeline"
-        subtitle="Planned windows and current forecast dates"
-      >
+      <Head title="Launch timeline">
         <Badge variant="secondary">{p.data.phases.length} phases</Badge>
       </Head>
-      <TimelineBoard p={p} state={state} update={update} open={open} />
+      <TimelineBoard p={p} state={state} update={update} highlight={highlight} onClearHighlight={onClearHighlight} />
       <Head
         title="Shared checkpoints"
         subtitle="Formal criteria for moving into the next stage"
       />
-      <div className="milestone-grid">
-        {p.data.milestones.map((g) => (
-          <div key={g.id}>
-            <Icon
-              name={g.state === "PASSED" ? "CircleCheck" : "Flag"}
-              size={18}
-            />
-            <small>{M.fmt(g.planned_date)}</small>
-            <strong>{g.name}</strong>
-            <Status value={M.gateStatus(g, p.data).level} />
-            {/*
-              P8 (wireframe build, 18 Sep 2026): who must sign this gate and
-              who has. The required signers are the GATE_APPROVER role
-              assignments PKG-0002 records against the milestone (one per
-              accountable team; G4 needs three, G2C two, most gates one), and
-              a signer's state is the outcome of their own GATE_OUTCOME
-              approval, or pending when they have not recorded one
-              (M.gateSignoffs). Construction is the design-lab pick F03 A:
-              Linear property rows inside the card, team and person on the
-              left, state word and date at the right, so "who has not signed"
-              is readable without opening anything. A contract that changed
-              without the receiver re-agreeing is shown as a separate
-              "Blocked by" line, because a handoff is not an approval (17 Sep
-              evaluation, screen 5). Computed on every render (I-13); no
-              sponsor approval is implied by any synthetic row.
-            */}
-            <GateSignoffs ms={g} p={p} state={state} me={me} update={update} />
-            <details className="gate-criteria">
-              <summary>View criteria ({g.criteria?.length || 0})</summary>
-              {g.criteria?.map((ac, i) => (
-                <p key={ac.id || i}>
-                  <Icon
-                    name={ac.state === "MET" ? "CircleCheck" : "Circle"}
-                    size={12}
-                  />
-                  {ac.text}
-                </p>
-              ))}
-            </details>
-          </div>
-        ))}
-      </div>
+      <CheckpointList p={p} state={state} me={me} update={update} />
     </Card>
   );
 }

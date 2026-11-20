@@ -2,6 +2,15 @@ import sourceStatic from "./data/ripple.bundle.json";
 import assignmentsStatic from "./data/assignments.json";
 import historyStatic from "./data/ripple.history.json";
 import allocationsStatic from "./data/allocations.json";
+// 7 Oct 2026: the second sample project for the offline build, exported from
+// the backend's own seed (tools/export-project-b.py), so the offline demo has
+// a large project (the launch) and a small one, as the connected app does.
+import projectBStatic from "./data/project_b.json";
+// 7 Oct 2026: phases are labelled by workstream stage (A, B, C1, C2 …) from
+// their dates; see phases.js.
+import { relabelPhases } from "./phases.js";
+// 13 Nov 2026: a new project's planned windows follow its handoffs; see layout.js.
+import { layOutByDependency } from "./layout.js";
 /*
  * Stage 3 (golden rule D11): the data below is the static bundle by default
  * (VITE_RIPPLE_API=off, the offline design build) and is replaced by the
@@ -157,7 +166,7 @@ import {
 export const clone = (x) => JSON.parse(JSON.stringify(x));
 export let SOURCE = source;
 export let ASSIGNMENTS = assignments;
-export let SNAPSHOT = "2027-03-05";
+export let SNAPSHOT = "2026-11-20";
 export const money = (n) =>
   new Intl.NumberFormat("en-US", {
     style: "currency",
@@ -219,6 +228,79 @@ export let teams = definitions.map(([id, name, sourceId, icon, split]) => {
   };
 });
 export const team = (id) => teams.find((t) => t.id === id);
+/*
+ * 7 Oct 2026: who from each team works on a project, and on what now. Feeds
+ * the Overview's Team readiness table, where each team is one row with its
+ * people under it (a team with two people on the project shows once, not
+ * twice).
+ *
+ * A person is on the project when they hold a deliverable-level assignment
+ * (ASSIGNMENTS: the bundle's assignments offline, the service's connected)
+ * on one of the project's deliverables, or, for a project planned as weekly
+ * hours (ALLOCATIONS rows with a person), an allocation on it. They are listed under the functional
+ * team they belong to (teams[].members), the same grouping the Workload tab
+ * uses. Shared capacity units (is_unit) are capacity, not people, and are
+ * left out.
+ *
+ * "What they work on now" is the assignment that covers the snapshot date;
+ * if none does, the next one to start; if none is left, the last one, which
+ * is finished. Its deliverable gives the phase (p.data.phases, labelled
+ * L0…L9 in the synthetic launch). Computed at render, never stored (I-13).
+ *
+ * Returns { [teamId]: [{ person, when: "now" | "next" | "done", from, to,
+ * commitment, phase }] }, people in the order of the team's roster;
+ * `commitment` is null when an allocated person's team owns no deliverable
+ * in that period.
+ */
+export function projectStaff(p) {
+  const commitments = Object.fromEntries(p.data.commitments.map((c) => [c.id, c])),
+    phases = p.data.phases || [],
+    phaseById = Object.fromEntries(phases.map((ph) => [ph.id, ph])),
+    phaseOn = (date) =>
+      phases.find((ph) => ph.planned_start <= date && ph.planned_end >= date) ||
+      (date < (phases[0]?.planned_start || "") ? phases[0] : phases.at(-1)) ||
+      null,
+    byPerson = {};
+  // Deliverable-level assignments (the launch).
+  for (const a of ASSIGNMENTS)
+    if (commitments[a.commitment_id])
+      (byPerson[a.resource_id] ||= []).push({ from: a.effective_from, to: a.effective_to, commitmentId: a.commitment_id });
+  // Person-level allocation rows (a project planned in Ripple, such as the
+  // sample "Search refresh"), for people with no assignment on this project.
+  const assigned = new Set(Object.keys(byPerson));
+  for (const r of [...ALLOCATIONS, ...STAFFED])
+    if (r.project_id === p.id && r.person_id && !assigned.has(r.person_id))
+      (byPerson[r.person_id] ||= []).push({ from: r.from, to: r.to, commitmentId: null });
+  const out = {};
+  for (const t of teams)
+    for (const m of t.members) {
+      if (m.is_unit || !byPerson[m.id]) continue;
+      const mine = [...byPerson[m.id]].sort((a, b) => a.from.localeCompare(b.from) || a.to.localeCompare(b.to)),
+        now = mine.find((a) => a.from <= SNAPSHOT && a.to >= SNAPSHOT),
+        next = mine.find((a) => a.from > SNAPSHOT),
+        pick = now || next || mine.at(-1),
+        when = now ? "now" : next ? "next" : "done",
+        // The phase: the assigned deliverable's, else the phase the period
+        // falls in (today's for current work, else where it starts or ended).
+        phase = pick.commitmentId
+          ? phaseById[commitments[pick.commitmentId].phase_id] || null
+          : phaseOn(when === "now" ? SNAPSHOT : when === "next" ? pick.from : pick.to),
+        // The deliverable: the assigned one, else the team's deliverable in
+        // that phase whose window overlaps the period (none if the team owns
+        // nothing there).
+        commitment = pick.commitmentId
+          ? commitments[pick.commitmentId]
+          : p.data.commitments.find(
+              (c) =>
+                c.owner_team_id === t.id &&
+                (!phase || c.phase_id === phase.id) &&
+                c.planned_start <= pick.to &&
+                c.planned_end >= pick.from,
+            ) || null;
+      (out[t.id] ||= []).push({ person: { ...m, functionalTeam: t }, when, from: pick.from, to: pick.to, commitment, phase });
+    }
+  return out;
+}
 function mapTeam(c) {
   const direct = {
     "TM-01": "category",
@@ -314,20 +396,37 @@ export function baseline() {
     c.owner_team_id = mapTeam(c);
     c.owner_team_name = team(c.owner_team_id).name;
   });
+  relabelPhases(data);
   return {
     id: "launch-f",
     name: "Product launch",
     subtitle: "Family F → Channel W",
-    description:
-      "A new product family. Fourteen teams. One coordinated launch.",
+    // 7 Oct 2026: no tagline; the scope and the team count are on the
+    // Overview's metric cards.
+    description: "",
     owner: "Maya Thompson",
-    start: "2027-01-11",
-    target: "2027-04-23",
+    start: "2026-09-28",
+    target: "2027-01-08",
     teamIds: teams.map((t) => t.id),
     isBaseline: true,
     data,
   };
 }
+/*
+ * 7 Oct 2026: the offline build's second project, "Search refresh" (8 teams,
+ * 10 people), from src/data/project_b.json. A browser that saved its state
+ * before this project existed gets it added on load; a saved copy of it is
+ * replaced by the file's, so the sample always matches the export.
+ */
+export const sampleProject = () => {
+  const p = clone(projectBStatic.project);
+  relabelPhases(p.data);
+  return p;
+};
+const withSample = (projects) => [
+  ...projects.filter((p) => p.id !== projectBStatic.project.id),
+  sampleProject(),
+];
 export function initial() {
   if (LIVE) {
     // Stage 3: the server's workspace, plus the viewer's own layout choices.
@@ -344,7 +443,6 @@ export function initial() {
       allocations: {},
       approvals: [],
       activity: [],
-      decisions: LIVE_DATA.decisions,
       timeline: prefs.timeline || {},
       notifications: [],
       acks: Object.fromEntries(LIVE_DATA.notifications.filter((n) => n.ack).map((n) => [n.id, n.ack])),
@@ -361,7 +459,12 @@ export function initial() {
     );
     if (s?.projects?.length)
       return {
-        projects: s.projects,
+        // 7 Oct 2026: the launch project's description always comes from
+        // baseline() above, never from the copy saved in this browser, so a
+        // removed tagline cannot come back from an older save.
+        projects: withSample(
+          s.projects.map((p) => (p.isBaseline ? { ...p, description: baseline().description } : p)),
+        ).map((p) => (relabelPhases(p.data), p)),
         current: s.current || s.projects[0].id,
         personaId: s.personaId || "USR-001",
         allocations: s.allocations || {},
@@ -370,7 +473,6 @@ export function initial() {
         // package's own approvals.
         approvals: s.approvals || [],
         activity: s.activity || [],
-        decisions: s.decisions || [],
         timeline: s.timeline || {},
         // P10/P20 (wireframe build): impact notifications raised in the app,
         // and each persona's acknowledgements or disputes of a notification.
@@ -383,23 +485,104 @@ export function initial() {
         // P18/P19: the project on the builder canvas, so the plan flow
         // survives the persona switch it depends on.
         draft: s.draft || null,
+        // Role views (29 Sep 2026), ERD v2 records entered in Ripple:
+        // PERSON rows a team manager adds, AVAILABILITY rows (time off)
+        // and CHANGE_LOG rows (a deliverable's lifecycle moves). They sit
+        // in the one state every view reads, so an entry in one role's view
+        // reaches the others (applyEntered below; roles/store.ts).
+        people: s.people || [],
+        availability: s.availability || [],
+        changeLog: s.changeLog || [],
+        // 9 Oct 2026: cover approved through a staffing request (staffing.ts).
+        staffed: s.staffed || [],
       };
   } catch {}
   return {
-    projects: [baseline()],
+    projects: [baseline(), sampleProject()],
     current: "launch-f",
     personaId: "USR-001",
     allocations: {},
     approvals: [],
     activity: [],
-    decisions: [],
     timeline: {},
     notifications: [],
     acks: {},
     plans: {},
     planNote: "",
     draft: null,
+    people: [],
+    availability: [],
+    changeLog: [],
+    staffed: [],
   };
+}
+/*
+ * Records entered in Ripple, laid over the bundle (role views, 29 Sep 2026).
+ *
+ * The bundle's resources are the seeded roster; ERD v2 PERSON and
+ * AVAILABILITY rows a team manager enters live in state.people and
+ * state.availability. Every reader in the app (capacity cards, the Workload
+ * grid, the person sheet, the org chart, the team manager's page) reads a
+ * team's people from teams[].members and a person's time off from
+ * member.availability, so this lays the entered rows over those two lists:
+ * a person added on the team page is on the program manager's Workload
+ * grid, and time off logged by a team manager is on the program manager's
+ * person sheet, with no second code path. Idempotent (the rows are applied
+ * over a copy of the seeded lists taken once); called at the top of each
+ * view's render with the state it is about to draw. Frontend-only: the
+ * backend replaces this with a query over the same two tables.
+ */
+const SEEDED_MEMBERS = new Map(teams.map((t) => [t.id, t.members.slice()]));
+const SEEDED_AVAILABILITY = new Map(
+  teams.flatMap((t) => t.members.map((m) => [m.id, (m.availability || []).slice()])),
+);
+const LEVEL_CODE = { junior: "JUNIOR", mid: "MID", senior: "SENIOR", lead: "LEAD" };
+let enteredKey = null;
+export function applyEntered(state) {
+  // Connected to the Ripple service (Stage 3), people and time off are server
+  // records: the workspace already carries them in teams[].members, and the
+  // seeded lists above are the offline bundle's, so nothing is laid over.
+  if (LIVE) return;
+  STAFFED = state?.staffed || [];
+  const people = state?.people || [],
+    avail = state?.availability || [],
+    key = JSON.stringify([people, avail]);
+  if (key === enteredKey) return;
+  enteredKey = key;
+  for (const t of teams) {
+    const added = people
+      .filter((p) => p.team_id === t.id)
+      .map((p) => ({
+        id: p.person_id,
+        name: p.name,
+        title: p.title,
+        seniority: LEVEL_CODE[p.level] || "MID",
+        team_id: t.sourceId,
+        capacity: Math.min(1, (Number(p.weekly_hours) || 40) / 40),
+        weekly_hours: Number(p.weekly_hours) || 40,
+        is_unit: false,
+        skills: [],
+        availability: [],
+        on_leave: false,
+        entered: true,
+      }));
+    t.members = [...SEEDED_MEMBERS.get(t.id), ...added];
+  }
+  for (const t of teams)
+    for (const m of t.members)
+      m.availability = [
+        ...(SEEDED_AVAILABILITY.get(m.id) || []),
+        ...avail
+          .filter((a) => a.person_id === m.id)
+          .map((a) => ({
+            from: a.from_date,
+            to: a.to_date,
+            fraction: a.fraction,
+            reason: a.reason,
+            id: a.availability_id,
+            entered: true,
+          })),
+      ];
 }
 export const status = (c, data) =>
   LIVE && c.health ? c.health : window.RippleLogic.commitmentStatus(c, { data });
@@ -433,6 +616,62 @@ export function teamHealth(id, data) {
         : "on_plan";
 }
 /*
+ * h79 (A/B round 13, 19 Nov 2026): a status says why, in plain words.
+ *
+ * WHY: Team progress showed "Blocked" or "At risk" with no reason, so the
+ * program manager (P1, 02_… §3.4 "which team is slipping, and why?") had to
+ * open the team, then a deliverable, to learn what the pill meant. The
+ * reason was already computed: RippleLogic.commitmentStatus (offline) and the
+ * server's health (connected, services/health.py) both return a `reason`
+ * string such as "Forecast 2026-11-25 past planned end 2026-11-13; Feeds
+ * overdue gate G2A". Nothing new is decided here; the string is only reworded.
+ *
+ * HOW: the reasons are joined with "; ", but a risk's own name may contain
+ * "; " too, so the string is split only where a known reason starts. The most
+ * telling reason is kept: an open blocker, then a late forecast (with the
+ * number of days), then an open risk, then an overdue checkpoint it feeds.
+ * Computed on every render, stored nowhere (invariant I-13).
+ */
+const REASON_START = /; (?=Forecast \d|Open risk: |Open blocker: |Feeds overdue gate |Past planned end)/;
+export function plainReason(reason) {
+  if (!reason) return "";
+  const parts = String(reason).split(REASON_START),
+    pick = (re) => parts.find((s) => re.test(s));
+  const blocker = pick(/^Open blocker: /);
+  if (blocker) return blocker.replace(/^Open blocker: /, "");
+  const late = pick(/^Forecast \d/),
+    m = late && late.match(/^Forecast (\S+) past planned end (\S+)/);
+  if (m) {
+    const n = days(m[2], m[1]);
+    return `Forecast ${fmt(m[1])}, ${n} day${n === 1 ? "" : "s"} after plan`;
+  }
+  const risk = pick(/^Open risk: /);
+  if (risk) return risk.replace(/^Open risk: /, "");
+  const gate = pick(/^Feeds overdue gate /);
+  if (gate) return gate.replace(/^Feeds overdue gate (.+)$/, "Feeds overdue checkpoint $1");
+  return parts[0];
+}
+/**
+ * The deliverable that gives a team its blocked or at-risk health, with the
+ * reason in plain words, and how many others share that health. Null when the
+ * team is on track or complete.
+ */
+export function teamReason(id, data) {
+  const level = teamHealth(id, data);
+  if (level !== "blocked" && level !== "at_risk") return null;
+  const flagged = data.commitments
+    .filter((c) => c.owner_team_id === id && c.state !== "CANCELLED")
+    .map((c) => ({ c, s: status(c, data) }))
+    .filter((x) => x.s.level === level);
+  if (!flagged.length) return null;
+  // The strongest reason among them names the team's cause: a blocker, then a
+  // late forecast, then a risk, then an overdue checkpoint (as plainReason).
+  const rank = (r = "") =>
+    /Open blocker: /.test(r) ? 0 : /Forecast \d/.test(r) ? 1 : /Open risk: /.test(r) ? 2 : /Feeds overdue gate /.test(r) ? 3 : 4;
+  const { c, s } = flagged.slice().sort((a, b) => rank(a.s.reason) - rank(b.s.reason))[0];
+  return { label: c.label, name: c.name, text: plainReason(s.reason), more: flagged.length - 1 };
+}
+/*
  * ERD v2, step 2 (25 Sep 2026): one record for a person's hours against a
  * project. The engineering-manager sponsor, 18 Sep, 36:37: "40 hours is
  * 100 % ... If 20 is going to project A and 20 is going to project B, there
@@ -464,11 +703,21 @@ export function teamHealth(id, data) {
  *      person_id null and is never counted for a person; capacity() adds it
  *      for the team, as before.
  */
-export let ALLOCATIONS = allocations.rows;
+// Offline, the sample project's person-level rows sit beside the launch's.
+export let ALLOCATIONS = [...allocations.rows, ...projectBStatic.allocations];
 export function allocationRows(state) {
-  if (!state) return ALLOCATIONS;
-  return mergeRows(ALLOCATIONS, stateRows(state.projects, state.allocations));
+  if (!state) return [...ALLOCATIONS, ...STAFFED];
+  // 9 Oct 2026: cover a team manager approved (staffing.ts) is a person-level
+  // row too, so it counts in Workload, capacity and the person sheet.
+  return mergeRows(ALLOCATIONS, stateRows(state.projects, state.allocations), state.staffed || []);
 }
+/*
+ * 9 Oct 2026: the approved cover rows of the state the screens are drawing
+ * (state.staffed, staffing.ts), set by applyEntered so readers that take no
+ * state (projectStaff) see them too. Offline only; connected, the service's
+ * workspace is the record.
+ */
+let STAFFED = [];
 /*
  * A person's capacity and allocated hours on one day. `state` is optional:
  * with it, the hours include the projects built in Ripple (PLAN rows);
@@ -521,7 +770,7 @@ export function personProjects(state, person, dates) {
  * project being planned so its own hours are not counted twice. Computed on
  * every call, nothing stored (I-13).
  */
-export const NEW_PROJECT_START = "2027-03-08";
+export const NEW_PROJECT_START = "2026-11-23";
 export function personLoad(state, person, excludeProjectId, window) {
   const w = window || { from: NEW_PROJECT_START, to: addDays(NEW_PROJECT_START, 13 * 7) };
   return standingLoad(
@@ -625,6 +874,8 @@ export function teamRate(teamId) {
 }
 export function budget(p, state) {
   if (LIVE) return p.data.cost ? p.data.cost.forecast_total : 0;
+  // The offline sample project carries the service's computed cost.
+  if (p.data.cost) return p.data.cost.forecast_total;
   if (!p.isBaseline)
     return p.teamIds.reduce(
       (sum, id) =>
@@ -845,6 +1096,38 @@ export function createProject(draft, me, plans) {
       lag_days: 0,
       state: "PROPOSED",
     });
+  /*
+   * 13 Nov 2026: the planned windows follow the handoffs (layout.js). Until
+   * now every deliverable took the whole of its phase as its window while the
+   * dependencies above ran them one after another, so the service (D01:
+   * each deliverable keeps its working days and starts after the work it
+   * waits for) forecast a new project weeks past the target it was created
+   * with: "53d late" on the hub tile, the Overview and the employee's My
+   * projects before anyone had done anything. Each deliverable now gets the
+   * weekdays of its own level in the chain, so a plan nobody has touched yet
+   * is forecast on its target. The phase a deliverable belongs to is the one
+   * it finishes in (so no phase is forecast past its own window by work that
+   * merely began in it), and its first forecast is its own planned end.
+   */
+  // 19 Nov 2026: no work is planned on a company holiday (layout.js); the
+  // service's calendars carry them when connected (D01), none offline.
+  const holidays = new Set((LIVE && LIVE_DATA?.calendars?.MON_FRI?.holidays) || []);
+  const windows = layOutByDependency(commitments.map((c) => c.id), dependencies, start, target, (d) => holidays.has(d));
+  for (const c of commitments) {
+    const w = windows[c.id],
+      phase = phases.find((p) => p.planned_start <= w.end && p.planned_end >= w.end) || phases.at(-1);
+    c.planned_start = w.start;
+    c.planned_end = w.end;
+    c.phase_id = phase.id;
+    c.phase_label = phase.label;
+    c.latest_update.forecast = w.end;
+  }
+  // The readiness gate waits for the delivery teams' work (its feeders); if
+  // the chain puts that work after the usual review date, the gate moves with
+  // it rather than being planned before the work it checks.
+  const ready = commitments
+    .filter((c) => c.feeds_milestones.includes("NEW-READY"))
+    .reduce((latest, c) => (c.planned_end > latest ? c.planned_end : latest), review);
   // P18: the hours the team managers stated on the canvas become the new
   // project's allocations, so budget() and the capacity cards read them.
   const allocations = {},
@@ -871,14 +1154,13 @@ export function createProject(draft, me, plans) {
         accepted_at: new Date().toISOString(),
       };
   }
-  return {
+  const project = {
     id: "project-" + uid,
     allocations,
     plan,
     name: draft.name.trim(),
-    subtitle: "Product launch · Cross-functional initiative",
-    description:
-      "Confirm the scope, resource plan, and handoffs with your participating teams.",
+    subtitle: "Product launch",
+    description: "",
     owner: me.name,
     start,
     target,
@@ -897,7 +1179,7 @@ export function createProject(draft, me, plans) {
           label: "G1",
           name: "Team readiness",
           kind: "GATE",
-          planned_date: review,
+          planned_date: ready,
           state: "PENDING",
           criteria: [],
         },
@@ -921,6 +1203,8 @@ export function createProject(draft, me, plans) {
       impediments: [],
     },
   };
+  relabelPhases(project.data);
+  return project;
 }
 
 /*
@@ -948,7 +1232,8 @@ export function projectPayload(project, me) {
     start: project.start,
     target: project.target,
     team_ids: project.teamIds.map(tm),
-    phases: d.phases.map((ph) => ({ key: ph.id, label: ph.label, name: ph.name, start: ph.planned_start, end: ph.planned_end })),
+    // The service keeps the plan's own label; the screen label (phases.js) is display only.
+    phases: d.phases.map((ph) => ({ key: ph.id, label: ph.source_label ?? ph.label, name: ph.name, start: ph.planned_start, end: ph.planned_end })),
     milestones: d.milestones.map((ms) => ({
       key: ms.id,
       label: ms.label,
@@ -996,8 +1281,9 @@ export function latestHandoff(data, dependencyId) {
  * its schedule-bearing finish-to-start dependencies on calendar days and returns
  * the scheduled finish per commitment. The launch date is the go-live
  * milestone's planned date, pushed later by any feeder commitment whose
- * scheduled finish lands after it — the same rule the What-if sheet applies for
- * its "Launch forecast" (impact.js, simulate → gateDates). Nothing is stored:
+ * scheduled finish lands after it, and never before a checkpoint planned
+ * earlier (19 Nov 2026) — the same rule the What-if sheet applies for its
+ * "Launch forecast" (impact.js gateDates). Nothing is stored:
  * the value is recomputed on every render from the bundle's dates, forecasts
  * and dependencies, in keeping with invariant I-13 (no stored derived status).
  *
@@ -1012,11 +1298,16 @@ export function launchForecast(p) {
   if (LIVE) {
     const s = p.data.schedule;
     if (!s || !s.launch_forecast) return null;
+    // 19 Nov 2026 (backend services/absence.py): a recorded absence moves the
+    // forecast by itself; the service says who is away and the date without them.
+    const away = [...new Set((s.absences || []).map((a) => a.name))];
     return {
       date: s.launch_forecast,
       days: days(p.target, s.launch_forecast),
       workingDays: s.launch_vs_target ? s.launch_vs_target.working_days : null,
       computed: true,
+      away,
+      withoutAbsences: s.launch_without_absences || s.launch_forecast,
     };
   }
   let scheduled;
@@ -1029,13 +1320,10 @@ export function launchForecast(p) {
   const launch =
     milestones.find((m) => /live|launch/i.test(m.name)) || milestones.at(-1);
   if (!launch || !launch.planned_date) return null;
-  const feeders = p.data.commitments.filter((c) =>
-    (c.feeds_milestones || []).includes(launch.id),
-  );
-  const date = [
-    launch.planned_date,
-    ...feeders.map((c) => scheduled[c.id]?.end).filter(Boolean),
-  ].reduce((latest, d) => (d > latest ? d : latest));
+  // 19 Nov 2026: the checkpoints are chained (impact.js gateDates, the same rule
+  // as the service's schedule.milestone_forecast): go-live is never forecast
+  // before a checkpoint planned earlier, such as release readiness.
+  const date = window.RippleImpact.gateDates(p.data, scheduled)[launch.id];
   // days > 0 means the forecast lands after the communicated target.
   return { date, days: days(p.target, date), computed: true };
 }
@@ -1114,6 +1402,9 @@ export const AVAILABILITY_WORDS = {
   ONBOARDING: "Onboarding",
   PARTIAL_ALLOCATION: "Part-time",
   OTHER: "Away",
+  // ERD v2 AVAILABILITY.reason for time off entered in Ripple.
+  PARTIAL: "Partial",
+  OTHER_WORK: "Other work",
 };
 const ROLE_WORDS = {
   PROGRAM_MANAGER: "Program manager",

@@ -208,3 +208,44 @@ Aneesh asked for every item left open on 29 Sep to be closed. Each was put as a 
 | Duplicates | 174 sync-duplicate files committed by "backend Updates" (PR #11) are untracked, kept on disk | — | Done, `1306e0b` |
 | 39 px field floor | Compact controls keep their declared height (h51) | — | Built, `f847eee` (picked 30 Sep) |
 | Recipient initials | Each Inbox recipient is a separate circle (h52) | — | Built, `d5fcbe9` (picked 30 Sep) |
+
+## Role views connected (decided by Aneesh, 1 Oct 2026)
+
+Aryan's branch `codex/role-views-polish` (29 Sep) was built before the backend existed and kept its facts in the browser. Decided on 1 Oct:
+
+- **Branch.** `main` (PRs #10–#13) is merged into Aryan's branch itself, not a new branch; his commits keep their authorship. Aneesh pushes.
+- **Connected behaviour (D06, D11).** Signing in loads that person's workspace from the service, redacted per role; the demo password rule chooses who acts, as the persona switcher did. Every save the service has an endpoint for goes through main's `act()`: add person (`POST /teams/{team}/people`), time off (`POST /people/{id}/availability`, D02), Accept/Start/Mark delivered (a check-in carrying the stage, under `check_transition`, D09), Acknowledge (`POST /notifications/{id}/respond`), leadership decisions (`POST /decisions/{id}`). The browser keeps no facts when connected.
+- **Not connected, shown disabled with the reason** (`ripple-ui/src/roles/store.ts` `NOT_CONNECTED`): proposing a deliverable to a team (in scope, F1; needs an endpoint, below); approving or sending back a delivery (out: no such rule, D08/D09; removed from the board on 1 Oct, RV7 in `DECISIONS.md`); a typed budget amount (out: the budget is set by deciding the program manager's request, F14; removed, RV6); removing time off (no endpoint; a period is replaced, D02).
+- **Backend items raised by the plan** (`docs/role-views/PLAN.md` §6): `POST /api/projects/{project_id}/deliverables` (program manager adds a deliverable, lifecycle PROPOSED, the owning team accepts under its right); optionally `DELETE /api/availability/{id}` under the team manager's right. Neither is built; each is asked for before it enters the code.
+- **Rule fixes decided for the role views' offline calculations** (RV8): D02, D03, D09 as listed in `DECISIONS.md`.
+
+## The Deliverables board's moves (decided by Aneesh, 2 Oct 2026)
+
+Asked after rounds 8–12 of the role views' review, when the program manager found that no card on the connected board could be dragged: "did we lose the ability to move the cards?" — "I want them to move same as what Aryan intended." Aryan's board let the owning team and the program manager move a card forward; the 1 Oct integration had switched the program manager's drag off because the service lets only the owning team (or its project manager) record a check-in, which is how a stage moves (D06, D09).
+
+| Item | Decision | Rule | State |
+|---|---|---|---|
+| The program manager's move | **A named D06 exception:** the program manager may move a deliverable's stage forward from the board. The service records it as a stage-only check-in (the lifecycle changes; progress, forecast and reason are restated as they stand; no criteria, no resource change) under the program manager's own role assignment, and tells the owning team (D12). Any other check-in by the program manager is refused as before; D09 is unchanged (forward only; Delivered needs the work complete and every criterion met; a proposal is accepted by its team only; a deliverable closes through its team's check-in once every receiving team has confirmed receipt). | D06, D09, D12 | Built 2 Oct 2026: `services/checkins.py` `_acting_role`, `tests/test_rights_api.py`; the board (`roles/DeliveryBoard.tsx`) restores the program manager's drag and the panel's Start / Mark delivered |
+| Moving a card back | Not restored: the service keeps D09's forward-only rule (moving back needs a rebaseline approval), so the board refuses it with that reason, for the program manager as for the team. Aryan's offline board allowed In progress → Accepted; that is the one difference left, for Aneesh to confirm. | D09 | As built |
+
+## Cloud deployment and the assistant's keys (proposed by Aryan, 15 Oct 2026; awaiting Aneesh)
+
+Aryan asked to take the proof of concept to the cloud: "frontend Vercel, backend Supabase … everything should be connected", with a public link, Vercel Analytics, and an Assistant tab where "people can just enter the API key". Built on `codex/cloud-launch` for Aneesh's review; each item below touches a golden rule and stands only once he agrees.
+
+| Item | Proposal | Rule | State |
+|---|---|---|---|
+| Database | SQLite stays the local database. In the cloud the same schema and seed run on Supabase Postgres (project MSIS Capstone), chosen by `RIPPLE_DATABASE_URL`; the rule code is unchanged and the 126 tests pass on both | D10, D11 (amends "over SQLite" to "SQLite locally, Postgres in the cloud") | Built; the suite runs on Postgres with `RIPPLE_TEST_POSTGRES_URL` |
+| Hosting | The React app and the FastAPI app deploy together on Vercel (`vercel.json`, `api/index.py`); Supabase's REST API is closed by Row Level Security so the backend's rights stay the only way in | D06, D11 | Built; first deploy waits on the Supabase password and the Vercel project (`docs/deployment.md`) |
+| Who can reach it | A public link. The demo sign-in is still not authentication, so anyone with the link acts as any persona on synthetic data; the data is reset by reseeding | D11 (the old "do not deploy where others can reach it" limit) | Decided by Aryan for the demo; Aneesh to confirm |
+| Assistant keys | A visitor's own OpenAI-compatible address, model and key, kept in their browser tab only and sent per request; never stored, logged or returned; HTTPS to a public host only, no redirects. The assistant still only proposes | D12 | Built: `services/assistant.py`, `tests/test_assistant.py` |
+| Analytics | Vercel Web Analytics (page views, no cookies, nothing from the workspace) | — | Built: `ripple-ui/src/main.tsx` |
+
+## The demo calendar and absences (decided by Aryan, 19 Nov 2026)
+
+Aryan, the product owner since Aneesh left, after a live demo in which Lena Fischer was marked away and the forecast did not move: "it's very confusing for us to go in the future … change the dates to today", and "when someone is recorded absent … we need to move the forecast itself automatically. If we are able to find a cover … it changes back to how much cover we found."
+
+| Item | Decision | Rule | State |
+|---|---|---|---|
+| Checkpoints in order | A checkpoint is never forecast before one planned earlier: go-live cannot come before release readiness (found by Aryan trying dates in the What-if) | D07, D09 | Built: `schedule.milestone_forecast`, `impact.js gateDates`; the C-25 case and a date sweep in `tests/test_demo.py` |
+| Calendar | Every synthetic date moves back 15 weeks (AM-35 in `ripple-data-foundation-v0.3/scripts/upgrade_pkg0002_to_pkg0003.py`): work from 28 Sep 2026, snapshot Fri 20 Nov 2026, go-live Fri 8 Jan 2027. Planned ends that fell on Thanksgiving, Christmas or New Year's Day are on the working day before; C-25 opens on 4 Dec under an approved phase-window exception (APR-0051) so the QA window stays as long as its build (CN-0004). ASM-0041 and ASM-0042 supersede ASM-0001 (dates disjoint from the capstone's autumn; Aryan accepted the overlap, the workspace stays labelled synthetic) and ASM-0007 (no holidays). | D01, D10 | Built |
+| Absences move the forecast | A recorded absence moves the forecast by itself: the absent person's planned hours on the days away wait until they are back, unless cover is found. Cover is never automatic: it comes from a staffing request the Assistant raises and a manager accepts, and only the accepted hours count. The What-if can also preview an absence before it is recorded. | D07 amended (forecasts move without the program manager's apply for absences only), D02, D12 | Built: `backend/app/services/absence.py` (lost hours = planned hours on working days away x share away; approved cover counts by its hours on those days; the rest is worked after the window and the return; a forecast reported after the absence wins), alert and go-live card wording, What-if `person.away` (never applied); `tests/test_absence.py` |

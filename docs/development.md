@@ -7,12 +7,12 @@ with Python 3.12.4 and Node 25.1.
 
 ## 1. First-time setup
 
-Prerequisites: Python 3.12, Node.js 20.19+ or 22.12+ with npm, git, and
-optionally the GitHub CLI (`gh`) for pull requests.
+Prerequisites: Python 3.12 (macOS: `brew install python@3.12`), Node.js 20.19+ or 22.12+ with npm, git, and
+optionally the GitHub CLI (`gh`) for pull requests and Docker for the Postgres tests.
 
 ```sh
 cd backend
-python3 -m venv .venv && source .venv/bin/activate
+python3.12 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python -m app.cli reset          # builds backend/var/ripple.db from the data package and seeds
 ```
@@ -32,11 +32,20 @@ npx playwright install chromium  # only for screenshots (about 150 MB)
 | App, offline design build | `cd ripple-ui && VITE_RIPPLE_API=off npx vite --port 5175` | http://127.0.0.1:5175 |
 
 Start the API first; the connected app shows an error with a Retry button
-until it can load the workspace. Switch personas from the profile menu. To
-script a persona, set the browser's `localStorage["ripple.api.v1"]` to
-`{"personaId": "USR-016", "current": "LI-0001"}` and reload (`/api/personas`
-lists every user; `current` is `LI-0001`, the launch, or `PRJ-0002`, the
-Search refresh). In Claude Code the same three servers are the entries of
+until it can load the workspace. It opens on the sign-in page (`src/roles/`):
+pick a role (program manager or employee) and an account; any password is
+accepted (`src/roles/session.ts`; a proof of concept, not authentication).
+Signing in as the program manager loads that person's workspace from the
+service, as the persona switcher did; an employee has no account in the
+service and reads the workspace already loaded (the employee view hides
+budget and cost itself; the service has no employee role yet). Sign
+out is in the account menu at the top right. To script a person, set the
+browser's `localStorage["ripple.session.v1"]` to `{"role": "team", "userId":
+"USR-016", "teamId": "merch", "name": "Rahul Menon", "title": "Manager,
+Search & Merchandising"}` (`role` is `program`, `team` or `leadership`) and
+reload; `/api/personas` lists every user. The project the program manager has
+open is `localStorage["ripple.api.v1"].current` (`LI-0001`, the launch, or
+`PRJ-0002`, the Search refresh). In Claude Code the same three servers are the entries of
 `.claude/launch.json`.
 
 The local database is disposable: `python -m app.cli reset` rebuilds it (and
@@ -48,8 +57,8 @@ server is started without `--reload`.
 ## 3. Checks before every commit
 
 ```sh
-cd backend && python -m pytest -q                 # 106 passed
-cd ripple-ui && npm test                          # 97 checks: 17 + 23 + 33 + 14 + 10
+cd backend && python -m pytest -q                 # 325 passed, 1 skipped (Postgres-only); Postgres too, Supabase included: docs/deployment.md
+cd ripple-ui && npm test                          # 516 checks: 17 + 23 + 33 + 14 + 10 + 6 + 7 + 406 (demo)
 cd ripple-ui && npx tsc --noEmit                  # no output
 cd ripple-ui && npm run build                     # "built in …"
 ```
@@ -253,3 +262,6 @@ widths × personas in one run (`docs/ui-review/tools/README.md`).
 | Port 8000 is in use | Two APIs (your demo and a capture one) | Stop one; both UIs forward to :8000 |
 | `gh pr create` fails with a GraphQL error or 502 | GitHub-side failure | Check `gh pr list --head <branch>` before retrying: the pull request may exist already |
 | A preview in the what-if shows old dependencies after a data change | The local database predates the amendment | Back up and `python -m app.cli reset`, restart the API |
+| `pip install` fails: "No matching distribution found for annotated-types==0.8.0", or `pydantic_core` will not build | The virtual environment uses Python 3.9 (macOS's built-in `python3`) or 3.14 | Recreate it with `python3.12 -m venv .venv` |
+| The app is a blank page: "does not provide an export named AssistantPanel" | Two files differing only in letter case (`Assistant.tsx`, `assistant.ts`) on a case-insensitive disk | Fixed on 15 Oct (`assistant-client.ts`); never give two source files names that differ only in case |
+| The deployed `/api/…` answers 500 at once | `RIPPLE_DATABASE_URL` is missing in Vercel, or the database was never seeded | `docs/deployment.md`, First-time setup |

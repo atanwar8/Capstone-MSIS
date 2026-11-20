@@ -127,7 +127,7 @@
  {
   "level": "PASS",
   "rule": "B-20 CN-0004: integrated QA window \u2265 ratio \u00d7 longest validated build",
-  "detail": "QA 26 days vs longest feeder CMT-0021 26 days \u00d7 1.0"
+  "detail": "QA 28 days vs longest feeder CMT-0021 26 days \u00d7 1.0"
  },
  {
   "level": "PASS",
@@ -137,7 +137,7 @@
  {
   "level": "PASS",
   "rule": "B-22 go-live event date equals the communicated TARGET_DATE",
-  "detail": "MS-LIVE 2027-04-23 vs CN-0001 2027-04-23"
+  "detail": "MS-LIVE 2027-01-08 vs CN-0001 2027-01-08"
  },
  {
   "level": "PASS",
@@ -147,7 +147,7 @@
  {
   "level": "PASS",
   "rule": "C-01 every coded value belongs to its enumeration",
-  "detail": "3656 coded values across 39 fields conform"
+  "detail": "3667 coded values across 39 fields conform"
  },
  {
   "level": "PASS",
@@ -157,7 +157,7 @@
  {
   "level": "INFO",
   "rule": "C-03 enumeration codes defined but not exercised by the fixture (fine; listed for the sponsor packet)",
-  "detail": "{\"LAUNCH_STATE\": [\"CANCELLED\", \"CLOSED\", \"LIVE\", \"PLANNED\"], \"SCOPE_STATE\": [\"DRAFT\"], \"REQUIREMENT_STATE\": [\"DEFINED\", \"WAIVED\"], \"WORKING_WEEK_PATTERN\": [\"CUSTOM\", \"MON_SAT\"], \"COMMITMENT_STATE\": [\"DRAFT\", \"PROPOSED\"], \"CRITERION_STATE\": [\"NOT_MET\"], \"DEPENDENCY_TYPE\": [\"FINISH_TO_FINISH\", \"START_TO_START\"], \"DEPENDENCY_STATE\": [\"DECLARED\", \"REJECTED\"], \"PROGRESS_REASON\": [\"SCOPE_GREW\"], \"MEASURE_UNIT\": [\"ASSET_SET\", \"OTHER\", \"TEST_SUITE\"], \"IMPEDIMENT_STATE\": [\"ACCEPTED\"], \"APPROVAL_OBJECT_TYPE\": [\"DEPENDENCY\"], \"APPROVAL_KIND\": [\"DEPENDENCY_CONFIRMATION\", \"VISIBILITY_CHANGE\"], \"APPROVAL_OUTCOME\": [\"REJECTED\"], \"CONSTRAINT_KIND\": [\"OTHER\"], \"CONSTRAINT_TARGET_TYPE\": [\"COMMITMENT\", \"PHASE\"], \"SOURCE_TYPE\": [\"SPONSOR_WRITTEN\"], \"ASSUMPTION_CATEGORY\": [\"OTHER\"], \"ASSUMPTION_STATE\": [\"QUALIFIED\", \"REJECTED\", \"UNDER_REVIEW\", \"VALIDATED\"], \"HISTORY_SOURCE_TYPE\": [\"DERIVED\", \"IMPORTED\"], \"PROGRAM_STATE\": [\"CLOSED\"], \"EFFORT_UNIT\": [\"PERSON_DAY\"], \"NUMERIC_UNIT\": [\"DAYS\"], \"ENTITY_TYPE\": [\"APPROVAL\", \"RECORD_ASSUMPTION\", \"RECORD_SOURCE\", \"SOURCE_REFERENCE\", \"STATUS_HISTORY\", \"VALIDATION_RECORD\"]}"
+  "detail": "{\"LAUNCH_STATE\": [\"CANCELLED\", \"CLOSED\", \"LIVE\", \"PLANNED\"], \"SCOPE_STATE\": [\"DRAFT\"], \"REQUIREMENT_STATE\": [\"DEFINED\", \"WAIVED\"], \"WORKING_WEEK_PATTERN\": [\"CUSTOM\", \"MON_SAT\"], \"COMMITMENT_STATE\": [\"DRAFT\", \"PROPOSED\"], \"CRITERION_STATE\": [\"NOT_MET\"], \"DEPENDENCY_TYPE\": [\"FINISH_TO_FINISH\", \"START_TO_START\"], \"DEPENDENCY_STATE\": [\"DECLARED\", \"REJECTED\"], \"PROGRESS_REASON\": [\"SCOPE_GREW\"], \"MEASURE_UNIT\": [\"ASSET_SET\", \"OTHER\", \"TEST_SUITE\"], \"IMPEDIMENT_STATE\": [\"ACCEPTED\"], \"APPROVAL_OBJECT_TYPE\": [\"DEPENDENCY\"], \"APPROVAL_KIND\": [\"DEPENDENCY_CONFIRMATION\", \"VISIBILITY_CHANGE\"], \"APPROVAL_OUTCOME\": [\"REJECTED\"], \"CONSTRAINT_KIND\": [\"OTHER\"], \"CONSTRAINT_TARGET_TYPE\": [\"COMMITMENT\", \"PHASE\"], \"SOURCE_TYPE\": [\"SPONSOR_WRITTEN\"], \"ASSUMPTION_CATEGORY\": [\"OTHER\"], \"ASSUMPTION_STATE\": [\"QUALIFIED\", \"REJECTED\", \"UNDER_REVIEW\", \"VALIDATED\"], \"HISTORY_SOURCE_TYPE\": [\"DERIVED\", \"IMPORTED\"], \"PROGRAM_STATE\": [\"CLOSED\"], \"EFFORT_UNIT\": [\"PERSON_DAY\"], \"NUMERIC_UNIT\": [\"DAYS\"], \"ENTITY_TYPE\": [\"RECORD_ASSUMPTION\", \"RECORD_SOURCE\", \"SOURCE_REFERENCE\", \"STATUS_HISTORY\", \"VALIDATION_RECORD\"]}"
  },
  {
   "level": "PASS",
@@ -207,7 +207,7 @@
  {
   "level": "PASS",
   "rule": "EC EC-04 senior on leave, junior substituted",
-  "detail": "AV-0001 2027-03-08..2027-03-19 on RS-0024; ASG-0032 (RS-0024) \u2192 ASG-0033 (RS-0030); IMP-0003 RISK"
+  "detail": "AV-0001 2026-11-23..2026-12-04 on RS-0024; ASG-0032 (RS-0024) \u2192 ASG-0033 (RS-0030); IMP-0003 RISK"
  },
  {
   "level": "PASS",
@@ -217,7 +217,7 @@
  {
   "level": "PASS",
   "rule": "EC EC-06 team-manager handover mid-launch",
-  "detail": "TM-03: USR-013 to 2027-02-21, USR-021 from 2027-02-22"
+  "detail": "TM-03: USR-013 to 2026-11-08, USR-021 from 2026-11-09"
  },
  {
   "level": "PASS",
@@ -267,7 +267,7 @@
  {
   "level": "PASS",
   "rule": "EC EC-16 gate open and overdue",
-  "detail": "G2A planned 2027-02-26, snapshot 2027-03-05"
+  "detail": "G2A planned 2026-11-13, snapshot 2026-11-20"
  },
  {
   "level": "PASS",
@@ -297,7 +297,7 @@
  {
   "level": "PASS",
   "rule": "EC F-01 story: product data late, 7 of 9, forecast 10 Mar, supplier data late",
-  "detail": "7/9 ATTRIBUTE_GROUP forecast 2027-03-10 reason EXTERNAL_INPUT_LATE"
+  "detail": "7/9 ATTRIBUTE_GROUP forecast 2026-11-25 reason EXTERNAL_INPUT_LATE"
  },
  {
   "level": "PASS",
@@ -307,17 +307,17 @@
  {
   "level": "PASS",
   "rule": "EC F-03 story: content package delivered on snapshot day and disputed",
-  "detail": "CMT-0007 delivered ['2027-03-05']"
+  "detail": "CMT-0007 delivered ['2026-11-20']"
  },
  {
   "level": "PASS",
   "rule": "EC F-04 story: interface contract changed on 2 Mar",
-  "detail": "['2027-01-28', '2027-03-02']"
+  "detail": "['2026-10-15', '2026-11-17']"
  },
  {
   "level": "PASS",
   "rule": "EC F-05 story: experience build forecast 24 Mar on capacity loss",
-  "detail": "20/100 forecast 2027-03-24 CAPACITY_LOST"
+  "detail": "20/100 forecast 2026-12-09 CAPACITY_LOST"
  },
  {
   "level": "PASS",

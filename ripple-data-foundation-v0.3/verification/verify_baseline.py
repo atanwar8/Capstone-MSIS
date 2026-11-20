@@ -635,7 +635,7 @@ esc = [a for a in R['approvals'] if a['kind_code']=='ESCALATION_DECISION' and a[
 ec('EC-05 external risk escalated, decision pending', i2['external_cause_flag'] and i2['state_code']=='ESCALATED'
    and esc and esc[0]['outcome_code']=='PENDING', f"IMP-0002 ESCALATED; {esc[0]['approval_id']} PENDING")
 tms = sorted(tm_ras['TM-03'], key=lambda r0: r0['effective_from'])
-ec('EC-06 manager handover mid-launch', len(tms)==2 and tms[0]['effective_to'] and tms[1]['effective_from']=='2027-02-22',
+ec('EC-06 manager handover mid-launch', len(tms)==2 and tms[0]['effective_to'] and tms[1]['effective_from']=='2026-11-09',
    f"{[(r0['role_assignment_id'], r0['effective_from'], r0['effective_to']) for r0 in tms]}")
 pool = [r for r in R['resources'] if r['is_capacity_unit_flag']]
 ec('EC-07 capacity unit exists', len(pool)==1 and pool[0]['user_id'] is None, pool[0]['resource_id'] if pool else 'none')

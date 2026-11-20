@@ -13,7 +13,10 @@ def test_seed_counts_and_integrity(session):
     assert session.scalar(select(func.count()).select_from(m.Deliverable)) == 50       # 40 launch + 10 Project B
     assert session.scalar(select(func.count()).select_from(m.Handoff)) == 19           # 17 + 2
     assert session.scalar(select(func.count()).select_from(m.ChangeLog)) >= 489 + 26
-    assert not session.execute(text("PRAGMA foreign_key_check")).fetchall()
+    # SQLite checks foreign keys only when asked; Postgres refuses a broken key
+    # at insert time, so a seed that loaded there has already passed this check.
+    if session.bind.dialect.name == "sqlite":
+        assert not session.execute(text("PRAGMA foreign_key_check")).fetchall()
 
 
 def test_every_package_row_is_imported(session):
@@ -32,14 +35,16 @@ def test_every_package_row_is_imported(session):
 
 def test_allocations_match_the_frontend_exactly(session):
     """Every derived launch allocation equals the frontend's allocations.json, except
-    the six Reliability rows whose windows the package corrected (AM-31, finding F1):
-    those end one day earlier, on Thursday, and the report names each one."""
+    the Reliability rows whose windows the package corrected (AM-31, finding F1): those
+    end one day earlier, on Thursday, and the report names each one. AM-35 moved four
+    of AM-31's six rows from Fri 1 Jan (New Year's Day) to Thu 31 Dec in both copies, so
+    they agree now; the two ending Thu 21 Jan remain AM-31's own correction."""
     run = session.scalars(select(m.ImportRun)).one()
     parity = run.report["allocation_parity"]
     assert parity["checked"] and parity["rows"] == 69 and parity["differences"] == []
     fixed = parity["corrected_by_amendment"]
-    assert len(fixed) == 6 and {x["amendment"] for x in fixed} == {"AM-31"}
-    assert {(x["frontend_to"], x["package_to"]) for x in fixed} == {("2027-04-16", "2027-04-15"), ("2027-05-07", "2027-05-06")}
+    assert len(fixed) == 2 and {x["amendment"] for x in fixed} == {"AM-31"}
+    assert {(x["frontend_to"], x["package_to"]) for x in fixed} == {("2027-01-22", "2027-01-21")}
 
 
 def test_allocation_hours_equal_assignment_hours_no_double_count(session):

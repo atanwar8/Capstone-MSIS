@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
+import { goLiveIndex, rippleWaves } from "./ripple.js";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -28,6 +29,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Icon, Person, Status, Head } from "./App";
 import * as M from "./model";
 import { act } from "./api/live";
@@ -40,7 +42,6 @@ export function TeamPanel({
   me,
   p,
   update,
-  openCommit,
   openPerson,
 }: any) {
   const t = M.team(id),
@@ -140,11 +141,7 @@ export function TeamPanel({
             const theirs = byId[e.from],
               ours = byId[e.to];
             return (
-              <button
-                key={e.id}
-                className="panel-deliverable owes-row"
-                onClick={() => openCommit(theirs.id)}
-              >
+              <div key={e.id} className="panel-deliverable owes-row">
                 <Icon name="ArrowDownRight" size={15} />
                 <span>
                   <strong>{theirs.name}</strong>
@@ -157,19 +154,14 @@ export function TeamPanel({
                   <span className="amber">Review required</span>
                 )}
                 <Status value={M.status(theirs, p.data).level} />
-                <Icon name="ChevronRight" size={15} />
-              </button>
+              </div>
             );
           })}
           {owes.map((e) => {
             const ours = byId[e.from],
               theirs = byId[e.to];
             return (
-              <button
-                key={e.id}
-                className="panel-deliverable owes-row"
-                onClick={() => openCommit(ours.id)}
-              >
+              <div key={e.id} className="panel-deliverable owes-row">
                 <Icon name="ArrowUpRight" size={15} />
                 <span>
                   <strong>{ours.name}</strong>
@@ -182,14 +174,10 @@ export function TeamPanel({
                   <span className="amber">Review required</span>
                 )}
                 <Status value={M.status(ours, p.data).level} />
-                <Icon name="ChevronRight" size={15} />
-              </button>
+              </div>
             );
           })}
-          <Head
-            title="Current projects"
-            subtitle="Shared work across the workspace"
-          />
+          <Head title="Current projects" />
           {state.projects
             .filter((pr) => pr.teamIds.includes(id))
             .map((pr) => (
@@ -327,12 +315,9 @@ export function TeamPanel({
             )}
           </Card>
           <Head title="Team deliverables" subtitle={p.name} />
+          {/* 7 Oct 2026: rows only; the deliverable sheet they opened is removed. */}
           {items.map((c) => (
-            <button
-              key={c.id}
-              className="panel-deliverable"
-              onClick={() => openCommit(c.id)}
-            >
+            <div key={c.id} className="panel-deliverable">
               <span>
                 <strong>{c.name}</strong>
                 <small>
@@ -341,8 +326,7 @@ export function TeamPanel({
                 </small>
               </span>
               <Status value={M.status(c, p.data).level} />
-              <Icon name="ChevronRight" size={15} />
-            </button>
+            </div>
           ))}
         </div>
       </SheetContent>
@@ -368,7 +352,9 @@ export function ZoomControls({ zoom, setZoom, onFit }: any) {
   );
 }
 // Availability, free hours and skill for one org-chart node (P16).
-function OrgProps({ r }: any) {
+// Exported for the role views' reporting structure (h74, round 10), which is
+// built in this org chart's construction and shows the same line under a person.
+export function OrgProps({ r }: any) {
   const skill = r.skills?.[0],
     away = r.availability?.find((a) => a.to >= M.SNAPSHOT),
     // ERD v2: baseline rows only (no app state here); every project built in
@@ -758,711 +744,11 @@ function LiveAllocationForm({ t, p, me }: any) {
     </>
   );
 }
-// h19 (A/B round 5): display labels for the commitment lifecycle states. The
-// stored values stay the bundle's enums (PROPOSED … CANCELLED, 07_… lifecycle);
-// only what the owner reads in the Delivery state control changes, from
-// "IN PROGRESS" to "In progress", matching every other status word in the
-// product (Nielsen #4). Extends the label dictionary review R-12 asks for on
-// handoff states; those are untouched here.
-const STATE_LABELS = {
-  PROPOSED: "Proposed",
-  ACCEPTED: "Accepted",
-  IN_PROGRESS: "In progress",
-  DELIVERED: "Delivered",
-  CLOSED: "Closed",
-  CANCELLED: "Cancelled",
-};
 /*
- * P12: who is away, who covers, and the re-forecast that follows — offered,
- * never applied on its own. The people are the owning team's members; the
- * dates default to the away person's own availability record when there is
- * one, so the common case needs no typing.
+ * 7 Oct 2026: the deliverable sheet (CommitmentPanel: progress, acceptance
+ * criteria, forecast and resource-change check-in) is removed; deliverables
+ * are shown in lists and tables only, and nothing opens them.
  */
-/*
- * Q11 (Aneesh, 28 Sep 2026; golden rules D04 and D12): the manager may change
- * the ramp-up curve for this resource change only, before the re-forecast
- * runs. form.rampCurve holds the typed percentages for the weeks before full
- * productivity; the final 100 % is fixed, because the server applies the same
- * rule as the program-wide default (ramp.py validate_curve: shares rising week
- * by week, ending at 1). null means the program manager's default applies.
- * The curve used is sent with the preview and stored with the saved check-in.
- */
-const rampCurveOf = (form) =>
-  form.coverId && form.coverFamiliarity === "NEW_TO_PROJECT" && Array.isArray(form.rampCurve)
-    ? [...form.rampCurve.map((v) => Number(v) / 100), 1]
-    : null;
-function ResourceChange({ c, form, setForm, disabled }: any) {
-  const team = M.team(c.owner_team_id),
-    members = team?.members || [],
-    away = members.find((m) => m.id === form.awayId) || null,
-    cover = members.find((m) => m.id === form.coverId) || null,
-    record = away?.availability?.find((a) => a.to >= M.SNAPSHOT) || away?.availability?.[0] || null,
-    from = form.awayFrom || record?.from || "",
-    to = form.awayTo || record?.to || "",
-    /*
-     * c6-05 (slice 6, 19 Sep 2026): the share of covered days is shown as a
-     * number the owning team manager can change before applying, because the
-     * engineering-manager sponsor accepted a stated assumption only on the
-     * condition that it can be changed (18 Sep, 19:39; 14:24). The default
-     * stays in model.js COVER_FACTOR and in the data package's assumption
-     * register; a change lives in this update only and is saved with it
-     * (resource_change.factor_pct), so nobody edits a global assumption from
-     * a deliverable form. The block says "rule", not "suggested": a figure
-     * the system computes is business logic, not a recommendation
-     * (engineering-manager sponsor, 42:09).
-     */
-    factorPct =
-      form.coverFactor === "" || form.coverFactor == null ? null : Number(form.coverFactor),
-    suggestion = M.LIVE
-      ? null
-      : M.coverSuggestion(
-          c,
-          away,
-          cover,
-          from,
-          to,
-          factorPct == null ? undefined : factorPct / 100,
-        );
-  /*
-   * Stage 3 (golden rule D04): against the backend the re-forecast comes from
-   * the ramp-up rule on the server, not the cover factor above. A familiar
-   * cover contributes fully from day one; a cover new to this project ramps
-   * 50, 75, 90, 100 % by working week (the assumption the program manager
-   * maintains). Blank means familiar, and the block says so. The suggestion
-   * is a proposal: nothing moves until the manager saves a forecast.
-   */
-  const [live, setLive] = useState<any>(null),
-    familiarity = form.coverFamiliarity || "FAMILIAR",
-    curve = rampCurveOf(form),
-    curveKey = curve ? curve.join(",") : "",
-    defaultCurve = M.rampDefault(),
-    // What the week inputs show: the typed values, or the default without its final 100 %.
-    shownCurve = Array.isArray(form.rampCurve)
-      ? form.rampCurve
-      : defaultCurve.slice(0, -1).map((x) => String(Math.round(x * 100))),
-    problem =
-      form.coverId && familiarity === "NEW_TO_PROJECT" && Array.isArray(form.rampCurve)
-        ? M.curveProblem(form.rampCurve)
-        : null,
-    refused = !!problem || (!!live?.error && !!curve);
-  useEffect(() => {
-    if (!M.LIVE || !form.awayId || !from || !to) {
-      setLive(null);
-      return;
-    }
-    const timer = setTimeout(() => {
-      post(`/deliverables/${c.id}/resource-change/preview`, {
-        away_person_id: form.awayId,
-        cover_person_id: form.coverId || null,
-        cover_familiarity: form.coverId ? familiarity : "UNSPECIFIED",
-        from,
-        to,
-        ...(curve ? { ramp_curve: curve } : {}),
-      })
-        .then(setLive)
-        .catch((e) => setLive({ error: e.message }));
-    }, 250);
-    return () => clearTimeout(timer);
-  }, [c.id, form.awayId, form.coverId, from, to, familiarity, curveKey]);
-  return (
-    <div className="resource-change">
-      <div className="form-grid">
-        <label>
-          Who is away
-          <Select
-            value={form.awayId || ""}
-            onValueChange={(v) =>
-              setForm({ ...form, awayId: v, awayFrom: "", awayTo: "", coverFactor: "" })
-            }
-            disabled={disabled}
-          >
-            <SelectTrigger>
-              <SelectValue placeholder="Choose a person" />
-            </SelectTrigger>
-            <SelectContent>
-              {members.map((m) => (
-                <SelectItem key={m.id} value={m.id}>
-                  {m.name} · {m.seniority.toLowerCase()}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </label>
-        <label>
-          Who covers
-          <Select
-            value={form.coverId || "none"}
-            onValueChange={(v) =>
-              setForm({ ...form, coverId: v === "none" ? "" : v, coverFactor: "" })
-            }
-            disabled={disabled}
-          >
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="none">No cover</SelectItem>
-              {members
-                .filter((m) => m.id !== form.awayId)
-                .map((m) => (
-                  <SelectItem key={m.id} value={m.id}>
-                    {m.name} · {m.seniority.toLowerCase()}
-                  </SelectItem>
-                ))}
-            </SelectContent>
-          </Select>
-        </label>
-        <label>
-          Away from
-          <Input
-            type="date"
-            value={from}
-            disabled={disabled}
-            onChange={(e) => setForm({ ...form, awayFrom: e.target.value })}
-          />
-        </label>
-        <label>
-          Away to
-          <Input
-            type="date"
-            value={to}
-            disabled={disabled}
-            onChange={(e) => setForm({ ...form, awayTo: e.target.value })}
-          />
-        </label>
-      </div>
-      {M.LIVE && live && (live.suggested || refused) ? (
-        <div className="cover-suggestion">
-          <div className="cover-head">
-            <Icon name="Info" size={15} />
-            <strong>
-              {refused ? (
-                "Re-forecast by rule: fix the ramp-up below"
-              ) : (
-                <>
-                  Re-forecast by rule {M.fmt(live.current_forecast)} → {M.fmt(live.suggested)}
-                  {live.extra_working_days
-                    ? ` · +${live.extra_working_days} working day${live.extra_working_days === 1 ? "" : "s"}`
-                    : " · no change"}
-                </>
-              )}
-            </strong>
-            <span className="assumption-tag">Assumption · editable</span>
-          </div>
-          <p>{refused ? <span className="amber">{problem ? problem.text : live.error}.</span> : live.explanation}</p>
-          {/*
-            h42 (intuitiveness pass, 29 Sep 2026): the sentence explains, the
-            controls sit under it as labelled fields, like "Who is away" and
-            "Who covers" above. With the familiarity and three week shares all
-            inside one sentence (the design pass's reading of c6-05) a team
-            manager had to read about sixty words to find four controls; c6-05's
-            single inline input stays the pattern for one value in a sentence.
-          */}
-          {form.coverId ? (
-            <div className="form-grid cover-controls">
-              <label>
-                Familiarity with this project
-                <Select
-                  value={familiarity}
-                  onValueChange={(v) => setForm({ ...form, coverFamiliarity: v })}
-                  disabled={disabled}
-                >
-                  <SelectTrigger aria-label="How familiar the cover is with this project">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="FAMILIAR">Familiar with the project</SelectItem>
-                    <SelectItem value="NEW_TO_PROJECT">New to this project</SelectItem>
-                  </SelectContent>
-                </Select>
-              </label>
-              {familiarity === "NEW_TO_PROJECT" && shownCurve.length > 0 ? (
-                <fieldset className="ramp-weeks" disabled={disabled}>
-                  <legend>Ramp-up by working week</legend>
-                  <div>
-                    {shownCurve.map((v, i) => (
-                      <label key={i}>
-                        <Input
-                          type="number"
-                          min="5"
-                          max="100"
-                          step="5"
-                          aria-label={`Week ${i + 1}: share of the cover's hours that turns into progress (%)`}
-                          aria-invalid={problem?.week === i || undefined}
-                          value={v}
-                          onChange={(e) => {
-                            const next = [...shownCurve];
-                            next[i] = e.target.value;
-                            setForm({ ...form, rampCurve: next });
-                          }}
-                        />
-                        <small>Week {i + 1}</small>
-                      </label>
-                    ))}
-                    <span className="ramp-last">
-                      100 %<small>Week {shownCurve.length + 1} on</small>
-                    </span>
-                  </div>
-                  <small>
-                    % of the cover's hours that turns into progress; the program manager's default is{" "}
-                    {defaultCurve.map((x) => Math.round(x * 100)).join(", ")} %.
-                  </small>
-                </fieldset>
-              ) : null}
-            </div>
-          ) : null}
-          <p>
-            {record && !form.awayFrom ? `Dates from ${away.name}'s availability record. ` : ""}
-            The forecast is yours: apply this date, or set your own above.
-          </p>
-          {!disabled && !refused && live.suggested && live.extra_working_days > 0 && (
-            <Button type="button" size="sm" variant="outline" onClick={() => setForm({ ...form, forecast: live.suggested })}>
-              Apply this date
-            </Button>
-          )}
-        </div>
-      ) : M.LIVE ? (
-        <p className="permission-note">
-          {live?.error || live?.reason
-            ? live.error || live.reason
-            : "Choose who is away and the dates to see the re-forecast the rule gives."}
-        </p>
-      ) : suggestion ? (
-        <div className="cover-suggestion">
-          <div className="cover-head">
-            <Icon name="Info" size={15} />
-            <strong>
-              Re-forecast by rule {M.fmt(suggestion.from)} → {M.fmt(suggestion.to)}
-              {suggestion.addDays ? ` · +${suggestion.addDays} day${suggestion.addDays === 1 ? "" : "s"}` : " · no change"}
-            </strong>
-            <span className="assumption-tag">Assumption · editable</span>
-          </div>
-          <p>
-            {suggestion.pair}:{" "}
-            <Input
-              type="number"
-              min="0"
-              max="100"
-              step="5"
-              className="cover-factor"
-              aria-label="Share of the covered working days added to the forecast, in percent"
-              value={factorPct == null ? Math.round(suggestion.ruleFactor * 100) : form.coverFactor}
-              disabled={disabled}
-              onChange={(e) => setForm({ ...form, coverFactor: e.target.value })}
-            />
-            % of {suggestion.workingDays} working days
-            {suggestion.edited ? ` (the rule says ${Math.round(suggestion.ruleFactor * 100)}%)` : ""}.{" "}
-            {record && !form.awayFrom
-              ? `Dates from ${away.name}'s availability record. `
-              : ""}
-            The forecast is yours: apply this, or set your own date above.
-          </p>
-          {!disabled && suggestion.addDays > 0 && (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => setForm({ ...form, forecast: suggestion.to })}
-            >
-              Apply this date
-            </Button>
-          )}
-        </div>
-      ) : (
-        <p className="permission-note">
-          Choose who is away and the dates to see the re-forecast the rule gives.
-        </p>
-      )}
-    </div>
-  );
-}
-export function CommitmentPanel({ id, onClose, p, me, update }: any) {
-  const c = p.data.commitments.find((c) => c.id === id),
-    [form, setForm] = useState<any>({});
-  useEffect(() => {
-    if (c)
-      setForm({
-        ...c.latest_update,
-        state: c.state,
-        criteria: M.clone(c.acceptance_criteria || []),
-      });
-  }, [id]);
-  if (!c) return null;
-  const can = M.editable(c, me),
-    health = M.status(c, p.data);
-  function save(e) {
-    e.preventDefault();
-    if (
-      Number(form.done ?? 0) > Number(form.total ?? 1) ||
-      Number(form.done ?? 0) < 0 ||
-      !form.forecast
-    ) {
-      toast.error("Enter a valid forecast and progress within the total.");
-      return;
-    }
-    if (
-      ["DELIVERED", "CLOSED"].includes(form.state) &&
-      (Number(form.done) < Number(form.total) ||
-        form.criteria.some((x) => x.state !== "MET"))
-    ) {
-      toast.error(
-        "Complete the work and satisfy its acceptance criteria before closing.",
-      );
-      return;
-    }
-    /*
-     * c6-10 (slice 6, 19 Sep 2026): a forecast that moves later raises one
-     * notification carrying the differential, so the program manager and the
-     * downstream owners hear of it in the Inbox instead of finding it by
-     * looking. The engineering-manager sponsor, 18 Sep, 21:48: "it can do the
-     * differential analysis on the delivery and it can notify the PM"; the
-     * cybersecurity sponsor, 28:17: the big picture for everyone, the smaller
-     * details not, so a progress-only update or an earlier forecast raises
-     * nothing. The differential comes from RippleImpact.simulate on the data
-     * as it stands before the write; nothing is stored but the notification
-     * itself, and status stays computed (I-13). Recipients follow the P20
-     * rule (M.eventRecipients): the owner and every team downstream, and the
-     * program manager because a forecast slipped.
-     */
-    if (M.LIVE) {
-      /*
-       * Stage 3: the check-in is saved by the server in one transaction: the
-       * update (appended, never overwritten), the delivery state under the
-       * package's own transition rules, the criteria, the resource change, and
-       * the notification with the differential when the forecast slipped (D12).
-       */
-      const body: any = {
-        // The inputs show 0 of 1 until someone types, so those are the values sent.
-        done: Number(form.done ?? 0),
-        total: Number(form.total ?? 1),
-        forecast_end: form.forecast,
-        reason: form.reason || "ON_PLAN",
-        note: form.narrative || null,
-        lifecycle: form.state,
-        criteria: Object.fromEntries((form.criteria || []).map((x) => [x.id, x.state])),
-        based_on_update_id: c.latest_update?.update_id || null,
-      };
-      if (form.reason === "CAPACITY_LOST" && form.awayId) {
-        const team = M.team(c.owner_team_id),
-          rec = team?.members.find((m) => m.id === form.awayId)?.availability?.find((a) => a.to >= M.SNAPSHOT);
-        body.resource_change = {
-          away_person_id: form.awayId,
-          cover_person_id: form.coverId || null,
-          cover_familiarity: form.coverId ? form.coverFamiliarity || "FAMILIAR" : "UNSPECIFIED",
-          // Q11: the curve set for this change, stored with the check-in as evidence.
-          ...(rampCurveOf(form) ? { ramp_curve: rampCurveOf(form) } : {}),
-          from: form.awayFrom || rec?.from,
-          to: form.awayTo || rec?.to,
-        };
-      }
-      act(() => post(`/deliverables/${c.id}/checkins`, body), (out) =>
-        out?.notes?.length ? `Deliverable update saved · ${out.notes[0]}` : "Deliverable update saved",
-      ).then((out) => out && onClose());
-      return;
-    }
-    const before = c.latest_update?.forecast || c.planned_end,
-      slipped = form.forecast > before;
-    let sim = null;
-    if (slipped)
-      try {
-        sim = (window as any).RippleImpact.simulate(p.data, c.id, form.forecast);
-      } catch {
-        sim = null;
-      }
-    update((s) => {
-      const item = s.projects
-        .find((x) => x.id === p.id)
-        .data.commitments.find((x) => x.id === id);
-      item.state = form.state;
-      item.latest_update = {
-        ...item.latest_update,
-        done: Number(form.done ?? 0),
-        total: Number(form.total ?? 1),
-        forecast: form.forecast,
-        narrative: form.narrative,
-        reason: form.reason || "ON_PLAN",
-        as_of: p.data.meta.snapshot_at,
-      };
-      item.acceptance_criteria = form.criteria;
-      // P12: the resource change is recorded alongside the update that
-      // carries it, so the narrative and the reason code are not the only
-      // trace of why the date moved.
-      if (form.reason === "CAPACITY_LOST" && form.awayId) {
-        const team = M.team(item.owner_team_id),
-          who = (n) => team?.members.find((m) => m.id === n)?.name || null;
-        item.latest_update.resource_change = {
-          away: who(form.awayId),
-          cover: who(form.coverId) || null,
-          from: form.awayFrom || null,
-          to: form.awayTo || null,
-          // c6-05: the share of covered days the manager used, when they
-          // changed it from the rule's default; null means the default.
-          factor_pct:
-            form.coverFactor === "" || form.coverFactor == null
-              ? null
-              : Number(form.coverFactor),
-        };
-      }
-      if (slipped) {
-        const delta = M.days(before, form.forecast),
-          r = M.eventRecipients({ kind: "forecast", commitment_id: c.id, delta }, p.data),
-          downstream = sim ? sim.affected.length : 0;
-        s.notifications = s.notifications || [];
-        s.notifications.unshift({
-          id: Date.now(),
-          projectId: p.id,
-          kind: "forecast",
-          commitId: c.id,
-          teamIds: r.teamIds,
-          pm: r.pm,
-          leadership: false,
-          by: me.name,
-          at: new Date().toISOString(),
-          title: `${c.label} ${c.name} forecast moved`,
-          detail:
-            `Forecast ${M.fmt(before)} → ${M.fmt(form.forecast)} (+${delta} day${delta === 1 ? "" : "s"})` +
-            ` · ${downstream} downstream deliverable${downstream === 1 ? "" : "s"}` +
-            (sim && sim.launchAfter !== sim.launchBefore
-              ? ` · launch ${M.fmt(sim.launchBefore)} → ${M.fmt(sim.launchAfter)}`
-              : " · launch forecast unchanged"),
-          rule: r.rule,
-        });
-      }
-    }, "Deliverable update saved");
-    onClose();
-  }
-  return (
-    <Sheet open={!!id} onOpenChange={(v) => !v && onClose()}>
-      <SheetContent className="detail-sheet">
-        <SheetHeader>
-          <div className="sheet-eyebrow">
-            <span>{c.label} / DELIVERABLE</span>
-            <Status value={health.level} />
-          </div>
-          <SheetTitle>{c.name}</SheetTitle>
-          <SheetDescription>{c.outcome}</SheetDescription>
-        </SheetHeader>
-        <div className="sheet-body">
-          <Person
-            name={M.team(c.owner_team_id)?.manager}
-            title={M.team(c.owner_team_id)?.name}
-          />
-          <div className="team-facts">
-            <div>
-              <span>Planned start</span>
-              <strong>{M.fmt(c.planned_start)}</strong>
-            </div>
-            <div>
-              <span>Planned finish</span>
-              <strong>{M.fmt(c.planned_end)}</strong>
-            </div>
-            <div>
-              <span>Progress</span>
-              <strong>{M.pct(c)}%</strong>
-            </div>
-          </div>
-          <div className="signal-note">
-            <Icon name="Info" size={17} />
-            <p>{health.reason}</p>
-          </div>
-          <form onSubmit={save}>
-            <Head
-              title="Progress update"
-              subtitle="The owning team’s latest delivery forecast"
-            />
-            <fieldset disabled={!can}>
-              <div className="form-grid">
-                <label>
-                  Completed units
-                  <Input
-                    type="number"
-                    min="0"
-                    max={form.total}
-                    value={form.done ?? 0}
-                    onChange={(e) => setForm({ ...form, done: e.target.value })}
-                  />
-                </label>
-                <label>
-                  Total units
-                  <Input
-                    type="number"
-                    min="1"
-                    value={form.total ?? 1}
-                    onChange={(e) =>
-                      setForm({ ...form, total: e.target.value })
-                    }
-                  />
-                </label>
-                <label>
-                  Forecast date
-                  <Input
-                    type="date"
-                    value={form.forecast || ""}
-                    onChange={(e) =>
-                      setForm({ ...form, forecast: e.target.value })
-                    }
-                  />
-                </label>
-                <label>
-                  Delivery state
-                  <Select
-                    value={form.state || c.state}
-                    onValueChange={(state) => setForm({ ...form, state })}
-                    disabled={!can}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {[
-                        "PROPOSED",
-                        "ACCEPTED",
-                        "IN_PROGRESS",
-                        "DELIVERED",
-                        "CLOSED",
-                        "CANCELLED",
-                      ].map((v) => (
-                        <SelectItem key={v} value={v}>
-                          {STATE_LABELS[v] || v}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </label>
-              </div>
-              {/*
-                P12 (wireframe build, 18 Sep 2026): log a resource change.
-                The sponsors' own worked example (28 Aug) is a senior going on
-                leave with a junior covering, and the deliverable taking
-                longer. Choosing a reason of "capacity lost" opens this block:
-                who is away, who covers, and the dates. The re-forecast is
-                offered as a suggestion with its rule in plain words, because
-                the size of a delay is an assumption, not a record, and the
-                forecast belongs to the owning team manager (03_… §4.3) —
-                nothing moves until they apply it, and they can edit the date
-                afterwards. The availability record and seniority come from
-                the bundle; M.coverSuggestion holds the rule.
-              */}
-              <label>
-                Reason
-                <Select
-                  value={form.reason || "ON_PLAN"}
-                  onValueChange={(reason) => setForm({ ...form, reason })}
-                  disabled={!can}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(M.REASON_WORDS).map(([v, label]) => (
-                      <SelectItem key={v} value={v}>
-                        {label as string}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </label>
-              {form.reason === "CAPACITY_LOST" && (
-                <ResourceChange
-                  c={c}
-                  form={form}
-                  setForm={setForm}
-                  disabled={!can}
-                />
-              )}
-              <label>
-                Team update
-                <Textarea
-                  value={form.narrative || ""}
-                  placeholder="Share progress, a risk, or a decision needed…"
-                  onChange={(e) =>
-                    setForm({ ...form, narrative: e.target.value })
-                  }
-                />
-              </label>
-              <Head title="Acceptance criteria" />
-              {form.criteria?.map((ac, i) => (
-                <label className="criterion" key={ac.id}>
-                  <input
-                    type="checkbox"
-                    checked={ac.state === "MET"}
-                    onChange={(e) =>
-                      setForm({
-                        ...form,
-                        criteria: form.criteria.map((x, j) =>
-                          j === i
-                            ? {
-                                ...x,
-                                state: e.target.checked ? "MET" : "NOT_MET",
-                              }
-                            : x,
-                        ),
-                      })
-                    }
-                  />
-                  <span>{ac.text}</span>
-                </label>
-              ))}
-            </fieldset>
-            {can ? (
-              <Button className="save-button" type="submit">
-                Save update
-                <Icon name="Check" />
-              </Button>
-            ) : (
-              <div className="permission-note">
-                <Icon name="LockKeyhole" size={15} />
-                Only {M.team(c.owner_team_id)?.manager} can edit this team’s
-                update. Choose their profile to try it.
-              </div>
-            )}
-          </form>
-          <Head
-            title="Connected work"
-            subtitle="Schedule dependencies for this deliverable"
-          />
-          {p.data.dependencies
-            .filter((d) => d.predecessor === id || d.successor === id)
-            .map((d) => {
-              const upstream = d.successor === id,
-                other = p.data.commitments.find(
-                  (c) => c.id === (upstream ? d.predecessor : d.successor),
-                ),
-                h = M.latestHandoff(p.data, d.id);
-              return (
-                <div className="connection-row" key={d.id}>
-                  <Icon name={upstream ? "ArrowDownRight" : "ArrowUpRight"} />
-                  <div>
-                    <small>{upstream ? "Depends on" : "Enables"}</small>
-                    {/*
-                      h04 (A/B round 1): the linked deliverable's computed
-                      status next to its name, so the owner of this deliverable
-                      can see whether what they depend on has slipped without
-                      closing this sheet and opening the other one (02_… §4.4).
-                      Same Status component and colours as everywhere else;
-                      level only, the reason stays on the other sheet.
-                    */}
-                    <span className="connection-title">
-                      <strong>{other?.name}</strong>
-                      {other && (
-                        <Status value={M.status(other, p.data).level} />
-                      )}
-                    </span>
-                    {h && (
-                      <p>
-                        {h.terms_summary}{" "}
-                        <Badge variant="secondary">{h.state}</Badge>
-                      </p>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-        </div>
-      </SheetContent>
-    </Sheet>
-  );
-}
 /*
  * Launch guardrail (wireframe proposal P4, review R-08; built 17 Sep 2026 in
  * the construction Aneesh picked in design-lab round 2, F04 C: status-board
@@ -1581,44 +867,36 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
     [confirm, setConfirm] = useState(false),
     // Stage 3 (D07): the reason the program manager records when applying past
     // the internal limit; the server keeps it with the applied scenario.
-    [reason, setReason] = useState("");
-  /*
-   * ERD v2, step 4 (25 Sep 2026): a what-if is a scenario record. Its id is
-   * the question itself (project, deliverable, proposed date), so a decision
-   * raised for a scenario and a forecast applied for the same scenario, even
-   * days apart, land on one record. The engineering-manager sponsor, 18 Sep,
-   * 33:58: "What happens if I put someone else on it? What happens if I cut
-   * them to half? ... it can propose and then I can choose"; 21:48: the
-   * differential analysis is what is proposed and the program manager is
-   * told. The impact itself stays computed (I-13); the record carries the
-   * question, the proposed changes and the decision.
-   */
-  const scenarioId = useMemo(
-    () => (result ? `SCN:${p.id}:${result.source}:${result.newForecast}` : ""),
-    [result, p.id],
-  );
+    [reason, setReason] = useState(""),
+    /*
+     * 19 Nov 2026 (Aryan: "if someone is to take off, it's future tense"): the same
+     * preview for a person away. The service runs the rule a recorded absence follows
+     * (backend services/absence.py: their planned hours on the days away wait for
+     * their return, less any cover found) and the ripple below reads as for a date.
+     * Connected only; nothing is stored, and it is never applied: the person's own
+     * manager records time away, and the forecast then moves by itself.
+     */
+    [mode, setMode] = useState<"date" | "away">("date"),
+    [awayId, setAwayId] = useState(""),
+    [awayFrom, setAwayFrom] = useState(""),
+    [awayTo, setAwayTo] = useState(""),
+    [cover, setCover] = useState(0);
+  // Everyone with open assigned work on this project (the workspace's assignments).
+  const awayPeople = useMemo(() => {
+    const open = new Set(p.data.commitments.filter((c: any) => !M.done(c) && c.state !== "CANCELLED").map((c: any) => c.id)),
+      names: Record<string, string> = Object.fromEntries(
+        M.teams.flatMap((t: any) => (t.members || []).map((m: any) => [m.id, m.name])),
+      ),
+      ids = [...new Set(((M.ASSIGNMENTS as any[]) || []).filter((a) => open.has(a.commitment_id)).map((a) => a.resource_id))];
+    return ids.filter((x) => names[x]).map((x) => ({ id: x, name: names[x] })).sort((a, b) => a.name.localeCompare(b.name));
+  }, [p.id, p.data.commitments]);
+  const awayName = awayPeople.find((x) => x.id === awayId)?.name || "Someone",
+    isDay = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= "2000",
+    awayReady = mode === "away" && !!awayId && isDay(awayFrom) && isDay(awayTo) && awayFrom <= awayTo;
   const nameOf = (cid) => {
     const c = p.data.commitments.find((x) => x.id === cid);
     return c ? `${c.label} ${c.name}` : cid;
   };
-  const scenarioChanges = () =>
-    result
-      ? [
-          {
-            target_type: "deliverable",
-            target_id: result.source,
-            field: "forecast",
-            proposed_value: result.newForecast || result.after?.[result.source]?.end || date,
-          },
-          {
-            target_type: "allocation",
-            target_id: p.data.commitments.find((c) => c.id === result.source)?.owner_team_id || null,
-            field: "hours_per_week",
-            proposed_value: Number(hours) || 0,
-            weeks: Number(weeks) || 0,
-          },
-        ]
-      : [];
   useEffect(() => {
     if (open) {
       /*
@@ -1642,6 +920,13 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
         c ? M.addDays(c.latest_update?.forecast || c.planned_end, 7) : "",
       );
       setResult(null);
+      // Someone away: from next Monday for four weeks, nobody chosen yet.
+      const monday = M.addDays(M.weekStart(M.SNAPSHOT), 7);
+      setMode("date");
+      setAwayId("");
+      setAwayFrom(monday);
+      setAwayTo(M.addDays(monday, 25));
+      setCover(0);
     }
   }, [open, p.id, me.id]);
   /*
@@ -1680,44 +965,99 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
     if (!M.LIVE || !srv) return null;
     const s = srv.schedule,
       byId = Object.fromEntries(p.data.commitments.map((c) => [c.id, c])),
-      ends = s.after_ends || {},
-      endOf = (cid) => ends[cid] || byId[cid]?.forecast?.end || byId[cid]?.planned_end,
-      waitsFor = (cid, lag = 0) =>
-        `waits for ${byId[cid].label}, now ends ${M.fmt(endOf(cid))}${lag ? `, then a ${lag}-working-day lag` : ""}`,
-      byDeliverable = {};
+      // h81 (round 13): which moved deliverable drives each one, so the sheet
+      // can lay the moves out as a chain (the ripple trace below). The
+      // "waits for …" sentences are no longer shown (19 Nov text pass).
+      driver: Record<string, string> = {};
     for (const a of s.affected) {
       const dep = p.data.dependencies.find((d) => d.id === a.via),
         pred = dep && byId[dep.predecessor];
-      if (pred) byDeliverable[a.id] = waitsFor(pred.id, dep.lag_days);
+      if (pred) driver[a.id] = pred.id;
     }
     // schedule.sources is keyed by deliverable id (services/schedule.py), so
     // the moved set is its keys plus every affected deliverable.
-    const moved = [...Object.keys(s.sources || {}), ...s.affected.map((a) => a.id)];
     const gates = s.gates
       .filter((g) => g.before !== g.after)
-      .map((g) => {
-        // A checkpoint waits for the last of the work that feeds it; the
-        // latest-ending moved deliverable among its feeders is the one to name.
-        const driver = moved
-          .filter((cid) => (byId[cid]?.feeds_milestones || []).includes(g.id))
-          .sort((x, y) => String(endOf(y)).localeCompare(String(endOf(x))))[0];
-        return {
-          id: g.id,
-          title: `${g.label} ${g.name}`,
-          before: g.before,
-          after: g.after,
-          days: g.calendar_days,
-          workingDays: g.working_days,
-          reason: driver ? waitsFor(driver) : "",
-        };
-      });
+      .map((g) => ({ id: g.id, title: `${g.label} ${g.name}`, before: g.before, after: g.after }));
     // The server moved no launch date, so every moved deliverable either has
     // no path to go-live or still ends in time for it (AM-32 gave the cutover
     // chain a path, so "no path" alone would not be true).
     const launchStays =
       (s.affected.length || gates.length) && s.launch_before === s.launch_after ? s.launch_after : null;
-    return { byDeliverable, gates, launchStays };
+    return { gates, launchStays, driver, launchId: s.launch_milestone };
   }, [result, p.data]);
+  /*
+   * h81 (A/B round 13, 19 Nov 2026): the ripple trace.
+   *
+   * WHY: the sheet listed the moved deliverables in the server's order (C-26
+   * Cutover first, C-32 Security review fourth), so the program manager had to
+   * rebuild the chain from the "waits for …" lines to see how one late
+   * deliverable reaches go-live. Ripple's whole claim is that chain (P1,
+   * 03_… §1: "who is affected, and through what?").
+   *
+   * HOW: each moved deliverable sits in the wave of its driver plus one: wave 1
+   * waits directly on the changed deliverable, wave 2 waits on wave 1, and so
+   * on (the driver is the server's driving dependency, schedule.affected[].via,
+   * read in `why` above). The trace ends at go-live. Offline, where the preview
+   * gives no driver, every move is wave 1. Same server values; nothing is
+   * recomputed or stored (I-13).
+   */
+  const trace = useMemo(
+    () => (result ? (rippleWaves(result.affected, why?.driver || {}) as any[][]) : []),
+    [result, why],
+  );
+  // The one-sentence answer above the numbers: what moves, how far, and go-live.
+  const headline = useMemo(() => {
+    if (!result) return null;
+    const src = p.data.commitments.find((c) => c.id === result.source),
+      n = result.affected.length,
+      teams = new Set(result.affected.map((a) => a.teamId)).size,
+      shift = M.days(result.launchBefore, result.launchAfter),
+      // 19 Nov 2026: checkpoints are chained (services/schedule.py
+      // milestone_forecast, impact.js gateDates), so a deliverable can delay
+      // go-live through a checkpoint with no other deliverable moving: C-25
+      // "Test exit achieved" feeds only G4 Release readiness. Name the first
+      // checkpoint it holds up instead of saying the slip is absorbed.
+      movedGates: { title: string }[] = why
+        ? why.gates
+        : (result.gates || [])
+            .filter((g: any) => g.before !== g.after)
+            .map((g: any) => ({ title: g.name })),
+      held = movedGates.find((g) => !/live|launch/i.test(g.title));
+    if (result.away) {
+      const a = result.away;
+      return {
+        lead: `If ${a.name} is away ${M.fmt(a.from)} – ${M.fmt(a.to)} ${a.cover > 0 ? `with ${a.cover} h covered` : "with no cover"},`,
+        moves: n
+          ? `${n} deliverable${n === 1 ? " moves" : "s move"} across ${teams} team${teams === 1 ? "" : "s"}`
+          : held
+            ? `${held.title} moves`
+            : "nothing downstream moves",
+        launch:
+          shift > 0
+            ? `go-live slips ${shift} day${shift === 1 ? "" : "s"}, to ${M.fmt(result.launchAfter)}`
+            : `go-live holds at ${M.fmt(result.launchAfter)}`,
+        late: shift > 0,
+      };
+    }
+    return {
+      lead: `Moving ${src?.label || "this deliverable"} to ${M.fmt(result.newForecast)}`,
+      moves: n
+        ? `moves ${n} more deliverable${n === 1 ? "" : "s"} across ${teams} team${teams === 1 ? "" : "s"}`
+        : held
+          ? `holds up ${held.title}`
+          : shift !== 0
+            ? "moves no other deliverable"
+            : "is absorbed by slack: nothing downstream moves",
+      launch:
+        shift > 0
+          ? `go-live slips ${shift} day${shift === 1 ? "" : "s"}, to ${M.fmt(result.launchAfter)}`
+          : shift < 0
+            ? `go-live comes ${-shift} day${shift === -1 ? "" : "s"} earlier, to ${M.fmt(result.launchAfter)}`
+            : `go-live holds at ${M.fmt(result.launchAfter)}`,
+      late: shift > 0,
+    };
+  }, [result, p.data, why]);
   const canSeeCost = M.can(me, "see_cost"),
     ownerTeam = p.data.commitments.find((c) => c.id === id)?.owner_team_id,
     effectiveRate = canSeeCost ? rate : M.teamRate(ownerTeam),
@@ -1733,7 +1073,14 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
    * send the same list, so what is approved is what was previewed.
    */
   const supportFrom = M.addDays(M.weekStart(M.SNAPSHOT), 7),
-    liveChanges = (withSupport: boolean) => [
+    liveChanges = (withSupport: boolean) => mode === "away" ? [
+      {
+        target_type: "person",
+        target_id: awayId,
+        field: "away",
+        value: { from: awayFrom, to: awayTo, fraction: 0, cover_hours: Math.max(0, Number(cover) || 0) },
+      },
+    ] : [
       { target_type: "deliverable", target_id: id, field: "forecast_end", value: date },
       ...(withSupport && Number(hours) > 0 && Number(weeks) > 0
         ? [
@@ -1752,13 +1099,14 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
         : []),
     ],
     toResult = (r: any) => ({
-      source: id,
+      source: mode === "away" ? null : id,
+      away: mode === "away" ? { id: awayId, name: awayName, from: awayFrom, to: awayTo, cover: Math.max(0, Number(cover) || 0) } : null,
       // h37 (A/B round 6): the date the server will use. A weekend or company
       // holiday rolls to the owner's next working day (D01; 25 Sep, 7:21-8:00:
       // "it's always the next business day"), so the sheet shows that date,
       // not the one typed, and says why below the field.
-      newForecast: r.schedule.after_ends?.[id] || date,
-      typedForecast: date,
+      newForecast: mode === "away" ? null : r.schedule.after_ends?.[id] || date,
+      typedForecast: mode === "away" ? null : date,
       affected: r.schedule.affected.map((a: any) => ({
         id: a.id,
         label: a.label,
@@ -1774,10 +1122,24 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
       launchAfter: r.schedule.launch_after,
       server: r,
     }),
-    livePreview = (report: boolean) =>
-      post(`/projects/${p.id}/scenarios/preview`, { changes: liveChanges(true) })
-        .then((r) => setResult(toResult(r)))
-        .catch((e) => report && toast.error(e.message));
+    /*
+     * Demo hardening (19 Nov 2026): only the newest preview may set the result.
+     * The preview runs 300 ms after each input (h09), and a date typed digit by
+     * digit passes through complete-looking years (0002, 0020, 0202, 2027), so
+     * several requests can be in flight; one answered late could overwrite the
+     * newest, and the sheet would show another scenario's go-live. (On 19 Nov,
+     * switching the deliverable and the date quickly once showed "Apr 26" for
+     * C-21 to Apr 2, where the server answers Apr 30; the cause was not pinned
+     * down, so this guard closes the race either way.) Each request takes a
+     * number; an answer that is not the latest one asked for is dropped.
+     */
+    livePreview = (report: boolean) => {
+      const ticket = ++previewSeq.current;
+      return post(`/projects/${p.id}/scenarios/preview`, { changes: liveChanges(true) })
+        .then((r) => ticket === previewSeq.current && setResult(toResult(r)))
+        .catch((e) => ticket === previewSeq.current && report && toast.error(e.message));
+    };
+  const previewSeq = useRef(0);
   /*
    * h11 (A/B round 2, re-specified by Aneesh 16 Sep 2026): the internal hard
    * stop read against the scenario's launch forecast. The constraint record is
@@ -1827,7 +1189,9 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
    * RippleImpact.simulate call, same result, nothing stored (I-13).
    */
   useEffect(() => {
-    if (!open || !id || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+    // A year still being typed (0202-04-02) is not a date to preview.
+    if (!open) return;
+    if (mode === "away" ? !awayReady : !id || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date < "2000") return;
     const timer = setTimeout(() => {
       if (M.LIVE) return livePreview(false);
       try {
@@ -1837,7 +1201,7 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
       }
     }, 300);
     return () => clearTimeout(timer);
-  }, [open, id, date, p.data, hours, weeks]);
+  }, [open, id, date, p.data, hours, weeks, mode, awayId, awayFrom, awayTo, cover]);
   function apply() {
     if (M.LIVE) {
       // D07: the program manager applies a reviewed scenario; the server writes
@@ -1928,18 +1292,6 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
           rule: "the owning team because their forecast moved with the reviewed scenario",
         });
       });
-      /*
-       * ERD v2, step 4: the decision raised for this scenario, if there is
-       * one, records that the program manager applied it (state Applied,
-       * applied_by, applied_at). The forecast writes above and the c6-11
-       * notifications are unchanged; this is the record of the choice.
-       */
-      const d = (s.decisions || []).find((x) => x.scenario_id && x.scenario_id === scenarioId);
-      if (d) {
-        d.state = "Applied";
-        d.applied_by = me.id;
-        d.applied_at = at;
-      }
     }, "Scenario applied to project forecasts");
     onClose();
   }
@@ -1949,14 +1301,77 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
         <SheetHeader>
           <div className="sheet-eyebrow">
             <Icon name="GitBranch" />
-            <span>SCENARIO PLANNING</span>
+            <span>WHAT-IF SCENARIO</span>
           </div>
-          <SheetTitle>See the ripple effect</SheetTitle>
+          <SheetTitle>{mode === "away" ? "Someone is away" : "Move a delivery date"}</SheetTitle>
           <SheetDescription>
-            Adjust a delivery date and preview how it changes connected work.
+            {mode === "away"
+              ? "Preview how connected work moves while someone is away."
+              : "Adjust a delivery date and preview how it changes connected work."}
           </SheetDescription>
         </SheetHeader>
         <div className="sheet-body">
+          {M.LIVE && awayPeople.length > 0 && (
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              className="whatif-mode"
+              value={mode}
+              onValueChange={(v) => {
+                if (!v) return;
+                setMode(v as "date" | "away");
+                setResult(null);
+              }}
+              aria-label="What to change"
+            >
+              <ToggleGroupItem value="date">Move a date</ToggleGroupItem>
+              <ToggleGroupItem value="away">Someone is away</ToggleGroupItem>
+            </ToggleGroup>
+          )}
+          {mode === "away" ? (
+            <>
+              <label>
+                Who is away
+                <Select
+                  value={awayId}
+                  onValueChange={(v) => {
+                    setAwayId(v);
+                    setResult(null);
+                  }}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Choose a person" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {awayPeople.map((x) => (
+                      <SelectItem key={x.id} value={x.id}>
+                        {x.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </label>
+              <div className="form-grid three">
+                <label>
+                  First day away
+                  <Input type="date" value={awayFrom} onChange={(e) => { setAwayFrom(e.target.value); setResult(null); }} />
+                </label>
+                <label>
+                  Last day away
+                  <Input type="date" value={awayTo} onChange={(e) => { setAwayTo(e.target.value); setResult(null); }} />
+                </label>
+                <label>
+                  Cover found (hours)
+                  <Input type="number" min="0" value={cover} onChange={(e) => { setCover(Math.max(0, +e.target.value)); setResult(null); }} />
+                </label>
+              </div>
+              <Button onClick={preview} disabled={!awayReady} className="wide">
+                Preview impact
+                <Icon name="ArrowRight" />
+              </Button>
+            </>
+          ) : (
+          <>
           <label>
             Starting deliverable
             <Select
@@ -2018,14 +1433,18 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
             Preview impact
             <Icon name="ArrowRight" />
           </Button>
-          <div className="permission-note">
-            <Icon name="Info" size={16} />
-            {M.LIVE
-              ? "Uses working-day dependencies (weekends and the six company holidays are skipped) and available schedule slack. Resource optimization is not included."
-              : "Uses calendar-day dependencies and available schedule slack. Resource optimization is not included."}
-          </div>
+          </>
+          )}
+          {/* 19 Nov 2026 (product owner): the scheduling-rule note is removed; the sheet shows results, not rules. */}
           {result && (
             <>
+              {/* h81 (round 13): the answer in one sentence, before the numbers. */}
+              {headline && (
+                <p className="scenario-headline" aria-live="polite">
+                  {headline.lead} {headline.moves}, and{" "}
+                  <b className={headline.late ? "late" : ""}>{headline.launch}</b>.
+                </p>
+              )}
               <div className="scenario-stats">
                 <Card>
                   <small>Connected changes</small>
@@ -2043,76 +1462,134 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                 </Card>
               </div>
               <Guardrail p={p} result={result} hardStop={hardStop} bufferPolicy={bufferPolicy} />
-              <Head
-                title="Downstream impact"
-                subtitle={
-                  result.affected.length
-                    ? "Changes after available slack is used"
-                    : "The change is absorbed without downstream date changes"
-                }
-              />
-              {result.affected.map((c) => (
-                <div className="impact-row" key={c.id}>
-                  <div>
-                    <strong>{c.label ? `${c.label} ${c.name}` : c.name}</strong>
-                    <small>{M.team(c.teamId)?.name}</small>
-                    {why?.byDeliverable[c.id] && <small className="reason">{why.byDeliverable[c.id]}</small>}
-                  </div>
-                  <span>
-                    {M.fmt(c.before)} → {M.fmt(c.after)}
-                    <small className="amber">
-                      {c.days > 0 ? "+" : ""}
-                      {c.days} days
-                      {c.workingDays != null ? ` · ${c.workingDays > 0 ? "+" : ""}${c.workingDays} working` : ""}
-                    </small>
-                  </span>
-                </div>
-              ))}
-              {why && (why.gates.length > 0 || why.launchStays) && (
+              {/*
+                h81 (round 13): the ripple trace replaces the flat "Downstream
+                impact" list. The changed deliverable first, then each wave of
+                work that waits on the wave above, then go-live. The rows are the
+                same rows, with the same "waits for …" reason (h41).
+              */}
+              {/* 19 Nov 2026 (product owner): no subtitle; the headline above says what moves. */}
+              <Head title="The ripple" />
+              {(() => {
+                const src = p.data.commitments.find((c) => c.id === result.source),
+                  srv = result.server?.schedule?.sources?.[result.source],
+                  srcBefore = srv?.before || result.before?.[result.source]?.end,
+                  shift = M.days(result.launchBefore, result.launchAfter),
+                  launchGate = result.gates?.find?.((g) => g.id === why?.launchId),
+                  // Go-live sits after the last wave with work ending by the
+                  // launch; later waves (post-launch reviews) follow it.
+                  liveAt = goLiveIndex(trace, result.launchAfter),
+                  // 19 Nov 2026 (product owner): a row is the deliverable, its team
+                  // and its dates; the "waits for …" line and the day counts are
+                  // removed (the wave a row sits in already says what it waits on).
+                  row = (c) => (
+                    <div className="impact-row" key={c.id}>
+                      <div>
+                        <strong>{c.label ? `${c.label} ${c.name}` : c.name}</strong>
+                        <small>{M.team(c.teamId)?.name}</small>
+                      </div>
+                      <span>
+                        {M.fmt(c.before)} → {M.fmt(c.after)}
+                      </span>
+                    </div>
+                  ),
+                  // One wave of the trace: its number, what it waits on, its rows.
+                  wave = (group: any[], i: number, order: number, afterLive = false) => (
+                    <li className="ripple-step" key={i} style={{ ["--wave" as any]: order }}>
+                      <span className="ripple-dot" aria-hidden="true">
+                        {i + 1}
+                      </span>
+                      <div className="ripple-step-body">
+                        <small className="ripple-eyebrow">
+                          Ripple {i + 1} · waits on {i === 0 ? src?.label || result.away?.name.split(" ")[0] || "the change" : `ripple ${i}`}
+                          {afterLive ? " · after go-live" : ""}
+                        </small>
+                        {group.map((c) => row(c))}
+                      </div>
+                    </li>
+                  );
+                return (
+                  <ol className="ripple-trace">
+                    <li className="ripple-step source" style={{ ["--wave" as any]: 0 }}>
+                      <span className="ripple-dot" aria-hidden="true">
+                        <Icon name="GitBranch" size={12} />
+                      </span>
+                      <div className="ripple-step-body">
+                        <small className="ripple-eyebrow">The change</small>
+                        {result.away && (
+                          <div className="impact-row">
+                            <div>
+                              <strong>{result.away.name} away</strong>
+                              <small>{result.away.cover > 0 ? `${result.away.cover} h covered` : "No cover"}</small>
+                            </div>
+                            <span>
+                              {M.fmt(result.away.from)} – {M.fmt(result.away.to)}
+                            </span>
+                          </div>
+                        )}
+                        {src &&
+                          row({
+                            id: src.id,
+                            label: src.label,
+                            name: src.name,
+                            teamId: src.owner_team_id,
+                            before: srcBefore,
+                            after: result.newForecast,
+                          })}
+                      </div>
+                    </li>
+                    {trace.slice(0, liveAt).map((group, i) => wave(group, i, i + 1))}
+                    <li
+                      className={"ripple-step end" + (shift > 0 ? " late" : "")}
+                      style={{ ["--wave" as any]: liveAt + 1 }}
+                    >
+                      <span className="ripple-dot" aria-hidden="true">
+                        <Icon name="Flag" size={12} />
+                      </span>
+                      <div className="ripple-step-body">
+                        <small className="ripple-eyebrow">Go-live</small>
+                        <div className="impact-row">
+                          <div>
+                            <strong>{launchGate ? `${launchGate.label} ${launchGate.name}` : "Launch"}</strong>
+                          </div>
+                          <span>
+                            {shift ? (
+                              <>
+                                {M.fmt(result.launchBefore)} → {M.fmt(result.launchAfter)}
+                              </>
+                            ) : (
+                              <>Holds {M.fmt(result.launchAfter)}</>
+                            )}
+                          </span>
+                        </div>
+                      </div>
+                    </li>
+                    {trace.slice(liveAt).map((group, j) => wave(group, liveAt + j, liveAt + j + 2, true))}
+                  </ol>
+                );
+              })()}
+              {why && why.gates.some((g) => g.id !== why.launchId) && (
                 <>
-                  <Head title="Checkpoints" subtitle="Each checkpoint waits for the last of its work to finish" />
-                  {why.gates.map((g) => (
+                  {/* 19 Nov 2026 (product owner): name and dates only, like the trace. */}
+                  <Head title="Checkpoints" />
+                  {why.gates.filter((g) => g.id !== why.launchId).map((g) => (
                     <div className="impact-row" key={g.id}>
                       <div>
                         <strong>{g.title}</strong>
-                        {g.reason && <small className="reason">{g.reason}</small>}
                       </div>
                       <span>
                         {M.fmt(g.before)} → {M.fmt(g.after)}
-                        <small className="amber">
-                          {g.days > 0 ? "+" : ""}
-                          {g.days} days · {g.workingDays > 0 ? "+" : ""}
-                          {g.workingDays} working
-                        </small>
                       </span>
                     </div>
                   ))}
-                  {why.launchStays && (
-                    <div className="impact-row">
-                      <div>
-                        <strong>Launch</strong>
-                        <small className="reason">
-                          The moved work either does not lead to go-live or still ends in time for it
-                        </small>
-                      </div>
-                      <span>Stays {M.fmt(why.launchStays)}</span>
-                    </div>
-                  )}
+                  {/* h81: "Launch stays" is now the go-live step at the end of the ripple trace. */}
                 </>
               )}
-              {why && (result.affected.length > 0 || why.gates.length > 0) && (
-                <div className="permission-note tight">
-                  <Icon name="Info" size={15} />
-                  <span>
-                    Rules used: working days only, with weekends and the six company holidays skipped; a deliverable
-                    starts the working day after the work it waits for ends and keeps its own working days; slack is
-                    used before any date moves.
-                  </span>
-                </div>
-              )}
+              {!result.away && (
+              <>
               <Head
                 title="Resource option"
-                subtitle="Estimate additional support for a decision request"
+                subtitle="Add hours to the deliverable and estimate what they cost"
               />
               <div className={"form-grid" + (canSeeCost && !M.LIVE ? " three" : "")}>
                 <label>
@@ -2153,60 +1630,12 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                     : `${hours * weeks}h over ${weeks} week${weeks === 1 ? "" : "s"}`}
                 </strong>
               </div>
-              <p className="muted">
-                This {canSeeCost ? "cost" : "support"} option does not automatically shorten
-                the schedule.
-              </p>
+              {/*
+                7 Oct 2026: "Request decision" (a support request for leadership
+                to approve) is removed with the decision requests; budget
+                changes go through the project's Budget revision tab.
+              */}
               <div className="scenario-actions">
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    if (M.LIVE) {
-                      act(
-                        () =>
-                          post(`/projects/${p.id}/scenarios`, {
-                            changes: liveChanges(true),
-                            question: `Support for ${nameOf(id)}: ${hours}h a week for ${weeks} week${weeks === 1 ? "" : "s"}`,
-                          }),
-                        // D07: only a scenario that adds cost goes to leadership; the
-                        // server opens that decision and says so in budget_approval.
-                        (out) =>
-                          out?.budget_approval
-                            ? "Decision request added to leadership's inbox"
-                            : "Scenario proposed · it adds no cost, so no leadership decision is needed",
-                      ).then((out) => out && onClose());
-                      return;
-                    }
-                    update(
-                      (s) =>
-                        s.decisions.unshift({
-                          id: Date.now(),
-                          projectId: p.id,
-                          name: `Support for ${p.data.commitments.find((c) => c.id === id)?.name}`,
-                          person: me.name,
-                          cost,
-                          // c6-03: the hours behind the cost, so a team
-                          // manager's Inbox row can read hours, not money.
-                          hours,
-                          weeks,
-                          state: "Pending",
-                          scenario: result,
-                          // ERD v2, step 4: the scenario record's own fields.
-                          kind: "SCENARIO",
-                          scenario_id: scenarioId,
-                          requested_by: me.id,
-                          requested_at: new Date().toISOString(),
-                          source: "MANAGER",
-                          question: `What if ${nameOf(result.source)} moves to ${M.fmt(result.newForecast || date)}?`,
-                          changes: scenarioChanges(),
-                        }),
-                      "Decision request added to inbox",
-                    );
-                    onClose();
-                  }}
-                >
-                  Request decision
-                </Button>
                 {M.can(me, "apply_forecast") && (
                   <Button onClick={() => (limitBreach > 0 ? setConfirm(true) : apply())}>
                     Apply forecast
@@ -2218,6 +1647,8 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                 <p className="permission-note">
                   Program managers can apply forecast changes.
                 </p>
+              )}
+              </>
               )}
               <Dialog open={confirm} onOpenChange={setConfirm}>
                 <DialogContent>

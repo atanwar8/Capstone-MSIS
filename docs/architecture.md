@@ -10,7 +10,7 @@ this file is wrong.
 | Part | Folder | What it is | Authoritative for |
 |---|---|---|---|
 | Data package | `ripple-data-foundation-v0.3/` | The synthetic golden baseline (PKG-0003): one product launch run by fourteen teams, as JSON, CSVs and a verified SQLite build, with the model and foundation documents | What the launch contains: teams, people, deliverables, dependencies, gates, history, provenance |
-| Backend | `backend/` | FastAPI + SQLAlchemy 2 + SQLite + Alembic. Imports the package, holds the rules (golden rules D01–D12), answers the screens | Every calculation, every right, every write |
+| Backend | `backend/` | FastAPI + SQLAlchemy 2 + Alembic, over SQLite locally and Supabase Postgres in the cloud. Imports the package, holds the rules (golden rules D01–D12), answers the screens | Every calculation, every right, every write |
 | Frontend | `ripple-ui/` | React 19 + Vite 8 + Tailwind v4 + shadcn/ui. The screens | Presentation only: in connected mode it computes no business rule |
 
 `ripple-data-foundation-v0.2/` is the earlier ten-team package, kept unchanged
@@ -32,7 +32,7 @@ flowchart LR
     SVC --> API["api/routes.py<br/>/api/…"]
   end
   subgraph UI["ripple-ui/ (browser)"]
-    BOOT["api/Boot.tsx · api/live.ts"] --> ADAPT["api/adapter.js"] --> MODEL["model.js (M)"] --> SCREENS["App.tsx and the sheets"]
+    BOOT["api/Boot.tsx · api/live.ts"] --> ADAPT["api/adapter.js"] --> MODEL["model.js (M)"] --> SCREENS["roles/Gateway.tsx → App.tsx (program manager), EmployeeView"]
     SCREENS -->|"act(): POST/PUT/DELETE, then reload"| BOOT
   end
   P3 -->|"python -m app.cli reset"| SEED
@@ -105,6 +105,29 @@ which only appear when connected). The offline build exists for design work
 and for `docs/ui-review/tools/capture.mjs`; new behaviour is built for the
 connected mode first.
 
+## In the cloud (15 Oct 2026)
+
+The same code runs on Vercel and Supabase; nothing in the rules or screens
+changes. Vercel serves `ripple-ui/dist` as static files and runs `api/index.py`,
+which imports `backend/app/main.py`, as one Python function for every `/api/…`
+request (`vercel.json`). The function reads `RIPPLE_DATABASE_URL`, a Supabase
+Postgres address through its transaction pooler; `backend/app/db.py` opens a
+connection per request (no pool, no prepared statements) because each function
+instance is short-lived. Supabase's own REST API is closed (Row Level Security
+on, no policies), so the backend stays the only way in and its rights (D06)
+still decide everything. The Assistant tab sends a visitor's own model settings
+in `X-Ripple-LLM-*` headers; the backend checks the address and uses them for
+that call only. Setup, secrets and resetting the data: [`deployment.md`](deployment.md).
+
+```mermaid
+flowchart LR
+  B["Browser"] --> V["Vercel: ripple-ui/dist + Web Analytics"]
+  B -->|"/api/…"| F["Vercel function api/index.py → backend app"]
+  F -->|"RIPPLE_DATABASE_URL (pooler :6543)"| S[("Supabase Postgres<br/>MSIS Capstone")]
+  F -->|"visitor's key, HTTPS, public host only"| L["OpenAI-compatible model"]
+  G["GitHub push"] --> V
+```
+
 ## Rights and redaction
 
 - **The server decides** (`backend/app/services/rights.py`, D06). A right comes
@@ -126,6 +149,11 @@ connected mode first.
   the acting user in this synthetic demo; `RIPPLE_DEMO_MODE=0` makes the API
   refuse every request that needs an acting person (501) until a real sign-in
   replaces the header.
+- **The sign-in page is the same device** (`ripple-ui/src/roles/session.ts`):
+  choosing a role and an account chooses who acts (any password is
+  accepted), the Gateway loads the program manager's workspace, and every
+  request still carries `X-Ripple-Actor`. Nothing is verified. The employee
+  view has no service account and hides budget and cost in the browser only.
 
 ## Backend map
 
@@ -145,7 +173,7 @@ backend/
 │   └── services/        one module per rule; each opens with the rule it implements
 ├── migrations/          Alembic (one initial migration)
 ├── seeds/               the three overlay files above
-└── tests/               106 tests, one file per rule group (test_docs.py keeps the API reference current), each test on a fresh seeded copy
+└── tests/               326 tests (SQLite; Postgres with RIPPLE_TEST_POSTGRES_URL, Supabase included), one file per rule group (test_docs.py keeps the API reference current), each test on a fresh seeded copy
 ```
 
 | Rule | Service module(s) |
@@ -173,27 +201,32 @@ ripple-ui/
 ├── index.html           loads public/ripple.logic.js and public/impact.js, then src/main.tsx
 ├── public/              the offline scheduling and status logic (window.RippleLogic, window.RippleImpact)
 ├── src/
-│   ├── main.tsx         renders <Boot><App/></Boot>
+│   ├── main.tsx         renders <Boot><Gateway/></Boot>
 │   ├── api/             Boot.tsx (first load, errors, retry) · live.ts (LIVE_MODE, workspace load, act) ·
 │   │                    client.ts (fetch with X-Ripple-Actor) · adapter.js (workspace → screen shapes)
+│   ├── roles/           the sign-in page and the employee view (7 Oct 2026: program manager and employee only):
+│   │                    Gateway.tsx (route → view) · Login.tsx · session.ts (roles and accounts; any password) ·
+│   │                    EmployeeView.tsx (an employee's projects, dependencies and time-off requests) ·
+│   │                    TeamManagerView.tsx (a department's people, schedules and requests) · kit.tsx (top bar, profile
+│   │                    card, segmented toggle) · AccountMenu.tsx · roles.css
 │   ├── model.js         M: the data the components read, derived values, offline fallbacks
 │   ├── rights.js        who may do what (mirror of the server's rules, for showing controls)
-│   ├── App.tsx          shell, navigation, pages (projects, builder, capacity, inbox, lab) and the project
-│   │                    views (overview, workload, deliverables, timeline, dependencies, activity)
+│   ├── App.tsx          shell, navigation, pages (workspace, projects, builder, capacity, inbox, lab) and the
+│   │                    project views (overview, workload, timeline, dependencies, budget, assistant)
+│   ├── Workspace.tsx    the workspace hub of project tiles and the budget revision request
 │   ├── Panels.tsx       sheets: TeamPanel (team, org chart, hours), CommitmentPanel (deliverable, check-in,
 │   │                    resource change), ScenarioPanel (What-if)
 │   ├── Builder.tsx      the new-project canvas and ProjectPlans (resource plans)
 │   ├── TimelineBoard.tsx · TeamMap.tsx · ProjectFlow.tsx   timeline board, team map, canvas cards
-│   ├── Notifications.tsx · Attention.tsx                   Inbox notifications and the attention table
+│   ├── Notifications.tsx · Attention.tsx                   Attention items notifications and the attention table
 │   ├── Checkin.tsx · PersonSheet.tsx                       weekly check-in sheet, person sheet
 │   ├── Intake.tsx       entry forms: add a person, availability, new team, cost lines, file import
-│   ├── Assumptions.tsx  the assumptions card (Activity tab)
 │   ├── DesignLab.tsx    the design lab page (proposal variants, lab.css)
 │   ├── allocations.js · search.js · csv.js   pure helpers (tested in tests/)
 │   ├── data/            the offline build's bundled synthetic data
 │   ├── components/ui/   shadcn/ui components
 │   └── index.css        all app styles (palette in :root is frozen)
-├── tests/               97 checks (node, no framework)
+├── tests/               516 checks (node, no framework)
 ├── tools/               scripts that derive src/data/allocations.json and ripple.history.json
 └── archive/             earlier builds, kept for history (not loaded)
 ```

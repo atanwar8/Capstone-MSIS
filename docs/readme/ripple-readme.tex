@@ -1,0 +1,380 @@
+% ---------------------------------------------------------------------------
+% Ripple — engineering README (PDF edition)
+% Build:  cd docs/readme && pdflatex ripple-readme.tex && pdflatex ripple-readme.tex
+% Source of truth for every fact below: the repository at codex/ui-polish,
+% 16 October 2026. When the code and this file disagree, the code wins.
+% All data in Ripple is synthetic. No sponsor or real-world names appear here.
+% ---------------------------------------------------------------------------
+\documentclass[10pt]{article}
+
+\usepackage[a4paper,margin=2.1cm,top=2.3cm,bottom=2.3cm]{geometry}
+\usepackage[default]{sourcesanspro}
+\usepackage[scaled=0.92]{inconsolata}
+\usepackage[T1]{fontenc}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
+\usepackage[most]{tcolorbox}
+\usepackage{booktabs,tabularx,array}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{fontawesome5}
+\usepackage[hidelinks]{hyperref}
+
+% -- palette (Ripple's own: ink, crimson accent, neutral greys) ---------------
+\definecolor{ink}{HTML}{1D2939}
+\definecolor{body}{HTML}{344054}
+\definecolor{muted}{HTML}{667085}
+\definecolor{hair}{HTML}{E4E7EC}
+\definecolor{panel}{HTML}{F5F6F7}
+\definecolor{accent}{HTML}{C8102E}
+\definecolor{accentsoft}{HTML}{FCEEF0}
+\definecolor{ok}{HTML}{1F7A52}
+\color{body}
+
+% -- headings ------------------------------------------------------------------
+\titleformat{\section}{\color{ink}\Large\bfseries}{\color{accent}\thesection}{0.7em}{}
+\titleformat{\subsection}{\color{ink}\large\bfseries}{\color{accent}\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.4em}{0.55em}
+\titlespacing*{\subsection}{0pt}{1.0em}{0.35em}
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{2.5em}
+\setlength{\parskip}{0.45em}
+\setlist{itemsep=0.2em,topsep=0.3em,leftmargin=1.4em}
+
+% -- header / footer ---------------------------------------------------------
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[L]{\color{muted}\scriptsize RIPPLE \,·\, ENGINEERING README \,·\, 16 OCTOBER 2026}
+\fancyfoot[R]{\color{muted}\scriptsize \thepage}
+
+% -- code ----------------------------------------------------------------------
+\lstdefinestyle{sh}{
+  basicstyle=\ttfamily\small\color{ink},
+  backgroundcolor=\color{panel},
+  frame=single, framerule=0pt, framesep=6pt,
+  xleftmargin=6pt, xrightmargin=6pt,
+  columns=fullflexible, keepspaces=true, breaklines=true,
+  commentstyle=\color{muted}\itshape, morecomment=[l]{\#},
+  aboveskip=0.6em, belowskip=0.6em, showstringspaces=false
+}
+\lstset{style=sh}
+\newcommand{\code}[1]{\texttt{\color{ink}#1}}
+
+% -- callouts --------------------------------------------------------------------
+\newtcolorbox{note}[1][Note]{enhanced,colback=panel,colframe=panel,boxrule=0pt,arc=3pt,
+  left=10pt,right=10pt,top=7pt,bottom=7pt,
+  title={\color{accent}\bfseries\footnotesize\MakeUppercase{#1}},
+  coltitle=accent,colbacktitle=panel,attach title to upper={\par\smallskip}}
+\newtcolorbox{warn}[1][Read before you run]{enhanced,colback=accentsoft,colframe=accent!40,boxrule=0.6pt,arc=3pt,
+  left=10pt,right=10pt,top=7pt,bottom=7pt,
+  title={\color{accent}\bfseries\footnotesize\MakeUppercase{#1}},
+  coltitle=accent,colbacktitle=accentsoft,attach title to upper={\par\smallskip}}
+
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\renewcommand{\arraystretch}{1.22}
+
+\begin{document}
+
+% =============================================================================
+% Title block
+% =============================================================================
+\begin{tikzpicture}[remember picture,overlay]
+  \foreach \r/\c in {3.2/hair,2.5/hair,1.8/hair,1.1/hair}
+    \draw[\c,line width=0.6pt] ($(current page.north east)+(-3.0,-3.6)$) circle (\r);
+  \draw[accent,line width=1.2pt] ($(current page.north east)+(-3.0,-3.6)$) circle (0.45);
+  \fill[accent] ($(current page.north east)+(-3.0,-3.6)$) circle (0.08);
+\end{tikzpicture}
+
+{\color{accent}\footnotesize\bfseries I U \, K E L L E Y \;\; M S I S \;\; C A P S T O N E}\par
+\vspace{0.5em}
+{\color{ink}\fontsize{34}{38}\selectfont\bfseries Ripple}\par
+\vspace{0.2em}
+{\color{body}\Large Engineering README}\par
+\vspace{0.6em}
+{\color{muted}\normalsize Cross-team launch decision support, at the level of team commitments.\\
+Version of 16 October 2026 \,·\, branch \code{codex/ui-polish} \,·\, all data synthetic}\par
+\vspace{1.0em}
+
+\begin{tcolorbox}[enhanced,colback=white,colframe=hair,boxrule=0.6pt,arc=4pt,left=10pt,right=10pt,top=8pt,bottom=8pt]
+\begin{tabularx}{\linewidth}{@{}P{3.1cm}L@{}}
+\textbf{\color{ink}Live app}     & \href{https://msis-capstone.vercel.app}{\code{https://msis-capstone.vercel.app}} \\[2pt]
+\textbf{\color{ink}Repository}   & \code{github.com/atanwar8/Capstone-MSIS} \\[2pt]
+\textbf{\color{ink}Stack}        & React 19 + Vite 8 + Tailwind 4 \,·\, FastAPI + SQLAlchemy 2 + Alembic \,·\, Postgres (Supabase) / SQLite (local) \\[2pt]
+\textbf{\color{ink}Hosting}      & Vercel (app and API, region \code{iad1}) \,·\, Supabase (database, \code{us-east-1}) \\[2pt]
+\textbf{\color{ink}Quality gates}& 126 backend tests (SQLite and Postgres) \,·\, 103 frontend checks \,·\, type check \,·\, build \\[2pt]
+\textbf{\color{ink}Status}       & Capstone proof of concept. Demo sign-in, \emph{not} authentication. Synthetic data only.
+\end{tabularx}
+\end{tcolorbox}
+
+\begin{note}[In one paragraph]
+Ripple shows a program manager, team managers and employees how a product launch moves across teams:
+who owns each deliverable, who is booked above capacity and who could cover, how a slip ripples through
+dependencies to the launch date, and what a budget change means. A React app talks only to a FastAPI
+service; the service holds every rule and every permission and stores its records in Postgres. Nothing
+on a screen is computed from stored status: status is calculated live from the data.
+\end{note}
+
+\setcounter{tocdepth}{1}
+{\small\tableofcontents}
+
+% =============================================================================
+\section{Architecture}
+% =============================================================================
+Three hosted services, one job each. The browser never talks to the database directly.
+
+\begin{center}
+\begin{tikzpicture}[
+  font=\small,
+  box/.style={draw=hair,line width=0.7pt,rounded corners=4pt,fill=white,minimum width=4.1cm,minimum height=2.1cm,align=center,text width=3.8cm},
+  head/.style={font=\bfseries\color{ink}},
+  sub/.style={font=\footnotesize\color{muted}},
+  flow/.style={-{Latex[length=2.6mm]},line width=1.1pt,color=accent},
+  flowb/.style={{Latex[length=2.6mm]}-{Latex[length=2.6mm]},line width=1.1pt,color=accent},
+  seedflow/.style={-{Latex[length=2.6mm]},line width=1.1pt,color=accent,dashed},
+  lbl/.style={fill=white,font=\scriptsize\color{body},inner sep=2pt,align=center}
+]
+  \node[box] (user) at (0,4.3) {\faUser\par\smallskip{\bfseries\color{ink}Visitor}\par{\footnotesize\color{muted}any browser}};
+  \node[box] (vercel) at (6.6,4.3) {\includegraphics[height=0.62cm]{img/vercel.png}\par\smallskip{\bfseries\color{ink}Vercel}\par{\footnotesize\color{muted}React app (static)\\ FastAPI at \code{/api}}};
+  \node[box] (supa) at (6.6,0) {\includegraphics[height=0.62cm]{img/supabase.png}\par\smallskip{\bfseries\color{ink}Supabase}\par{\footnotesize\color{muted}Postgres 17, RLS on\\ every table}};
+  \node[box] (gh) at (0,0) {\includegraphics[height=0.62cm]{img/github.png}\par\smallskip{\bfseries\color{ink}GitHub}\par{\footnotesize\color{muted}code + synthetic\\ baseline data}};
+  \node[box,minimum width=3.3cm,text width=3.0cm,minimum height=1.6cm] (llm) at (12.2,4.3) {\faRobot\par\smallskip{\bfseries\color{ink}Model service}\par{\footnotesize\color{muted}visitor's own key}};
+
+  \draw[flow]  (user) -- node[lbl,above=2pt]{opens the link} (vercel);
+  \draw[flowb] (vercel) -- node[lbl,right=3pt]{reads and writes\\ (pooler, port 6543)} (supa);
+  \draw[flow]  (gh) -- node[lbl,above left=-2pt]{push $\rightarrow$ build and deploy} (vercel);
+  \draw[seedflow]  (gh) -- node[lbl,below=4pt]{\code{reset-cloud}\\ reseeds from Git} (supa);
+  \draw[flow]  (vercel) -- node[lbl,above=2pt]{assistant\\ (optional)} (llm);
+\end{tikzpicture}
+\end{center}
+
+\begin{tabularx}{\linewidth}{@{}P{2.3cm}P{4.0cm}L@{}}
+\toprule
+\textbf{Part} & \textbf{Where} & \textbf{Responsibility} \\
+\midrule
+Frontend & \code{ripple-ui/} & Screens only. In connected mode it computes no business rule; it renders what \code{/api} returns. \\
+Backend  & \code{backend/}, \code{api/index.py} & Every rule, calculation, permission and write (golden rules D01--D12). One Vercel Python function serves all routes (49 endpoints). \\
+Database & Supabase (cloud);\newline \code{backend/var/}\allowbreak\code{ripple.db} (local) & Records only. Seeded from the data package; no stored status. \\
+Data package & \code{ripple-data-}\allowbreak\code{foundation-v0.3/} & The synthetic baseline (14 teams, one launch). Read by the seed, never written by the app. \\
+\bottomrule
+\end{tabularx}
+
+\subsection{How a request flows}
+\begin{enumerate}
+  \item The visitor opens the link. Vercel serves the built React app from \code{ripple-ui/dist}.
+  \item Each screen calls \code{/api/...} on the same origin (no CORS). Vercel routes it to \code{api/index.py}, which imports the backend app (\code{backend/app/}\allowbreak\code{main.py}) unchanged.
+  \item The service checks the acting persona's rights (D06), loads a snapshot of the records and answers. A write goes through the same rules, in one transaction.
+  \item Records live in Supabase Postgres, reached through its transaction pooler. Supabase's own REST API returns nothing: Row Level Security is on for every table with no policies.
+\end{enumerate}
+
+% =============================================================================
+\section{Quick start (local)}
+% =============================================================================
+\textbf{Prerequisites.} Python \textbf{3.12} (macOS: \code{brew install python@3.12}; 3.9 and 3.14 cannot install the pins) and Node.js 20.19 or later.
+
+\subsection*{1. Backend on \code{http://127.0.0.1:8000}}
+\begin{lstlisting}
+cd backend
+python3.12 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python -m app.cli reset          # builds backend/var/ripple.db from the data package
+uvicorn app.main:app --port 8000
+\end{lstlisting}
+
+\subsection*{2. Frontend on \code{http://127.0.0.1:5174}}
+\begin{lstlisting}
+cd ripple-ui
+npm ci                           # exactly what package-lock.json pins
+npm run dev                      # Vite forwards /api to :8000
+\end{lstlisting}
+
+\subsection*{3. Sign in}
+Choose \textbf{Program manager} (Maya Thompson), type any password, sign in. No backend? Run the offline design build:
+\code{VITE\_RIPPLE\_API=off npx vite -{}-port 5175} (bundled synthetic data).
+
+% =============================================================================
+\section{Everyday commands}
+% =============================================================================
+\begin{tabularx}{\linewidth}{@{}P{6.4cm}L@{}}
+\toprule
+\textbf{Command (run in the folder shown)} & \textbf{What it does} \\
+\midrule
+\multicolumn{2}{@{}l}{\color{accent}\footnotesize\bfseries BACKEND \,·\, \code{backend/}}\\
+\code{python -m pytest -q} & 126 rule, API, assistant, deployment and documentation tests. \\
+\code{python -m app.cli reset} & Rebuild the \emph{local} SQLite database (deletes it first). \\
+\code{python -m app.cli seed} & Migrate and seed an empty database (any \code{RIPPLE\_DATABASE\_URL}). \\
+\code{python -m app.cli reset-cloud} & Put the \emph{live} Supabase database back to the baseline (asks first; §\ref{sec:ops}). \\
+\code{python -m app.cli api-docs} & Regenerate \code{docs/api-reference.md} (a test checks it is current). \\
+\code{python -m app.cli dictionary} & Regenerate the data dictionary after a model change. \\
+\midrule
+\multicolumn{2}{@{}l}{\color{accent}\footnotesize\bfseries FRONTEND \,·\, \code{ripple-ui/}}\\
+\code{npm run dev} & Development server with the Agentation feedback toolbar. \\
+\code{npm test} & 103 checks: scheduling, allocation, rights, search, CSV, phases. \\
+\code{npx tsc -{}-noEmit} & Type check. \\
+\code{npm run build} & Production build into \code{dist/} (never committed). \\
+\code{python3 tools/gen-theme.py} & Regenerate \code{src/theme.css} (both themes) after changing the theme rule. \\
+\bottomrule
+\end{tabularx}
+
+% =============================================================================
+\section{Configuration}
+% =============================================================================
+Secrets live in Vercel's environment variables (cloud) and \code{backend/.env} (local, git-ignored). Never commit them.
+
+\begin{tabularx}{\linewidth}{@{}P{5.1cm}P{1.9cm}L@{}}
+\toprule
+\textbf{Variable} & \textbf{Where} & \textbf{Meaning} \\
+\midrule
+\code{RIPPLE\_DATABASE\_URL} & Vercel, shell & Database the service uses. Default: local SQLite. A \code{postgres://} or \code{postgresql://} address uses psycopg. \\
+\code{RIPPLE\_CLOUD\_DATABASE\_URL} & \code{backend/.env} & The live Supabase pooler address, used only by \code{reset-cloud}. Not the app's database locally. \\
+\code{RIPPLE\_LLM\_BASE\_URL}, \code{\_API\_KEY}, \code{\_MODEL} & optional & A server-side model key. Unset: each visitor brings their own. \\
+\code{RIPPLE\_TEST\_POSTGRES\_URL} & shell & Runs the test suite on a throwaway Postgres server. Never point it at Supabase. \\
+\code{VITE\_RIPPLE\_API=off} & shell & Offline design build on bundled data. \\
+\code{VITE\_AGENTATION\_ENDPOINT} & shell & Lets the dev toolbar sync notes to a local Agentation MCP server. \\
+\bottomrule
+\end{tabularx}
+
+% =============================================================================
+\section{Deployment}
+% =============================================================================
+\begin{enumerate}
+  \item Work on a branch (\code{codex/<topic>}); commit with a clear message; push.
+  \item Vercel builds every push. The \textbf{production branch} (\code{codex/cloud-launch} until the pull request merges, then \code{main}) publishes to the live link in about a minute; any other branch gets a private preview.
+  \item Build settings come from \code{vercel.json}: install and build \code{ripple-ui}, serve \code{ripple-ui/}\allowbreak\code{dist}, route \code{/api/*} to \code{api/}\allowbreak\code{index.py} (max 120 s), region \code{iad1}.
+  \item \code{api/requirements.txt} must keep the same pins as \code{backend/}\allowbreak\code{requirements.txt}; \code{backend/tests/}\allowbreak\code{test\_deploy.py} enforces it.
+\end{enumerate}
+
+\begin{note}[Set up once]
+Supabase project \emph{MSIS Capstone} (us-east-1, free plan) holds the records. Vercel project \code{msis-capstone} has one secret, \code{RIPPLE\_DATABASE\_URL} (the transaction pooler URI). Web Analytics must be enabled in the Vercel dashboard, then the latest deployment redeployed, before visits are counted.
+\end{note}
+
+% =============================================================================
+\section{Operations}\label{sec:ops}
+% =============================================================================
+\subsection{Reset the live data to the baseline}
+Every edit on the live site is saved in Supabase. To start a demo clean:
+\begin{lstlisting}
+cd backend && source .venv/bin/activate
+python -m app.cli reset-cloud          # type RESET to confirm (about 30 seconds)
+\end{lstlisting}
+It drops every table, re-runs the migration and the seed, turns RLS back on and verifies. A good run ends with
+\code{"rows\_seeded": 3640}, \code{"rls\_on": 47}, \code{"ok": true}. Claude Code users can type \code{/reset-supabase}.\\ Runbook: \code{docs/runbooks/}\allowbreak\code{reset-supabase.md}.
+
+\begin{warn}
+This deletes every change anyone made on the live link. Agents must ask a person first, never print the password, and use only this command. Items kept in a visitor's browser (pending time-off and staffing requests, layout, theme) are not reset.
+\end{warn}
+
+\subsection{Health and speed}
+\code{GET /api/health} returns \code{\{"ok": true, "projects": 2, "synthetic": true\}}. Measured on 16 October 2026: most calls 0.3--0.6 s, the full workspace about 1 s.
+
+% =============================================================================
+\section{Testing and quality gates}
+% =============================================================================
+Run all of these before every commit; each must pass as stated.
+
+\begin{tabularx}{\linewidth}{@{}P{4.0cm}P{7.0cm}L@{}}
+\toprule
+\textbf{Gate} & \textbf{Command} & \textbf{Expected} \\
+\midrule
+Backend (SQLite) & \code{cd backend \&\& python -m pytest -q} & 126 passed \\
+Backend (Postgres) & \code{RIPPLE\_TEST\_POSTGRES\_URL=... python -m pytest -q} & 126 passed \\
+Frontend checks & \code{cd ripple-ui \&\& npm test} & 103 passed \\
+Types & \code{npx tsc -{}-noEmit} & no output \\
+Build & \code{npm run build} & built \\
+Data package & \code{python3 verification/verify\_baseline.py} & 66 PASS, 0 FAIL \\
+\bottomrule
+\end{tabularx}
+
+% =============================================================================
+\section{Security model}
+% =============================================================================
+\begin{itemize}
+  \item \textbf{Not authentication.} The sign-in page chooses which persona acts (\code{X-Ripple-Actor}). On the public link, anyone can act as anyone, on synthetic data. Reset the data before a demo.
+  \item \textbf{Rights on the server.} Every read is redacted and every write checked by the service (D06). A team manager's data never contains budget, rates, the buffer or the hard stop.
+  \item \textbf{Database closed.} RLS on all 47 tables with no policies: the public Supabase API returns nothing; only the service (role \code{postgres}) reads or writes.
+  \item \textbf{Visitor keys.} A key entered in the Assistant tab stays in that browser tab (\code{sessionStorage}), travels only in \code{X-Ripple-}\allowbreak\code{LLM-*} headers, and is never stored, logged or returned. The service accepts only HTTPS addresses that resolve to public hosts and follows no redirects.
+  \item \textbf{Secrets.} Only in Vercel and \code{backend/.env}. Never in Git, logs or chat.
+\end{itemize}
+
+% =============================================================================
+\section{Key decisions}
+% =============================================================================
+The golden rules D01--D12 live in \code{docs/backend-w4-w5/decisions.md}; UI picks in \code{docs/ui-review/DECISIONS.md}. The decisions behind the current shape, in brief:
+
+\newcommand{\adr}[5]{%
+\begin{tcolorbox}[enhanced,colback=white,colframe=hair,boxrule=0.6pt,arc=3pt,left=9pt,right=9pt,top=6pt,bottom=6pt,before skip=0.5em,after skip=0.4em]
+{\color{ink}\bfseries #1}\hfill{\footnotesize\color{#3}\bfseries\MakeUppercase{#2}}\par\smallskip
+{\small\textbf{Context.} #4\par\textbf{Decision and consequence.} #5}
+\end{tcolorbox}}
+
+\adr{1 \,·\, Vercel for the app and API, Supabase for the database}{Accepted}{ok}
+{The product must run from a link with nothing to install, on free plans.}
+{One Vercel project serves the static app and FastAPI as a Python function; Supabase hosts Postgres. Same origin, no CORS; the rules code is unchanged.}
+
+\adr{2 \,·\, Postgres in the cloud, SQLite on a laptop}{Accepted}{ok}
+{Golden rule D11 named SQLite; the cloud needs a shared, durable store.}
+{The same schema and seed run on both. The suite passes on both (126 / 126). Proposed to the team as an amendment to D11.}
+
+\adr{3 \,·\, Visitors bring their own model key}{Accepted}{ok}
+{No paid key should be exposed to anyone with the link.}
+{Keys live in the visitor's tab only. A server key in Supabase Vault behind an access code is proposed next.}
+
+\adr{4 \,·\, Both themes generated from one rule}{Accepted}{ok}
+{The original black palette must stay exact; a light theme must stay readable.}
+{\code{tools/gen-theme.py} writes \code{theme.css}: dark is the original values; light text is pulled toward near-black (at least 4.5:1).}
+
+\adr{5 \,·\, React Flow for the dependency map}{Accepted}{ok}
+{The map had to pan, zoom and let teams be dragged with their arrows following.}
+{\code{@xyflow/react} 12.11.6, pinned. Layout remembered per browser, with Reset layout.}
+
+% =============================================================================
+\section{Repository layout}
+% =============================================================================
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize\color{ink},columns=fixed]
+Capstone-MSIS/
+  README.md, AGENTS.md, CLAUDE.md     start here; rules for people and agents
+  vercel.json, api/                   cloud build settings; the Python function entry point
+  backend/                            FastAPI + SQLAlchemy + Alembic
+    app/  api/ services/ cli.py cloud.py   routes, one module per golden rule, commands
+    migrations/ seeds/ tests/          schema; overlays; 126 tests
+  ripple-ui/                          React app: src/ (screens, roles/, api/), tests/, tools/
+  ripple-data-foundation-v0.3/        the synthetic data package and its verifiers
+  docs/                               handoff, architecture, development, deployment,
+                                      runbooks/, decisions, UI reviews, this README
+\end{lstlisting}
+
+% =============================================================================
+\section{Conventions}
+% =============================================================================
+\begin{itemize}
+  \item \textbf{Branches.} \code{main} receives pull requests only. Work on \code{codex/<topic>}; UI experiments on \code{ab/r<round>-h<id>}.
+  \item \textbf{Commits.} One change per commit; message starts with its area (\code{ui:}, \code{backend:}, \code{docs:}, \code{chore:}). Stage files by explicit path.
+  \item \textbf{Synthetic only.} No real company, team, person or system names in code, data or docs; a hashed list is checked by the tests.
+  \item \textbf{Docs travel with the change.} A pull request that changes behaviour, a command or a count updates the matching document.
+\end{itemize}
+
+% =============================================================================
+\section{Troubleshooting}
+% =============================================================================
+\begin{tabularx}{\linewidth}{@{}P{5.2cm}L@{}}
+\toprule
+\textbf{Symptom} & \textbf{Fix} \\
+\midrule
+\code{pip install} fails on \code{annotated-types} or \code{pydantic\_core} & The virtual environment is Python 3.9 or 3.14. Recreate it with \code{python3.12 -m venv .venv}. \\
+The app shows ``service is not reachable'' & Start the backend (§2) and retry. \\
+A new endpoint returns 404 locally & Restart \code{uvicorn}; it was started without \code{-{}-reload}. \\
+Live \code{/api} answers 500 at once & \code{RIPPLE\_DATABASE\_URL} is missing in Vercel, or the database was never seeded (§\ref{sec:ops}). \\
+Analytics shows no visits & Enable Analytics in Vercel, then redeploy the latest build. \\
+macOS asks for the keychain password during \code{git push} & Git is reading the saved GitHub credential. Enter the login password, choose Always Allow. \\
+\bottomrule
+\end{tabularx}
+
+\vfill
+{\color{muted}\footnotesize All names and numbers in Ripple are synthetic demonstration data. This document describes a capstone proof of concept, not a production system.}
+
+\end{document}

@@ -32,10 +32,18 @@ from .data import Data
 from .errors import Conflict
 from .plans import request_plan
 from .rights import Actor, require
-from .schedule import CycleError, forecast
+from .schedule import CycleError, forecast, launch_milestone, milestone_forecast
 
 LEVELS = ("JUNIOR", "MID", "SENIOR", "LEAD")
 REASONS = ("PTO", "LEAVE", "TRAINING", "ONBOARDING", "PARTIAL_ALLOCATION", "OTHER")
+# The words the screens use for each reason (ripple-ui/src/model.js AVAILABILITY_WORDS).
+_AWAY_WORDS = {"PTO": "PTO", "LEAVE": "Leave", "TRAINING": "Training", "ONBOARDING": "Onboarding",
+               "PARTIAL_ALLOCATION": "Part-time", "OTHER": "Away"}
+
+
+def _day(d: dt.date) -> str:
+    """A date as the screens show it: "Mar 8"."""
+    return f"{d:%b} {d.day}"
 
 
 def _slug(name: str, taken: set[str]) -> str:
@@ -135,22 +143,66 @@ def add_availability(session: Session, data: Data, actor: Actor, *, person_id: s
     session.flush()
     fresh = Data(session)
     w = person_window(fresh, person_id, from_date, to_date)
-    affected = sorted(w["by_project"])
+    # 19 Nov 2026 (Aryan; services/absence.py): the absence moves the forecast of every
+    # project where the person has assigned work on those days. Say by how much.
+    effect = {pr: _absence_effect(data, fresh, pr, person_id) for pr in sorted(data.projects)}
+    effect = {pr: e for pr, e in effect.items() if e}
+    affected = sorted(set(w["by_project"]) | set(effect))
     notified = 0
-    if w["conflict_days"]:
+    if w["conflict_days"] or effect:
+        # 19 Nov 2026 (D12, notifications in plain words; A/B round 13): the
+        # detail read "other 2026-11-23 to 2026-12-04: 10 working days with
+        # planned hours", a reason code and ISO dates. It now reads as the
+        # screens do: "Away Mar 8 – Mar 19: 10 working days still have hours
+        # planned on this project; …". Same facts, same recipients.
+        days = len(w["conflict_days"])
+        when = (f"{_AWAY_WORDS.get(reason, reason.replace('_', ' ').capitalize())} {_day(from_date)}"
+                f"{'' if from_date == to_date else ' – ' + _day(to_date)}")
+        plain = (f"{when}: {days} working day{'' if days == 1 else 's'} still {'has' if days == 1 else 'have'} "
+                 "hours planned on this project")
         for project_id in affected:
+            e = effect.get(project_id)
+            title, detail = f"{p.name} is away with hours planned", plain
+            if e:
+                first = p.name.split()[0]
+                title = (f"{p.name} is away: go-live moves to {_day(e['after'])}" if e["after"] > e["before"]
+                         else f"{p.name} is away with hours planned")
+                detail = (f"{when}: {e['waiting']:g} h planned on {e['labels']} wait for {first}"
+                          + (f" ({e['covered']:g} h covered)" if e["covered"] else ", with no cover")
+                          + f"; {e['moved']} deliverable{'' if e['moved'] == 1 else 's'} move"
+                          + (f", go-live {_day(e['before'])} → {_day(e['after'])}" if e["after"] > e["before"]
+                             else f", go-live holds at {_day(e['after'])}"))
             rows = notifications.notify(session, fresh, kind="capacity", pm_reason="capacity", source_type="availability",
                                         source_id=row.availability_id, project_id=project_id,
-                                        title=f"{p.name} is away with hours planned",
-                                        detail=(f"{reason.replace('_', ' ').lower()} {from_date.isoformat()} to {to_date.isoformat()}: "
-                                                f"{len(w['conflict_days'])} working days with planned hours; the hours stay "
-                                                "planned until a manager revises them"),
+                                        title=title,
+                                        detail=detail,
                                         team_ids=[p.team_id], pm=True, severity=2, created_at=at, created_by=actor.user_id,
                                         exclude_person=actor.person_id)
             notified += len(rows)
     for pr in affected:
         audit.bump_project(session, pr)
     return {"availability_id": row.availability_id, "conflict_days": len(w["conflict_days"]), "notified": notified}
+
+
+def _absence_effect(before: Data, after: Data, project_id: str, person_id: str) -> dict | None:
+    """What a newly recorded absence does to one project's forecast: the person's
+    waiting hours, the deliverables that move and go-live before and after."""
+    try:
+        b, a = forecast(before, project_id), forecast(after, project_id)
+    except CycleError:
+        return None
+    mine = [(d_id, x) for d_id, v in a.items() for x in v.get("away", []) if x["person_id"] == person_id
+            and x not in b.get(d_id, {}).get("away", [])]
+    if not mine:
+        return None
+    launch = launch_milestone(after, project_id)
+    if launch is None:
+        return None
+    labels = sorted({after.deliverables[d_id].planning_label for d_id, _ in mine})
+    return {"waiting": round(sum(x["waiting_hours"] for _, x in mine), 1), "covered": round(sum(x["cover_hours"] for _, x in mine), 1),
+            "labels": " and ".join(labels) if len(labels) < 3 else ", ".join(labels[:-1]) + " and " + labels[-1],
+            "moved": sum(1 for d_id in a if d_id in b and a[d_id]["end"] > b[d_id]["end"]),
+            "before": milestone_forecast(before, project_id, b)[launch], "after": milestone_forecast(after, project_id, a)[launch]}
 
 
 def create_project(session: Session, data: Data, actor: Actor, payload: dict) -> dict:

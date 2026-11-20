@@ -188,3 +188,144 @@ Found and left open: the global 39 px minimum height on inputs and selects (from
 | h52 | Inbox recipients read as separate circles with their initials inside, like the "+N" chip, instead of running together | accept | `d5fcbe9` |
 | h53 | Import people (a team's own manager, beside "Add a person") or teams (the program manager, beside "New team") from a CSV file; every row checked with the form's rules, nothing added until all are ready. Two entry points chosen when the first design turned out to conflict with D06/D11 | accept | `25500cc` |
 
+
+## 1 Oct 2026 — Aryan's role views: integration and the improvement plan (Aneesh)
+
+Aryan's branch `codex/role-views-polish` (29 Sep: a sign-in page, a team manager page, a leadership page, the Deliverables tab as a board, a person profile with a month calendar, an add-person form) was merged with `main` and connected to the Ripple service on 1 Oct (`docs/role-views/README.md`). The scope check against the charter v3.2, the sponsor decks (4, 11, 16, 25 Sep) and the personas, and the plan built on these decisions, are in `docs/role-views/PLAN.md`. Each decision below is a **TEAM DECISION** by Aneesh; none is sponsor-approved.
+
+| # | Question | Decision | Consequence |
+|---|---|---|---|
+| RV1 | How to treat Aryan's views | **Improve them in place; replace nothing major.** | Every change is a hypothesis on his screens, in Ripple's own patterns, shown as a before-and-after of the connected app and judged by Aneesh. |
+| RV2 | The Deliverables board | **Keep the board.** | A scope change against the charter's "no boards and no cards moving across a screen" and the approved screen 7 (one list): the change-request draft is in `docs/backend-w4-w5/charter-raid-change-note.md`; Aneesh files it for the sponsors' change control. The approved table is not restored; the board is improved (plan round 10). |
+| RV3 | The sign-in page | **Keep it, with the demo passwords.** | Always labelled a demo rule (D11); not authentication. The marquee of signals is A/B tested (RV9). |
+| RV4 | Where the team manager and leadership pages live | **Standalone, as built, restyled to the tokens.** | The pages keep their own top bar and account menu; the top bar takes the workspace's values (h55). "Anyone views everything" is served by links into the workspace's sheets and a team switcher for a manager of two teams (h61). |
+| RV5 | A person on the team page | **Aryan's profile dialog stays; the hour-by-hour column goes; the month calendar is the date picker for time off.** | Charter: no hour-by-hour reporting. The 25 Sep "PTO grid deferred" line is respected: no PTO reporting is built on the calendar. |
+| RV6 | The leadership page | **Every section stays; the typed budget amount goes.** | Leadership approves the program manager's request in the Decisions rows (F14); "what changed since last check-in" is added (h68). |
+| RV7 | Approve and Send back on the board | **Removed.** | The charter has no delivery review; a deliverable closes through its team's check-in and the receiving teams' receipts (D08, D09). |
+| RV8 | The offline build's own calculations | **Fixed to the golden rules** (D02 demand on days away and no overlapping periods; D03 exact equality, no "used" wording; D09 completion needs closed deliverables and passed gates). | RF1–RF3 in the plan; both modes give the same answer. |
+| RV9 | The sign-in marquee | **A/B: with and without.** | h72. |
+| RV10 | Round size | **3–5 hypotheses per round, as `/ab-round` does.** | Rounds 8–11 in the plan; round 8 is the alignment pass plus the decided removals and rule fixes. |
+
+Also decided the same day, before the plan (recorded in `docs/backend-w4-w5/decisions.md`, "Role views connected"): merge `main` into Aryan's branch itself; connect the views to the service where it has an endpoint; show what it cannot do yet disabled with the reason; apply only already-decided rule fixes (the "Synthetic workspace" label, h49; texts read from the data).
+
+## 1 Oct 2026 — round 8: Aryan's role views in Ripple's language
+
+**TEAM DECISION (Aneesh, 1 Oct 2026).** The four hypotheses of `docs/role-views/PLAN.md` round 8 were built as branches from `codex/role-views-polish`, judged from before-and-after screenshots of the connected app (same person, same steps, the changed regions boxed; `docs/ui-review/rounds/r8/`), and merged after his pick; he took the recommended option each time. The removals and rule fixes he had already decided (RV6–RV8) were built as plain commits and shown for the record.
+
+| Item | Change | Pick | Commit |
+|---|---|---|---|
+| h54 | Every colour and font size in `roles.css` is one `index.css` uses (40 colours and 28/34 px mapped to the nearest workspace value; text tints the workspace's own); the program manager's at-risk sidebar dots and bell count are no longer greyed by the role views' stylesheet; no `!important` outside reduced motion | accept | `99fc55d` |
+| h55 | The role views' top bar, buttons, page and section heads, eyebrow and the board card's status word take the workspace's measured values (top bar, brand, marker, `[data-slot="button"]`, h1, the card-head h3, `.eyebrow`, `Status`) | accept | `4573650` |
+| h56 | People on the team page in the sponsors' three words, Assigned · Unassigned · Away, in the Workload grid's tones; over capacity is an amber flag after the hours, not a state; a fully booked person is not red (D02). A phone-width follow-up keeps the cards inside a 390 px screen | accept | `7c68511`, `4b3420b` |
+| h57 | The team's "Hours assigned" tile reads "20h of 80h", the Workload grid's form, with an amber flag only when over, instead of "25% load" | accept | `5b1d02f` |
+| X1 · X2 · X3 | Approve / Send back removed from the board (RV7); the typed budget amount removed from leadership (RV6); the hour-by-hour calendar column removed (charter) | decided | `0f45702`, `f84022d`, `e7ad284` |
+| RF1 · RF2 · RF3 | The offline build follows D02 (planned hours stay on a day away; no overlapping periods), D03 (exact verdict; "planned", never "used"), D09 (complete = closed and passed) | decided | `675d1a9`, `292353a`, `3696925` |
+
+Where the build departed from the plan's wording, measured first: h54 changed only the custom properties whose values are outside `index.css` (the surfaces `#141414` and `#1a1a1a` already are) and only the two font sizes outside it (the workspace itself uses half sizes); h55 kept Aryan's availability pills (they carry availability words, not statuses) and gave `.rv-btn` the workspace's values instead of rewriting 29 buttons; h57 uses the grid's "20h of 80h" because the team sheet's own words differ ("allocated", "Available capacity") and the next tile already shows the free hours. Open, not from this round: the connected leadership page is 85 px wider than a 390 px screen (the project picker in its top bar).
+
+## 1–2 Oct 2026 — round 9: the team manager's questions, on Aryan's page
+
+**TEAM DECISION (Aneesh, 1 Oct 2026).** The five hypotheses of `docs/role-views/PLAN.md` round 9 were built as branches from `codex/role-views-polish`, judged from before-and-after pictures of the connected app (`docs/ui-review/rounds/r9/`), and merged after his pick; he took the recommended option each time. The phone-width defect left open by round 8 was fixed in the same round.
+
+| Item | Change | Pick | Commit |
+|---|---|---|---|
+| h58 | "Needs you" answers a notice as the Inbox does: acknowledge (the tick) or **Dispute**, with the Inbox's optional note sent with either answer (F4, Q10, D12) | accept | `61c7260` |
+| h59 | A deliverable on the team page opens its check-in (**Record check-in**, the workspace's sheet); Start and Mark delivered go, since a stage changes through the check-in (D09); Accept stays for a proposal | accept | `5e2ddcf` |
+| h60 | Each "Due next" row says what it waits on and whether that has slipped (02 §4.4) | accept | `9a22d1f` |
+| h61 | A manager of two teams switches between them in the page head; the address keeps the choice | accept | `38325c0` |
+| h62 | Add person confirms in plain words (no animated diagram) and offers "Import people from a file" (h53); two commits, both taken | accept | `bb31464`, `3edf1bd` |
+| fix | The connected leadership page fits a 390 px screen with the synthetic marker in view (the marker shortens as the workspace's does, R-01) | accept | `16f0f79` |
+
+## 2 Oct 2026 — Aryan's role views: the visual-polish round (Aneesh)
+
+**TEAM DECISION (Aneesh, 2 Oct 2026).** Asked for the reporting structure to "look really good", for a check of the Add person form, and for anything else visual on the role views. The proposals were put as marked pictures of the screens as they are (`docs/ui-review/rounds/r10/now/`), with the workspace's own org chart as the pattern to reuse, before anything was built. His picks:
+
+| # | Question | Decision | Consequence |
+|---|---|---|---|
+| RV11 | The reporting structure (the dialog from the profile card and the profile's "Reporting line" tab) | **Rebuild it in the workspace's org chart construction (the team sheet's, picked 17 Sep), and keep Leadership in the chain.** | h74. The leadership node names the leadership people from the role assignments rather than choosing one per team in code (the data holds no team-to-leadership link); the portfolio manager appears where the data names one. The dashed "Works with" box, the disclaimer line and the white focus ring go. |
+| RV12 | The person profile's header | **The workspace's sheet-header construction**, left-aligned, about 170 px instead of 300. | h75. The Calendar tab then fits a 900 px screen with "Log time off" on screen. |
+| RV13 | The smaller changes | **All four:** the card's title line alone (h77), "Other" weekly hours (h78), card heads without icons (N1), "Remove time off" as a link (N2). | Built with the round. |
+| RV14 | Time-off reasons | **A rule fix, not an A/B (as RF1–RF3):** the six reasons of the service and the workspace's form, with the share of the week for part-time and onboarding. | RF4. Today the Add person form saves "Partial" with a share of 0, which the service reads as fully away (D02). |
+
+The round is round 10; the board round becomes 11 and the leadership and sign-in round 12 (`docs/role-views/PLAN.md`). Each item is still shown as a before-and-after pair of the connected app before it merges.
+
+## 2 Oct 2026 — rounds 10 to 12 built on delegation (Aneesh)
+
+**TEAM DECISION (Aneesh, 2 Oct 2026).** "Do not ask me any questions until tomorrow. I want you to build everything and take your recommendation as my answer." Rounds 10, 11 and 12 of `docs/role-views/PLAN.md` are therefore built with the recommended option taken at every pick, each still on its own branch with before-and-after pairs of the connected app (`docs/ui-review/rounds/r10/` onward), so he can reverse any of them on review. The picks below are recorded as **delegated**.
+
+### Round 10 — the reporting structure, the person profile and the forms
+
+| Item | Change | Pick | Commit |
+|---|---|---|---|
+| h74 | The reporting structure in the workspace's org chart construction, leadership kept in the chain | accept (RV11, his variant) | `ae2745e` |
+| h75 | The profile's header as the workspace's sheet header (198 px instead of 322) | accept (RV12) | `0f56260` |
+| h77 | A person card shows the title whole, without the level | accept (RV13) | `a68ffb6` |
+| h78 | Add person takes any weekly hours from 1 to 40 | accept (RV13) | `7e2fa14` |
+| N1 · N2 | Card heads in words; "Remove time off" as a link | decided (RV13) | `8f2182c` |
+| RF4 | Time off in the service's six reasons with the share of the week (D02) | decided (RV14) | `3f23ffa` |
+
+### Round 11 — the board (RV2), made readable
+
+| Item | Change | Pick | Commit |
+|---|---|---|---|
+| h63 | The phase strip runs L0 to L9, the lifecycle's order | accept (delegated) | `ad13cec` |
+| h64 | "Health" and "Stage" named apart; "Delivered 7 · 2 at risk" | accept (delegated) | `67718e3` |
+| h65 | A card leads with the deliverable's name; the code is the small label | accept (delegated) | `fdbe87f` |
+| h66 | "waits on 1" in words; the panel counts the same unfinished ones | accept (delegated) | `8a03232` |
+| h67 | One scroll, the column heads kept in view, the panel beside a card far down | accept (delegated) | `177f549` |
+
+### Round 12 — leadership (in place) and the sign-in page
+
+| Item | Change | Pick | Commit |
+|---|---|---|---|
+| h68 | "What changed since …" under the two answers opens the Overview's check-in summary | accept (delegated) | `95fdc3c` |
+| h69 | Decisions read as the Inbox's decision row, with leadership's optional note | accept (delegated) | `6cf4581` |
+| h70 | The Budget card in the Overview's words ("under by", "At budget") | accept (delegated) | `f3c5e84` |
+| h71 | Delivery pace is the Overview's chart (one component, both pages) | accept (delegated) | `4b620f2` |
+| h72 | The sign-in without Aryan's moving column (RV9) | **keep A** (delegated: RV1, replace nothing major Aryan built; B kept on `ab/r12-h72`) | — |
+| h73 | The sign-in shows a person as the "Preview as" menu does | accept (delegated) | `c3b40f9` |
+
+With round 12 the plan's rounds are built. Every delegated pick has its before-and-after pair under `docs/ui-review/rounds/r10/` to `r12/` and can be reversed on review.
+
+
+## UI polish of 16 Oct 2026 (product owner: Aryan; Aneesh has left the team)
+
+Built on `codex/ui-polish` from Aryan's Agentation notes, with the Apple HIG skill, the studio-admin dashboard, Kibo UI (Status, Gantt) and the Apple/Vercel DESIGN.md files as references. Every item is its own commit and can be reverted alone.
+
+| Item | Decision | Commit |
+|---|---|---|
+| D1 (theme) | **Amended.** Dark stays the default and goes back to the original black palette exactly; the warm tint of 9 Oct is removed. A neutral Apple-style light theme is added behind the toggle. Both themes are generated by `ripple-ui/tools/gen-theme.py`. | `04446ef` |
+| Overview | Description paragraph removed (title tooltip); headline cards with badge and one line; "14 teams active · 41 people staffed"; Kibo-style status chips; teams collapsed until opened | `3f4e22c` |
+| Workload | Grouped by team with team totals per day and week; people when a team opens | `4c339ff` |
+| Dependencies | Collapsible team groups with a summary; flow connector instead of the arrow; handoff pills | `cc3cb8a` |
+| Timeline | Shared checkpoints as one list (date, gate, status, sign-off meter, criteria) with a Today divider | `5f03424` |
+| Phones | Team progress head stacks; chips scroll sideways | `44ea065` |
+| Team map | **Structure change, approved by Aryan:** rebuilt on React Flow (`@xyflow/react` 12.11.6, a new dependency) so the map pans, zooms and lets teams be dragged with their arrows following; layout remembered per browser, Reset layout. Map suggestions 3 (focus a team) and 4 (meaningful edges) are open. | see `git log` |
+
+### Round 13 — the ripple made visible, and a demo that cannot trip (19 Nov 2026; product owner: Aryan)
+
+Built on `codex/ripple-clarity` from `codex/ui-polish` (`eb4e453`), one commit per item; record, screenshots and the A/B checks in `rounds/r13/README.md`; the demo steps in `../demo/php-patch-demo.md`. Item h84 (sidebars for the team manager and employee views) is a structure change Aryan asked for on 19 Nov.
+
+| Item | Change | Pick | Commit |
+|---|---|---|---|
+| h79 | A Blocked / At-risk team says why under its status | **accepted** (Aryan, 19 Nov: "make these new screens my original") | `2ad4219` |
+| h80 | The Overview opens on a one-sentence briefing with the ripple behind a block | **rejected** (Aryan, 19 Nov: "remove"; reverted) | `3308f39`, revert `3350cb9` |
+| h81 | The What-if shows the ripple as a trace, with a one-sentence answer | **accepted** (Aryan, 19 Nov: "make these new screens my original") | `1de14ea` |
+| h82 | Pointing at a team on the map lights up its ripple downstream | **accepted** (Aryan, 19 Nov: "make these new screens my original") | `74a547b` |
+| h83 | A manager of two teams sees every request addressed to them | **accepted** (Aryan, 19 Nov: "make these new screens my original") | `9475055` |
+| h84 | Sidebars for the team manager and employee views, one section at a time | **accepted** (Aryan, 19 Nov: "make these new screens my original") | `16889bd` |
+| h85 | Attention items says which project it shows and switches in place | **accepted** (Aryan, 19 Nov: "make these new screens my original") | `c06e206` |
+| fixes | Newest What-if preview wins; sign-in Filter selects the person it leaves; away-with-hours notification in plain words (D12) | **accepted** (Aryan, 19 Nov: "make these new screens my original") | `f5a89d6`, `553ccd5`, `cbaf990`, `e4549a1` |
+| text pass | Aryan's Agentation notes (19 Nov): 24 explanatory lines removed (What-if notes, subtitles, reason lines and day counts; hub, builder, person sheet, Needs attention, Launch timeline, role-view timeline subtitles; "Computed from team updates"; the sidebar "Demo workspace" line). Reason: stacked explanatory text reads as AI-generated. The team manager and employee content fills the page | **accepted** (Aryan) | `17eabea` |
+| marker | The top-bar "Synthetic demo data" label is removed. This lifts the AGENTS.md hard constraint ("visible on every screen at every width"); asked first, Aryan chose "Remove it". The brand line "Synthetic workspace" and the sign-in note stay; AGENTS.md amended | **accepted** (Aryan) | this commit |
+| reset | Reset demo resets the service (POST /api/demo/reset, PM only) and the browser; the builder skips company holidays; 157 backend demo tests and 395 frontend demo checks (`docs/demo/readiness-report.md`) | **accepted** (Aryan, 19 Nov: "keep demo reset … so we can start the PHP demo again") | `7667352`, `536a9d1`, `668f82f`, `f939532` |
+| reset, amended | **Same day, Aryan:** no reset button on the live site ("you don't have to put a reset button … this reset button should be manual"). The button and `POST /api/demo/reset` are removed for everyone; the demo is reset by hand (`python -m app.cli reset-demo --cloud`, Claude Code `/reset-supabase`, `docs/runbooks/reset-supabase.md`). The workspace reports `meta.seeded_at` and each browser clears its own requests and layout when it changes (`ripple-ui/src/reseed.js`), so a manual reset needs no clicks. The offline design build keeps its browser-only reset. The backend suite also runs on Supabase Postgres (throwaway `ripple_test_*` databases) | **accepted** (Aryan, 19 Nov) | this commit |
+
+## Someone is away (decided by Aryan, 19 Nov 2026)
+
+| Item | Change | Pick | Commit |
+|---|---|---|---|
+| What-if | A two-way switch at the top of the What-if: **Move a date** or **Someone is away** (person, first and last day away, cover found in hours). The answer reads like a date's: "If Lena Fischer is away Nov 23 – Feb 12 with no cover, 5 deliverables move across 4 teams, and go-live slips 68 days, to Mar 17." It is a preview only: no Apply. | **accepted** (Aryan: "I still need the what-if … if someone is to take off, it's future tense") | this commit |
+| Go-live card | When a recorded absence moves the forecast, the detail line says so: "Forecast Mar 17 · Lena Fischer away, was Jan 8". | **accepted** (Aryan: "I want to see the downstream effect directly, automatically") | this commit |
+| Alert | "Lena Fischer is away: go-live moves to Mar 17" with the hours waiting and what moves, instead of "they stay planned until a manager revises them". | **accepted** | this commit |
+| Cover request card | The team manager's staffing request reads "Covering Lena Fischer, who is away that week" when the person covered is away (it said "above 1 FTE" for every request); found clicking through the cover flow. | wording fix | this commit |

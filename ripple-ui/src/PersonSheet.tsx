@@ -46,13 +46,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Icon, Person, Head, Status } from "./App";
+import { Icon, Head, Status } from "./App";
 import * as M from "./model";
 import { act } from "./api/live";
 import { AvailabilityForm } from "./Intake";
 import { post } from "./api/client";
 
-export function PersonSheet({ person, week, onClose, p, state, me, update, openCommit }: any) {
+export function PersonSheet({ person, week, onClose, p, state, me, update }: any) {
   const view = useMemo(() => {
     if (!person) return null;
     const start = week || M.SNAPSHOT,
@@ -219,9 +219,9 @@ export function PersonSheet({ person, week, onClose, p, state, me, update, openC
             </Badge>
           </div>
           <SheetTitle>{person.name}</SheetTitle>
-          <SheetDescription>
-            {person.title} · week of {M.fmt(view.dates[0])}. Hours come from the team's own
-            allocations; capacity follows the availability record.
+          {/* 19 Nov 2026 (product owner): the description line is removed from view; kept for screen readers. */}
+          <SheetDescription className="sr-only">
+            {person.title} · week of {M.fmt(view.dates[0])}
           </SheetDescription>
         </SheetHeader>
         <div className="sheet-body">
@@ -260,14 +260,8 @@ export function PersonSheet({ person, week, onClose, p, state, me, update, openC
             </div>
           )}
           <AvailabilityForm person={person} me={me} />
-          <Head
-            title="Where the hours go"
-            subtitle={
-              view.assigned > 0
-                ? "By project first, then the deliverables inside each, counted day by day for this week"
-                : "No hours fall in this week"
-            }
-          />
+          {/* 19 Nov 2026 (product owner): the explanatory subtitle is removed; an empty week still says so. */}
+          <Head title="Where the hours go" subtitle={view.assigned > 0 ? undefined : "No hours fall in this week"} />
           {(view.rows.length > 0 || view.projects.some((g) => g.teamHours || g.planned)) && (
             <div className="person-table">
               <Table>
@@ -317,16 +311,8 @@ export function PersonSheet({ person, week, onClose, p, state, me, update, openC
                         </TableCell>
                       </TableRow>
                       {g.rows.map((r) => {
-                        // A deliverable opens only inside the project on
-                        // screen; the sheet for another project's
-                        // deliverable is one project switch away.
-                        const canOpen = r.projectId === p.id;
                         return (
-                          <TableRow
-                            key={r.id}
-                            className={"person-detail" + (canOpen ? " clickable" : "")}
-                            onClick={() => canOpen && openCommit(r.c.id)}
-                          >
+                          <TableRow key={r.id} className="person-detail">
                             <TableCell>
                               <div className="person-item">
                                 <strong>{`${r.c.label} ${r.c.name}`}</strong>
@@ -387,16 +373,8 @@ export function PersonSheet({ person, week, onClose, p, state, me, update, openC
               </Table>
             </div>
           )}
-          {canSeeCost && (
-            <p className="muted person-rate-note">
-              Cost is indicative, at the demo {person.seniority?.toLowerCase()} rate of{" "}
-              {M.money(view.rate)} an hour. Team managers see hours only.
-            </p>
-          )}
-          <Head
-            title="Offer this person's time"
-            subtitle="Both actions ask the program manager; neither moves anyone on its own"
-          />
+          {/* 19 Nov 2026 (product owner): the rate note under the table is removed. */}
+          <Head title="Offer this person's time" />
           {canAct ? (
             <ButtonGroup>
               <Button variant="outline" onClick={() => offer("hours")} disabled={!view.free}>

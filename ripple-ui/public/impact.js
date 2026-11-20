@@ -14,6 +14,14 @@ function schedule(data,override={}){
  }
  return result;
 }
-function simulate(data,id,newForecast){const source=data.commitments.find(c=>c.id===id);if(!source||!Number.isFinite(ts(newForecast)))throw new Error('Choose a commitment and a valid date.');const before=schedule(data),after=schedule(data,{[id]:newForecast});const affected=data.commitments.filter(c=>c.id!==id&&before[c.id].end!==after[c.id].end).map(c=>({id:c.id,name:c.name,teamId:c.owner_team_id,before:before[c.id].end,after:after[c.id].end,days:Math.round((ts(after[c.id].end)-ts(before[c.id].end))/DAY)}));const gateDates=data.milestones.map(m=>{const feeders=data.commitments.filter(c=>(c.feeds_milestones||[]).includes(m.id));return {id:m.id,name:m.name,planned:m.planned_date,before:date(Math.max(ts(m.planned_date),...feeders.map(c=>ts(before[c.id].end)))),after:date(Math.max(ts(m.planned_date),...feeders.map(c=>ts(after[c.id].end))))};});const launch=gateDates.find(g=>/live|launch/i.test(g.name))||gateDates.at(-1);return {source:id,newForecast,before,after,affected,gates:gateDates,launchBefore:launch?.before,launchAfter:launch?.after};}
-const api={schedule,simulate};root.RippleImpact=api;if(typeof module!=='undefined')module.exports=api;
+/* Checkpoint forecasts (19 Nov 2026, the service's schedule.milestone_forecast rule):
+   a checkpoint's planned date, pushed by the latest scheduled finish of the work that
+   feeds it, and never before a checkpoint planned earlier (go-live cannot come before
+   release readiness). Same-day checkpoints do not wait for each other. */
+function gateDates(data,scheduled){const ms=[...(data.milestones||[])].sort((a,b)=>a.planned_date<b.planned_date?-1:a.planned_date>b.planned_date?1:(a.id<b.id?-1:1)),out={};
+ for(const m of ms){let v=ts(m.planned_date);for(const c of data.commitments)if((c.feeds_milestones||[]).includes(m.id)&&scheduled[c.id])v=Math.max(v,ts(scheduled[c.id].end));
+  for(const e of ms)if(e.planned_date<m.planned_date&&out[e.id])v=Math.max(v,ts(out[e.id]));out[m.id]=date(v);}
+ return out;}
+function simulate(data,id,newForecast){const source=data.commitments.find(c=>c.id===id);if(!source||!Number.isFinite(ts(newForecast)))throw new Error('Choose a commitment and a valid date.');const before=schedule(data),after=schedule(data,{[id]:newForecast});const affected=data.commitments.filter(c=>c.id!==id&&before[c.id].end!==after[c.id].end).map(c=>({id:c.id,name:c.name,teamId:c.owner_team_id,before:before[c.id].end,after:after[c.id].end,days:Math.round((ts(after[c.id].end)-ts(before[c.id].end))/DAY)}));const gb=gateDates(data,before),ga=gateDates(data,after);const gates=data.milestones.map(m=>({id:m.id,name:m.name,planned:m.planned_date,before:gb[m.id],after:ga[m.id]}));const launch=gates.find(g=>/live|launch/i.test(g.name))||gates.at(-1);return {source:id,newForecast,before,after,affected,gates,launchBefore:launch?.before,launchAfter:launch?.after};}
+const api={schedule,simulate,gateDates};root.RippleImpact=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

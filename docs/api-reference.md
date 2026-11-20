@@ -20,6 +20,7 @@ in the synthetic demo (a persona switcher, not authentication; golden rules D06,
 | [notifications](#notifications) | 3 |
 | [intake](#intake) | 6 |
 | [admin](#admin) | 6 |
+| [assistant](#assistant) | 2 |
 
 ## meta
 
@@ -87,13 +88,13 @@ The flag a manager sees before saving (never a refusal, W4 21:04).
 
 - Calls `services/plans.py` `save_allocation`: Add an allocation, or replace one (`allocation_id`). Returns the saved row, the plan it now lives on, any capacity flag and any warnings. Never refuses because of capacity; refuses invalid input, another team's person, an overlapping interval on the same project, and a stale edit.
 - Parameters: `plan_id` (path, string, required)
-- Body `AllocationIn`: `person_id` (string (optional)); `hours_per_week` (number, required); `from_date` (date, required); `to_date` (date, required); `familiarity` (UNSPECIFIED · FAMILIAR · NEW_TO_PROJECT); `join_date` (date (optional)); `note` (string (optional)); `expected_revision` (integer (optional))
+- Body `AllocationIn`: `person_id` (string (optional)); `hours_per_week` (number, required); `from_date` (date, required); `to_date` (date, required); `familiarity` (UNSPECIFIED · FAMILIAR · NEW_TO_PROJECT); `join_date` (date (optional)); `note` (string (optional)); `expected_revision` (integer (optional)); `covers_person_id` (string (optional))
 
 ### `PUT /api/allocations/{allocation_id}`
 
 - Calls `services/plans.py` `save_allocation`: Add an allocation, or replace one (`allocation_id`). Returns the saved row, the plan it now lives on, any capacity flag and any warnings. Never refuses because of capacity; refuses invalid input, another team's person, an overlapping interval on the same project, and a stale edit.
 - Parameters: `allocation_id` (path, string, required)
-- Body `AllocationIn`: `person_id` (string (optional)); `hours_per_week` (number, required); `from_date` (date, required); `to_date` (date, required); `familiarity` (UNSPECIFIED · FAMILIAR · NEW_TO_PROJECT); `join_date` (date (optional)); `note` (string (optional)); `expected_revision` (integer (optional))
+- Body `AllocationIn`: `person_id` (string (optional)); `hours_per_week` (number, required); `from_date` (date, required); `to_date` (date, required); `familiarity` (UNSPECIFIED · FAMILIAR · NEW_TO_PROJECT); `join_date` (date (optional)); `note` (string (optional)); `expected_revision` (integer (optional)); `covers_person_id` (string (optional))
 
 ### `DELETE /api/allocations/{allocation_id}`
 
@@ -310,3 +311,19 @@ h53: check (apply false) or create (apply true) the teams in a file, all or noth
 
 - Calls `services/admin.py` `remove_cost_item`
 - Parameters: `cost_item_id` (path, string, required)
+
+## assistant
+
+### `GET /api/assistant/status`
+
+Whether a model service is reachable with the visitor's key (headers) or the server's (backend/.env); never returns the key.
+
+- Calls `services/assistant_svc.py` `status`: Configured (settings present) and connected (the service accepted the key and listed its models). `source` says whose key: "visitor" (sent by this browser) or "server" (backend/.env or the deployment's settings). Never returns the key.
+
+### `POST /api/assistant`
+
+A program manager's question about a project, answered by the configured model from the facts the app sends. Proposes only (D12): nothing is written.
+
+- Calls `services/assistant_svc.py` `ask`
+- Calls `can`
+- Body `AssistantIn`: `project_id` (string, required); `question` (string, required); `facts` (string); `history` (list of AssistantTurn)

@@ -25,7 +25,9 @@ export const setActor = (id: string) => {
 };
 export const currentActor = () => actor;
 
-export async function api(method: string, path: string, body?: unknown): Promise<any> {
+// `headers` (15 Oct 2026) adds request headers for one call; the Assistant tab
+// uses it to send a visitor's own model settings (assistant-client.ts).
+export async function api(method: string, path: string, body?: unknown, headers: Record<string, string> = {}): Promise<any> {
   let res: Response;
   try {
     res = await fetch("/api" + path, {
@@ -33,6 +35,7 @@ export async function api(method: string, path: string, body?: unknown): Promise
       headers: {
         "X-Ripple-Actor": actor,
         ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+        ...headers,
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });

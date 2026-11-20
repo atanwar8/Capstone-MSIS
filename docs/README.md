@@ -20,6 +20,9 @@ Start with [`handoff.md`](handoff.md) if you are new.
 | [`handoff.md`](handoff.md) | State, history, open items, known limits, branches, first day | Current |
 | [`architecture.md`](architecture.md) | How the data package, backend and frontend fit; data flow; rights; module maps | Current |
 | [`development.md`](development.md) | Setup, running, checks, how to change each part, A/B method, PR flow, troubleshooting | Current |
+| [`runbooks/reset-supabase.md`](runbooks/reset-supabase.md) | How to put the live database back to the baseline (`python -m app.cli reset-cloud`, `/reset-supabase`) | Current |
+| [`readme/ripple-readme.pdf`](readme/ripple-readme.pdf) | The engineering README as a PDF: architecture, quick start, commands, configuration, deployment, operations, security, decisions (source `ripple-readme.tex`; rebuild with `pdflatex` twice) | Current |
+| [`deployment.md`](deployment.md) | The cloud: Vercel (app + API), Supabase (database), secrets, resetting the data, the assistant's keys | Current |
 | [`glossary.md`](glossary.md) | Every ID scheme and domain word, with where each is defined | Current |
 | [`api-reference.md`](api-reference.md) | All endpoints with parameters, bodies and the service each calls | Generated (`python -m app.cli api-docs`) |
 
@@ -68,7 +71,18 @@ Start with [`handoff.md`](handoff.md) if you are new.
 | `ui-review/lab/r0` … `r5` | Design lab rounds (the `?lab` page) | Record |
 | `ui-review/deck-status/` | The 16 Sep wireframe deck, screen by screen, against the build (19 Sep) | Record |
 | `ui-review/baseline/` | Reference screenshots of the build (regenerable) | Record |
-| [`ui-review/tools/README.md`](ui-review/tools/README.md) | `capture.mjs`: screenshots of the offline build by view, width and persona | Current |
+| [`ui-review/tools/README.md`](ui-review/tools/README.md) | `capture.mjs`: screenshots of the offline build by view, width and persona; `rehearse-demo.mjs`: the PHP patch demo run end to end on a local build, with checks and screenshots | Current |
+| [`demo/someone-away-demo.md`](demo/someone-away-demo.md) | The demo since 19 Nov 2026: someone goes on leave, the forecast moves by itself, cover from the Assistant brings it back; the steps for each presenter | Current |
+| [`demo/php-patch-demo.md`](demo/php-patch-demo.md) | The PHP security patch demo (retired 19 Nov 2026; dates from before AM-35) | History |
+| [`demo/readiness-report.md`](demo/readiness-report.md) | Demo readiness: every combination tested (builder, flow, rights, what-if, the manual reset) and the results | Record |
+| [`ui-review/rounds/r13/README.md`](ui-review/rounds/r13/README.md) | Round 13: the ripple made visible (h79–h85) and the demo fixes, with the A/B checks | Record |
+
+## `role-views/` — the sign-in page, team manager and leadership views (Aryan, 29 Sep onward)
+
+| Document | What it is | Status |
+|---|---|---|
+| [`role-views/README.md`](role-views/README.md) | The three views, how a change flows between them, the ERD rows they write, what is connected to the service and what is not yet | Current |
+| [`role-views/POLISH.md`](role-views/POLISH.md) | The 29 Sep consistency pass over the views (typography, account menu); names a review server that no longer runs | History |
 
 ## `erd-v2/` — the data model revision of 25 Sep
 

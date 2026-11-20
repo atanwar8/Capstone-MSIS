@@ -1,7 +1,8 @@
 # Handoff: where Ripple stands and how to pick it up
 
 For a teammate (and their AI agent) taking over development. Written 30 Sep
-2026 at the head of `codex/handoff-docs`. Facts here are checked against the
+2026 at the head of `codex/handoff-docs`, updated 1 Oct for the role views and 15 Oct for the cloud deployment.
+Facts here are checked against the
 code, `git log` and the pull requests; when you change something this file
 describes, update it in the same pull request.
 
@@ -21,11 +22,14 @@ fit.
 
 1. Set up and run it: [`development.md`](development.md) sections 1–2 (about
    15 minutes). Open http://127.0.0.1:5174.
-2. Click through as each persona (profile menu): Maya (program manager) on the
-   Overview, the What-if (move C-27 to 23 Apr and read why the launch moves)
-   and the budget card; Rahul (team manager) on Deliverables, a team sheet and
-   the Inbox; Daniel (leadership) on the Inbox decisions. Switch the project
-   between the launch and the Search refresh.
+2. Sign in as each role (any password; until 7 Oct the rule was `P`, `L`,
+   or a department's capital first letter, and the team manager and
+   leadership views existed — see the 7 Oct row in section 4): Maya (program manager) on the Overview,
+   the What-if (move C-27 to 23 Apr and read why the launch moves), the budget
+   card and the Deliverables board; Rahul (team manager, Merchandising) on his
+   team page, a person's calendar and Log time off; Daniel (leadership) on the
+   Budget and Complete answers and the decisions. Switch the project between
+   the launch and the Search refresh.
 3. Run every check: [`development.md`](development.md) section 3. Everything
    should pass as stated there.
 4. Read, in order: [`../AGENTS.md`](../AGENTS.md) (rules and conventions),
@@ -34,17 +38,17 @@ fit.
    pick), then [`README.md`](README.md) for the rest.
 5. Point your agent at `AGENTS.md` (Claude Code reads it through `CLAUDE.md`).
 
-## 3. State on 30 Sep 2026
+## 3. State on 1 Oct 2026
 
 | Area | State |
 |---|---|
-| `main` | PR #10 (data package PKG-0003, backend, connected UI, round 6) and PR #11 merged 30 Sep |
-| PR #12 (`codex/open-items-30sep`) | Open, mergeable: data amendments AM-33/AM-34, file import (h53), two UI fixes (h51, h52), 174 duplicates untracked |
-| PR #13 (`codex/handoff-docs`) | Open: this documentation, stacked on PR #12; merge it after #12 |
-| Backend | 47 endpoints, 106 tests passing |
-| Frontend | 97 checks passing, type check clean, build clean; connected mode is the default |
-| Data package | PKG-0003 through AM-34; verifiers 66 PASS / 0 FAIL and 67 PASS / 0 FAIL / 2 WARN |
-| Automated checks on GitHub | None configured; every check runs locally |
+| `main` | PRs #10–#13 merged 30 Sep: data package PKG-0003, backend, connected UI, rounds 6–7, file import, this documentation |
+| `codex/role-views-polish` (Aryan) | Sign-in page, team manager and leadership views, the Deliverables board; merged with `main` on 1 Oct, connected to the service where it has an endpoint (`role-views/README.md`), rounds 8 to 10 of their UI review applied (round 10 the visual polish of 2 Oct), rounds 11 and 12 built on Aneesh's delegation of 2 Oct, for his review of their pairs; not yet in a pull request |
+| Backend | 49 endpoints (the reset endpoint added and removed on 19 Nov: the demo is reset manually), 326 tests (127 + 186 demo + 13 absence tests): 325 passed and 1 Postgres-only skipped on SQLite; the new reset tests also pass on Supabase Postgres |
+| Frontend | 516 checks passing (406 for the demo, 19 Nov), type check clean, build clean; connected mode is the default |
+| Data package | PKG-0003 through AM-35 (19 Nov: the calendar moved to autumn 2026, snapshot 20 Nov 2026, go-live 8 Jan 2027); verifiers 66 PASS / 0 FAIL and 67 PASS / 0 FAIL / 2 WARN |
+| Cloud (15 Oct, `codex/cloud-launch`) | Supabase project MSIS Capstone created; Vercel config, Postgres support, bring-your-own-key assistant and Vercel Analytics built; seeding Supabase and creating the Vercel project wait on two dashboard steps (`deployment.md`) |
+| Automated checks on GitHub | None configured; every check runs locally (Vercel builds every push once the project exists) |
 
 ## 4. History
 
@@ -60,12 +64,26 @@ fit.
 | 28 Sep | W4/W5 requirements review; golden rules D01–D12 approved; data package PKG-0003 (fourteen teams); Stage 2 backend; Stage 3 connected UI; PRs #8–#9 | `docs/backend-w4-w5/` |
 | 29 Sep | Search by code; W4–W5 follow-ups A–G; round 6 (h34–h50: follow-ups, design pass, intuitiveness pass); sponsor names out of backend docs | `DECISIONS.md` (round 6), `decisions.md` (W4–W5 follow-up) |
 | 30 Sep | PRs #10 and #11 merged; open items closed (AM-33, AM-34, round 7 h51–h53, charter v3.2 and RAID log 3 written outside Git); PR #12 opened; this handoff documentation (PR #13) | `decisions.md` (open items closed), `DECISIONS.md` (round 7), [`ui-review/rounds/r6`](ui-review/rounds/r6/README.md), [`r7`](ui-review/rounds/r7/README.md) |
+| 1 Oct | Aryan's role views (29 Sep) merged with `main` and connected to the service; their UI review begins: round 8 (Ripple's language on Aryan's screens) and round 9 (the team manager's questions) built and picked | [`role-views/README.md`](role-views/README.md), [`ui-review/rounds/r8`](ui-review/rounds/r8/README.md), [`r9`](ui-review/rounds/r9/README.md) |
+| 2 Oct | Round 10 of the role views (the reporting structure, the person profile and the forms) proposed from marked pictures, picked (RV11–RV14) and built; rounds 11 (the board) and 12 (leadership, sign-in) built with the recommended picks on Aneesh's delegation | `DECISIONS.md`, [`ui-review/rounds/r10`](ui-review/rounds/r10/README.md), [`r11`](ui-review/rounds/r11/README.md), [`r12`](ui-review/rounds/r12/README.md) |
+| 7 Oct | Branch `Sergey`: two exclusive views. Program manager: a workspace hub of project tiles, the Budget revision tab (email preview, nothing sent yet) and an empty Assistant tab; Deliverables tab, Action queue and Activity tab removed; Inbox renamed Attention items. Employee: their team's projects and dependencies only. Team manager and leadership views removed; any password accepted. Not yet approved (structure changes need the UI decision owner's yes, AGENTS.md) | [`ripple-ui/README.md`](../ripple-ui/README.md) |
+
+| 15 Oct | Branch `codex/cloud-launch` (from `Sergey`): runs on Supabase Postgres as well as SQLite, deploys to Vercel (app + API), Vercel Analytics, the Assistant takes a visitor's own API key, Agentation in development; README and docs reorganised. Proposed for Aneesh in a pull request | [`deployment.md`](deployment.md), `backend-w4-w5/decisions.md` (Cloud deployment) |
+| 13 Nov | A project built on the canvas opened as “53d late”: every deliverable took its whole phase as its window while the handoffs ran them in series. Planned windows now follow the handoffs (`ripple-ui/src/layout.js`, six checks), so a new project is forecast on its target. The cloud database had been paused for inactivity; restored, and a daily job in `vercel.json` now keeps it active | [`deployment.md`](deployment.md) (When the database is paused), `ripple-ui/src/layout.js` |
+| 19 Nov | After the 18 Nov client demo broke: round 13 (clearer screens, sidebars for the team manager and employee views, the ripple trace and map) accepted by Aryan and made production; the reset is manual only (no button or endpoint; `/reset-supabase`, browsers clear their own requests); checkpoints are kept in order (go-live never before release readiness); AM-35 moves every synthetic date back 15 weeks (snapshot 20 Nov 2026, go-live 8 Jan 2027); a recorded absence moves the forecast by itself and approved cover brings it back by its hours (D07 amended); the What-if previews someone being away; the Assistant offers every week someone is away, earliest first, in one request; the PHP demo is retired for [`demo/someone-away-demo.md`](demo/someone-away-demo.md) (rehearsal 17 of 17) | `decisions.md` (the demo calendar and absences), `DECISIONS.md` (round 13, someone is away), `ripple-data-foundation-v0.3/CHANGELOG.md` |
 
 ## 5. Open items and known limits
 
 **Open**
 
-- Merge PR #12, then PR #13 (this documentation).
+- The role views: proposing a deliverable, approving or sending back a
+  delivery, signing a budget amount and removing time off are disabled in the
+  connected app, each with its reason on screen, until decided
+  (`role-views/README.md`). The UI review of the views: rounds 8 to 10 are
+  done (`ui-review/rounds/r8/` to `r12/`; rounds 11 and 12 on Aneesh's
+  delegation of 2 Oct, each pick reversible from its pair). Open from round
+  12: a pending resource-plan request counts its whole total as "pending" on
+  the leadership Budget card and the Overview.
 - The charter v3.2 and RAID log 3 (in Aneesh's Downloads, outside Git) still
   have: the charter footer "Version 3.0", no v3.1 row in its revision history,
   and the RAID log's "Last Reviewed" 9/25/2026. Left for Aneesh.
@@ -77,8 +95,10 @@ fit.
 **Known limits (by design for the proof of concept)**
 
 - No authentication: the `X-Ripple-Actor` header is a persona switcher (D11).
-  Do not deploy it where anyone else can reach it.
-- SQLite, one file per environment, and one whole-database snapshot per
+  The public deployment (15 Oct) is therefore a demonstration on synthetic
+  data: anyone with the link can act as any persona. Reset it by reseeding
+  (`deployment.md`).
+- SQLite locally (Postgres in the cloud) and one whole-database snapshot per
   request: right for hundreds of rows, not for production.
 - The offline design build computes schedules with calendar-day
   approximations (`public/ripple.logic.js`); the connected app uses the
@@ -93,10 +113,13 @@ fit.
 | Branch | Where | State |
 |---|---|---|
 | `main` | GitHub | The pull-request target; everything merged |
-| `codex/open-items-30sep` | GitHub | PR #12, open |
-| `codex/handoff-docs` | GitHub | PR #13, open: this documentation, stacked on PR #12 |
-| `codex/w4-w5-data-foundation`, `Aneesh-branch`, `ui-improvements`, `Annesh-proposed-changes-development`, `docs/ab-round-records`, `ab/r2-h06` | GitHub | Merged; kept as history |
-| `ab/r1-*` … `ab/r7-*`, `ab/r6-design`, `docs/round-r1` … `docs/round-r5` | Aneesh's machine only | A/B variants and round records; the accepted content is in `main` (or PR #12) and every pick is in `DECISIONS.md` |
+| `codex/role-views-polish` | GitHub | Aryan's role views, merged with `main` on 1 Oct; not yet in a pull request |
+| `Sergey` | GitHub | From `codex/role-views-polish` (7–9 Oct): program manager, team manager and employee views, the Assistant (section 4, 7 Oct) |
+| `codex/cloud-launch` | GitHub | From `Sergey` (15 Oct): the cloud deployment and bring-your-own-key assistant; the pull request to `main` and Vercel's production branch until it merges |
+| `codex/ui-polish` | GitHub | Aryan's UI polish (16 Oct onward); the same commit as `codex/cloud-launch` on 19 Nov, so it is what the live site runs |
+| `codex/ripple-clarity` | Local (19 Nov) | Round 13 from `codex/ui-polish`: the ripple made visible (h79–h85), sidebars for the team manager and employee views, and the demo fixes; picks awaiting Aryan (`ui-review/rounds/r13/README.md`) |
+| `codex/open-items-30sep`, `codex/handoff-docs`, `codex/w4-w5-data-foundation`, `Aneesh-branch`, `ui-improvements`, `Annesh-proposed-changes-development`, `docs/ab-round-records`, `ab/r2-h06` | GitHub | Merged; kept as history |
+| `ab/r1-*` … `ab/r7-*`, `ab/r6-design`, `docs/round-r1` … `docs/round-r5` | Aneesh's machine only | A/B variants and round records; the accepted content is in `main` and every pick is in `DECISIONS.md` |
 | `codex/three-view-previews`, `erd-v2/allocations`, `preview/all-rounds` | GitHub only | Not reviewed in this handoff |
 
 The convention for new work is in `AGENTS.md` (Conventions) and

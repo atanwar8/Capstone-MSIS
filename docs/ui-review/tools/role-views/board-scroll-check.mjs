@@ -1,0 +1,33 @@
+// h67 check (read-only): scroll the page into the board, read where the column heads and a
+// clicked card's panel sit, and capture the screen.
+import { createRequire } from "node:module";
+import path from "node:path";
+const require = createRequire(path.join(process.cwd(), "package.json"));
+const { chromium } = require("playwright");
+const [, , BASE, OUT] = process.argv;
+const browser = await chromium.launch();
+const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" })).newPage();
+await page.goto(BASE + "#/", { waitUntil: "networkidle" });
+await page.evaluate(() => localStorage.removeItem("ripple.session.v1"));
+await page.goto(BASE + "#/program", { waitUntil: "networkidle" });
+await page.reload({ waitUntil: "networkidle" });
+await page.waitForTimeout(800);
+await page.getByPlaceholder("Enter your password").fill("P");
+await page.getByRole("button", { name: /^Sign in/ }).click();
+await page.waitForTimeout(2400);
+await page.getByRole("tab", { name: /^Deliverables/ }).click();
+await page.waitForTimeout(900);
+await page.mouse.wheel(0, 1500);
+await page.waitForTimeout(500);
+const heads = await page.locator(".kb-col-head").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+const visible = await page.evaluate(() => [...document.querySelectorAll(".kb-col")].map((c) => [...c.querySelectorAll(".kb-card")].filter((k) => { const b = k.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; }).length));
+console.log("after scrolling 1500: head tops", heads.join(","), "| cards fully on screen per column", visible.join(","), "| scrollbars:", await page.evaluate(() => [...document.querySelectorAll("*")].filter((e) => { const cs = getComputedStyle(e); return /(auto|scroll)/.test(cs.overflowY) && e.scrollHeight > e.clientHeight + 1; }).length));
+if (OUT) await page.screenshot({ path: `${OUT}-scrolled.png` });
+const deep = page.locator('[data-col="ACCEPTED"] [data-card]').nth(10);
+await deep.scrollIntoViewIfNeeded();
+await deep.click();
+await page.waitForTimeout(700);
+const pb = await page.locator(".kb-panel").boundingBox();
+console.log("panel after clicking the 11th Accepted card: top", Math.round(pb.y), "height", Math.round(pb.height), "| head tops now", (await page.locator(".kb-col-head").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)))).join(","));
+if (OUT) await page.screenshot({ path: `${OUT}-panel.png` });
+await browser.close();

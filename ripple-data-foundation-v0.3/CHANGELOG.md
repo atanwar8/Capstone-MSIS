@@ -1,5 +1,9 @@
 # Changelog — Ripple data foundation
 
+## PKG-0003, AM-35 — 19 November 2026 (the calendar moves to autumn 2026)
+
+Authority: PRODUCT OWNER DECISION (Aryan, 19 Nov 2026: a demo is easier in today's dates). Not sponsor-approved. Same script, applied last: every synthetic date (the 2027 dates) moves back 105 days, 15 weeks, so each keeps its weekday; the real 2026 dates of the source documents do not move. Work from 28 Sep 2026, snapshot Fri 20 Nov 2026, go-live Fri 8 Jan 2027, close 22 Jan 2027. Thanksgiving, Christmas and New Year's Day now fall inside the window (company calendar, D01): the 26 planned ends, checkpoints and targets that fell on one are on the working day before; the effort of CMT-0032 (3.0 → 2.5) and CMT-0039 (5.5 → 5.0) is re-derived from their staffing (AM-08); C-25 opens on Fri 4 Dec, one day before its phase, under an approved phase-window exception (APR-0051) so the QA window stays as long as the build it validates (AM-20, CN-0004). ASM-0041 supersedes ASM-0001 and ASM-0042 supersedes ASM-0007; SRC-0034 records the decision. Rows: 3,640 → 3,647 in the backend seed. Verification: 66 PASS · 0 FAIL · 0 WARN · 3 INFO and 67 · 0 · 2 · 1, as before.
+
 ## PKG-0003 — 28 September 2026 (fourteen teams)
 
 Parent: PKG-0002 (preserved unchanged at `data/archive/baseline_project_pkg0002.json`, itself reproduced byte-for-byte from PKG-0001 by `scripts/upgrade_pkg0001_to_pkg0002.py`). Produced by `scripts/upgrade_pkg0002_to_pkg0003.py`, a recorded, re-runnable and deterministic transform (two runs give byte-identical output). Schema `ripple-logical-0.3`: a closed-list extension (two role codes); no table or field was added.

@@ -1,0 +1,1045 @@
+{
+ "allocations": [
+  {
+   "allocation_id": "ALC-B01",
+   "from": "2026-11-23",
+   "hours_per_week": 20.0,
+   "person_id": "RS-0002",
+   "project_id": "PRJ-0002",
+   "source": "ENTERED",
+   "team_id": "category",
+   "to": "2026-12-04"
+  },
+  {
+   "allocation_id": "ALC-B02",
+   "from": "2026-12-07",
+   "hours_per_week": 15.0,
+   "person_id": "RS-0003",
+   "project_id": "PRJ-0002",
+   "source": "ENTERED",
+   "team_id": "category",
+   "to": "2026-12-31"
+  },
+  {
+   "allocation_id": "ALC-B03",
+   "from": "2026-12-07",
+   "hours_per_week": 30.0,
+   "person_id": "RS-0022",
+   "project_id": "PRJ-0002",
+   "source": "ENTERED",
+   "team_id": "merch",
+   "to": "2026-12-18"
+  },
+  {
+   "allocation_id": "ALC-B04",
+   "from": "2026-12-21",
+   "hours_per_week": 30.0,
+   "person_id": "RS-0021",
+   "project_id": "PRJ-0002",
+   "source": "ENTERED",
+   "team_id": "search",
+   "to": "2027-01-15"
+  },
+  {
+   "allocation_id": "ALC-B05",
+   "from": "2026-12-28",
+   "hours_per_week": 10.0,
+   "person_id": "RS-0019",
+   "project_id": "PRJ-0002",
+   "source": "ENTERED",
+   "team_id": "search",
+   "to": "2027-01-15"
+  },
+  {
+   "allocation_id": "ALC-B06",
+   "from": "2026-11-23",
+   "hours_per_week": 20.0,
+   "person_id": "RS-0023",
+   "project_id": "PRJ-0002",
+   "source": "ENTERED",
+   "team_id": "experience",
+   "to": "2026-12-31"
+  },
+  {
+   "allocation_id": "ALC-B07",
+   "from": "2026-11-30",
+   "hours_per_week": 20.0,
+   "person_id": "RS-0024",
+   "project_id": "PRJ-0002",
+   "source": "ENTERED",
+   "team_id": "platform",
+   "to": "2026-12-31"
+  },
+  {
+   "allocation_id": "ALC-B08",
+   "from": "2026-12-07",
+   "hours_per_week": 20.0,
+   "person_id": "RS-0030",
+   "project_id": "PRJ-0002",
+   "source": "ENTERED",
+   "team_id": "platform",
+   "to": "2027-01-08"
+  },
+  {
+   "allocation_id": "ALC-B10",
+   "from": "2026-12-28",
+   "hours_per_week": 20.0,
+   "person_id": "RS-CU01",
+   "project_id": "PRJ-0002",
+   "source": "ENTERED",
+   "team_id": "content",
+   "to": "2027-01-15"
+  },
+  {
+   "allocation_id": "ALC-B11",
+   "from": "2027-01-25",
+   "hours_per_week": 40.0,
+   "person_id": "RS-0033",
+   "project_id": "PRJ-0002",
+   "source": "ENTERED",
+   "team_id": "qa",
+   "to": "2027-02-26"
+  }
+ ],
+ "meta": {
+  "generated_by": "ripple-ui/tools/export-project-b.py",
+  "source": "backend/seeds/project_b.json through GET /api/workspace",
+  "synthetic": true
+ },
+ "project": {
+  "approvedBudget": 116000,
+  "data": {
+   "approvals": [
+    {
+     "amount": 0,
+     "approver": "RA-0002",
+     "approver_person_id": "USR-002",
+     "as_of": "2026-11-17T16:00:00",
+     "corrects": null,
+     "id": "APR-B01",
+     "kind": "BUDGET_APPROVAL",
+     "outcome": "APPROVED",
+     "rationale": "Approved on the program manager's roll-up of the requested plans and the two non-labour lines (synthetic)",
+     "requested_by": null,
+     "target_id": "PRJ-0002",
+     "target_type": "PROJECT"
+    }
+   ],
+   "commitments": [
+    {
+     "acceptance_criteria": [
+      {
+       "id": "AC-B01",
+       "state": "OPEN",
+       "text": "Brief approved by the product and category manager"
+      }
+     ],
+     "assignment_count": 0,
+     "consumers": [
+      {
+       "ack_state": "ACKNOWLEDGED",
+       "id": "CC-B01",
+       "purpose": "Navigation goal for the placement redesign",
+       "team_id": "TM-11",
+       "team_name": "Merchandising"
+      },
+      {
+       "ack_state": "ACKNOWLEDGED",
+       "id": "CC-B02",
+       "purpose": "Facet list for labels and icons",
+       "team_id": "TM-03",
+       "team_name": "Content Asset"
+      }
+     ],
+     "effort_hours": 40.0,
+     "effort_unit": "PERSON_WEEK",
+     "effort_value": 1.0,
+     "feeds_milestones": [
+      "MS-B-G1"
+     ],
+     "forecast": {
+      "driver": null,
+      "end": "2026-12-04",
+      "start": "2026-11-23"
+     },
+     "id": "DLV-0001",
+     "impediment_ids": [],
+     "label": "B-01",
+     "latest_update": null,
+     "name": "Refresh brief and success measures approved",
+     "outcome": "The brief names the facets to change, the navigation goal and how relevance will be measured.",
+     "owner_team_id": "category",
+     "owner_team_name": "Product Category",
+     "parent_id": null,
+     "phase_id": "PH-B1",
+     "phase_label": "B1",
+     "planned_end": "2026-12-04",
+     "planned_start": "2026-11-23",
+     "source_team_id": "TM-01",
+     "state": "ACCEPTED"
+    },
+    {
+     "acceptance_criteria": [
+      {
+       "id": "AC-B06",
+       "state": "OPEN",
+       "text": "Filter panel renders every refreshed facet"
+      }
+     ],
+     "assignment_count": 0,
+     "consumers": [
+      {
+       "ack_state": "ACKNOWLEDGED",
+       "id": "CC-B07",
+       "purpose": "Filter panel under test",
+       "team_id": "TM-08",
+       "team_name": "Q&A"
+      }
+     ],
+     "effort_hours": 120.0,
+     "effort_unit": "PERSON_WEEK",
+     "effort_value": 3.0,
+     "feeds_milestones": [
+      "MS-B-G2"
+     ],
+     "forecast": {
+      "driver": null,
+      "end": "2026-12-31",
+      "start": "2026-11-23"
+     },
+     "id": "DLV-0006",
+     "impediment_ids": [],
+     "label": "B-06",
+     "latest_update": null,
+     "name": "Filter panel experience change built",
+     "outcome": "The storefront filter panel shows the refreshed facets.",
+     "owner_team_id": "experience",
+     "owner_team_name": "Experience",
+     "parent_id": null,
+     "phase_id": "PH-B2",
+     "phase_label": "B2",
+     "planned_end": "2026-12-31",
+     "planned_start": "2026-11-23",
+     "source_team_id": "TM-07",
+     "state": "ACCEPTED"
+    },
+    {
+     "acceptance_criteria": [
+      {
+       "id": "AC-B05",
+       "state": "OPEN",
+       "text": "Service returns facet definitions v2 with result counts"
+      }
+     ],
+     "assignment_count": 0,
+     "consumers": [
+      {
+       "ack_state": "ACKNOWLEDGED",
+       "id": "CC-B05",
+       "purpose": "Service under test",
+       "team_id": "TM-08",
+       "team_name": "Q&A"
+      },
+      {
+       "ack_state": "PENDING",
+       "id": "CC-B06",
+       "purpose": "Service under security review",
+       "team_id": "TM-10",
+       "team_name": "Security"
+      }
+     ],
+     "effort_hours": 200.0,
+     "effort_unit": "PERSON_WEEK",
+     "effort_value": 5.0,
+     "feeds_milestones": [
+      "MS-B-G2",
+      "MS-B-G3"
+     ],
+     "forecast": {
+      "driver": null,
+      "end": "2027-01-08",
+      "start": "2026-11-30"
+     },
+     "id": "DLV-0005",
+     "impediment_ids": [],
+     "label": "B-05",
+     "latest_update": null,
+     "name": "Search configuration service change built",
+     "outcome": "The service that serves facet configuration supports the refreshed facets and result counts.",
+     "owner_team_id": "platform",
+     "owner_team_name": "Platform",
+     "parent_id": null,
+     "phase_id": "PH-B2",
+     "phase_label": "B2",
+     "planned_end": "2027-01-08",
+     "planned_start": "2026-11-30",
+     "source_team_id": "TM-12",
+     "state": "ACCEPTED"
+    },
+    {
+     "acceptance_criteria": [
+      {
+       "id": "AC-B02",
+       "state": "OPEN",
+       "text": "Baseline relevance recorded for the category's top 200 queries"
+      }
+     ],
+     "assignment_count": 0,
+     "consumers": [],
+     "effort_hours": 60.0,
+     "effort_unit": "PERSON_WEEK",
+     "effort_value": 1.5,
+     "feeds_milestones": [
+      "MS-B-G2"
+     ],
+     "forecast": {
+      "driver": null,
+      "end": "2026-12-31",
+      "start": "2026-12-07"
+     },
+     "id": "DLV-0002",
+     "impediment_ids": [],
+     "label": "B-02",
+     "latest_update": null,
+     "name": "Relevance measurement baseline captured",
+     "outcome": "Current search relevance for the category is measured so the refresh can be compared against it.",
+     "owner_team_id": "category",
+     "owner_team_name": "Product Category",
+     "parent_id": null,
+     "phase_id": "PH-B2",
+     "phase_label": "B2",
+     "planned_end": "2026-12-31",
+     "planned_start": "2026-12-07",
+     "source_team_id": "TM-01",
+     "state": "ACCEPTED"
+    },
+    {
+     "acceptance_criteria": [
+      {
+       "id": "AC-B03",
+       "state": "OPEN",
+       "text": "Placement approved by the merchandising manager"
+      }
+     ],
+     "assignment_count": 0,
+     "consumers": [
+      {
+       "ack_state": "ACKNOWLEDGED",
+       "id": "CC-B03",
+       "purpose": "Placement the facets are configured for",
+       "team_id": "TM-06",
+       "team_name": "Search"
+      }
+     ],
+     "effort_hours": 60.0,
+     "effort_unit": "PERSON_WEEK",
+     "effort_value": 1.5,
+     "feeds_milestones": [
+      "MS-B-G1"
+     ],
+     "forecast": {
+      "driver": null,
+      "end": "2026-12-18",
+      "start": "2026-12-07"
+     },
+     "id": "DLV-0003",
+     "impediment_ids": [],
+     "label": "B-03",
+     "latest_update": null,
+     "name": "Navigation placement redesign approved",
+     "outcome": "The category's place in storefront navigation is redesigned and approved.",
+     "owner_team_id": "merch",
+     "owner_team_name": "Merchandising",
+     "parent_id": null,
+     "phase_id": "PH-B1",
+     "phase_label": "B1",
+     "planned_end": "2026-12-18",
+     "planned_start": "2026-12-07",
+     "source_team_id": "TM-11",
+     "state": "ACCEPTED"
+    },
+    {
+     "acceptance_criteria": [
+      {
+       "id": "AC-B04",
+       "state": "OPEN",
+       "text": "Every refreshed facet resolves in pre-production"
+      }
+     ],
+     "assignment_count": 0,
+     "consumers": [
+      {
+       "ack_state": "ACKNOWLEDGED",
+       "id": "CC-B04",
+       "purpose": "Facet definitions the filter panel renders",
+       "team_id": "TM-07",
+       "team_name": "Experience"
+      }
+     ],
+     "effort_hours": 150.0,
+     "effort_unit": "PERSON_WEEK",
+     "effort_value": 3.75,
+     "feeds_milestones": [
+      "MS-B-G2"
+     ],
+     "forecast": {
+      "driver": null,
+      "end": "2027-01-15",
+      "start": "2026-12-21"
+     },
+     "id": "DLV-0004",
+     "impediment_ids": [],
+     "label": "B-04",
+     "latest_update": null,
+     "name": "Facet and synonym refresh configured",
+     "outcome": "The refreshed facets and synonyms are configured in pre-production.",
+     "owner_team_id": "search",
+     "owner_team_name": "Search",
+     "parent_id": null,
+     "phase_id": "PH-B2",
+     "phase_label": "B2",
+     "planned_end": "2027-01-15",
+     "planned_start": "2026-12-21",
+     "source_team_id": "TM-06",
+     "state": "ACCEPTED"
+    },
+    {
+     "acceptance_criteria": [
+      {
+       "id": "AC-B07",
+       "state": "OPEN",
+       "text": "Labels and icons pass the channel content standard"
+      }
+     ],
+     "assignment_count": 0,
+     "consumers": [],
+     "effort_hours": 60.0,
+     "effort_unit": "PERSON_WEEK",
+     "effort_value": 1.5,
+     "feeds_milestones": [
+      "MS-B-G2"
+     ],
+     "forecast": {
+      "driver": null,
+      "end": "2027-01-15",
+      "start": "2026-12-28"
+     },
+     "id": "DLV-0007",
+     "impediment_ids": [],
+     "label": "B-07",
+     "latest_update": null,
+     "name": "Facet labels and icons produced",
+     "outcome": "Labels and icons for the refreshed facets meet the channel standard.",
+     "owner_team_id": "content",
+     "owner_team_name": "Content Asset",
+     "parent_id": null,
+     "phase_id": "PH-B2",
+     "phase_label": "B2",
+     "planned_end": "2027-01-15",
+     "planned_start": "2026-12-28",
+     "source_team_id": "TM-03",
+     "state": "ACCEPTED"
+    },
+    {
+     "acceptance_criteria": [
+      {
+       "id": "AC-B08",
+       "state": "OPEN",
+       "text": "No open severity-1 or severity-2 defects"
+      }
+     ],
+     "assignment_count": 0,
+     "consumers": [
+      {
+       "ack_state": "ACKNOWLEDGED",
+       "id": "CC-B08",
+       "purpose": "Test exit the release waits on",
+       "team_id": "TM-12",
+       "team_name": "Platform"
+      }
+     ],
+     "effort_hours": 120.0,
+     "effort_unit": "PERSON_WEEK",
+     "effort_value": 3.0,
+     "feeds_milestones": [
+      "MS-B-G3"
+     ],
+     "forecast": {
+      "driver": null,
+      "end": "2027-02-12",
+      "start": "2027-01-25"
+     },
+     "id": "DLV-0008",
+     "impediment_ids": [],
+     "label": "B-08",
+     "latest_update": null,
+     "name": "Refresh test exit achieved",
+     "outcome": "The refresh passes integrated testing end to end.",
+     "owner_team_id": "qa",
+     "owner_team_name": "Q&A",
+     "parent_id": null,
+     "phase_id": "PH-B3",
+     "phase_label": "B3",
+     "planned_end": "2027-02-12",
+     "planned_start": "2027-01-25",
+     "source_team_id": "TM-08",
+     "state": "ACCEPTED"
+    },
+    {
+     "acceptance_criteria": [
+      {
+       "id": "AC-B09",
+       "state": "OPEN",
+       "text": "Security findings closed or accepted"
+      }
+     ],
+     "assignment_count": 0,
+     "consumers": [],
+     "effort_hours": 40.0,
+     "effort_unit": "PERSON_WEEK",
+     "effort_value": 1.0,
+     "feeds_milestones": [
+      "MS-B-G3"
+     ],
+     "forecast": {
+      "driver": null,
+      "end": "2027-02-12",
+      "start": "2027-02-01"
+     },
+     "id": "DLV-0009",
+     "impediment_ids": [],
+     "label": "B-09",
+     "latest_update": null,
+     "name": "Security review of the refresh closed",
+     "outcome": "The service and filter changes are reviewed and any findings closed.",
+     "owner_team_id": "security",
+     "owner_team_name": "Security",
+     "parent_id": null,
+     "phase_id": "PH-B3",
+     "phase_label": "B3",
+     "planned_end": "2027-02-12",
+     "planned_start": "2027-02-01",
+     "source_team_id": "TM-10",
+     "state": "PROPOSED"
+    },
+    {
+     "acceptance_criteria": [
+      {
+       "id": "AC-B10",
+       "state": "OPEN",
+       "text": "Refresh verified on the storefront after release"
+      }
+     ],
+     "assignment_count": 0,
+     "consumers": [],
+     "effort_hours": 72.0,
+     "effort_unit": "PERSON_WEEK",
+     "effort_value": 1.8,
+     "feeds_milestones": [
+      "MS-B-LIVE"
+     ],
+     "forecast": {
+      "driver": null,
+      "end": "2027-02-26",
+      "start": "2027-02-16"
+     },
+     "id": "DLV-0010",
+     "impediment_ids": [],
+     "label": "B-10",
+     "latest_update": null,
+     "name": "Refresh released to the storefront",
+     "outcome": "The refresh is released and verified on the storefront.",
+     "owner_team_id": "platform",
+     "owner_team_name": "Platform",
+     "parent_id": null,
+     "phase_id": "PH-B4",
+     "phase_label": "B4",
+     "planned_end": "2027-02-26",
+     "planned_start": "2027-02-16",
+     "source_team_id": "TM-12",
+     "state": "ACCEPTED"
+    }
+   ],
+   "constraints": [
+    {
+     "date_value": "2027-02-26",
+     "id": "CN-B01",
+     "kind": "TARGET_DATE",
+     "name": "Communicated target date",
+     "numeric_unit": null,
+     "numeric_value": null,
+     "rationale": "Communicated go-live for the refresh (synthetic)",
+     "visibility": "ALL"
+    },
+    {
+     "date_value": "2027-03-12",
+     "id": "CN-B02",
+     "kind": "HARD_STOP",
+     "name": "Internal hard stop",
+     "numeric_unit": null,
+     "numeric_value": null,
+     "rationale": "Internal hard stop two weeks after the target (synthetic)",
+     "visibility": "PRIVILEGED"
+    },
+    {
+     "date_value": null,
+     "id": "CN-B03",
+     "kind": "BUFFER_POLICY",
+     "name": "Schedule buffer policy",
+     "numeric_unit": "PERCENT",
+     "numeric_value": 10.0,
+     "rationale": "The same ten percent buffer policy as the launch (ASM-0026, synthetic)",
+     "visibility": "PRIVILEGED"
+    }
+   ],
+   "cost": {
+    "actual_spend": null,
+    "actual_spend_note": "Actual expenses are not recorded yet; shown as unavailable, never zero",
+    "approved_budget": 116000,
+    "budget_outcome": "UNDER",
+    "by_person": {
+     "RS-0002": 4800,
+     "RS-0003": 5400,
+     "RS-0019": 3600,
+     "RS-0021": 10800,
+     "RS-0022": 3600,
+     "RS-0023": 18000,
+     "RS-0024": 12000,
+     "RS-0030": 6000,
+     "RS-0033": 17280,
+     "RS-CU01": 6000
+    },
+    "by_team": {
+     "TM-01": 10200,
+     "TM-03": 6000,
+     "TM-06": 14400,
+     "TM-07": 18000,
+     "TM-08": 17280,
+     "TM-11": 3600,
+     "TM-12": 25020
+    },
+    "computed": true,
+    "flags": [
+     {
+      "allocation_id": "ALC-B07",
+      "days": [
+       "2026-11-30",
+       "2026-12-01",
+       "2026-12-02",
+       "2026-12-03",
+       "2026-12-04"
+      ],
+      "kind": "PTO_DEMAND",
+      "note": "Planned hours fall on days the person is away; they stay in the forecast until a manager revises them",
+      "person_id": "RS-0024"
+     },
+     {
+      "allocation_id": "ALC-B09",
+      "kind": "UNNAMED_ESTIMATE",
+      "note": "Unnamed hours priced at the team's mean rate; name the people before the plan is accepted",
+      "team_id": "TM-12"
+     }
+    ],
+    "forecast_total": 111300,
+    "labour": 94500,
+    "labour_estimated_part": 7020,
+    "non_labour": 16800,
+    "non_labour_items": [
+     {
+      "amount": 4800,
+      "cost_item_id": "CI-B01",
+      "description": "Relevance-testing tool subscription, three months (synthetic)",
+      "kind": "TOOL"
+     },
+     {
+      "amount": 12000,
+      "cost_item_id": "CI-B02",
+      "description": "External relevance tuning review, fixed fee (synthetic; a cost line, not a person with allocations)",
+      "kind": "CONSULTANT"
+     }
+    ],
+    "planned_hours": 954.0,
+    "project_id": "PRJ-0002"
+   },
+   "dependencies": [
+    {
+     "id": "DEP-B01",
+     "label": "B-01 → B-03",
+     "lag_days": 0,
+     "name": "Brief approved before placement redesign",
+     "predecessor": "DLV-0001",
+     "required_predecessor_state": "DELIVERED",
+     "schedule_bearing": true,
+     "state": "ACKNOWLEDGED",
+     "successor": "DLV-0003",
+     "type": "FINISH_TO_START"
+    },
+    {
+     "id": "DEP-B02",
+     "label": "B-01 → B-02",
+     "lag_days": 0,
+     "name": "Success measures defined before the baseline",
+     "predecessor": "DLV-0001",
+     "required_predecessor_state": "DELIVERED",
+     "schedule_bearing": true,
+     "state": "ACKNOWLEDGED",
+     "successor": "DLV-0002",
+     "type": "FINISH_TO_START"
+    },
+    {
+     "id": "DEP-B03",
+     "label": "B-03 → B-04",
+     "lag_days": 0,
+     "name": "Placement approved before facets are configured",
+     "predecessor": "DLV-0003",
+     "required_predecessor_state": "DELIVERED",
+     "schedule_bearing": true,
+     "state": "ACKNOWLEDGED",
+     "successor": "DLV-0004",
+     "type": "FINISH_TO_START"
+    },
+    {
+     "id": "DEP-B04",
+     "label": "B-04 → B-06",
+     "lag_days": 0,
+     "name": "Facet definitions (interface contract; the panel is built against the agreed definitions in parallel, so the link carries no schedule)",
+     "predecessor": "DLV-0004",
+     "required_predecessor_state": null,
+     "schedule_bearing": false,
+     "state": "ACKNOWLEDGED",
+     "successor": "DLV-0006",
+     "type": "FINISH_TO_START"
+    },
+    {
+     "id": "DEP-B05",
+     "label": "B-01 → B-07",
+     "lag_days": 0,
+     "name": "Facet list informs labels and icons (informational)",
+     "predecessor": "DLV-0001",
+     "required_predecessor_state": null,
+     "schedule_bearing": false,
+     "state": "ACKNOWLEDGED",
+     "successor": "DLV-0007",
+     "type": "FINISH_TO_START"
+    },
+    {
+     "id": "DEP-B06",
+     "label": "B-04 → B-08",
+     "lag_days": 0,
+     "name": "Facets configured before test",
+     "predecessor": "DLV-0004",
+     "required_predecessor_state": "DELIVERED",
+     "schedule_bearing": true,
+     "state": "ACKNOWLEDGED",
+     "successor": "DLV-0008",
+     "type": "FINISH_TO_START"
+    },
+    {
+     "id": "DEP-B07",
+     "label": "B-05 → B-08",
+     "lag_days": 0,
+     "name": "Service built before test",
+     "predecessor": "DLV-0005",
+     "required_predecessor_state": "DELIVERED",
+     "schedule_bearing": true,
+     "state": "ACKNOWLEDGED",
+     "successor": "DLV-0008",
+     "type": "FINISH_TO_START"
+    },
+    {
+     "id": "DEP-B08",
+     "label": "B-06 → B-08",
+     "lag_days": 0,
+     "name": "Filter panel built before test",
+     "predecessor": "DLV-0006",
+     "required_predecessor_state": "DELIVERED",
+     "schedule_bearing": true,
+     "state": "ACKNOWLEDGED",
+     "successor": "DLV-0008",
+     "type": "FINISH_TO_START"
+    },
+    {
+     "id": "DEP-B09",
+     "label": "B-07 → B-08",
+     "lag_days": 0,
+     "name": "Labels and icons produced before test",
+     "predecessor": "DLV-0007",
+     "required_predecessor_state": "DELIVERED",
+     "schedule_bearing": true,
+     "state": "ACKNOWLEDGED",
+     "successor": "DLV-0008",
+     "type": "FINISH_TO_START"
+    },
+    {
+     "id": "DEP-B10",
+     "label": "B-05 → B-09",
+     "lag_days": 0,
+     "name": "Service built before security review",
+     "predecessor": "DLV-0005",
+     "required_predecessor_state": "DELIVERED",
+     "schedule_bearing": true,
+     "state": "DECLARED",
+     "successor": "DLV-0009",
+     "type": "FINISH_TO_START"
+    },
+    {
+     "id": "DEP-B11",
+     "label": "B-08 → B-10",
+     "lag_days": 0,
+     "name": "Test exit before release (a Friday 28 May finish; Monday 31 May is Memorial Day, so the release starts Tuesday 1 June, D01)",
+     "predecessor": "DLV-0008",
+     "required_predecessor_state": "DELIVERED",
+     "schedule_bearing": true,
+     "state": "ACKNOWLEDGED",
+     "successor": "DLV-0010",
+     "type": "FINISH_TO_START"
+    },
+    {
+     "id": "DEP-B12",
+     "label": "B-09 → B-10",
+     "lag_days": 0,
+     "name": "Security review closed before release (the second of two predecessors; the later one controls, D01)",
+     "predecessor": "DLV-0009",
+     "required_predecessor_state": "DELIVERED",
+     "schedule_bearing": true,
+     "state": "ACKNOWLEDGED",
+     "successor": "DLV-0010",
+     "type": "FINISH_TO_START"
+    }
+   ],
+   "handoffs": [
+    {
+     "changed_on": "2026-11-19T15:00:00",
+     "contract_changed_unagreed": true,
+     "dependency_id": "DEP-B04",
+     "id": "HO-B01",
+     "kind": "INTERFACE_CONTRACT",
+     "name": "Facet definition contract, Search to Experience",
+     "previous_version_id": null,
+     "state": "CHANGED",
+     "terms_summary": "Facet definitions v1: nine facets with fixed labels; values refreshed nightly",
+     "version_no": 1
+    },
+    {
+     "changed_on": "2026-11-19T15:00:00",
+     "contract_changed_unagreed": true,
+     "dependency_id": "DEP-B04",
+     "id": "HO-B02",
+     "kind": "INTERFACE_CONTRACT",
+     "name": "Facet definition contract, Search to Experience",
+     "previous_version_id": "HO-B01",
+     "state": "PROPOSED",
+     "terms_summary": "Facet definitions v2: two facets renamed, a result count added to every value; values refreshed hourly",
+     "version_no": 2
+    }
+   ],
+   "impediments": [],
+   "meta": {
+    "project_id": "PRJ-0002",
+    "snapshot_at": "2026-11-20T18:00:00Z",
+    "synthetic": true
+   },
+   "milestones": [
+    {
+     "closes_phase": true,
+     "criteria": [],
+     "forecast": "2026-12-18",
+     "id": "MS-B-G1",
+     "kind": "GATE",
+     "label": "BG1",
+     "name": "Design approved",
+     "outcome": "PENDING",
+     "outcome_reason": "Waiting on Priya Nair, Rahul Menon",
+     "phase_id": "PH-B1",
+     "planned_date": "2026-12-18",
+     "recorded_state": "PLANNED",
+     "signers": [
+      {
+       "approval_id": null,
+       "decided_at": null,
+       "name": "Priya Nair",
+       "outcome": "PENDING",
+       "person_id": "USR-011",
+       "rationale": null,
+       "role_assignment_id": "RA-B01",
+       "team_id": "TM-01",
+       "title": "Manager, Category & Launch Analytics"
+      },
+      {
+       "approval_id": null,
+       "decided_at": null,
+       "name": "Rahul Menon",
+       "outcome": "PENDING",
+       "person_id": "RS-0019",
+       "rationale": null,
+       "role_assignment_id": "RA-B02",
+       "team_id": "TM-06",
+       "title": "Manager, Search & Merchandising"
+      }
+     ],
+     "state": "PLANNED"
+    },
+    {
+     "closes_phase": true,
+     "criteria": [],
+     "forecast": "2027-01-22",
+     "id": "MS-B-G2",
+     "kind": "GATE",
+     "label": "BG2",
+     "name": "Build complete",
+     "outcome": "PENDING",
+     "outcome_reason": "Waiting on Rahul Menon, Grace Kim",
+     "phase_id": "PH-B2",
+     "planned_date": "2027-01-22",
+     "recorded_state": "PLANNED",
+     "signers": [
+      {
+       "approval_id": null,
+       "decided_at": null,
+       "name": "Rahul Menon",
+       "outcome": "PENDING",
+       "person_id": "RS-0019",
+       "rationale": null,
+       "role_assignment_id": "RA-B03",
+       "team_id": "TM-06",
+       "title": "Manager, Search & Merchandising"
+      },
+      {
+       "approval_id": null,
+       "decided_at": null,
+       "name": "Grace Kim",
+       "outcome": "PENDING",
+       "person_id": "USR-017",
+       "rationale": null,
+       "role_assignment_id": "RA-B04",
+       "team_id": "TM-07",
+       "title": "Manager, Commerce Experience & Platform"
+      }
+     ],
+     "state": "PLANNED"
+    },
+    {
+     "closes_phase": true,
+     "criteria": [
+      {
+       "id": "AC-B11",
+       "state": "OPEN",
+       "text": "QA and Security sign-off complete"
+      }
+     ],
+     "forecast": "2027-02-12",
+     "id": "MS-B-G3",
+     "kind": "GATE",
+     "label": "BG3",
+     "name": "Release readiness",
+     "outcome": "PENDING",
+     "outcome_reason": "Waiting on Tomás Herrera, Nathan Brooks",
+     "phase_id": "PH-B3",
+     "planned_date": "2027-02-12",
+     "recorded_state": "PLANNED",
+     "signers": [
+      {
+       "approval_id": null,
+       "decided_at": null,
+       "name": "Tomás Herrera",
+       "outcome": "PENDING",
+       "person_id": "USR-018",
+       "rationale": null,
+       "role_assignment_id": "RA-B05",
+       "team_id": "TM-08",
+       "title": "Manager, Quality & Release"
+      },
+      {
+       "approval_id": null,
+       "decided_at": null,
+       "name": "Nathan Brooks",
+       "outcome": "PENDING",
+       "person_id": "RS-0040",
+       "rationale": null,
+       "role_assignment_id": "RA-B06",
+       "team_id": "TM-10",
+       "title": "Manager, Security & Compliance"
+      }
+     ],
+     "state": "PLANNED"
+    },
+    {
+     "closes_phase": true,
+     "criteria": [],
+     "forecast": "2027-02-26",
+     "id": "MS-B-LIVE",
+     "kind": "EVENT",
+     "label": "BLIVE",
+     "name": "Refresh live",
+     "outcome": "EVENT",
+     "outcome_reason": null,
+     "phase_id": "PH-B4",
+     "planned_date": "2027-02-26",
+     "recorded_state": "PLANNED",
+     "signers": [],
+     "state": "PLANNED"
+    }
+   ],
+   "phases": [
+    {
+     "id": "PH-B1",
+     "label": "B1",
+     "name": "Design",
+     "order": 1,
+     "planned_end": "2026-12-18",
+     "planned_start": "2026-11-23"
+    },
+    {
+     "id": "PH-B2",
+     "label": "B2",
+     "name": "Build",
+     "order": 2,
+     "planned_end": "2027-01-22",
+     "planned_start": "2026-11-23"
+    },
+    {
+     "id": "PH-B3",
+     "label": "B3",
+     "name": "Test and review",
+     "order": 3,
+     "planned_end": "2027-02-12",
+     "planned_start": "2027-01-25"
+    },
+    {
+     "id": "PH-B4",
+     "label": "B4",
+     "name": "Release",
+     "order": 4,
+     "planned_end": "2027-02-26",
+     "planned_start": "2027-02-16"
+    }
+   ],
+   "readiness_requirements": [],
+   "reference": {
+    "readiness_domains": []
+   }
+  },
+  "description": "Refresh facets, synonyms, navigation placement and the filter panel for the fastener category.",
+  "fullName": "Search and navigation refresh for the Ferrogrip fastener category (synthetic)",
+  "id": "PRJ-0002",
+  "isBaseline": false,
+  "isSample": true,
+  "kind": "IMPROVEMENT",
+  "name": "Search refresh",
+  "owner": "Maya Thompson",
+  "start": "2026-11-23",
+  "state": "PLANNED",
+  "subtitle": "Fastener category search and navigation",
+  "target": "2027-02-26",
+  "teamIds": [
+   "category",
+   "search",
+   "merch",
+   "experience",
+   "platform",
+   "security",
+   "qa",
+   "content"
+  ]
+ }
+}

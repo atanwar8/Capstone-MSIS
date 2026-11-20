@@ -2,7 +2,6 @@ import React, { Fragment, useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import {
   Table,
@@ -203,8 +202,7 @@ function PlanState({ code }: any) {
  * team's own manager names people and weekly hours for the project's weeks and
  * sends the plan in; the server flags anyone over capacity and never refuses the
  * hours (18 Sep, 21:04). An unnamed request is an estimate and must be named
- * before the plan is accepted (D03). The roll-up goes to leadership with a note,
- * and leadership approves it in the Inbox. Cost is shown only to the program
+ * before the plan is accepted (D03). Cost is shown only to the program
  * manager, portfolio managers and leadership; a team manager's copy of the data
  * has none (D06).
  */
@@ -213,10 +211,8 @@ export function ProjectPlans({ p, me }: any) {
   const canSeeCost = M.can(me, "see_cost"),
     plans = p.plans || [],
     byTeam = Object.fromEntries(plans.map((pl) => [pl.team, pl])),
-    [note, setNote] = useState(""),
     [typed, setTyped] = useState<Record<string, Record<string, string>>>({}),
     start = p.start > M.SNAPSHOT ? p.start : M.addDays(M.weekStart(M.SNAPSHOT), 7),
-    pending = (p.data.pending_decisions || []).find((d) => d.target_type === "PROJECT"),
     savePlan = (teamId, pl) => {
       const t = M.team(teamId),
         rows = pl.allocations || [];
@@ -445,48 +441,17 @@ export function ProjectPlans({ p, me }: any) {
           <strong>{M.money(p.data.cost.forecast_total)}</strong>
         </div>
       )}
-      {M.can(me, "send_to_leadership") ? (
-        <div className="plan-send">
-          {pending ? (
-            <p className="permission-note">The roll-up is with leadership for a decision.</p>
-          ) : (
-            <>
-              <label>
-                Note for leadership
-                <Textarea
-                  value={note}
-                  placeholder="What this plan assumes, and what you adjusted…"
-                  onChange={(e) => setNote(e.target.value)}
-                />
-              </label>
-              <Button
-                onClick={() =>
-                  act(() => post(`/projects/${p.id}/budget-requests`, { note: note || null }), "Resource plan sent to leadership").then(
-                    (out) => out && setNote(""),
-                  )
-                }
-              >
-                <Icon name="ArrowUpRight" />
-                Send to leadership
-              </Button>
-            </>
-          )}
-        </div>
-      ) : (
-        <div className="permission-note plan-send">
-          <Icon name="LockKeyhole" size={15} />
-          {M.can(me, "approve_budget")
-            ? "Leadership approves the plan in the Inbox once the program manager sends it."
-            : "The program manager sends the rolled-up plan to leadership."}
-        </div>
-      )}
+      {/*
+        7 Oct 2026: "Send to leadership" (a budget decision for leadership to
+        approve) is removed with the decision requests; budget changes go
+        through the project's Budget revision tab.
+      */}
     </Card>
   );
 }
 function ResourcePlan({ me, state, update, draft }: any) {
   const ids = draft.nodes.map((n) => n.id).filter((id) => M.team(id)),
-    roll = M.planRollup(state, ids, "2027-03-08", draft.target),
-    [note, setNote] = useState(state.planNote || ""),
+    roll = M.planRollup(state, ids, "2026-11-23", draft.target),
     // c6-04 fix: what the team manager has typed per person, per team, before
     // Save; the saved plan (state.plans) is the fallback for each field.
     [people, setPeople] = useState<Record<string, Record<string, string>>>({});
@@ -573,22 +538,7 @@ function ResourcePlan({ me, state, update, draft }: any) {
           entered_at: at,
         };
       }, `${t?.name} plans ${total}h / week across ${n} ${n === 1 ? "person" : "people"}`);
-    },
-    send = () =>
-      update((s) => {
-        s.planNote = note;
-        s.decisions.unshift({
-          id: Date.now(),
-          projectId: M.DRAFT,
-          kind: "plan",
-          name: `Resource plan for ${draft.name.trim() || "the new project"}`,
-          person: me.name,
-          cost: Math.round(roll.cost),
-          state: "Pending",
-          note,
-          teams: roll.rows.filter((r) => r.hours > 0).map((r) => `${r.name} ${r.hours}h`),
-        });
-      }, "Resource plan sent to leadership");
+    };
   return (
     <Card className="plan-card">
       <div className="card-head">
@@ -756,34 +706,11 @@ function ResourcePlan({ me, state, update, draft }: any) {
         </span>
         <strong>{canSeeCost ? M.money(roll.cost) : `${roll.hours}h / week`}</strong>
       </div>
-      {M.can(me, "send_to_leadership") ? (
-        <div className="plan-send">
-          <label>
-            Note for leadership
-            <Textarea
-              value={note}
-              placeholder="What this plan assumes, and what you adjusted…"
-              onChange={(e) => setNote(e.target.value)}
-            />
-          </label>
-          <Button onClick={send} disabled={!roll.inCount}>
-            <Icon name="ArrowUpRight" />
-            Send to leadership
-          </Button>
-          {!roll.inCount && (
-            <p className="permission-note">
-              No team has stated hours yet. Request a plan from the teams first.
-            </p>
-          )}
-        </div>
-      ) : (
-        <div className="permission-note plan-send">
-          <Icon name="LockKeyhole" size={15} />
-          {M.can(me, "approve_budget")
-            ? "Leadership approves the plan in the Inbox once the program manager sends it."
-            : "The program manager sends the rolled-up plan to leadership."}
-        </div>
-      )}
+      {/*
+        7 Oct 2026: "Send to leadership" (a budget decision for leadership to
+        approve) is removed with the decision requests; budget changes go
+        through the project's Budget revision tab.
+      */}
     </Card>
   );
 }
@@ -799,7 +726,7 @@ export default function Builder({ me, onCreate, p, state, update }: any) {
       () =>
         state.draft || {
           name: "",
-          target: "2027-06-04",
+          target: "2027-02-19",
           nodes: [],
           edges: [],
           extras: [],
@@ -986,7 +913,7 @@ export default function Builder({ me, onCreate, p, state, update }: any) {
   function template() {
     setDraft({
       name: "Product launch",
-      target: "2027-06-04",
+      target: "2027-02-19",
       nodes: [
         { id: "category", x: 60, y: 235 },
         { id: "pricing", x: 365, y: 95 },
@@ -1043,11 +970,7 @@ export default function Builder({ me, onCreate, p, state, update }: any) {
     <>
       <div className="page-heading">
         <div>
-          <div className="eyebrow">CROSS-FUNCTIONAL PLANNING</div>
-          <h1>Build something together.</h1>
-          <p>
-            Bring teams into one initiative, then connect the work between them.
-          </p>
+          <h1>Build new project</h1>
         </div>
         <div className="heading-actions builder-actions">
           <Button variant="outline" onClick={current}>
@@ -1214,12 +1137,8 @@ export default function Builder({ me, onCreate, p, state, update }: any) {
               <div className="canvas-empty-icon">
                 <Icon name="Workflow" size={32} />
               </div>
-              <h2>Great launches start with the right teams.</h2>
-              <p>
-                Drag a team here to start your project.
-                <br />
-                Connect their responsibilities. Make the handoffs clear.
-              </p>
+              <h2>No teams yet</h2>
+              <p>Drag a team here, then connect the handoffs between teams.</p>
               <Button variant="outline" onClick={template}>
                 Start with a launch template
                 <Icon name="ArrowUpRight" />
@@ -1354,10 +1273,6 @@ export default function Builder({ me, onCreate, p, state, update }: any) {
           <div className="card-head">
             <div>
               <h3>Resource plan</h3>
-              <p>
-                Create the project to ask each team for its plan. Team managers then name their people and weekly hours on
-                the project's Overview, and you accept each plan there and send the roll-up to leadership.
-              </p>
             </div>
           </div>
         </Card>

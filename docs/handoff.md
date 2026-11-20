@@ -44,7 +44,7 @@ fit.
 |---|---|
 | `main` | PRs #10–#13 merged 30 Sep: data package PKG-0003, backend, connected UI, rounds 6–7, file import, this documentation |
 | `codex/role-views-polish` (Aryan) | Sign-in page, team manager and leadership views, the Deliverables board; merged with `main` on 1 Oct, connected to the service where it has an endpoint (`role-views/README.md`), rounds 8 to 10 of their UI review applied (round 10 the visual polish of 2 Oct), rounds 11 and 12 built on Aneesh's delegation of 2 Oct, for his review of their pairs; not yet in a pull request |
-| Backend | 49 endpoints (the reset endpoint added and removed on 19 Nov: the demo is reset manually), 326 tests (127 + 186 demo + 13 absence tests): 325 passed and 1 Postgres-only skipped on SQLite; the new reset tests also pass on Supabase Postgres |
+| Backend | 49 endpoints (the reset endpoint added and removed on 19 Nov: the demo is reset manually), 339 tests (127 + 186 demo + 16 absence + 10 staffing tests): 338 passed and 1 Postgres-only skipped on SQLite; the new reset tests also pass on Supabase Postgres |
 | Frontend | 516 checks passing (406 for the demo, 19 Nov), type check clean, build clean; connected mode is the default |
 | Data package | PKG-0003 through AM-35 (19 Nov: the calendar moved to autumn 2026, snapshot 20 Nov 2026, go-live 8 Jan 2027); verifiers 66 PASS / 0 FAIL and 67 PASS / 0 FAIL / 2 WARN |
 | Cloud (15 Oct, `codex/cloud-launch`) | Supabase project MSIS Capstone created; Vercel config, Postgres support, bring-your-own-key assistant and Vercel Analytics built; seeding Supabase and creating the Vercel project wait on two dashboard steps (`deployment.md`) |
@@ -71,6 +71,7 @@ fit.
 | 15 Oct | Branch `codex/cloud-launch` (from `Sergey`): runs on Supabase Postgres as well as SQLite, deploys to Vercel (app + API), Vercel Analytics, the Assistant takes a visitor's own API key, Agentation in development; README and docs reorganised. Proposed for Aneesh in a pull request | [`deployment.md`](deployment.md), `backend-w4-w5/decisions.md` (Cloud deployment) |
 | 13 Nov | A project built on the canvas opened as “53d late”: every deliverable took its whole phase as its window while the handoffs ran them in series. Planned windows now follow the handoffs (`ripple-ui/src/layout.js`, six checks), so a new project is forecast on its target. The cloud database had been paused for inactivity; restored, and a daily job in `vercel.json` now keeps it active | [`deployment.md`](deployment.md) (When the database is paused), `ripple-ui/src/layout.js` |
 | 19 Nov | After the 18 Nov client demo broke: round 13 (clearer screens, sidebars for the team manager and employee views, the ripple trace and map) accepted by Aryan and made production; the reset is manual only (no button or endpoint; `/reset-supabase`, browsers clear their own requests); checkpoints are kept in order (go-live never before release readiness); AM-35 moves every synthetic date back 15 weeks (snapshot 20 Nov 2026, go-live 8 Jan 2027); a recorded absence moves the forecast by itself and approved cover brings it back by its hours (D07 amended); the What-if previews someone being away; the Assistant offers every week someone is away, earliest first, in one request; the PHP demo is retired for [`demo/someone-away-demo.md`](demo/someone-away-demo.md) (rehearsal 17 of 17) | `decisions.md` (the demo calendar and absences), `DECISIONS.md` (round 13, someone is away), `ripple-data-foundation-v0.3/CHANGELOG.md` |
+| 20 Nov | One rule for every people change (Aryan's answers): someone moved off a project leaves work that waits for them; someone booked above their hours makes both projects share the slip; extra hours that do not overlap move nothing. Plan edits alert the program manager with the new go-live; What-if staffing previews also report the other projects the person works on. Every scenario, with the test that runs it, in [`scenarios.md`](scenarios.md); 10 new staffing tests | `backend-w4-w5/decisions.md` (The demo calendar and absences), `ui-review/DECISIONS.md` (Someone is away), [`scenarios.md`](scenarios.md) |
 
 ## 5. Open items and known limits
 
@@ -94,6 +95,7 @@ fit.
 
 **Known limits (by design for the proof of concept)**
 
+- A people change moves a forecast only through **assigned work** (who does how much of which deliverable). The launch has it; the Search refresh, and a project built in the app until its teams break their plans down, carry hours per person per project only, so there time away and double-booking show as capacity clashes and Assistant suggestions but cannot move a deliverable's date ([`scenarios.md`](scenarios.md), Known limit).
 - No authentication: the `X-Ripple-Actor` header is a persona switcher (D11).
   The public deployment (15 Oct) is therefore a demonstration on synthetic
   data: anyone with the link can act as any persona. Reset it by reseeding

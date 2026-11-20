@@ -331,3 +331,14 @@ Built on `codex/ripple-clarity` from `codex/ui-polish` (`eb4e453`), one commit p
 | Cover request card | The team manager's staffing request reads "Covering Lena Fischer, who is away that week" when the person covered is away (it said "above 1 FTE" for every request); found clicking through the cover flow. | wording fix | this commit |
 | Go-live card and alert, every shortfall (20 Nov 2026) | The same line names why: "Lena Fischer moved off, was Jan 8" when her hours were cut, "Will Hastings double-booked" when booked above his hours; the alert reads "Lena Fischer's hours were cut: go-live moves to …" or "… is double-booked: go-live moves to …". | **accepted** (Aryan: moved off → "their work waits"; over 1 FTE → "both projects share the slip") | this commit |
 | What-if person list | People rows for a whole unit ("is_unit" members) are left out of **Someone is away**; only named people can be away. | wording fix | this commit |
+
+## Two projects that share people (decided by Aryan, 20 Nov 2026)
+
+| Item | Change | Pick | Commit |
+|---|---|---|---|
+| Dependencies report | The grouped rows (h12: two names and an arrow) become a dependency report: "<deliverable> **needed by** <deliverable>", each end with its code, team, the people on it, its scheduled date against the plan, why it moved ("Lena Fischer away · 56 h waiting", "Waits for C-05") and its status; a filter bar (Teams, Status: Late, Blocked, At risk, Waiting on someone; Contains text); a chosen team lists what it is responsible for. The handoff column and its contract review stay. The map's team hover lists what the team owns and who works on each. | **accepted** (Aryan: "dependencies should look like this", with a planning tool's report as the reference) | this commit |
+| Move (team page) | A **Move** button beside Edit schedule: from project, to project, dates, hours a week (blank: all); the message says what it does to the project left. | **accepted** ("I'm moving people from the Search refresh to the launch") | this commit |
+| What-if: Move someone | A third mode beside Move a date and Someone is away; the answer names both projects. Preview only. | **accepted** | this commit |
+| Assistant: Work left by a move | A card above Over 1 FTE: the person moved, the hours waiting on which deliverable, the people who could take them and **Request person**; the team manager's card says "who moved to Product launch". | **accepted** ("why don't you request X person for X hours") | this commit |
+| One sign-in row per manager | A manager of two teams is one row naming both ("Rahul Menon · Search and Merchandising"), not two rows with the same name; team rows say "Rahul Menon (also manages Merchandising)". | wording fix ("there are two Rahul Menons") | this commit |
+| Progress of delivered work | A delivered deliverable counts 100 % even without a check-in, so a tile never reads "0 %" beside "1 of 10 complete". | wording fix | this commit |

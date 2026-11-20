@@ -239,11 +239,16 @@ await nav("Product launch");
 await page.waitForTimeout(800);
 await page.getByRole("tab", { name: "Assistant" }).click();
 await page.waitForTimeout(1500);
-const jonas = page.locator("main div", { hasText: /^JB\s*Jonas Berg/ }).getByRole("button", { name: "Request person" });
-if (await jonas.count()) await jonas.first().click();
-else await page.locator("main *", { hasText: "Jonas Berg" }).locator("xpath=following::button[normalize-space()='Request person'][1]").first().click();
+// 20 Nov 2026: the top recommendation for Zoe's weeks, whoever it is. Since the Search
+// refresh's brief is delivered on 20 Nov (seeds/project_b.json), Ben Carter is free 23 Nov -
+// 4 Dec and can rank above Jonas Berg; the rule (staffing.ts) decides, the rehearsal follows.
+const zoeCard = page.locator(".assistant-over", { hasText: "Zoe Bennett" }).first();
+const top = zoeCard.locator(".assistant-candidate").first();
+const topName = ((await top.innerText().catch(() => "")).split("\n").find((l) => / /.test(l) && !/·/.test(l)) || "").trim();
+await top.getByRole("button", { name: "Request person" }).click();
 await page.waitForTimeout(800);
-check("Assistant: cover requested from Amara Diallo", (await toasts()).some((t) => /Request sent to Amara Diallo: Jonas Berg/.test(t)));
+check(`Assistant: cover requested for Zoe from the top recommendation (${topName})`,
+  !!topName && (await toasts()).some((t) => new RegExp(`Request sent to .+: ${topName}`).test(t)), (await toasts()).join(" | "));
 
 await page.getByRole("button", { name: "What-if scenario" }).click();
 await page.waitForTimeout(800);

@@ -12,7 +12,7 @@ Built for the **IU Kelley MSIS Capstone (S546, Fall 2026)** with an industry spo
 
 1. [The business case](#1-the-business-case)
 2. [Who uses it, and what each person gets](#2-who-uses-it-and-what-each-person-gets)
-3. [The ripple, in one story: a PHP security patch](#3-the-ripple-in-one-story-a-php-security-patch)
+3. [The ripple, in one story: someone goes on leave](#3-the-ripple-in-one-story-someone-goes-on-leave)
 4. [How it works](#4-how-it-works)
 5. [Data flows](#5-data-flows)
 6. [The data model](#6-the-data-model)
@@ -53,7 +53,7 @@ Ripple keeps one connected model of the launch (teams, people, commitments, hand
 
 ### The value, demonstrated
 
-The demo (section 3) takes a two-week security patch that pulls engineers off a launch and, in a few minutes, shows the clash, who it reaches, what a slip does to go-live (seven days late, most of the buffer gone), who can cover, what cover costs, and the decision that keeps the date. In a spreadsheet the same answer is a week of meetings.
+The demo (section 3) takes one person going on leave with nobody covering her work and, in a few minutes, shows the hours that now wait for her, every deliverable that moves because of it, and go-live sliding from 8 January to 17 March; then who on her team has the hours, and go-live coming back to 8 January once a manager approves the cover. Nobody adds anything up by hand. In a spreadsheet the same answer is a week of meetings.
 
 ### Scope of this proof of concept
 
@@ -67,7 +67,7 @@ The demo (section 3) takes a two-week security patch that pulls engineers off a 
 
 | Persona | Their question | What Ripple gives them |
 |---|---|---|
-| **Program manager** (P1) — owns the launch date | "Does the plan still land, what is in the way, and what do I do about it?" | A hub of every project; per project an Overview (target vs computed forecast, team progress with the reason behind every Blocked/At risk), Workload, Timeline, Dependencies (table and a map that lights up who feels a slip), Budget revision, Assistant (who is over 1 FTE and who could cover); What-if; Attention items; Build new project; **Reset demo** |
+| **Program manager** (P1) — owns the launch date | "Does the plan still land, what is in the way, and what do I do about it?" | A hub of every project; per project an Overview (target vs computed forecast, team progress with the reason behind every Blocked/At risk), Workload, Timeline, Dependencies (table and a map that lights up who feels a slip), Budget revision, Assistant (who is over 1 FTE or away, every week earliest first, and who could cover); What-if (move a date, or someone is away); Attention items; Build new project |
 | **Team manager** (P2) — owns a team's delivery | "Is my team delivering what it committed, with the right people?" | A sidebar view: **Requests** (time-off and staffing requests from every team they run), **People** (hours against capacity, projects, time off, Edit schedule), **Timeline** |
 | **Employee** — does the work | "What does my work hold up, and how do I ask for time off?" | A sidebar view: **My projects**, **Timeline**, **Dependencies** (what their team waits on, who waits on their team), **Time off** |
 | **Leadership** (P3) — read-only | "On track or not, and do I need to step in?" | Modelled in the rights (reads everything, changes nothing; sees budgets, buffers and the internal hard stop with the program manager). This build has no leadership sign-in yet |
@@ -76,35 +76,30 @@ Personas and decision rights come from the data foundation: [`02_role_based_prot
 
 ---
 
-## 3. The ripple, in one story: a PHP security patch
+## 3. The ripple, in one story: someone goes on leave
 
-Friday 5 March 2027, week 8 of 15. The launch is on target for **23 April**. Security reports a critical vulnerability in the storefront's PHP framework; Platform and Experience must patch it.
+Friday 20 November 2026, week 8 of 17. The launch is on target for **Friday 8 January 2027**. Lena Fischer (Content & Digital Assets) is planned half time on two deliverables: content approvals (C-08) in the week of 23 November and the content test exit (C-25.1) in December. She has to go on leave from 23 November to 12 February, and nobody has been asked to cover her.
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor PM as Program manager (Maya)
-    actor EMP as Employee (Bruno, Platform)
-    actor TM as Team manager (Grace, Platform & Experience)
+    actor EMP as Employee (Lena)
+    actor TM as Team manager (Elena, Content)
     participant R as Ripple service
-    PM->>R: Build "PHP security patch" (Security → Platform, Experience → Q&A)
-    R-->>PM: Project created, on target; each team asked for a plan
-    EMP->>TM: Time off 22–23 Mar (recovery after the patch)
+    PM->>R: What-if: someone is away (Lena, 23 Nov – 12 Feb, no cover)
+    R-->>PM: 5 deliverables move across 4 teams; go-live 8 Jan → 17 Mar (nothing saved)
+    EMP->>TM: Time off 23 Nov – 12 Feb (leave)
     TM->>R: Approve → availability recorded
-    TM->>R: Zoe Bennett away 8–19 Mar (on the patch)
-    R-->>PM: "Zoe Bennett is away with hours planned" (10 working days)
-    PM->>R: Who feels it if Platform slips? (map)
-    R-->>PM: Reliability, Experience, Security
-    PM->>R: Request cover: Jonas Berg (Reliability)
-    PM->>R: What-if: C-21 slips to 2 Apr
-    R-->>PM: Go-live slips 7 days to 30 Apr (ripple: C-32, C-25.5 → C-26 → go-live)
-    PM->>R: What-if: with cover, C-21 lands 26 Mar
-    R-->>PM: Go-live holds at 23 Apr · added cost $7,800
-    PM->>R: Apply forecast
-    R-->>TM: Every owning team told what moved (3 forecasts)
+    R-->>PM: "Lena Fischer is away: go-live moves to Mar 17"<br/>72 h on C-08 and C-25.1 wait for her, with no cover
+    R-->>PM: Go-live card: "Forecast Mar 17 · Lena Fischer away, was Jan 8"
+    PM->>R: Assistant: Lena, 72 h over 4 weeks from 23 Nov; Julia Moreau has them all
+    PM->>TM: Request person: Julia Moreau, 72 h over 4 weeks
+    TM->>R: Approve → Julia's hours recorded as cover for Lena's work
+    R-->>PM: Nothing waits any more; go-live back to 8 Jan
 ```
 
-The exact steps the three presenters click are in [`docs/demo/php-patch-demo.md`](docs/demo/php-patch-demo.md); [`docs/demo/readiness-report.md`](docs/demo/readiness-report.md) lists every combination tested.
+The forecast moved the moment the absence was recorded and came back by exactly the hours covered (40 of the 72 hours would have left go-live on 3 March). The steps each presenter clicks are in [`docs/demo/someone-away-demo.md`](docs/demo/someone-away-demo.md).
 
 ---
 
@@ -180,10 +175,10 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    C["Move C-21 to 2 Apr"] --> P["Preview: schedule on working days<br/>(weekends + company holidays skipped,<br/>slack used first) — nothing written"]
+    C["Move C-21 to 18 Dec"] --> P["Preview: schedule on working days<br/>(weekends + company holidays skipped,<br/>slack used first; checkpoints kept in order) — nothing written"]
     P --> W1["Ripple 1: C-32 Security review, C-25.5 test exit"]
     W1 --> W2["Ripple 2: C-26 Cutover"]
-    W2 --> G["Go-live 23 → 30 Apr"]
+    W2 --> G["Go-live 8 → 18 Jan<br/>(the test exit crosses New Year's Day)"]
     G --> W3["After go-live: C-31, C-28"]
     P --> D{"Program manager decides"}
     D -- "Apply" --> A["Forecasts written as dated check-ins;<br/>every owning team notified"]
@@ -197,9 +192,9 @@ flowchart LR
     E["Employee asks for time off"] --> M["Their team manager approves<br/>(only they may, D06)"]
     M --> AV["Availability recorded"]
     AV --> CAP["Capacity recomputed day by day<br/>across every project"]
-    CAP -- "hours planned on days away" --> NT["Notification to the program manager<br/>and the team: 'away with hours planned'"]
-    NT --> AS["Assistant lists who has the hours<br/>to cover (staying under 1 FTE)"]
-    AS --> SR["Staffing request → that person's manager approves"]
+    CAP -- "hours planned on days away" --> NT["Notification to the program manager<br/>and the team: 'is away: go-live moves to …'<br/>(the forecast moves by itself, 5.5)"]
+    NT --> AS["Assistant lists who has the hours to cover,<br/>every week earliest first (staying under 1 FTE)"]
+    AS --> SR["One staffing request for all those weeks →<br/>that person's manager approves → the forecast comes back"]
 ```
 
 ### 5.5 Someone is away: the forecast moves by itself
@@ -315,7 +310,8 @@ Approved 28 September 2026 ([`docs/backend-w4-w5/decisions.md`](docs/backend-w4-
 | Frontend: scheduling, allocation, rights, search, CSV, phases, layout, demo combinations | `cd ripple-ui && npm test` | **516 checks** (406 for the demo: 71 builder combinations) |
 | Type check and build | `npx tsc --noEmit && npm run build` | clean, built |
 | Data package | `python3 verification/verify_baseline.py`, `verify_semantics.py` | 66/0/0/3 and 67/0/2/1 (PASS/FAIL/WARN/INFO) |
-| The whole demo in a real browser | `node ../docs/ui-review/tools/rehearse-demo.mjs --base …` | 15 of 15, twice in a row, ending with the manual reset and the browser clearing itself |
+| The demo in a real browser | `node ../docs/ui-review/tools/rehearse-away.mjs --base …` (someone goes on leave) | 17 of 17: the What-if, the leave approved, go-live 8 Jan → 17 Mar, one cover request for all 4 weeks, back to 8 Jan |
+| The retired PHP demo | `node ../docs/ui-review/tools/rehearse-demo.mjs --base …` | 15 of 15 |
 
 What the demo tests cover, and what they found and fixed, is in [`docs/demo/readiness-report.md`](docs/demo/readiness-report.md).
 
@@ -328,7 +324,7 @@ What the demo tests cover, and what they found and fixed, is in [`docs/demo/read
 | **Production** | Vercel project `msis-capstone`, production branch `codex/cloud-launch`; every push deploys |
 | **Database** | Supabase project "MSIS Capstone" (Postgres, us-east-1) through the transaction pooler |
 | **Keep-alive** | A daily Vercel cron calls `/api/health` so the free database never pauses |
-| **Health** | `GET /api/health` → `{"ok": true, "as_of": "2027-03-05", "projects": 2, "synthetic": true}` |
+| **Health** | `GET /api/health` → `{"ok": true, "as_of": "2026-11-20", "projects": 2, "synthetic": true}` |
 | **Reset the demo** | Ask Claude Code "reset the demo" (`/reset-supabase`) and say yes. It runs `python -m app.cli reset-demo --cloud --yes`; browsers clear their own requests on their next load |
 | **Roll back** | Promote the previous deployment in Vercel, or `git revert` and push |
 
@@ -383,8 +379,8 @@ Capstone-MSIS/
 └── prototypes/                    an early single-file mockup (history)
 ```
 
-1. [`docs/demo/php-patch-demo.md`](docs/demo/php-patch-demo.md) — the demo, step by step for each presenter.
-2. [`docs/demo/readiness-report.md`](docs/demo/readiness-report.md) — every combination tested, and the result.
+1. [`docs/demo/someone-away-demo.md`](docs/demo/someone-away-demo.md) — the demo, step by step for each presenter.
+2. [`docs/demo/readiness-report.md`](docs/demo/readiness-report.md) — every combination tested for the earlier PHP demo (retired 19 Nov 2026), and the result.
 3. [`docs/handoff.md`](docs/handoff.md) — where the project stands, its history and open items.
 4. [`docs/architecture.md`](docs/architecture.md) and [`docs/development.md`](docs/development.md) — how it is built and changed.
 5. [`docs/README.md`](docs/README.md) — the index of every document; [`docs/glossary.md`](docs/glossary.md) for any ID.

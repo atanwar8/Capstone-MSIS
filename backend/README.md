@@ -80,11 +80,11 @@ The seed imports **PKG-0003**, the fourteen-team data package in `ripple-data-fo
 
 - `seeds/display_overlay.json`: the synthetic names, titles, team labels, icons and team types the application shows. The package itself uses role labels only.
 - `seeds/backend_reference.json`: the sources of the golden rules, the assumptions the calculations use (versioned, D12), the two working calendars, the six company holidays for 2026 to 2028, the synthetic rate card, code lists and gate policies.
-- `seeds/project_b.json`: a second synthetic project that shares people with the launch, so the 20 h + 20 h case, a part-time overrun, hours booked during PTO, the contract pool, an unnamed request, a changed contract and Memorial Day are all real in the data (D02).
+- `seeds/project_b.json`: a second synthetic project that shares people with the launch, so the 20 h + 20 h case, a part-time overrun, hours booked during PTO, the contract pool, an unnamed request, a changed contract and a company holiday (Thanksgiving, Christmas and New Year's Day since AM-35) are all real in the data (D02).
 
 The launch's allocations are derived from the package's deliverable assignments. They equal the frontend's `allocations.json` row for row, and the import report proves it every time.
 
-**Time.** The business "today" is the package snapshot, Friday 5 March 2027, and every calculation uses it. App writes are stamped by a synthetic clock one second after the snapshot, then one more second per write. That keeps new check-ins after the seeded history. See `services/audit.py`.
+**Time.** The business "today" is the package snapshot, Friday 20 November 2026 (AM-35 moved the calendar there on 19 Nov 2026), and every calculation uses it. App writes are stamped by a synthetic clock one second after the snapshot, then one more second per write. That keeps new check-ins after the seeded history. See `services/audit.py`.
 
 ## Changing things safely
 

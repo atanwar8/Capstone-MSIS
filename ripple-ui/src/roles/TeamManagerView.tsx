@@ -42,7 +42,7 @@ import {
   useRequests,
   useScheduleVersion,
 } from "../timeoff";
-import { approveStaffing, denyStaffing, useStaffing } from "../staffing";
+import { approveStaffing, coverSpan, denyStaffing, requestWeeks, useStaffing } from "../staffing";
 
 // The reasons a manager can record (the service's AVAILABILITY.reason).
 const REASONS: [string, string][] = [
@@ -241,7 +241,7 @@ export default function TeamManagerView({ session, onSignOut }: { session: Sessi
             <div className="tm-request" key={r.id}>
               <Person
                 name={r.personName}
-                title={`${teamTag(r.teamId)}${r.projectName} · ${r.hours}h in the week of ${M.fmt(r.from)}`}
+                title={`${teamTag(r.teamId)}${r.projectName} · ${r.hours}h ${coverSpan(r)}`}
                 small
               />
               <p className="tm-request-note">
@@ -250,7 +250,7 @@ export default function TeamManagerView({ session, onSignOut }: { session: Sessi
                 {periodsOf(r.forId).some((a: any) => a.from <= r.to && a.to >= r.from && a.fraction < 1)
                   ? "away"
                   : "above 1 FTE"}{" "}
-                that week. Requested by {r.requestedBy}.
+                {requestWeeks(r).length > 1 ? "those weeks" : "that week"}. Requested by {r.requestedBy}.
               </p>
               <div className="tm-request-actions">
                 <Button
@@ -268,7 +268,7 @@ export default function TeamManagerView({ session, onSignOut }: { session: Sessi
                   onClick={async () => {
                     try {
                       await approveStaffing(r, session.name, session.userId);
-                      toast.success(`Approved: ${r.personName} joins ${r.projectName} for the week of ${M.fmt(r.from)}`);
+                      toast.success(`Approved: ${r.personName} joins ${r.projectName} ${coverSpan(r)}`);
                     } catch (e: any) {
                       toast.error(e?.message || "The request could not be approved");
                     }
@@ -291,7 +291,7 @@ export default function TeamManagerView({ session, onSignOut }: { session: Sessi
               {staffingDone.slice(0, 8).map((r) => (
                 <div key={r.id}>
                   <span>
-                    {r.personName} · {r.projectName} · {r.hours}h, week of {M.fmt(r.from)}
+                    {r.personName} · {r.projectName} · {r.hours}h {coverSpan(r)}
                   </span>
                   <Badge variant="secondary">{r.state === "APPROVED" ? "Approved" : "Denied"}</Badge>
                 </div>

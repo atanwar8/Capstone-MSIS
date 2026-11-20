@@ -203,7 +203,10 @@ await signOut();
 await signIn("Program manager");
 await nav("Attention items");
 await page.waitForTimeout(1200);
-const zoeVisible = (await page.getByText("Zoe Bennett is away with hours planned").count()) > 0;
+// 19 Nov 2026 (backend services/absence.py): Zoe's absence moves the forecast by
+// itself, and the alert says so.
+const ZOE_ALERT = "Zoe Bennett is away: go-live moves to Jan 15";
+const zoeVisible = (await page.getByText(ZOE_ALERT).count()) > 0;
 // Attention items reads the last project opened (here the new patch project).
 note(`Attention items after sign-in shows Zoe's clash at once: ${zoeVisible ? "yes" : "no"}`);
 await snap("attention-after-signin");
@@ -218,12 +221,12 @@ if (!zoeVisible) {
   }
   await page.waitForTimeout(1200);
 }
-const zoeRow = page.locator("main div", { hasText: "Zoe Bennett is away with hours planned" }).last();
-check("Zoe's clash is listed for Product launch", (await page.getByText("Zoe Bennett is away with hours planned").count()) > 0);
+const zoeRow = page.locator("main div", { hasText: ZOE_ALERT }).last();
+check("Zoe's clash is listed for Product launch", (await page.getByText(ZOE_ALERT).count()) > 0);
 note(`Clash detail: ${(await page.getByText(/working days/).first().innerText().catch(() => "")).slice(0, 140)}`);
 await snap("attention-launch");
 await page
-  .locator("main *:has(> *:text-is('Zoe Bennett is away with hours planned'))")
+  .locator(`main *:has(> *:text-is('${ZOE_ALERT}'))`)
   .first()
   .locator("xpath=ancestor::*[.//button[normalize-space()='Acknowledge']][1]")
   .getByRole("button", { name: "Acknowledge" })

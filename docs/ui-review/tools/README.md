@@ -50,7 +50,16 @@ Views: `overview workload deliverables timeline dependencies activity builder ca
 
 `role-views/`: the scripts used for the scope check of Aryan's role views and for their A/B rounds (sign in through the page, capture every screen, draw numbered boxes around the regions a proposal changes, exercise the connected saves). See `role-views/README.md` and `docs/role-views/PLAN.md`.
 
-## Rehearsing the PHP patch demo (`rehearse-demo.mjs`, round 13)
+## Rehearsing the demo (`rehearse-away.mjs`, 19 Nov 2026)
+
+Runs every step of [`../../demo/someone-away-demo.md`](../../demo/someone-away-demo.md) against a **local** build on a freshly reset database (`python -m app.cli reset-demo`), prints PASS/FAIL per check (17), saves a screenshot per step and resets the local database at the end. Never against the live site.
+
+```sh
+cd ripple-ui
+node ../docs/ui-review/tools/rehearse-away.mjs --base http://127.0.0.1:5174 --out /tmp/away
+```
+
+## Rehearsing the PHP patch demo (`rehearse-demo.mjs`, round 13; retired)
 
 Runs every step of [`../../demo/php-patch-demo.md`](../../demo/php-patch-demo.md) against a **local** build on a freshly reset database, prints PASS/FAIL per check, and saves a screenshot per step. Never point it at the live site: it changes the data.
 

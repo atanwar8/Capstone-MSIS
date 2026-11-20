@@ -51,7 +51,7 @@
  */
 import * as M from "./model";
 import { api } from "./api/client";
-import { recommendCover } from "./staffing";
+import { recommendCoverWeeks } from "./staffing";
 
 export interface AssistantMessage {
   role: "user" | "assistant";
@@ -193,9 +193,9 @@ export function projectFacts(p: any, state: any): string {
   const over = overAllocated(p, state);
   lines.push("", "Over 1 FTE in the next 8 weeks:" + (over.length ? "" : " nobody"));
   for (const o of over) {
-    lines.push(`- ${o.person.name} (${o.teamName}), week of ${o.week}: ${o.booked}h booked, ${o.available}h available${o.weeksOver > 1 ? `, ${o.weeksOver} weeks over` : ""}`);
-    const cover = recommendCover(o.person, o.teamId, o.week, o.booked - o.available, state);
-    lines.push(`  Recommended cover (stays within 1 FTE): ${cover.map((c) => `${c.person.name} (${c.teamName}${c.relation ? ", " + c.relation.toLowerCase() : ""}, ${c.available - c.booked}h free, takes ${c.hours}h)`).join("; ") || "nobody with enough free hours"}`);
+    lines.push(`- ${o.person.name} (${o.teamName}), weeks over: ${o.weeks.map((w) => `${w.week} (${w.booked}h booked, ${w.available}h available)`).join(", ")}`);
+    const cover = recommendCoverWeeks(o.person, o.teamId, o.weeks, state);
+    lines.push(`  Recommended cover across those weeks (stays within 1 FTE): ${cover.map((c) => `${c.person.name} (${c.teamName}${c.relation ? ", " + c.relation.toLowerCase() : ""}, takes ${c.hours}h in ${c.weeks.length} of ${o.weeks.length} weeks)`).join("; ") || "nobody with enough free hours"}`);
   }
   lines.push("", "Dependencies (upstream -> downstream; status of each end):");
   for (const dep of d.dependencies || []) {
@@ -214,16 +214,28 @@ export function projectFacts(p: any, state: any): string {
 }
 const projectStaff = (p: any) => M.projectStaff(p) as Record<string, any[]>;
 
+export interface OverWeek {
+  week: string;
+  booked: number;
+  available: number;
+  over: number;
+}
 export interface OverAllocation {
   person: any;
   teamId: string;
   teamName: string;
-  /** The Monday of the busiest week over capacity. */
+  /**
+   * The Monday of the EARLIEST week over capacity (19 Nov 2026, Aryan: it was the
+   * busiest week, so Lena Fischer's Dec 7 week came before her Nov 23 week, the one
+   * that holds go-live back; the earliest is what to cover first).
+   */
   week: string;
   booked: number;
   available: number;
   /** How many of the weeks looked at are over capacity. */
   weeksOver: number;
+  /** Every week over capacity, in date order, so one request can cover them all. */
+  weeks: OverWeek[];
 }
 
 /*
@@ -238,8 +250,7 @@ export function overAllocated(p: any, state: any, weeks = 8): OverAllocation[] {
     out: OverAllocation[] = [];
   for (const [teamId, list] of Object.entries(staff) as [string, any[]][])
     for (const s of list) {
-      let worst: { week: string; booked: number; available: number; over: number } | null = null,
-        weeksOver = 0;
+      const overWeeks: OverWeek[] = [];
       for (let w = 0; w < weeks; w++) {
         const monday = M.addDays(start, w * 7),
           days = Array.from({ length: 7 }, (_, i) => M.addDays(monday, i)).filter((d) => M.isWorkday(teamId, d));
@@ -251,21 +262,21 @@ export function overAllocated(p: any, state: any, weeks = 8): OverAllocation[] {
           available += x.capacity;
         }
         const over = booked - available;
-        if (over > 0.5) {
-          weeksOver += 1;
-          if (!worst || over > worst.over) worst = { week: monday, booked, available, over };
-        }
+        if (over > 0.5) overWeeks.push({ week: monday, booked: Math.round(booked), available: Math.round(available), over });
       }
-      if (worst)
+      if (overWeeks.length)
         out.push({
           person: s.person,
           teamId,
           teamName: String(M.team(teamId)?.name || teamId),
-          week: worst.week,
-          booked: Math.round(worst.booked),
-          available: Math.round(worst.available),
-          weeksOver,
+          week: overWeeks[0].week,
+          booked: overWeeks[0].booked,
+          available: overWeeks[0].available,
+          weeksOver: overWeeks.length,
+          weeks: overWeeks,
         });
     }
-  return out.sort((a, b) => b.booked - b.available - (a.booked - a.available));
+  // The earliest trouble first; on the same week, the larger overload.
+  const total = (o: OverAllocation) => o.weeks.reduce((n, w) => n + w.over, 0);
+  return out.sort((a, b) => a.week.localeCompare(b.week) || total(b) - total(a));
 }

@@ -35,7 +35,7 @@ import {
   readModelSettings,
   saveModelSettings,
 } from "./assistant-client";
-import { recommendCover, requestStaffing, useStaffing } from "./staffing";
+import { coverSpan, recommendCoverWeeks, requestStaffing, useStaffing } from "./staffing";
 
 export function AssistantPanel({ p, state, me }: any) {
   const over = useMemo(() => overAllocated(p, state), [p, state]),
@@ -182,33 +182,36 @@ export function AssistantPanel({ p, state, me }: any) {
             subtitle={over.length ? `${over.length} on this project, next 8 weeks` : "Nobody on this project in the next 8 weeks"}
           />
           {over.map((o) => {
-            const friday = M.addDays(o.week, 4),
-              cover = recommendCover(o.person, o.teamId, o.week, o.booked - o.available, state),
-              approved = requests.filter((r) => r.forId === o.person.id && r.from === o.week && r.state === "APPROVED");
+            // 19 Nov 2026 (Aryan): every week this person is over, earliest first, in one request.
+            const booked = o.weeks.reduce((n, w) => n + w.booked, 0),
+              available = o.weeks.reduce((n, w) => n + w.available, 0),
+              cover = recommendCoverWeeks(o.person, o.teamId, o.weeks, state),
+              approved = requests.filter((r) => r.forId === o.person.id && r.projectId === p.id && r.state === "APPROVED");
             return (
               <div className="assistant-over" key={o.person.id}>
                 <div className="assistant-over-head">
                   <Person name={o.person.name} title={o.teamName} small />
                   <div className="assistant-over-figures">
                     <strong className="amber">
-                      {o.booked}h booked · {o.available ? `${o.available}h available` : "away"}
+                      {booked}h booked · {available ? `${available}h available` : "away"}
                     </strong>
                     <small>
-                      Week of {M.fmt(o.week)}
-                      {o.weeksOver > 1 ? ` · ${o.weeksOver} weeks over` : ""}
+                      {o.weeks.length === 1 ? `Week of ${M.fmt(o.week)}` : `${o.weeks.length} weeks from ${M.fmt(o.week)}`}
                     </small>
                   </div>
                 </div>
                 {approved.map((r) => (
                   <p className="assistant-approved" key={r.id}>
                     <Icon name="CircleCheck" size={14} />
-                    {r.personName} approved for {r.hours}h that week by {r.decidedBy}
+                    {r.personName} approved for {r.hours}h {coverSpan(r)} by {r.decidedBy}
                   </p>
                 ))}
                 <h4>Recommended to take the extra hours</h4>
                 {cover.length ? (
                   cover.map((c) => {
-                    const sent = requests.find((r) => r.personId === c.person.id && r.forId === o.person.id && r.from === o.week),
+                    const sent = requests.find((r) => r.personId === c.person.id && r.forId === o.person.id && r.projectId === p.id
+                        && r.from === c.weeks[0].from && r.state !== "DENIED"),
+                      span = { from: c.weeks[0].from, to: c.weeks[c.weeks.length - 1].to, hours: c.hours, weeks: c.weeks },
                       manager = M.team(c.teamId)?.manager;
                     return (
                       <div className="assistant-candidate" key={c.person.id}>
@@ -218,7 +221,9 @@ export function AssistantPanel({ p, state, me }: any) {
                           small
                         />
                         <small className="assistant-candidate-hours">
-                          {c.available - c.booked}h free that week · takes {c.hours}h
+                          {o.weeks.length === 1
+                            ? `${c.available - c.booked}h free that week · takes ${c.hours}h`
+                            : `takes ${c.hours}h in ${c.weeks.length === o.weeks.length ? `all ${o.weeks.length} weeks` : `${c.weeks.length} of ${o.weeks.length} weeks`}`}
                         </small>
                         <Button
                           size="sm"
@@ -235,12 +240,10 @@ export function AssistantPanel({ p, state, me }: any) {
                                 teamId: c.teamId,
                                 forId: o.person.id,
                                 forName: o.person.name,
-                                from: o.week,
-                                to: friday,
-                                hours: c.hours,
+                                ...span,
                                 requestedBy: me?.name || "The program manager",
                               });
-                              toast.success(`Request sent to ${manager}: ${c.person.name}, ${c.hours}h in the week of ${M.fmt(o.week)}`);
+                              toast.success(`Request sent to ${manager}: ${c.person.name}, ${c.hours}h ${coverSpan(span)}`);
                             } catch (e: any) {
                               toast.error(e?.message || "The request could not be sent");
                             }
@@ -252,7 +255,7 @@ export function AssistantPanel({ p, state, me }: any) {
                     );
                   })
                 ) : (
-                  <p className="assistant-none">Nobody has enough free hours that week without going above 1 FTE.</p>
+                  <p className="assistant-none">Nobody has enough free hours in those weeks without going above 1 FTE.</p>
                 )}
               </div>
             );
@@ -262,9 +265,9 @@ export function AssistantPanel({ p, state, me }: any) {
         <Card>
           <Head title="How a staffing request works" />
           <ol className="assistant-steps">
-            <li>Recommended people have enough free hours that week to take the extra work without going above 1 FTE themselves.</li>
+            <li>Recommended people have enough free hours in those weeks to take the extra work without going above 1 FTE themselves.</li>
             <li>"Request person" sends a staffing request to that person's team manager, under Staffing requests on their team page.</li>
-            <li>Once approved, the person joins the project team for that week and their hours show in Team progress and Workload.</li>
+            <li>Once approved, the person joins the project team for those weeks and their hours show in Team progress and Workload.</li>
           </ol>
         </Card>
       </div>

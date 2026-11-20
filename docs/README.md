@@ -72,7 +72,8 @@ Start with [`handoff.md`](handoff.md) if you are new.
 | `ui-review/deck-status/` | The 16 Sep wireframe deck, screen by screen, against the build (19 Sep) | Record |
 | `ui-review/baseline/` | Reference screenshots of the build (regenerable) | Record |
 | [`ui-review/tools/README.md`](ui-review/tools/README.md) | `capture.mjs`: screenshots of the offline build by view, width and persona; `rehearse-demo.mjs`: the PHP patch demo run end to end on a local build, with checks and screenshots | Current |
-| [`demo/php-patch-demo.md`](demo/php-patch-demo.md) | The PHP security patch demo: the steps for each of the three presenters, on one laptop | Current |
+| [`demo/someone-away-demo.md`](demo/someone-away-demo.md) | The demo since 19 Nov 2026: someone goes on leave, the forecast moves by itself, cover from the Assistant brings it back; the steps for each presenter | Current |
+| [`demo/php-patch-demo.md`](demo/php-patch-demo.md) | The PHP security patch demo (retired 19 Nov 2026; dates from before AM-35) | History |
 | [`demo/readiness-report.md`](demo/readiness-report.md) | Demo readiness: every combination tested (builder, flow, rights, what-if, the manual reset) and the results | Record |
 | [`ui-review/rounds/r13/README.md`](ui-review/rounds/r13/README.md) | Round 13: the ripple made visible (h79–h85) and the demo fixes, with the A/B checks | Record |
 

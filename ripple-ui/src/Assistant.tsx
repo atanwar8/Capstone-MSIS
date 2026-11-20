@@ -31,6 +31,7 @@ import {
   PROVIDERS,
   askAssistant,
   assistantStatus,
+  movedOff,
   overAllocated,
   readModelSettings,
   saveModelSettings,
@@ -39,6 +40,8 @@ import { coverSpan, recommendCoverWeeks, requestStaffing, useStaffing } from "./
 
 export function AssistantPanel({ p, state, me }: any) {
   const over = useMemo(() => overAllocated(p, state), [p, state]),
+    // 20 Nov 2026: work a move left waiting on this project (assistant-client.ts movedOff).
+    left = useMemo(() => movedOff(p, state), [p, state]),
     first = over[0],
     // A person for the time-off example who is working, not over 1 FTE.
     overIds = new Set(over.map((o) => o.person.id)),
@@ -176,6 +179,33 @@ export function AssistantPanel({ p, state, me }: any) {
       </Card>
 
       <div className="assistant-side">
+        {left.length > 0 && (
+          <Card>
+            {/*
+              20 Nov 2026 (Aryan: "this is moved there, so why don't you request X person
+              for X hours"): the work someone's move left waiting here, with the people
+              who could take it and one request for every week.
+            */}
+            <Head title="Work left by a move" subtitle={`${left.length} on this project`} />
+            {left.map((o) => (
+              <CoverCard
+                key={o.person.id}
+                p={p}
+                state={state}
+                me={me}
+                requests={requests}
+                person={o.person}
+                teamId={o.teamId}
+                teamName={o.teamName}
+                weeks={o.weeks}
+                figure={`${o.hours}h on ${o.labels.join(", ")} wait`}
+                when={`${o.movedTo ? `Moved to ${o.movedTo}` : "Moved off"} · ${o.weeks.length === 1 ? `week of ${M.fmt(o.week)}` : `${o.weeks.length} weeks from ${M.fmt(o.week)}`}`}
+                reason="moved off"
+                movedTo={o.movedTo}
+              />
+            ))}
+          </Card>
+        )}
         <Card>
           <Head
             title="Over 1 FTE"
@@ -184,80 +214,21 @@ export function AssistantPanel({ p, state, me }: any) {
           {over.map((o) => {
             // 19 Nov 2026 (Aryan): every week this person is over, earliest first, in one request.
             const booked = o.weeks.reduce((n, w) => n + w.booked, 0),
-              available = o.weeks.reduce((n, w) => n + w.available, 0),
-              cover = recommendCoverWeeks(o.person, o.teamId, o.weeks, state),
-              approved = requests.filter((r) => r.forId === o.person.id && r.projectId === p.id && r.state === "APPROVED");
+              available = o.weeks.reduce((n, w) => n + w.available, 0);
             return (
-              <div className="assistant-over" key={o.person.id}>
-                <div className="assistant-over-head">
-                  <Person name={o.person.name} title={o.teamName} small />
-                  <div className="assistant-over-figures">
-                    <strong className="amber">
-                      {booked}h booked · {available ? `${available}h available` : "away"}
-                    </strong>
-                    <small>
-                      {o.weeks.length === 1 ? `Week of ${M.fmt(o.week)}` : `${o.weeks.length} weeks from ${M.fmt(o.week)}`}
-                    </small>
-                  </div>
-                </div>
-                {approved.map((r) => (
-                  <p className="assistant-approved" key={r.id}>
-                    <Icon name="CircleCheck" size={14} />
-                    {r.personName} approved for {r.hours}h {coverSpan(r)} by {r.decidedBy}
-                  </p>
-                ))}
-                <h4>Recommended to take the extra hours</h4>
-                {cover.length ? (
-                  cover.map((c) => {
-                    const sent = requests.find((r) => r.personId === c.person.id && r.forId === o.person.id && r.projectId === p.id
-                        && r.from === c.weeks[0].from && r.state !== "DENIED"),
-                      span = { from: c.weeks[0].from, to: c.weeks[c.weeks.length - 1].to, hours: c.hours, weeks: c.weeks },
-                      manager = M.team(c.teamId)?.manager;
-                    return (
-                      <div className="assistant-candidate" key={c.person.id}>
-                        <Person
-                          name={c.person.name}
-                          title={`${c.person.title} · ${c.teamName}${c.relation ? ` · ${c.relation.toLowerCase()}` : ""}`}
-                          small
-                        />
-                        <small className="assistant-candidate-hours">
-                          {o.weeks.length === 1
-                            ? `${c.available - c.booked}h free that week · takes ${c.hours}h`
-                            : `takes ${c.hours}h in ${c.weeks.length === o.weeks.length ? `all ${o.weeks.length} weeks` : `${c.weeks.length} of ${o.weeks.length} weeks`}`}
-                        </small>
-                        <Button
-                          size="sm"
-                          variant={sent ? "secondary" : "outline"}
-                          disabled={!!sent}
-                          title={sent ? undefined : `Sends a staffing request to ${manager}`}
-                          onClick={async () => {
-                            try {
-                              await requestStaffing({
-                                projectId: p.id,
-                                projectName: p.name,
-                                personId: c.person.id,
-                                personName: c.person.name,
-                                teamId: c.teamId,
-                                forId: o.person.id,
-                                forName: o.person.name,
-                                ...span,
-                                requestedBy: me?.name || "The program manager",
-                              });
-                              toast.success(`Request sent to ${manager}: ${c.person.name}, ${c.hours}h ${coverSpan(span)}`);
-                            } catch (e: any) {
-                              toast.error(e?.message || "The request could not be sent");
-                            }
-                          }}
-                        >
-                          {!sent ? "Request person" : sent.state === "PENDING" ? "Requested" : sent.state === "APPROVED" ? "Approved" : "Denied"}
-                        </Button>
-                      </div>
-                    );
-                  })
-                ) : (
-                  <p className="assistant-none">Nobody has enough free hours in those weeks without going above 1 FTE.</p>
-                )}
-              </div>
+              <CoverCard
+                key={o.person.id}
+                p={p}
+                state={state}
+                me={me}
+                requests={requests}
+                person={o.person}
+                teamId={o.teamId}
+                teamName={o.teamName}
+                weeks={o.weeks}
+                figure={`${booked}h booked · ${available ? `${available}h available` : "away"}`}
+                when={o.weeks.length === 1 ? `Week of ${M.fmt(o.week)}` : `${o.weeks.length} weeks from ${M.fmt(o.week)}`}
+              />
             );
           })}
           {!over.length && <div className="empty-inline">Everyone's booked hours fit their available hours.</div>}
@@ -444,3 +415,85 @@ function Answer({ text }: { text: string }) {
   flush();
   return <>{blocks}</>;
 }
+
+/*
+ * One person who needs cover (over 1 FTE, away, or moved off; 20 Nov 2026), the
+ * people recommended to take their hours across every week (staffing.ts
+ * recommendCoverWeeks: none goes above 1 FTE), and "Request person", which sends
+ * one staffing request for all those weeks to that person's team manager.
+ */
+function CoverCard({ p, state, me, requests, person, teamId, teamName, weeks, figure, when, reason, movedTo }: any) {
+  const cover = recommendCoverWeeks(person, teamId, weeks, state),
+    approved = requests.filter((r: any) => r.forId === person.id && r.projectId === p.id && r.state === "APPROVED");
+  return (
+    <div className="assistant-over">
+      <div className="assistant-over-head">
+        <Person name={person.name} title={teamName} small />
+        <div className="assistant-over-figures">
+          <strong className="amber">{figure}</strong>
+          <small>{when}</small>
+        </div>
+      </div>
+      {approved.map((r: any) => (
+        <p className="assistant-approved" key={r.id}>
+          <Icon name="CircleCheck" size={14} />
+          {r.personName} approved for {r.hours}h {coverSpan(r)} by {r.decidedBy}
+        </p>
+      ))}
+      <h4>Recommended to take the {reason === "moved off" ? "waiting" : "extra"} hours</h4>
+      {cover.length ? (
+        cover.map((c) => {
+          const sent = requests.find((r: any) => r.personId === c.person.id && r.forId === person.id && r.projectId === p.id
+              && r.from === c.weeks[0].from && r.state !== "DENIED"),
+            span = { from: c.weeks[0].from, to: c.weeks[c.weeks.length - 1].to, hours: c.hours, weeks: c.weeks },
+            manager = M.team(c.teamId)?.manager;
+          return (
+            <div className="assistant-candidate" key={c.person.id}>
+              <Person
+                name={c.person.name}
+                title={`${c.person.title} · ${c.teamName}${c.relation ? ` · ${c.relation.toLowerCase()}` : ""}`}
+                small
+              />
+              <small className="assistant-candidate-hours">
+                {weeks.length === 1
+                  ? `${c.available - c.booked}h free that week · takes ${c.hours}h`
+                  : `takes ${c.hours}h in ${c.weeks.length === weeks.length ? `all ${weeks.length} weeks` : `${c.weeks.length} of ${weeks.length} weeks`}`}
+              </small>
+              <Button
+                size="sm"
+                variant={sent ? "secondary" : "outline"}
+                disabled={!!sent}
+                title={sent ? undefined : `Sends a staffing request to ${manager}`}
+                onClick={async () => {
+                  try {
+                    await requestStaffing({
+                      projectId: p.id,
+                      projectName: p.name,
+                      personId: c.person.id,
+                      personName: c.person.name,
+                      teamId: c.teamId,
+                      forId: person.id,
+                      forName: person.name,
+                      ...span,
+                      reason,
+                      movedTo,
+                      requestedBy: me?.name || "The program manager",
+                    });
+                    toast.success(`Request sent to ${manager}: ${c.person.name}, ${c.hours}h ${coverSpan(span)}`);
+                  } catch (e: any) {
+                    toast.error(e?.message || "The request could not be sent");
+                  }
+                }}
+              >
+                {!sent ? "Request person" : sent.state === "PENDING" ? "Requested" : sent.state === "APPROVED" ? "Approved" : "Denied"}
+              </Button>
+            </div>
+          );
+        })
+      ) : (
+        <p className="assistant-none">Nobody has enough free hours in those weeks without going above 1 FTE.</p>
+      )}
+    </div>
+  );
+}
+

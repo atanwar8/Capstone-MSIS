@@ -316,10 +316,14 @@ def remove_allocation(session: Session, data: Data, actor: Actor, allocation_id:
     return {"plan_id": plan.plan_id, "removed": allocation_id, "forecast_moves": moved}
 
 
-def _staffing_words(name: str, e: dict) -> tuple[str, str]:
-    """The alert for a staffing change that moves go-live, in plain words per cause."""
+def _staffing_words(name: str, e: dict, cause: str | None = None) -> tuple[str, str]:
+    """The alert for a staffing change that moves go-live, in plain words per cause.
+    `cause` names a move between projects ("moved to Product launch", move_person)."""
     moved = f"{e['moved']} deliverable{'' if e['moved'] == 1 else 's'} move, go-live {fmt_date(e['before'])} → {fmt_date(e['after'])}"
     cover = f" ({e['covered']:g} h covered)" if e["covered"] else ", with no cover"
+    if cause and e["reason"] == "moved off":
+        return (f"{name} {cause}: go-live moves to {fmt_date(e['after'])}",
+                f"{e['waiting']:g} h planned for {name} on {e['labels']} wait for them{cover}; {moved}")
     if e["reason"] == "moved off":
         return (f"{name}'s hours were cut: go-live moves to {fmt_date(e['after'])}",
                 f"{e['waiting']:g} h planned for {name} on {e['labels']} are no longer staffed{cover}; {moved}")
@@ -330,7 +334,8 @@ def _staffing_words(name: str, e: dict) -> tuple[str, str]:
             f"{e['waiting']:g} h planned for {name} on {e['labels']} wait for their return{cover}; {moved}")
 
 
-def _staffing_effects(session: Session, before: dict, after: Data, actor: Actor, at, people: list[str]) -> list[dict]:
+def _staffing_effects(session: Session, before: dict, after: Data, actor: Actor, at, people: list[str],
+                      cause: str | None = None) -> list[dict]:
     """19 Nov 2026 (absence.py): a plan edit that moves someone off a project, or books
     them above 1 FTE, moves the forecast of every project where their assigned work now
     waits. The program manager is told what moved, as for time away (D12)."""
@@ -343,13 +348,161 @@ def _staffing_effects(session: Session, before: dict, after: Data, actor: Actor,
             e = change_effect(before, after, pr, pid)
             if not e or e["after"] <= e["before"]:
                 continue
-            title, detail = _staffing_words(p.name, e)
+            title, detail = _staffing_words(p.name, e, cause)
             notifications.notify(session, after, kind="capacity", pm_reason="capacity", source_type="allocations",
                                  source_id=pid, project_id=pr, title=title, detail=detail, team_ids=[p.team_id], pm=True,
                                  severity=2, created_at=at, created_by=actor.user_id, exclude_person=actor.person_id)
             out.append({"project_id": pr, "person_id": pid, "launch_before": e["before"].isoformat(),
                         "launch_after": e["after"].isoformat(), "reason": e["reason"]})
     return out
+
+
+# -- moving someone between projects (20 Nov 2026) --------------------------------------
+def window_pieces(start: dt.date, end: dt.date, w_from: dt.date, w_to: dt.date, is_working=None):
+    """An interval split at a window's edges: (before, inside, after), each a
+    (from, to) pair or None. With the person's calendar (`is_working`), the piece
+    before ends on a working day and the piece after starts on one, so a split row
+    reads "Nov 16 – Nov 27", not "– Nov 29" (a Sunday). Shared with the What-if."""
+    step = dt.timedelta(days=1)
+    b_end, a_start = w_from - step, w_to + step
+    if is_working:
+        while b_end >= start and not is_working(b_end):
+            b_end -= step
+        while a_start <= end and not is_working(a_start):
+            a_start += step
+    before = (start, b_end) if start <= b_end and start < w_from else None
+    inside = (max(start, w_from), min(end, w_to)) if start <= w_to and w_from <= end else None
+    after = (a_start, end) if a_start <= end and end > w_to else None
+    return before, inside, after
+
+
+def _rewrite_row(session: Session, row: m.Allocation, segments: list[tuple], actor: Actor, role: str, at: dt.datetime,
+                 note: str) -> None:
+    """Replace one allocation row by its pieces [(from, to, hours)]: the row keeps the
+    first piece (field changes logged), each further piece is a new row with the same
+    person, familiarity and linked work, and no piece at all removes the row."""
+    if not segments:
+        audit.log_change(session, table="allocations", record_id=row.allocation_id, field=None,
+                         old=f"{row.person_id} {row.hours_per_week:g} h/week {row.from_date}..{row.to_date}", new=None,
+                         actor_user_id=actor.user_id, acting_role_id=role, at=at, note=note)
+        session.delete(row)
+        return
+    (f0, t0, h0), rest = segments[0], segments[1:]
+    for field, value in (("from_date", f0), ("to_date", t0), ("hours_per_week", h0)):
+        audit.set_field(session, row, field, value, table="allocations", record_id=row.allocation_id,
+                        actor=actor, at=at, role_id=role, note=note)
+    row.revision += 1
+    for f, t, h in rest:
+        new = m.Allocation(allocation_id=audit.next_id(session, "ALC"), plan_id=row.plan_id, person_id=row.person_id,
+                           hours_per_week=h, from_date=f, to_date=t, source=row.source, familiarity=row.familiarity,
+                           join_date=row.join_date, assignment_ids=row.assignment_ids, note=row.note, revision=1)
+        session.add(new)
+        session.flush()
+        audit.log_change(session, table="allocations", record_id=new.allocation_id, field=None, old=None,
+                         new=f"{row.person_id} {h:g} h/week {f}..{t}", actor_user_id=actor.user_id, acting_role_id=role,
+                         at=at, note=note)
+
+
+def move_person(session: Session, data: Data, actor: Actor, person_id: str, *, from_project_id: str, to_project_id: str,
+                from_date: dt.date, to_date: dt.date, hours_per_week: float | None = None, note: str | None = None) -> dict:
+    """A team manager moves someone's hours from one project to another for a window
+    (20 Nov 2026, Aryan: people work on the Search refresh and on the launch; moving
+    them from one to the other must show its ripple on the project they leave).
+
+    One save, both plans: on the project they leave, their rows lose the moved hours
+    inside the window (rows split at its edges, nothing outside it changes; all their
+    hours there when `hours_per_week` is blank); on the project they join, the same
+    hours are added on the same days. Each plan opens a new revision when accepted, as
+    any plan edit does (D07, the program manager accepts it). The forecast moves by
+    itself (services/absence.py: the work they leave waits for them, reason "moved off")
+    and the program manager is told once, from a snapshot taken before anything is
+    written, so the split rows never raise a false alarm in between (D12)."""
+    if from_project_id == to_project_id:
+        raise ValueError("Choose two different projects")
+    for pr in (from_project_id, to_project_id):
+        if pr not in data.projects:
+            raise LookupError(f"No project {pr}")
+    if to_date < from_date:
+        raise ValueError("The end date is before the start date")
+    if from_date <= data.as_of:
+        raise ValueError(f"A move starts after today ({fmt_date(data.as_of)}); the past stays as it was worked")
+    if hours_per_week is not None and hours_per_week <= 0:
+        raise ValueError("Hours per week to move must be more than zero, or blank for all of them")
+    person = data.persons.get(person_id)
+    if person is None:
+        raise LookupError(f"No person {person_id}")
+    team = person.team_id
+    names = {pr: data.projects[pr].short_name or data.projects[pr].name for pr in (from_project_id, to_project_id)}
+    src, dst = active_plan(data, from_project_id, team), active_plan(data, to_project_id, team)
+    if src is None:
+        raise LookupError(f"{data.team_name(team)} has no plan on {names[from_project_id]}")
+    if dst is None:
+        raise Conflict(f"{data.team_name(team)} has no plan on {names[to_project_id]}; "
+                       f"the program manager asks for one first (Workload, Resource plans)")
+    if not any(a.plan_id == src.plan_id and a.person_id == person_id and a.from_date <= to_date and from_date <= a.to_date
+               for a in data.allocations):
+        raise ValueError(f"{person.name} has no hours on {names[from_project_id]} between {fmt_date(from_date)} and {fmt_date(to_date)}")
+    at = audit.now(session)
+    pre = snapshot(data, [person_id])                       # before anything is written
+    plan_f, role = _open_for_edit(session, data, actor, src.plan_id, at)    # their own team manager only (D06)
+    plan_t, _ = _open_for_edit(session, data, actor, dst.plan_id, at)
+    why = note or f"Moved to {names[to_project_id]}"
+    moved: list[tuple] = []
+    rows = lambda plan: sorted((a for a in session.scalars(select(m.Allocation).where(m.Allocation.plan_id == plan.plan_id))
+                                if a.person_id == person_id), key=lambda a: a.from_date)
+    work = data.calendar_of_person(person_id).is_working
+    for a in rows(plan_f):
+        before, inside, after = window_pieces(a.from_date, a.to_date, from_date, to_date, work)
+        if inside is None:
+            continue
+        take = a.hours_per_week if hours_per_week is None else min(hours_per_week, a.hours_per_week)
+        segs = [(*before, a.hours_per_week)] if before else []
+        if a.hours_per_week - take > 0:
+            segs.append((*inside, a.hours_per_week - take))
+        if after:
+            segs.append((*after, a.hours_per_week))
+        _rewrite_row(session, a, segs, actor, role, at, why)
+        if take > 0:
+            moved.append((*inside, take))
+    session.flush()
+    why_in = note or f"Moved from {names[from_project_id]}"
+    for s, e, h in moved:
+        covered = []
+        for a in rows(plan_t):
+            before, inside, after = window_pieces(a.from_date, a.to_date, s, e, work)
+            if inside is None:
+                continue
+            segs = ([(*before, a.hours_per_week)] if before else []) + [(*inside, a.hours_per_week + h)] + \
+                   ([(*after, a.hours_per_week)] if after else [])
+            _rewrite_row(session, a, segs, actor, role, at, why_in)
+            covered.append(inside)
+        # Days of the window no row covers on the new project get the moved hours as a new row.
+        day = s
+        for cf, ct in sorted(covered) + [(e + dt.timedelta(days=1), e + dt.timedelta(days=1))]:
+            while day < cf and not work(day):          # a new row starts on a working day
+                day += dt.timedelta(days=1)
+            if day < cf:
+                gap_to = min(cf - dt.timedelta(days=1), e)
+                new = m.Allocation(allocation_id=audit.next_id(session, "ALC"), plan_id=plan_t.plan_id, person_id=person_id,
+                                   hours_per_week=h, from_date=day, to_date=gap_to, source="ENTERED", familiarity="UNSPECIFIED",
+                                   join_date=None, note=why_in, revision=1, assignment_ids=None)
+                session.add(new)
+                session.flush()
+                audit.log_change(session, table="allocations", record_id=new.allocation_id, field=None, old=None,
+                                 new=f"{person_id} {h:g} h/week {day}..{gap_to}", actor_user_id=actor.user_id,
+                                 acting_role_id=role, at=at, note=why_in)
+            day = max(day, ct + dt.timedelta(days=1))
+        session.flush()
+    for plan in (plan_f, plan_t):
+        if plan.entered_by is None:
+            plan.entered_by, plan.entered_at = actor.user_id, at
+        audit.bump_project(session, plan.project_id)
+    session.flush()
+    fresh = Data(session)
+    effects = _staffing_effects(session, pre, fresh, actor, at, [person_id], cause=f"moved to {names[to_project_id]}")
+    return {"person_id": person_id, "from_plan_id": plan_f.plan_id, "to_plan_id": plan_t.plan_id,
+            "moved": [{"from": s.isoformat(), "to": e.isoformat(), "hours_per_week": h} for s, e, h in moved],
+            "forecast_moves": effects}
 
 
 def submit_plan(session: Session, data: Data, actor: Actor, plan_id: str, note: str | None = None) -> m.ResourcePlan:
@@ -412,5 +565,69 @@ def accept_plan(session: Session, data: Data, actor: Actor, plan_id: str, expect
         audit.set_field(session, old, "state", "SUPERSEDED", table="resource_plans", record_id=old.plan_id, actor=actor,
                         at=at, role_id=role, note=f"Superseded by {plan_id}")
         old.active = False
+    derive_work(session, data, plan, actor, role, at)
     audit.bump_project(session, plan.project_id)
     return plan
+
+
+def derive_work(session: Session, data: Data, plan: m.ResourcePlan, actor: Actor, role: str, at: dt.datetime) -> list[str]:
+    """20 Nov 2026 (Aryan: "if I keep adding more projects, does the logic work?"). The
+    launch and the Search refresh say who does how much of which deliverable (their
+    assignments), so a move, time away or a double booking moves their dates
+    (services/absence.py). A project built in the app has plans only: hours per person.
+    When the program manager first accepts a team's plan there, this writes that team's
+    work breakdown from it: each named person's accepted hours, on the days one of the
+    team's open deliverables runs, are planned work on that deliverable, shared evenly
+    between the team's deliverables open on the same day. From then on the project
+    ripples like the launch. Only deliverables with no assigned work get one; a later
+    revision (a move, a cut) never rewrites it, so work cut from the plan waits for
+    the person instead of quietly disappearing (D07, D10). Returns the new IDs."""
+    open_ = [d for d in data.deliverables.values() if d.project_id == plan.project_id and d.owner_team_id == plan.team_id
+             and d.lifecycle not in ("CLOSED", "DELIVERED", "CANCELLED")]
+    have = {a.deliverable_id for a in data.assignments}
+    todo = [d for d in open_ if d.deliverable_id not in have]
+    if not todo:
+        return []
+    rows = [a for a in session.scalars(select(m.Allocation).where(m.Allocation.plan_id == plan.plan_id)) if a.person_id]
+    made: list[str] = []
+    for row in rows:
+        cal = data.calendar_of_person(row.person_id)
+        per_week = data.teams[data.persons[row.person_id].team_id].standard_day_hours * max(1, len(cal.weekdays)) \
+            if data.persons[row.person_id].team_id in data.teams else 40.0
+        # Split the row at every deliverable boundary inside it; in each piece the open
+        # deliverables of the team share the hours evenly.
+        cuts = {row.from_date, row.to_date + dt.timedelta(days=1)}
+        for d in open_:
+            for x in (d.planned_start, d.planned_end + dt.timedelta(days=1)):
+                if row.from_date < x <= row.to_date:
+                    cuts.add(x)
+        edges = sorted(cuts)
+        pieces: dict[str, list] = {}
+        for a, b in zip(edges, edges[1:]):
+            end = b - dt.timedelta(days=1)
+            live = [d for d in open_ if d.planned_start <= end and a <= d.planned_end]
+            mine = [d for d in live if d in todo]
+            if not mine:
+                continue
+            frac = round(row.hours_per_week / per_week / len(live), 4)
+            for d in mine:
+                runs = pieces.setdefault(d.deliverable_id, [])
+                if runs and runs[-1][1] + dt.timedelta(days=1) == a and runs[-1][2] == frac:
+                    runs[-1][1] = end                    # one row for a run at the same share
+                else:
+                    runs.append([a, end, frac])
+        ids = []
+        for d_id, runs in pieces.items():
+            for f, t, frac in runs:
+                asg = m.Assignment(assignment_id=audit.next_id(session, "ASG"), person_id=row.person_id, deliverable_id=d_id,
+                                   from_date=f, to_date=t, effort_fraction=frac)
+                session.add(asg)
+                session.flush()
+                audit.log_change(session, table="assignments", record_id=asg.assignment_id, field=None, old=None,
+                                 new=f"{row.person_id} on {d_id} {frac:g} {f}..{t}", actor_user_id=actor.user_id,
+                                 acting_role_id=role, at=at, note=f"Work breakdown from the accepted plan {plan.plan_id}")
+                ids.append(asg.assignment_id)
+        if ids:
+            row.assignment_ids = sorted(set((row.assignment_ids or []) + ids))
+            made += ids
+    return made

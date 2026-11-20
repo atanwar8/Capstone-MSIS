@@ -51,6 +51,7 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { RotateCcw } from "lucide-react";
+import { teamOwns } from "./deps";
 import * as M from "./model";
 import { useTheme } from "./theme";
 import { TeamIcon } from "./App";
@@ -74,12 +75,14 @@ function writeLayout(projectId: string, layout: Record<string, { x: number; y: n
   }
 }
 
-type TeamData = { id: string; name: string; health: string; hub: boolean; links: number };
+type TeamData = { id: string; name: string; health: string; hub: boolean; links: number; owns: string };
 // One team on the canvas: its health colours the border and the dot (the
 // sidebar's roll-up, M.teamHealth); a hub (most cross-team links) is bolder.
 function TeamNode({ data }: NodeProps<Node<TeamData>>) {
   return (
-    <div className={"flow-team " + data.health + (data.hub ? " hub" : "")}>
+    // 20 Nov 2026 (Aryan: "C-15 is handled by these people"): hovering a team lists
+    // what it is responsible for and who works on each (deps.ts teamOwns).
+    <div className={"flow-team " + data.health + (data.hub ? " hub" : "")} title={data.owns}>
       <Handle type="target" position={Position.Top} className="flow-handle" isConnectable={false} />
       <TeamIcon id={data.id} size={13} />
       <span>{data.name}</span>
@@ -172,6 +175,13 @@ function TeamFlow({ p, onTeam }: any) {
             health: view.health[id] || "on_plan",
             hub: view.hubs.includes(id),
             links: view.degree[id] || 0,
+            owns: (() => {
+              const list = teamOwns(p, id);
+              return list.length
+                ? `${M.team(id)?.name} is responsible for:\n` +
+                    list.map((o) => `${o.code} ${o.name}${o.people.length ? ` (${o.people.join(", ")})` : ""}`).join("\n")
+                : "";
+            })(),
           },
           ariaLabel: `${M.team(id)?.name}, ${view.degree[id] || 0} cross-team dependencies. Click to filter the table to this team; drag to move.`,
         }),

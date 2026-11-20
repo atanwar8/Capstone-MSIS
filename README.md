@@ -67,8 +67,8 @@ The demo (section 3) takes one person going on leave with nobody covering her wo
 
 | Persona | Their question | What Ripple gives them |
 |---|---|---|
-| **Program manager** (P1) — owns the launch date | "Does the plan still land, what is in the way, and what do I do about it?" | A hub of every project; per project an Overview (target vs computed forecast, team progress with the reason behind every Blocked/At risk), Workload, Timeline, Dependencies (table and a map that lights up who feels a slip), Budget revision, Assistant (who is over 1 FTE or away, every week earliest first, and who could cover); What-if (move a date, or someone is away); Attention items; Build new project |
-| **Team manager** (P2) — owns a team's delivery | "Is my team delivering what it committed, with the right people?" | A sidebar view: **Requests** (time-off and staffing requests from every team they run), **People** (hours against capacity, projects, time off, Edit schedule), **Timeline** |
+| **Program manager** (P1) — owns the launch date | "Does the plan still land, what is in the way, and what do I do about it?" | A hub of every project; per project an Overview (target vs computed forecast, team progress with the reason behind every Blocked/At risk), Workload, Timeline, Dependencies (a report of what each deliverable is needed by, when, and why a date moved, with Team, Status and text filters, and a map), Budget revision, Assistant (who is over 1 FTE or away, and work left by someone moved to another project, every week earliest first, and who to request); What-if (move a date, someone is away, or move someone to another project); Attention items; Build new project |
+| **Team manager** (P2) — owns a team's delivery | "Is my team delivering what it committed, with the right people?" | A sidebar view: **Requests** (time-off and staffing requests from every team they run), **People** (hours against capacity, projects, time off, Edit schedule, **Move** someone's hours to another project), **Timeline** |
 | **Employee** — does the work | "What does my work hold up, and how do I ask for time off?" | A sidebar view: **My projects**, **Timeline**, **Dependencies** (what their team waits on, who waits on their team), **Time off** |
 | **Leadership** (P3) — read-only | "On track or not, and do I need to step in?" | Modelled in the rights (reads everything, changes nothing; sees budgets, buffers and the internal hard stop with the program manager). This build has no leadership sign-in yet |
 
@@ -201,6 +201,8 @@ flowchart LR
 
 One rule covers every people change (`backend/app/services/absence.py`). For each person and working day, the hours planned for them on a project's deliverables are compared with what they can give that project. Time away lowers what they have. Being moved off (their hours on the project cut or removed from the plan) lowers what the project is staffed for. Being booked above their hours across projects splits what they have between the projects in proportion, so both projects share the slip. Whatever does not fit waits for them, after the planned end and after their return, and the forecast moves at once: the deliverable, everything downstream, the checkpoints in order and go-live. The program manager is told ("Lena Fischer is away: go-live moves to Mar 17", "… hours were cut …", "… is double-booked …").
 
+**Moving someone between projects** (20 Nov 2026) is the same rule. Will Hastings works half on the launch and half on the Search refresh; when his team manager moves all his refresh hours to the launch for six weeks (team page, **Move**), his 108 h on the refresh's filter panel wait for him, the test exit and the release follow, and the refresh's go-live moves from Feb 26 to Mar 15 while the launch holds. The What-if previews it first (**Move someone**), and the Assistant lists the work left behind with the people who could take it. The demo, step by step: [`docs/demo/ripple-demo.md`](docs/demo/ripple-demo.md).
+
 Nobody's spare hours absorb the work automatically. Cover counts only when a manager approves it (the Assistant's **Request person**), and then by exactly the hours covered. The What-if previews an absence ahead of time (**Someone is away**: person, dates, cover found); the API's staffing previews (a swap, extra hours) also say what happens to the other projects that person works on. A forecast a team reports, or a What-if the program manager applies, after the change wins over it. Every scenario Ripple handles, with the test that runs it, is listed in [`docs/scenarios.md`](docs/scenarios.md).
 
 ```mermaid
@@ -269,7 +271,7 @@ erDiagram
 
 Also: rate cards (D03), cost items, approvals, assumptions and their sources (D12), the change log of every write, readiness requirements and launch scope, ID counters, and the import report of the seed.
 
-**The baseline:** 2 projects (the launch and a smaller Search refresh), 14 teams, 3,647 rows, snapshot date **20 November 2026** (work from 28 Sep 2026, go-live 8 Jan 2027; AM-35 placed the calendar around the presentation, 19 Nov 2026).
+**The baseline:** 2 projects (the launch and a smaller Search refresh), 14 teams, 3,658 rows, snapshot date **20 November 2026** (work from 28 Sep 2026, go-live 8 Jan 2027; AM-35 placed the calendar around the presentation, 19 Nov 2026).
 
 ---
 
@@ -308,11 +310,12 @@ Approved 28 September 2026 ([`docs/backend-w4-w5/decisions.md`](docs/backend-w4-
 
 | Suite | Command | Result |
 |---|---|---|
-| Backend: rules, API, assistant, deployment, documentation | `cd backend && python -m pytest -q` | **339 tests** (127 + 186 demo + 16 absence + 10 staffing tests): SQLite 338 passed, 1 skipped (Postgres-only); the reset tests also pass on Supabase Postgres |
+| Backend: rules, API, assistant, deployment, documentation | `cd backend && python -m pytest -q` | **353 tests** (129 + 186 demo + 16 absence + 22 staffing tests): SQLite 352 passed, 1 skipped (Postgres-only); the reset tests also pass on Supabase Postgres |
 | Frontend: scheduling, allocation, rights, search, CSV, phases, layout, demo combinations | `cd ripple-ui && npm test` | **516 checks** (406 for the demo: 71 builder combinations) |
 | Type check and build | `npx tsc --noEmit && npm run build` | clean, built |
 | Data package | `python3 verification/verify_baseline.py`, `verify_semantics.py` | 66/0/0/3 and 67/0/2/1 (PASS/FAIL/WARN/INFO) |
-| The demo in a real browser | `node ../docs/ui-review/tools/rehearse-away.mjs --base …` (someone goes on leave) | 17 of 17: the What-if, the leave approved, go-live 8 Jan → 17 Mar, one cover request for all 4 weeks, back to 8 Jan |
+| The demo in a real browser | `node ../docs/ui-review/tools/rehearse-ripple.mjs --base …` (move someone between projects, then PTO during the launch) | 26 of 26: the What-if, the move, the refresh 17 days late with its reason, the Assistant's request approved, back on Feb 26; Lena's PTO, the launch 14 days late, cover approved, back on Jan 8 |
+| Someone on leave (earlier demo) | `node ../docs/ui-review/tools/rehearse-away.mjs --base …` (someone goes on leave) | 17 of 17: the What-if, the leave approved, go-live 8 Jan → 17 Mar, one cover request for all 4 weeks, back to 8 Jan |
 | The retired PHP demo | `node ../docs/ui-review/tools/rehearse-demo.mjs --base …` | 15 of 15 |
 
 What the demo tests cover, and what they found and fixed, is in [`docs/demo/readiness-report.md`](docs/demo/readiness-report.md).
@@ -372,7 +375,7 @@ Capstone-MSIS/
 ├── backend/                       FastAPI + SQLAlchemy + Alembic: every rule, right and write
 │   ├── app/                       api/ (routes, schemas) · services/ (one module per golden rule) · seed · cli
 │   ├── migrations/ · seeds/       the schema; overlays loaded with the data package
-│   └── tests/                     339 tests (SQLite, and Postgres on request); fixtures/ for the demo
+│   └── tests/                     353 tests (SQLite, and Postgres on request); fixtures/ for the demo
 ├── ripple-ui/                     React app: src/ (screens, roles/, api/), tests/, tools/
 ├── ripple-data-foundation-v0.3/   the synthetic data package (fourteen teams), model docs, verifiers
 ├── ripple-data-foundation-v0.2/   the ten-team package of 11 Sep (history, never edited)
@@ -381,11 +384,12 @@ Capstone-MSIS/
 └── prototypes/                    an early single-file mockup (history)
 ```
 
-1. [`docs/demo/someone-away-demo.md`](docs/demo/someone-away-demo.md) — the demo, step by step for each presenter.
-2. [`docs/scenarios.md`](docs/scenarios.md) — every project-management scenario Ripple handles (staffing, time off, cover, dependencies, checkpoints, What-if, cost, rights), what it does, and the test that runs it.
-3. [`docs/demo/readiness-report.md`](docs/demo/readiness-report.md) — every combination tested for the earlier PHP demo (retired 19 Nov 2026), and the result.
-4. [`docs/handoff.md`](docs/handoff.md) — where the project stands, its history and open items.
-5. [`docs/architecture.md`](docs/architecture.md) and [`docs/development.md`](docs/development.md) — how it is built and changed.
-6. [`docs/README.md`](docs/README.md) — the index of every document; [`docs/glossary.md`](docs/glossary.md) for any ID.
+1. [`docs/demo/ripple-demo.md`](docs/demo/ripple-demo.md) — the demo, step by step: move someone between projects, then PTO during the launch; who decides what; the flow as a diagram.
+2. [`docs/demo/someone-away-demo.md`](docs/demo/someone-away-demo.md) — the earlier demo (someone goes on leave), step by step for each presenter.
+3. [`docs/scenarios.md`](docs/scenarios.md) — every project-management scenario Ripple handles (staffing, time off, cover, dependencies, checkpoints, What-if, cost, rights), what it does, and the test that runs it.
+4. [`docs/demo/readiness-report.md`](docs/demo/readiness-report.md) — every combination tested for the earlier PHP demo (retired 19 Nov 2026), and the result.
+5. [`docs/handoff.md`](docs/handoff.md) — where the project stands, its history and open items.
+6. [`docs/architecture.md`](docs/architecture.md) and [`docs/development.md`](docs/development.md) — how it is built and changed.
+7. [`docs/README.md`](docs/README.md) — the index of every document; [`docs/glossary.md`](docs/glossary.md) for any ID.
 
-**Status:** capstone proof of concept on synthetic data, 19 November 2026. The demo sign-in is not authentication; the public site is a demonstration only.
+**Status:** capstone proof of concept on synthetic data, 20 November 2026. The demo sign-in is not authentication; the public site is a demonstration only.

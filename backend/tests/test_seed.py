@@ -26,7 +26,7 @@ def test_every_package_row_is_imported(session):
     assert rows["deliverables"] - 10 == pk["commitments"]
     assert rows["dependencies"] - 12 == pk["dependencies"]
     assert rows["progress_updates"] == pk["progress_updates"]
-    assert rows["assignments"] == pk["assignments"]
+    assert rows["assignments"] - 10 == pk["assignments"]     # the Search refresh's ten (seeds/project_b.json, 20 Nov 2026)
     assert rows["availability"] == pk["availability_periods"]
     assert rows["approvals"] - 2 == pk["approvals"]          # APR-B01 (Search refresh) and APR-A01 (launch budget)
     assert rows["role_assignments"] - 6 == pk["role_assignments"]
@@ -57,6 +57,8 @@ def test_allocation_hours_equal_assignment_hours_no_double_count(session):
         cal = d.calendar_of_person(a.person_id)
         by_alloc += sum(a.hours_per_week / 5 for day in daterange(a.from_date, a.to_date) if cal.is_working(day))
     for a in d.assignments:
+        if d.deliverables[a.deliverable_id].project_id != "LI-0001":
+            continue                                        # the launch's work breakdown only
         cal = d.calendar_of_person(a.person_id)
         by_asg += sum(a.effort_fraction * 8 for day in daterange(a.from_date, a.to_date) if cal.is_working(day))
     assert round(by_alloc, 6) == round(by_asg, 6)
@@ -112,3 +114,16 @@ def test_launch_has_an_approved_budget_and_an_outcome(session):
     c = project_cost(d, "LI-0001")
     assert c["approved_budget"] == 480000 and c["budget_outcome"] == "UNDER"
 
+
+
+def test_no_text_names_a_date_from_before_the_calendar_move(client):
+    """AM-35 moved the calendar back 105 days and AM-36 the dates written in words (20 Nov
+    2026: a blocker on a November deliverable still said "forecast (10 Mar)"). Nothing the
+    workspace shows may still name the old calendar's months, February to June, in words."""
+    import json
+    import re
+    from conftest import PM, as_
+    ws = client.get("/api/workspace", headers=as_(PM)).json()
+    old = re.findall(r'[^"]{0,50}\b\d{1,2}(?:\s*[–-]\s*\d{1,2})?\s+(?:Feb|Mar|Apr|May|Jun)\b[^"]{0,20}|[^"]{0,40}Memorial[^"]{0,20}',
+                     json.dumps(ws, ensure_ascii=False))
+    assert old == []

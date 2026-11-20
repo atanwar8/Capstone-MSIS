@@ -2,13 +2,13 @@
  "allocations": [
   {
    "allocation_id": "ALC-B01",
-   "from": "2026-11-23",
-   "hours_per_week": 20.0,
+   "from": "2026-11-16",
+   "hours_per_week": 40.0,
    "person_id": "RS-0002",
    "project_id": "PRJ-0002",
    "source": "ENTERED",
    "team_id": "category",
-   "to": "2026-12-04"
+   "to": "2026-11-20"
   },
   {
    "allocation_id": "ALC-B02",
@@ -52,7 +52,7 @@
   },
   {
    "allocation_id": "ALC-B06",
-   "from": "2026-11-23",
+   "from": "2026-11-16",
    "hours_per_week": 20.0,
    "person_id": "RS-0023",
    "project_id": "PRJ-0002",
@@ -134,7 +134,7 @@
        "text": "Brief approved by the product and category manager"
       }
      ],
-     "assignment_count": 0,
+     "assignment_count": 1,
      "consumers": [
       {
        "ack_state": "ACKNOWLEDGED",
@@ -159,8 +159,8 @@
      ],
      "forecast": {
       "driver": null,
-      "end": "2026-12-04",
-      "start": "2026-11-23"
+      "end": "2026-11-20",
+      "start": "2026-11-16"
      },
      "id": "DLV-0001",
      "impediment_ids": [],
@@ -173,10 +173,10 @@
      "parent_id": null,
      "phase_id": "PH-B1",
      "phase_label": "B1",
-     "planned_end": "2026-12-04",
-     "planned_start": "2026-11-23",
+     "planned_end": "2026-11-20",
+     "planned_start": "2026-11-16",
      "source_team_id": "TM-01",
-     "state": "ACCEPTED"
+     "state": "DELIVERED"
     },
     {
      "acceptance_criteria": [
@@ -186,7 +186,7 @@
        "text": "Filter panel renders every refreshed facet"
       }
      ],
-     "assignment_count": 0,
+     "assignment_count": 1,
      "consumers": [
       {
        "ack_state": "ACKNOWLEDGED",
@@ -196,16 +196,16 @@
        "team_name": "Q&A"
       }
      ],
-     "effort_hours": 120.0,
+     "effort_hours": 128.0,
      "effort_unit": "PERSON_WEEK",
-     "effort_value": 3.0,
+     "effort_value": 3.2,
      "feeds_milestones": [
       "MS-B-G2"
      ],
      "forecast": {
       "driver": null,
       "end": "2026-12-31",
-      "start": "2026-11-23"
+      "start": "2026-11-16"
      },
      "id": "DLV-0006",
      "impediment_ids": [],
@@ -219,9 +219,9 @@
      "phase_id": "PH-B2",
      "phase_label": "B2",
      "planned_end": "2026-12-31",
-     "planned_start": "2026-11-23",
+     "planned_start": "2026-11-16",
      "source_team_id": "TM-07",
-     "state": "ACCEPTED"
+     "state": "IN_PROGRESS"
     },
     {
      "acceptance_criteria": [
@@ -231,7 +231,7 @@
        "text": "Service returns facet definitions v2 with result counts"
       }
      ],
-     "assignment_count": 0,
+     "assignment_count": 2,
      "consumers": [
       {
        "ack_state": "ACKNOWLEDGED",
@@ -284,7 +284,7 @@
        "text": "Baseline relevance recorded for the category's top 200 queries"
       }
      ],
-     "assignment_count": 0,
+     "assignment_count": 1,
      "consumers": [],
      "effort_hours": 60.0,
      "effort_unit": "PERSON_WEEK",
@@ -321,7 +321,7 @@
        "text": "Placement approved by the merchandising manager"
       }
      ],
-     "assignment_count": 0,
+     "assignment_count": 1,
      "consumers": [
       {
        "ack_state": "ACKNOWLEDGED",
@@ -366,7 +366,7 @@
        "text": "Every refreshed facet resolves in pre-production"
       }
      ],
-     "assignment_count": 0,
+     "assignment_count": 2,
      "consumers": [
       {
        "ack_state": "ACKNOWLEDGED",
@@ -411,7 +411,7 @@
        "text": "Labels and icons pass the channel content standard"
       }
      ],
-     "assignment_count": 0,
+     "assignment_count": 1,
      "consumers": [],
      "effort_hours": 60.0,
      "effort_unit": "PERSON_WEEK",
@@ -448,7 +448,7 @@
        "text": "No open severity-1 or severity-2 defects"
       }
      ],
-     "assignment_count": 0,
+     "assignment_count": 1,
      "consumers": [
       {
        "ack_state": "ACKNOWLEDGED",
@@ -599,24 +599,24 @@
     "budget_outcome": "UNDER",
     "by_person": {
      "RS-0002": 4800,
-     "RS-0003": 5400,
-     "RS-0019": 3600,
-     "RS-0021": 10800,
+     "RS-0003": 4860,
+     "RS-0019": 3360,
+     "RS-0021": 9720,
      "RS-0022": 3600,
-     "RS-0023": 18000,
-     "RS-0024": 12000,
-     "RS-0030": 6000,
-     "RS-0033": 17280,
-     "RS-CU01": 6000
+     "RS-0023": 19200,
+     "RS-0024": 11040,
+     "RS-0030": 5520,
+     "RS-0033": 18000,
+     "RS-CU01": 5600
     },
     "by_team": {
-     "TM-01": 10200,
-     "TM-03": 6000,
-     "TM-06": 14400,
-     "TM-07": 18000,
-     "TM-08": 17280,
+     "TM-01": 9660,
+     "TM-03": 5600,
+     "TM-06": 13080,
+     "TM-07": 19200,
+     "TM-08": 18000,
      "TM-11": 3600,
-     "TM-12": 25020
+     "TM-12": 23580
     },
     "computed": true,
     "flags": [
@@ -640,8 +640,8 @@
       "team_id": "TM-12"
      }
     ],
-    "forecast_total": 111300,
-    "labour": 94500,
+    "forecast_total": 109520,
+    "labour": 92720,
     "labour_estimated_part": 7020,
     "non_labour": 16800,
     "non_labour_items": [
@@ -658,7 +658,7 @@
       "kind": "CONSULTANT"
      }
     ],
-    "planned_hours": 954.0,
+    "planned_hours": 930.0,
     "project_id": "PRJ-0002"
    },
    "dependencies": [
@@ -786,7 +786,7 @@
      "id": "DEP-B11",
      "label": "B-08 → B-10",
      "lag_days": 0,
-     "name": "Test exit before release (a Friday 28 May finish; Monday 31 May is Memorial Day, so the release starts Tuesday 1 June, D01)",
+     "name": "Test exit before release",
      "predecessor": "DLV-0008",
      "required_predecessor_state": "DELIVERED",
      "schedule_bearing": true,
@@ -987,7 +987,7 @@
      "name": "Design",
      "order": 1,
      "planned_end": "2026-12-18",
-     "planned_start": "2026-11-23"
+     "planned_start": "2026-11-16"
     },
     {
      "id": "PH-B2",
@@ -995,7 +995,7 @@
      "name": "Build",
      "order": 2,
      "planned_end": "2027-01-22",
-     "planned_start": "2026-11-23"
+     "planned_start": "2026-11-16"
     },
     {
      "id": "PH-B3",
@@ -1027,8 +1027,8 @@
   "kind": "IMPROVEMENT",
   "name": "Search refresh",
   "owner": "Maya Thompson",
-  "start": "2026-11-23",
-  "state": "PLANNED",
+  "start": "2026-11-16",
+  "state": "ACTIVE",
   "subtitle": "Fastener category search and navigation",
   "target": "2027-02-26",
   "teamIds": [

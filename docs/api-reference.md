@@ -13,7 +13,7 @@ in the synthetic demo (a persona switcher, not authentication; golden rules D06,
 |---|---|
 | [meta](#meta) | 2 |
 | [read](#read) | 6 |
-| [plans](#plans) | 8 |
+| [plans](#plans) | 9 |
 | [work](#work) | 9 |
 | [scenarios](#scenarios) | 5 |
 | [decisions](#decisions) | 2 |
@@ -100,6 +100,14 @@ The flag a manager sees before saving (never a refusal, W4 21:04).
 
 - Calls `services/plans.py` `remove_allocation`
 - Parameters: `allocation_id` (path, string, required)
+
+### `POST /api/people/{person_id}/move`
+
+Move someone's hours from one project to another for a window; their own team manager only.
+
+- Calls `services/plans.py` `move_person`: A team manager moves someone's hours from one project to another for a window (20 Nov 2026, Aryan: people work on the Search refresh and on the launch; moving them from one to the other must show its ripple on the project they leave).
+- Parameters: `person_id` (path, string, required)
+- Body `MoveIn`: `from_project_id` (string, required); `to_project_id` (string, required); `from_date` (date, required); `to_date` (date, required); `hours_per_week` (number (optional)); `note` (string (optional))
 
 ### `POST /api/plans/{plan_id}/submit`
 

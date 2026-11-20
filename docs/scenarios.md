@@ -24,6 +24,13 @@ One rule decides every people change (19 Nov 2026, decided by Aryan; `backend/ap
 | P14 | A person from another team is entered on a plan | Refused: their own manager staffs them | Error message | `test_workflows::test_another_teams_person_is_refused` |
 | P15 | Two overlapping entries for the same person on one project | Refused: change the existing entry instead | Error message | `test_workflows::test_overlapping_interval_on_the_same_project_is_refused` |
 | P16 | An accepted plan is edited | A new revision opens, history kept, it needs accepting again | Plan history | `test_workflows::test_editing_an_accepted_plan_keeps_history_and_needs_acceptance` |
+| P17 | Someone **moves from the Search refresh to the launch** (all their hours, Nov 23 – Dec 31; their team manager's Move) | Their refresh work waits (Will Hastings, 108 h on B-06); B-06 → test exit → release → refresh go-live Feb 26 → Mar 15; the launch, which gains them, holds | Team page toast; alert "… moved to Product launch: go-live moves to …"; refresh card "… moved off, was Feb 26"; Dependencies "Waiting on someone" | `test_staffing_scenarios::test_moving_someone_off_the_refresh_ripples_through_the_refresh`; browser `rehearse-ripple.mjs` |
+| P18 | Someone **moves from the launch to the Search refresh** | The launch waits for them (C-21); go-live Jan 8 → Jan 15; the refresh holds | Same | `test_moving_someone_off_the_launch_ripples_through_the_launch` |
+| P19 | **Part** of their hours move (10 of 20 h a week) | Only the moved hours wait | Same | `test_moving_part_of_their_hours_leaves_the_rest` |
+| P20 | Cover approved after a move | The project they left comes back on its date | Assistant "Work left by a move" → Request person → their manager approves | `test_cover_after_a_move_brings_the_refresh_back`; `rehearse-ripple.mjs` |
+| P21 | A move by the wrong person, the past, the same project, no hours, no plan on the other project | Refused with a reason (403, 422, 404, 409) | Error message | `test_only_their_own_manager_moves_someone`, `test_a_move_is_refused_with_a_reason` |
+| P22 | A move on a **project built in the app** | Accepting a team's plan writes that team's work breakdown; a move off it then waits on it; a move onto it ripples in the project left | As above | `test_accepting_a_plan_on_a_new_project_writes_its_work_breakdown`, `test_a_move_off_a_new_project_ripples_through_it`, `test_a_move_onto_a_new_project_ripples_through_the_one_left` |
+| P23 | The same manager runs two teams (Rahul Menon: Search and Merchandising) | One person: one sign-in row naming both teams; the team rows say "also manages …" | Sign-in, Team progress | browser `rehearse-ripple.mjs` (Grace Kim, "Experience and Platform") |
 
 ## 2. Time off and availability
 
@@ -84,6 +91,9 @@ One rule decides every people change (19 Nov 2026, decided by Aryan; `backend/ap
 | W4 | Apply past the internal hard stop | Needs a reason; program manager only | `test_workflows::test_only_the_pm_applies_and_past_the_hard_stop_needs_a_reason` |
 | W5 | A What-if that adds cost | Leadership approves first | `test_workflows::test_extra_cost_needs_leadership_first` |
 | W6 | A team manager's preview | Cost and buffer redacted | `test_workflows::test_team_manager_preview_is_redacted` |
+| W7 | **Move someone** between projects (What-if) | Both projects' ripple in one answer; the same split as the real move; nothing stored; never applied | What-if "Move someone" | `test_the_what_if_previews_exactly_what_the_move_does_and_stores_nothing`, `test_a_what_if_move_is_never_applied` |
+| W8 | A deliverable Ripple forecasts late because someone's work waits | At risk, with the reason ("Lena Fischer away, 56 h waiting: forecast … past planned end …"), on the row, the team and the checkpoint | Dependencies, Team progress | browser `rehearse-ripple.mjs` (C-25.1) |
+| W9 | **Dependencies report**: "<deliverable> needed by <deliverable>", each end's scheduled date against plan and why it moved; filters Team, Status (Late, Blocked, At risk, Waiting on someone), text | — | Dependencies tab | browser `rehearse-ripple.mjs` (B-06, C-25.1) |
 
 ## 6. Projects, cost and rights
 
@@ -97,14 +107,14 @@ One rule decides every people change (19 Nov 2026, decided by Aryan; `backend/ap
 | R1 | Who may do what (program manager, team managers, project manager, leadership read-only, employees) | Enforced on the server | `test_rights_api::*` |
 | R2 | The demo is reset | Only by hand, never from the site; every table back exactly | `test_demo::test_reset_*`, `test_the_live_site_cannot_reset` |
 
-## Known limit
+## Where the forecast can and cannot move
 
-The forecast moves when someone's **assigned work** is affected. The launch breaks its work down into assignments (who does how much of which deliverable), so every people change above moves its dates. The Search refresh, and a project built in the app until its teams break their plans down, only carry **hours per person per project**: there, time away and double-booking show as capacity clashes, alerts and Assistant cover suggestions, but cannot move a deliverable's date, because nothing says which deliverable the hours were for.
+The forecast moves when someone's **assigned work** is affected: who does how much of which deliverable. The launch and the Search refresh come with it (the refresh since 20 Nov 2026). A project built in the app gets it when the program manager **accepts** a team's plan (each named person's accepted hours become work on that team's deliverables in those weeks, P22). Until its plans are accepted, a new project carries only hours per person: there, time away and double-booking show as capacity clashes and Assistant suggestions, but no deliverable's date can move, because nothing yet says which deliverable the hours are for.
 
 ## Run them
 
 ```sh
-cd backend && python -m pytest -q                                   # everything (338 + 1 Postgres-only)
+cd backend && python -m pytest -q                                   # everything (352 + 1 Postgres-only)
 python -m pytest -q tests/test_absence.py tests/test_staffing_scenarios.py   # the people rule only
-cd ../ripple-ui && node ../docs/ui-review/tools/rehearse-away.mjs --base http://127.0.0.1:5174   # in a browser (local only)
+cd ../ripple-ui && node ../docs/ui-review/tools/rehearse-ripple.mjs --base http://127.0.0.1:5174   # the demo in a browser, 26 checks (local only)
 ```

@@ -591,8 +591,13 @@ export const gateStatus = (ms, data) =>
   LIVE && ms.health ? ms.health : window.RippleLogic.gateStatus(ms, { data });
 export const attention = (data) =>
   LIVE && data.attention ? data.attention : window.RippleLogic.attentionItems(data, {}).items;
+// 20 Nov 2026: a delivered or closed deliverable is 100 % even with no check-in (the
+// Search refresh's brief, B-01, delivered on its first week), so a tile never reads
+// "0 %" beside "1 of 10 complete".
 export const pct = (c) =>
-  c.latest_update?.total
+  done(c)
+    ? 100
+    : c.latest_update?.total
     ? Math.min(
         100,
         Math.round((c.latest_update.done / c.latest_update.total) * 100),
@@ -1301,7 +1306,9 @@ export function launchForecast(p) {
     // 19 Nov 2026 (backend services/absence.py): a recorded absence moves the
     // forecast by itself; the service says who is away and the date without them.
     // "Lena Fischer away", "Kevin Wu moved off", "Will Hastings double-booked" (absence.py reasons).
-    const away = [...new Set((s.absences || []).map((a) => `${a.name} ${a.reason || "away"}`))];
+    // 20 Nov 2026: only the people whose waiting work moves a deliverable (moves_deliverable);
+    // a conflict the slack absorbs is the Assistant's to list, not the reason go-live moved.
+    const away = [...new Set((s.absences || []).filter((a) => a.moves_deliverable !== false).map((a) => `${a.name} ${a.reason || "away"}`))];
     return {
       date: s.launch_forecast,
       days: days(p.target, s.launch_forecast),

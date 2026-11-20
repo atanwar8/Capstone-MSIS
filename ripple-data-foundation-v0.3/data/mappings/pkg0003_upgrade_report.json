@@ -856,6 +856,137 @@
     "kind": "PHASE_WINDOW_EXCEPTION",
     "target": "CMT-0025"
    }
-  ]
+  ],
+  "dates_in_words": {
+   "amendment": "AM-36",
+   "changed": [
+    {
+     "collection": "assumptions",
+     "id": "ASM-0005",
+     "field": "display_name",
+     "from": "The golden baseline is a mid-flight snapshot as of Fri 5 Mar 2027 17:00Z (week 8)",
+     "to": "The golden baseline is a mid-flight snapshot as of Fri 20 Nov 2026 17:00Z (week 8)"
+    },
+    {
+     "collection": "assumptions",
+     "id": "ASM-0005",
+     "field": "statement",
+     "from": "The golden baseline is a mid-flight snapshot as of Fri 5 Mar 2027 17:00Z (week 8)",
+     "to": "The golden baseline is a mid-flight snapshot as of Fri 20 Nov 2026 17:00Z (week 8)"
+    },
+    {
+     "collection": "assumptions",
+     "id": "ASM-0009",
+     "field": "display_name",
+     "from": "L2, L3, L4 run in parallel from 1 Feb; L6 starts 8 Feb; L5 starts 1 Mar after G2a",
+     "to": "L2, L3, L4 run in parallel from 19 Oct; L6 starts 26 Oct; L5 starts 16 Nov after G2a"
+    },
+    {
+     "collection": "assumptions",
+     "id": "ASM-0009",
+     "field": "statement",
+     "from": "L2, L3, L4 run in parallel from 1 Feb; L6 starts 8 Feb; L5 starts 1 Mar after G2a",
+     "to": "L2, L3, L4 run in parallel from 19 Oct; L6 starts 26 Oct; L5 starts 16 Nov after G2a"
+    },
+    {
+     "collection": "assumptions",
+     "id": "ASM-0023",
+     "field": "display_name",
+     "from": "Inbound supply (29 Mar) and supplier descriptive data (3 Mar) arrive outside the modeled network on assumed da",
+     "to": "Inbound supply (14 Dec) and supplier descriptive data (18 Nov) arrive outside the modeled network on assumed da"
+    },
+    {
+     "collection": "assumptions",
+     "id": "ASM-0023",
+     "field": "statement",
+     "from": "Inbound supply (29 Mar) and supplier descriptive data (3 Mar) arrive outside the modeled network on assumed dates",
+     "to": "Inbound supply (14 Dec) and supplier descriptive data (18 Nov) arrive outside the modeled network on assumed dates"
+    },
+    {
+     "collection": "assumptions",
+     "id": "ASM-0024",
+     "field": "display_name",
+     "from": "Communicated target date = Fri 23 Apr 2027",
+     "to": "Communicated target date = Fri 8 Jan 2027"
+    },
+    {
+     "collection": "assumptions",
+     "id": "ASM-0024",
+     "field": "statement",
+     "from": "Communicated target date = Fri 23 Apr 2027",
+     "to": "Communicated target date = Fri 8 Jan 2027"
+    },
+    {
+     "collection": "assumptions",
+     "id": "ASM-0031",
+     "field": "display_name",
+     "from": "C-05 slips two weeks (planned end 26 Feb, forecast 10 Mar) because two of nine attribute groups await supplier",
+     "to": "C-05 slips two weeks (planned end 13 Nov, forecast 25 Nov) because two of nine attribute groups await supplier"
+    },
+    {
+     "collection": "assumptions",
+     "id": "ASM-0031",
+     "field": "statement",
+     "from": "C-05 slips two weeks (planned end 26 Feb, forecast 10 Mar) because two of nine attribute groups await supplier data",
+     "to": "C-05 slips two weeks (planned end 13 Nov, forecast 25 Nov) because two of nine attribute groups await supplier data"
+    },
+    {
+     "collection": "users",
+     "id": "USR-021",
+     "field": "display_name",
+     "from": "Team manager, Content & Digital Assets (from 22 Feb)",
+     "to": "Team manager, Content & Digital Assets (from 9 Nov)"
+    },
+    {
+     "collection": "progress_updates",
+     "id": "PU-0013",
+     "field": "narrative",
+     "from": "Supplier data received 3 Mar; two groups in validation",
+     "to": "Supplier data received 18 Nov; two groups in validation"
+    },
+    {
+     "collection": "progress_updates",
+     "id": "PU-0030",
+     "field": "narrative",
+     "from": "Senior storefront engineer on leave 8–19 Mar; junior substituted at full allocation; forecast slips three working days",
+     "to": "Senior storefront engineer on leave 23 Nov–4 Dec; junior substituted at full allocation; forecast slips three working days"
+    },
+    {
+     "collection": "impediments",
+     "id": "IMP-0001",
+     "field": "description",
+     "from": "Index job requires the complete classified attribute set; the attribute-completeness forecast (10 Mar) is after the planned start (8 Mar)",
+     "to": "Index job requires the complete classified attribute set; the attribute-completeness forecast (25 Nov) is after the planned start (23 Nov)"
+    },
+    {
+     "collection": "impediments",
+     "id": "IMP-0003",
+     "field": "description",
+     "from": "Junior substitution during 8–19 Mar; forecast slip of three working days",
+     "to": "Junior substitution during 23 Nov–4 Dec; forecast slip of three working days"
+    },
+    {
+     "collection": "impediments",
+     "id": "IMP-0004",
+     "field": "description",
+     "from": "Contract changed 2 Mar; performance validation basis unclear until the reliability team re-agrees",
+     "to": "Contract changed 17 Nov; performance validation basis unclear until the reliability team re-agrees"
+    },
+    {
+     "collection": "impediments",
+     "id": "IMP-0005",
+     "field": "description",
+     "from": "Compliance wording question held the package for three working days; resolved 2 Mar",
+     "to": "Compliance wording question held the package for three working days; resolved 17 Nov"
+    },
+    {
+     "collection": "impediments",
+     "id": "IMP-0007",
+     "field": "description",
+     "from": "Planned start 1 Mar passed; facet mapping needs the classified attribute set (forecast 10 Mar)",
+     "to": "Planned start 16 Nov passed; facet mapping needs the classified attribute set (forecast 25 Nov)"
+    }
+   ]
+  }
  }
 }

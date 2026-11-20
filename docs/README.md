@@ -73,6 +73,7 @@ Start with [`handoff.md`](handoff.md) if you are new.
 | `ui-review/baseline/` | Reference screenshots of the build (regenerable) | Record |
 | [`ui-review/tools/README.md`](ui-review/tools/README.md) | `capture.mjs`: screenshots of the offline build by view, width and persona; `rehearse-demo.mjs`: the PHP patch demo run end to end on a local build, with checks and screenshots | Current |
 | [`demo/someone-away-demo.md`](demo/someone-away-demo.md) | The demo since 19 Nov 2026: someone goes on leave, the forecast moves by itself, cover from the Assistant brings it back; the steps for each presenter | Current |
+| [`demo/ripple-demo.md`](demo/ripple-demo.md) | The demo since 20 Nov 2026: move someone from the Search refresh to the launch, then PTO during the launch; the exact steps, who plays whom, who decides what, how staffing works, and the flow as a diagram | Current |
 | [`scenarios.md`](scenarios.md) | Every project-management scenario Ripple handles (people moved, double-booked, time off, cover, dependencies, checkpoints, What-if, cost, rights), what it does, where it shows, and the test that runs it | Current |
 | [`demo/php-patch-demo.md`](demo/php-patch-demo.md) | The PHP security patch demo (retired 19 Nov 2026; dates from before AM-35) | History |
 | [`demo/readiness-report.md`](demo/readiness-report.md) | Demo readiness: every combination tested (builder, flow, rights, what-if, the manual reset) and the results | Record |

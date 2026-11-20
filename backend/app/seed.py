@@ -504,8 +504,12 @@ class Seeder:
                 out[k] = D(v) if k in dates and isinstance(v, str) else T(v) if k in times and isinstance(v, str) else v
             return out
 
+        # 20 Nov 2026: Project B carries its work breakdown too (who does how much of which
+        # deliverable), so time away, a move to the other project or a double booking
+        # moves its forecast by the same rule as the launch's (services/absence.py).
         order = [("projects", m.Project), ("project_teams", m.ProjectTeam), ("phases", m.Phase), ("milestones", m.Milestone),
-                 ("gate_policies", m.GatePolicy), ("deliverables", m.Deliverable), ("deliverable_milestones", m.DeliverableMilestone),
+                 ("gate_policies", m.GatePolicy), ("deliverables", m.Deliverable), ("assignments", m.Assignment),
+                 ("deliverable_milestones", m.DeliverableMilestone),
                  ("acceptance_criteria", m.AcceptanceCriterion), ("deliverable_consumers", m.DeliverableConsumer),
                  ("dependencies", m.Dependency), ("handoffs", m.Handoff)]
         for key, model in order:
@@ -590,6 +594,7 @@ class Seeder:
             "CI": (m.CostItem, m.CostItem.cost_item_id), "ASM": (m.Assumption, m.Assumption.assumption_id),
             "RC": (m.RateCard, m.RateCard.rate_card_id), "SCN": (m.Scenario, m.Scenario.scenario_id),
             "LOG": (m.ChangeLog, m.ChangeLog.log_id), "PSK": (m.PersonSkill, m.PersonSkill.person_skill_id),
+            "ASG": (m.Assignment, m.Assignment.assignment_id),     # 20 Nov 2026: plans.derive_work writes them
         }
         for name, (model, col) in series.items():
             ids = [x for x in self.s.scalars(select(col)) if x and x.startswith(name + "-")]

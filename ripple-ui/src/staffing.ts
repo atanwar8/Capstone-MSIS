@@ -199,6 +199,10 @@ export async function approveStaffing(r: StaffingRequest, by: string, actorId: s
       from_date: r.from,
       to_date: r.to,
       note: `Covering ${r.forName} (staffing request)`,
+      // 19 Nov 2026: the cover names whose work it takes, so its hours count against
+      // the hours waiting for that person and the forecast comes back by that much
+      // (backend services/absence.py, plans.save_allocation).
+      covers_person_id: r.forId || undefined,
     });
     await loadWorkspace(actorId);
   } else {

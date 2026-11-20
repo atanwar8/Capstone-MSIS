@@ -1,5 +1,7 @@
 # Demo readiness report — PHP security patch
 
+> **Retired on 19 Nov 2026** (Aryan: the team now builds its own scenario). The calendar has since moved to autumn 2026 (AM-35), so the dates below are the old ones; the counts in section 4 are current.
+
 **Date:** 19 November 2026 · **Branch:** `codex/ui-polish` (production: `codex/cloud-launch`) · **Verdict: ready.** Every check below passes; nothing is open that the demo depends on.
 
 The demo steps are in [`php-patch-demo.md`](php-patch-demo.md). This report says what was tested so the demo does not break, whatever variation the presenters run.
@@ -77,9 +79,9 @@ The live site has no reset (19 Nov 2026, Aryan's decision: "this reset button sh
 
 | Suite | Result |
 |---|---|
-| Backend (`python -m pytest -q`) | **285 passed, 1 skipped** on SQLite (286 tests: 127 rule, API, assistant, deployment and documentation tests + 159 demo tests; the skipped one checks Row Level Security, Postgres only) |
+| Backend (`python -m pytest -q`) | **325 passed, 1 skipped** on SQLite (326 tests: 127 rule, API, assistant, deployment and documentation tests + 186 demo tests + 13 absence tests; the skipped one checks Row Level Security, Postgres only) |
 | Backend on Supabase Postgres | The reset paths pass on the Supabase server itself, in throwaway databases (5 of 5: workspace and seed marker, manual reset with Row Level Security kept, same IDs after a reset, browsers told to forget, no reset endpoint) |
-| Frontend (`npm test`) | **512 checks**: 110 earlier + 402 demo and reset checks |
+| Frontend (`npm test`) | **516 checks**: 110 earlier + 406 demo, reset and What-if checks |
 | Type check, production build | clean |
 | Data package verification | 66 PASS / 0 FAIL / 0 WARN / 3 INFO and 67 / 0 / 2 / 1, as expected |
 

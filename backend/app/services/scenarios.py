@@ -63,6 +63,10 @@ CHANGE_TYPES = {
     ("staffing", "swap"): "One person replaced by another",
     ("staffing", "add"): "Another person added",
     ("project", "approved_budget"): "A budget change",
+    # 19 Nov 2026 (Aryan): "what if someone takes off?" ahead of time. The absence is
+    # previewed through the same rule a recorded one follows (services/absence.py);
+    # it is never applied: the person's own manager records time away.
+    ("person", "away"): "Someone away",
 }
 
 
@@ -145,6 +149,21 @@ def parse_changes(data: Data, project_id: str, raw: list[dict]) -> list[dict]:
             if dlv and (dlv not in data.deliverables or data.deliverables[dlv].project_id != project_id):
                 raise ValueError(f"{dlv} is not a deliverable of this project")
             v = {"person_id": pid, "hours_per_week": hours, "from": start, "to": end, "familiarity": fam, "deliverable_id": dlv}
+        elif key == ("person", "away"):
+            p = data.persons.get(tid)
+            if p is None:
+                raise LookupError(f"No person {tid}")
+            v = v or {}
+            start, end = _date(v.get("from"), "The first day away"), _date(v.get("to"), "The last day away")
+            if end < start:
+                raise ValueError("The last day away is before the first")
+            fraction = float(v.get("fraction") or 0)
+            if not (0 <= fraction < 1):
+                raise ValueError("The share still worked is from 0 (fully away) to less than 1")
+            cover = float(v.get("cover_hours") or 0)
+            if cover < 0:
+                raise ValueError("Cover hours are zero or more")
+            v = {"from": start, "to": end, "fraction": fraction, "cover_hours": cover}
         elif key == ("project", "approved_budget"):
             if tid != project_id:
                 raise ValueError("A budget change targets this project")
@@ -186,6 +205,7 @@ def evaluate(data: Data, project_id: str, changes: list[dict]) -> dict:
     all_allocs = [_alloc_copy(a, data) for a in data.active_allocations()]       # every project, for capacity
     budget_after = project.approved_budget_cents
     named: dict[str, tuple[dt.date, dt.date]] = {}
+    away_rows, away_cover = [], {}
     for ch in changes:
         t, f, v = ch["target_type"], ch["field"], ch["value"]
         if (t, f) == ("deliverable", "forecast_end"):
@@ -225,10 +245,15 @@ def evaluate(data: Data, project_id: str, changes: list[dict]) -> dict:
             all_allocs.append(row)
             if v["person_id"]:
                 named[v["person_id"]] = (v["from"], v["to"])
+        elif (t, f) == ("person", "away"):
+            away_rows.append(SimpleNamespace(person_id=ch["target_id"], from_date=v["from"], to_date=v["to"],
+                                             fraction=v["fraction"]))
+            if v["cover_hours"]:
+                away_cover[ch["target_id"]] = away_cover.get(ch["target_id"], 0) + v["cover_hours"]
         elif (t, f) == ("project", "approved_budget"):
             budget_after = v
     try:
-        sim = simulate(data, project_id, overrides, starts, edges)
+        sim = simulate(data, project_id, overrides, starts, edges, (away_rows, away_cover) if away_rows else None)
     except CycleError as e:
         raise ValueError(str(e) + " The proposed dependency would create a loop.")
     mine = [a for a in all_allocs if a.project_id == project_id]
@@ -423,6 +448,10 @@ def _summary(data: Data, changes: list[dict]) -> str:
         elif c["field"] == "add":
             who = data.persons[c["value"]["person_id"]].name if c["value"]["person_id"] else "an unnamed engineer"
             parts.append(f"add {who}, {c['value']['hours_per_week']:g} h a week")
+        elif c["field"] == "away":
+            v = c["value"]
+            parts.append(f"{data.persons[c['target_id']].name} away {fmt_date(v['from'])} to {fmt_date(v['to'])}"
+                         + (f", {v['cover_hours']:g} h covered" if v["cover_hours"] else ", no cover"))
         else:
             parts.append("budget change")
     return "; ".join(parts)
@@ -488,6 +517,9 @@ def apply(session: Session, data: Data, actor: Actor, scenario_id: str, confirma
         raise Conflict(f"Forecasts, dependencies or dates of this project have changed since {scenario_id} was computed; "
                        "recompute it as a new revision before applying")
     changes = _changes_of(session, scenario_id)
+    if any(ch["target_type"] == "person" for ch in changes):
+        raise Conflict("A What-if with someone away is a preview only: their team manager records the time away, "
+                       "and the forecast then moves by itself")
     budget = _budget_state(data, scenario_id, actor)
     if result["needs"]["leadership_approval"] and not (budget and budget["outcome"] == "APPROVED"):
         raise Conflict("This scenario adds cost or changes the budget; leadership must approve it before it is applied")

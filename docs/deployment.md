@@ -47,7 +47,7 @@ Never commit any of these. Locally they go in `backend/.env` (git-ignored; `back
    ```
    (Or put the URI in `backend/.env` as `RIPPLE_CLOUD_DATABASE_URL` and run
    `python -m app.cli reset-cloud`, which also does the RLS step below.)
-   This runs the Alembic migration and loads the data package: 3640 rows in 45
+   This runs the Alembic migration and loads the data package: 3647 rows in 45
    tables, identical to the local SQLite database. Then turn on RLS for every
    table (SQL editor, or the Supabase MCP):
    ```sql

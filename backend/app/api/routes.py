@@ -160,7 +160,7 @@ def post_plan_request(project_id: str, body: S.PlanRequest, actor: Actor = Depen
 def post_allocation(plan_id: str, body: S.AllocationIn, actor: Actor = Depends(get_actor), session: Session = Depends(get_session)):
     return write(session, plans.save_allocation, session, fresh(session), actor, plan_id, person_id=body.person_id,
                  hours_per_week=body.hours_per_week, from_date=body.from_date, to_date=body.to_date,
-                 familiarity=body.familiarity, join_date=body.join_date, note=body.note)
+                 familiarity=body.familiarity, join_date=body.join_date, note=body.note, covers_person_id=body.covers_person_id)
 
 
 @router.put("/allocations/{allocation_id}", tags=["plans"])

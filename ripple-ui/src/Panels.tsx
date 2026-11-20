@@ -29,6 +29,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Icon, Person, Status, Head } from "./App";
 import * as M from "./model";
 import { act } from "./api/live";
@@ -866,7 +867,32 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
     [confirm, setConfirm] = useState(false),
     // Stage 3 (D07): the reason the program manager records when applying past
     // the internal limit; the server keeps it with the applied scenario.
-    [reason, setReason] = useState("");
+    [reason, setReason] = useState(""),
+    /*
+     * 19 Nov 2026 (Aryan: "if someone is to take off, it's future tense"): the same
+     * preview for a person away. The service runs the rule a recorded absence follows
+     * (backend services/absence.py: their planned hours on the days away wait for
+     * their return, less any cover found) and the ripple below reads as for a date.
+     * Connected only; nothing is stored, and it is never applied: the person's own
+     * manager records time away, and the forecast then moves by itself.
+     */
+    [mode, setMode] = useState<"date" | "away">("date"),
+    [awayId, setAwayId] = useState(""),
+    [awayFrom, setAwayFrom] = useState(""),
+    [awayTo, setAwayTo] = useState(""),
+    [cover, setCover] = useState(0);
+  // Everyone with open assigned work on this project (the workspace's assignments).
+  const awayPeople = useMemo(() => {
+    const open = new Set(p.data.commitments.filter((c: any) => !M.done(c) && c.state !== "CANCELLED").map((c: any) => c.id)),
+      names: Record<string, string> = Object.fromEntries(
+        M.teams.flatMap((t: any) => (t.members || []).map((m: any) => [m.id, m.name])),
+      ),
+      ids = [...new Set(((M.ASSIGNMENTS as any[]) || []).filter((a) => open.has(a.commitment_id)).map((a) => a.resource_id))];
+    return ids.filter((x) => names[x]).map((x) => ({ id: x, name: names[x] })).sort((a, b) => a.name.localeCompare(b.name));
+  }, [p.id, p.data.commitments]);
+  const awayName = awayPeople.find((x) => x.id === awayId)?.name || "Someone",
+    isDay = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= "2000",
+    awayReady = mode === "away" && !!awayId && isDay(awayFrom) && isDay(awayTo) && awayFrom <= awayTo;
   const nameOf = (cid) => {
     const c = p.data.commitments.find((x) => x.id === cid);
     return c ? `${c.label} ${c.name}` : cid;
@@ -894,6 +920,13 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
         c ? M.addDays(c.latest_update?.forecast || c.planned_end, 7) : "",
       );
       setResult(null);
+      // Someone away: from next Monday for four weeks, nobody chosen yet.
+      const monday = M.addDays(M.weekStart(M.SNAPSHOT), 7);
+      setMode("date");
+      setAwayId("");
+      setAwayFrom(monday);
+      setAwayTo(M.addDays(monday, 25));
+      setCover(0);
     }
   }, [open, p.id, me.id]);
   /*
@@ -991,6 +1024,22 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
             .filter((g: any) => g.before !== g.after)
             .map((g: any) => ({ title: g.name })),
       held = movedGates.find((g) => !/live|launch/i.test(g.title));
+    if (result.away) {
+      const a = result.away;
+      return {
+        lead: `If ${a.name} is away ${M.fmt(a.from)} – ${M.fmt(a.to)} ${a.cover > 0 ? `with ${a.cover} h covered` : "with no cover"},`,
+        moves: n
+          ? `${n} deliverable${n === 1 ? " moves" : "s move"} across ${teams} team${teams === 1 ? "" : "s"}`
+          : held
+            ? `${held.title} moves`
+            : "nothing downstream moves",
+        launch:
+          shift > 0
+            ? `go-live slips ${shift} day${shift === 1 ? "" : "s"}, to ${M.fmt(result.launchAfter)}`
+            : `go-live holds at ${M.fmt(result.launchAfter)}`,
+        late: shift > 0,
+      };
+    }
     return {
       lead: `Moving ${src?.label || "this deliverable"} to ${M.fmt(result.newForecast)}`,
       moves: n
@@ -1024,7 +1073,14 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
    * send the same list, so what is approved is what was previewed.
    */
   const supportFrom = M.addDays(M.weekStart(M.SNAPSHOT), 7),
-    liveChanges = (withSupport: boolean) => [
+    liveChanges = (withSupport: boolean) => mode === "away" ? [
+      {
+        target_type: "person",
+        target_id: awayId,
+        field: "away",
+        value: { from: awayFrom, to: awayTo, fraction: 0, cover_hours: Math.max(0, Number(cover) || 0) },
+      },
+    ] : [
       { target_type: "deliverable", target_id: id, field: "forecast_end", value: date },
       ...(withSupport && Number(hours) > 0 && Number(weeks) > 0
         ? [
@@ -1043,13 +1099,14 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
         : []),
     ],
     toResult = (r: any) => ({
-      source: id,
+      source: mode === "away" ? null : id,
+      away: mode === "away" ? { id: awayId, name: awayName, from: awayFrom, to: awayTo, cover: Math.max(0, Number(cover) || 0) } : null,
       // h37 (A/B round 6): the date the server will use. A weekend or company
       // holiday rolls to the owner's next working day (D01; 25 Sep, 7:21-8:00:
       // "it's always the next business day"), so the sheet shows that date,
       // not the one typed, and says why below the field.
-      newForecast: r.schedule.after_ends?.[id] || date,
-      typedForecast: date,
+      newForecast: mode === "away" ? null : r.schedule.after_ends?.[id] || date,
+      typedForecast: mode === "away" ? null : date,
       affected: r.schedule.affected.map((a: any) => ({
         id: a.id,
         label: a.label,
@@ -1133,7 +1190,8 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
    */
   useEffect(() => {
     // A year still being typed (0202-04-02) is not a date to preview.
-    if (!open || !id || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date < "2000") return;
+    if (!open) return;
+    if (mode === "away" ? !awayReady : !id || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date < "2000") return;
     const timer = setTimeout(() => {
       if (M.LIVE) return livePreview(false);
       try {
@@ -1143,7 +1201,7 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
       }
     }, 300);
     return () => clearTimeout(timer);
-  }, [open, id, date, p.data, hours, weeks]);
+  }, [open, id, date, p.data, hours, weeks, mode, awayId, awayFrom, awayTo, cover]);
   function apply() {
     if (M.LIVE) {
       // D07: the program manager applies a reviewed scenario; the server writes
@@ -1245,12 +1303,75 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
             <Icon name="GitBranch" />
             <span>WHAT-IF SCENARIO</span>
           </div>
-          <SheetTitle>Move a delivery date</SheetTitle>
+          <SheetTitle>{mode === "away" ? "Someone is away" : "Move a delivery date"}</SheetTitle>
           <SheetDescription>
-            Adjust a delivery date and preview how it changes connected work.
+            {mode === "away"
+              ? "Preview how connected work moves while someone is away."
+              : "Adjust a delivery date and preview how it changes connected work."}
           </SheetDescription>
         </SheetHeader>
         <div className="sheet-body">
+          {M.LIVE && awayPeople.length > 0 && (
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              className="whatif-mode"
+              value={mode}
+              onValueChange={(v) => {
+                if (!v) return;
+                setMode(v as "date" | "away");
+                setResult(null);
+              }}
+              aria-label="What to change"
+            >
+              <ToggleGroupItem value="date">Move a date</ToggleGroupItem>
+              <ToggleGroupItem value="away">Someone is away</ToggleGroupItem>
+            </ToggleGroup>
+          )}
+          {mode === "away" ? (
+            <>
+              <label>
+                Who is away
+                <Select
+                  value={awayId}
+                  onValueChange={(v) => {
+                    setAwayId(v);
+                    setResult(null);
+                  }}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Choose a person" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {awayPeople.map((x) => (
+                      <SelectItem key={x.id} value={x.id}>
+                        {x.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </label>
+              <div className="form-grid three">
+                <label>
+                  First day away
+                  <Input type="date" value={awayFrom} onChange={(e) => { setAwayFrom(e.target.value); setResult(null); }} />
+                </label>
+                <label>
+                  Last day away
+                  <Input type="date" value={awayTo} onChange={(e) => { setAwayTo(e.target.value); setResult(null); }} />
+                </label>
+                <label>
+                  Cover found (hours)
+                  <Input type="number" min="0" value={cover} onChange={(e) => { setCover(Math.max(0, +e.target.value)); setResult(null); }} />
+                </label>
+              </div>
+              <Button onClick={preview} disabled={!awayReady} className="wide">
+                Preview impact
+                <Icon name="ArrowRight" />
+              </Button>
+            </>
+          ) : (
+          <>
           <label>
             Starting deliverable
             <Select
@@ -1312,6 +1433,8 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
             Preview impact
             <Icon name="ArrowRight" />
           </Button>
+          </>
+          )}
           {/* 19 Nov 2026 (product owner): the scheduling-rule note is removed; the sheet shows results, not rules. */}
           {result && (
             <>
@@ -1378,7 +1501,7 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                       </span>
                       <div className="ripple-step-body">
                         <small className="ripple-eyebrow">
-                          Ripple {i + 1} · waits on {i === 0 ? src?.label || "the change" : `ripple ${i}`}
+                          Ripple {i + 1} · waits on {i === 0 ? src?.label || result.away?.name.split(" ")[0] || "the change" : `ripple ${i}`}
                           {afterLive ? " · after go-live" : ""}
                         </small>
                         {group.map((c) => row(c))}
@@ -1393,6 +1516,17 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                       </span>
                       <div className="ripple-step-body">
                         <small className="ripple-eyebrow">The change</small>
+                        {result.away && (
+                          <div className="impact-row">
+                            <div>
+                              <strong>{result.away.name} away</strong>
+                              <small>{result.away.cover > 0 ? `${result.away.cover} h covered` : "No cover"}</small>
+                            </div>
+                            <span>
+                              {M.fmt(result.away.from)} – {M.fmt(result.away.to)}
+                            </span>
+                          </div>
+                        )}
                         {src &&
                           row({
                             id: src.id,
@@ -1451,6 +1585,8 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                   {/* h81: "Launch stays" is now the go-live step at the end of the ripple trace. */}
                 </>
               )}
+              {!result.away && (
+              <>
               <Head
                 title="Resource option"
                 subtitle="Add hours to the deliverable and estimate what they cost"
@@ -1511,6 +1647,8 @@ export function ScenarioPanel({ open, onClose, p, me, update }: any) {
                 <p className="permission-note">
                   Program managers can apply forecast changes.
                 </p>
+              )}
+              </>
               )}
               <Dialog open={confirm} onOpenChange={setConfirm}>
                 <DialogContent>

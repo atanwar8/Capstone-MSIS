@@ -6122,3 +6122,6 @@ fieldset:disabled textarea {
 .person > .team-icon svg {
   display: block;
 }
+
+/* 19 Nov 2026: the What-if's two questions, a date or someone away (Panels.tsx). */
+.whatif-mode { align-self: flex-start; margin-bottom: 4px; }

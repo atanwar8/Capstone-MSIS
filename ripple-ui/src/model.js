@@ -1298,11 +1298,16 @@ export function launchForecast(p) {
   if (LIVE) {
     const s = p.data.schedule;
     if (!s || !s.launch_forecast) return null;
+    // 19 Nov 2026 (backend services/absence.py): a recorded absence moves the
+    // forecast by itself; the service says who is away and the date without them.
+    const away = [...new Set((s.absences || []).map((a) => a.name))];
     return {
       date: s.launch_forecast,
       days: days(p.target, s.launch_forecast),
       workingDays: s.launch_vs_target ? s.launch_vs_target.working_days : null,
       computed: true,
+      away,
+      withoutAbsences: s.launch_without_absences || s.launch_forecast,
     };
   }
   let scheduled;

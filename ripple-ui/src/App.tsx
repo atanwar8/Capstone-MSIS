@@ -1402,7 +1402,15 @@ export default function App({
                     value={M.fmt(p.target) + ", " + p.target.slice(0, 4)}
                     badge={forecast ? (forecast.days === 0 ? "On target" : forecast.days > 0 ? `${forecast.days}d late` : `${-forecast.days}d early`) : null}
                     tone={forecast ? (forecast.days > 0 ? "danger" : "ok") : ""}
-                    detail={forecast ? `Forecast ${M.fmt(forecast.date)}` : launchForecastLine}
+                    detail={
+                      forecast
+                        ? `Forecast ${M.fmt(forecast.date)}` +
+                          // 19 Nov 2026: why it moved, when an absence moved it (M.launchForecast).
+                          (forecast.away?.length && forecast.withoutAbsences < forecast.date
+                            ? ` · ${forecast.away.join(", ")} away, was ${M.fmt(forecast.withoutAbsences)}`
+                            : "")
+                        : launchForecastLine
+                    }
                     icon="CalendarDays"
                   />
                   {/*

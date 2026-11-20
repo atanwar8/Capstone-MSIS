@@ -22,7 +22,7 @@ site keeps answering while it runs. Row Level Security stays on (TRUNCATE keeps
 it). About 20 seconds from a laptop. A good run ends with:
 
 ```json
-{ "ok": true, "projects": 2, "rows": 3640, "tables": 47, "rls_on": 47, "seconds": 20.1 }
+{ "ok": true, "projects": 2, "rows": 3647, "tables": 47, "rls_on": 47, "seconds": 20.1 }
 ```
 
 Each browser then forgets its own pending requests and layout on its next load
@@ -52,7 +52,7 @@ running; for those seconds pages may show an error, then reload normally.
 A good run ends with:
 
 ```json
-{ "tables_now": 47, "rows_seeded": 3640, "seeded_tables": 45, "rls_on": 47, "projects": 2, "ok": true }
+{ "tables_now": 47, "rows_seeded": 3647, "seeded_tables": 45, "rls_on": 47, "projects": 2, "ok": true }
 ```
 
 Exit code 0 means done and verified; 2 means the checks failed (read the summary

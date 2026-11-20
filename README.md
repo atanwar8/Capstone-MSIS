@@ -202,7 +202,23 @@ flowchart LR
     AS --> SR["Staffing request → that person's manager approves"]
 ```
 
-### 5.5 Resetting the demo (manual, by design)
+### 5.5 Someone is away: the forecast moves by itself
+
+When a team manager records time away, the absent person's planned hours on their working days away wait for their return, and the forecast moves at once: the deliverable, everything downstream, the checkpoints in order and go-live. Nobody's spare hours absorb the work automatically. Cover counts only when a manager approves it (the Assistant's **Request person**), and then by exactly the hours covered. The What-if previews the same thing ahead of time (**Someone is away**: person, dates, cover found). A forecast a team reports, or a What-if the program manager applies, after the absence wins over it.
+
+```mermaid
+flowchart LR
+    TM["Team manager records Lena away"] --> LOST["Her planned hours on the days away<br/>(holidays excluded) wait for her"]
+    LOST --> COV{"Cover approved?"}
+    COV -- "yes: those hours" --> LESS["Fewer hours wait"]
+    COV -- no --> ALL["All of them wait"]
+    LESS --> FC["Deliverable finishes after her return"]
+    ALL --> FC
+    FC --> RIP["Successors, checkpoints in order, go-live"]
+    RIP --> SEE["Alert: 'go-live Jan 8 → Mar 17';<br/>go-live card: 'Lena Fischer away, was Jan 8'"]
+```
+
+### 5.6 Resetting the demo (manual, by design)
 
 The live site has no reset button and no reset endpoint, so nobody on it can wipe a demo in progress. A person asks Claude Code to reset the demo (`/reset-supabase`), says yes, and the command runs on the database; each browser then clears its own requests on its next load.
 
@@ -256,7 +272,7 @@ erDiagram
 
 Also: rate cards (D03), cost items, approvals, assumptions and their sources (D12), the change log of every write, readiness requirements and launch scope, ID counters, and the import report of the seed.
 
-**The baseline:** 2 projects (the launch and a smaller Search refresh), 14 teams, 3,640 rows, snapshot date **5 March 2027**.
+**The baseline:** 2 projects (the launch and a smaller Search refresh), 14 teams, 3,647 rows, snapshot date **20 November 2026** (work from 28 Sep 2026, go-live 8 Jan 2027; AM-35 placed the calendar around the presentation, 19 Nov 2026).
 
 ---
 
@@ -295,8 +311,8 @@ Approved 28 September 2026 ([`docs/backend-w4-w5/decisions.md`](docs/backend-w4-
 
 | Suite | Command | Result |
 |---|---|---|
-| Backend: rules, API, assistant, deployment, documentation | `cd backend && python -m pytest -q` | **286 tests** (127 + 159 demo tests): SQLite 285 passed, 1 skipped (Postgres-only); the reset tests also pass on Supabase Postgres |
-| Frontend: scheduling, allocation, rights, search, CSV, phases, layout, demo combinations | `cd ripple-ui && npm test` | **512 checks** (402 for the demo: 71 builder combinations) |
+| Backend: rules, API, assistant, deployment, documentation | `cd backend && python -m pytest -q` | **326 tests** (127 + 186 demo + 13 absence tests): SQLite 325 passed, 1 skipped (Postgres-only); the reset tests also pass on Supabase Postgres |
+| Frontend: scheduling, allocation, rights, search, CSV, phases, layout, demo combinations | `cd ripple-ui && npm test` | **516 checks** (406 for the demo: 71 builder combinations) |
 | Type check and build | `npx tsc --noEmit && npm run build` | clean, built |
 | Data package | `python3 verification/verify_baseline.py`, `verify_semantics.py` | 66/0/0/3 and 67/0/2/1 (PASS/FAIL/WARN/INFO) |
 | The whole demo in a real browser | `node ../docs/ui-review/tools/rehearse-demo.mjs --base …` | 15 of 15, twice in a row, ending with the manual reset and the browser clearing itself |
@@ -358,7 +374,7 @@ Capstone-MSIS/
 ├── backend/                       FastAPI + SQLAlchemy + Alembic: every rule, right and write
 │   ├── app/                       api/ (routes, schemas) · services/ (one module per golden rule) · seed · cli
 │   ├── migrations/ · seeds/       the schema; overlays loaded with the data package
-│   └── tests/                     286 tests (SQLite, and Postgres on request); fixtures/ for the demo
+│   └── tests/                     326 tests (SQLite, and Postgres on request); fixtures/ for the demo
 ├── ripple-ui/                     React app: src/ (screens, roles/, api/), tests/, tools/
 ├── ripple-data-foundation-v0.3/   the synthetic data package (fourteen teams), model docs, verifiers
 ├── ripple-data-foundation-v0.2/   the ten-team package of 11 Sep (history, never edited)

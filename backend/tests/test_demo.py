@@ -150,7 +150,8 @@ def run_demo(client, *, who_away=ZOE, share=0.0, payload=None, staff=True) -> di
     assert r.status_code == 200, r.text
     seen["conflict_days"] = r.json()["conflict_days"]
     notes = client.get("/api/notifications", headers=as_(PM)).json()
-    note = next((n for n in notes if "is away with hours planned" in n["title"]), None)
+    # 19 Nov 2026 (services/absence.py): the alert says what the absence does to go-live.
+    note = next((n for n in notes if " is away" in n["title"] and n["project_id"] == LAUNCH), None)
     seen["note"] = note
     if note:
         assert client.post(f"/api/notifications/{note['id']}/respond", json={"state": "ACKNOWLEDGED"},
@@ -182,7 +183,11 @@ def test_the_demo_as_scripted(client, session, db_url):
     seen = run_demo(client)
     # AM-35: Zoe's absence (23 Nov – 4 Dec) holds Thanksgiving, so 9 working days clash, not 10.
     assert seen["conflict_days"] == 9
-    assert seen["note"] and seen["note"]["detail"].startswith("Away Nov 23 – Dec 4: 9 working days still have hours planned")
+    # Zoe's 72 h on C-21 (9 working days x 8 h) wait for her, so go-live moves by itself
+    # (19 Nov 2026, services/absence.py); the What-if below is then applied and wins.
+    assert seen["note"]["title"] == "Zoe Bennett is away: go-live moves to Jan 15"
+    assert seen["note"]["detail"] == ("Away Nov 23 – Dec 4: 72 h planned on C-21 wait for Zoe, with no cover; "
+                                      "6 deliverables move, go-live Jan 8 → Jan 15")
     # C-21 to 18 Dec: the test exit C-25.5 slips 7 working days across New Year's Day, so the
     # cutover and go-live land on 18 Jan. C-21 to 10 Dec keeps the test exit off 4 Jan, the
     # cutover's first day, so go-live holds (11 Dec would now reach it, across New Year's Day).

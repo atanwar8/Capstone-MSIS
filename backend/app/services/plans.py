@@ -202,7 +202,7 @@ def _open_for_edit(session: Session, data: Data, actor: Actor, plan_id: str, at:
 def save_allocation(session: Session, data: Data, actor: Actor, plan_id: str, *, person_id: str | None,
                     hours_per_week: float, from_date: dt.date, to_date: dt.date, familiarity: str = "UNSPECIFIED",
                     join_date: dt.date | None = None, note: str | None = None, allocation_id: str | None = None,
-                    expected_revision: int | None = None) -> dict:
+                    expected_revision: int | None = None, covers_person_id: str | None = None) -> dict:
     """Add an allocation, or replace one (`allocation_id`). Returns the saved row,
     the plan it now lives on, any capacity flag and any warnings. Never refuses
     because of capacity; refuses invalid input, another team's person, an
@@ -242,10 +242,23 @@ def save_allocation(session: Session, data: Data, actor: Actor, plan_id: str, *,
             raise Conflict(f"{data.persons[person_id].name} already has {a.hours_per_week:g} h a week on this project from "
                            f"{fmt_date(a.from_date)} to {fmt_date(a.to_date)}; change that entry instead of adding an overlapping one")
     source = "PROVISIONAL" if person_id is None else "ENTERED"
+    # 19 Nov 2026 (services/absence.py): cover for someone away names the absent
+    # person's assignments on this project in the window, so its hours count against
+    # the hours waiting for them and the forecast comes back by that much.
+    covers = None
+    if covers_person_id:
+        if covers_person_id not in data.persons:
+            raise LookupError(f"No person {covers_person_id}")
+        if covers_person_id == person_id:
+            raise ValueError("A person cannot cover their own work")
+        covers = sorted(a.assignment_id for a in data.assignments if a.person_id == covers_person_id
+                        and data.deliverables[a.deliverable_id].project_id == plan.project_id
+                        and a.from_date <= to_date and from_date <= a.to_date)
     if target is None:
         target = m.Allocation(allocation_id=audit.next_id(session, "ALC"), plan_id=plan.plan_id, person_id=person_id,
                               hours_per_week=hours_per_week, from_date=from_date, to_date=to_date, source=source,
-                              familiarity=familiarity, join_date=join_date, note=note, revision=1)
+                              familiarity=familiarity, join_date=join_date, note=note, revision=1,
+                              assignment_ids=covers)
         session.add(target)
         audit.log_change(session, table="allocations", record_id=target.allocation_id, field=None, old=None,
                          new=f"{person_id or 'unnamed'} {hours_per_week:g} h/week {from_date}..{to_date}",

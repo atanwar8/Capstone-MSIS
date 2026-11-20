@@ -61,6 +61,9 @@ class AllocationIn(BaseModel):
     join_date: Optional[dt.date] = None
     note: Optional[str] = None
     expected_revision: Optional[int] = None
+    # 19 Nov 2026: cover for someone away (a staffing request); their assigned work in
+    # this window is linked, so the cover's hours bring the forecast back (absence.py).
+    covers_person_id: Optional[str] = None
 
 
 class AllocationCheck(BaseModel):

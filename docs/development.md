@@ -57,8 +57,8 @@ server is started without `--reload`.
 ## 3. Checks before every commit
 
 ```sh
-cd backend && python -m pytest -q                 # 285 passed, 1 skipped (Postgres-only); Postgres too, Supabase included: docs/deployment.md
-cd ripple-ui && npm test                          # 512 checks: 17 + 23 + 33 + 14 + 10 + 6 + 7 + 402 (demo)
+cd backend && python -m pytest -q                 # 325 passed, 1 skipped (Postgres-only); Postgres too, Supabase included: docs/deployment.md
+cd ripple-ui && npm test                          # 516 checks: 17 + 23 + 33 + 14 + 10 + 6 + 7 + 406 (demo)
 cd ripple-ui && npx tsc --noEmit                  # no output
 cd ripple-ui && npm run build                     # "built in …"
 ```

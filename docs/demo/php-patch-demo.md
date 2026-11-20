@@ -1,5 +1,7 @@
 # PHP security patch demo — the steps
 
+> **Retired on 19 Nov 2026** (Aryan: the team now builds its own scenario around someone being away). Kept for history; the dates are from before the calendar moved to autumn 2026 (AM-35).
+
 One laptop, one browser window, https://msis-capstone.vercel.app. Password for every account: `demo`.
 
 | Presenter | Persona | Account |

@@ -88,13 +88,13 @@ The flag a manager sees before saving (never a refusal, W4 21:04).
 
 - Calls `services/plans.py` `save_allocation`: Add an allocation, or replace one (`allocation_id`). Returns the saved row, the plan it now lives on, any capacity flag and any warnings. Never refuses because of capacity; refuses invalid input, another team's person, an overlapping interval on the same project, and a stale edit.
 - Parameters: `plan_id` (path, string, required)
-- Body `AllocationIn`: `person_id` (string (optional)); `hours_per_week` (number, required); `from_date` (date, required); `to_date` (date, required); `familiarity` (UNSPECIFIED · FAMILIAR · NEW_TO_PROJECT); `join_date` (date (optional)); `note` (string (optional)); `expected_revision` (integer (optional))
+- Body `AllocationIn`: `person_id` (string (optional)); `hours_per_week` (number, required); `from_date` (date, required); `to_date` (date, required); `familiarity` (UNSPECIFIED · FAMILIAR · NEW_TO_PROJECT); `join_date` (date (optional)); `note` (string (optional)); `expected_revision` (integer (optional)); `covers_person_id` (string (optional))
 
 ### `PUT /api/allocations/{allocation_id}`
 
 - Calls `services/plans.py` `save_allocation`: Add an allocation, or replace one (`allocation_id`). Returns the saved row, the plan it now lives on, any capacity flag and any warnings. Never refuses because of capacity; refuses invalid input, another team's person, an overlapping interval on the same project, and a stale edit.
 - Parameters: `allocation_id` (path, string, required)
-- Body `AllocationIn`: `person_id` (string (optional)); `hours_per_week` (number, required); `from_date` (date, required); `to_date` (date, required); `familiarity` (UNSPECIFIED · FAMILIAR · NEW_TO_PROJECT); `join_date` (date (optional)); `note` (string (optional)); `expected_revision` (integer (optional))
+- Body `AllocationIn`: `person_id` (string (optional)); `hours_per_week` (number, required); `from_date` (date, required); `to_date` (date, required); `familiarity` (UNSPECIFIED · FAMILIAR · NEW_TO_PROJECT); `join_date` (date (optional)); `note` (string (optional)); `expected_revision` (integer (optional)); `covers_person_id` (string (optional))
 
 ### `DELETE /api/allocations/{allocation_id}`
 

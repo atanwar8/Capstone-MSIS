@@ -88,15 +88,15 @@ sequenceDiagram
     actor TM as Team manager (Elena, Content)
     participant R as Ripple service
     PM->>R: What-if: someone is away (Lena, 23 Nov – 12 Feb, no cover)
-    R-->>PM: 5 deliverables move across 4 teams; go-live 8 Jan → 17 Mar (nothing saved)
+    R-->>PM: 5 deliverables move across 4 teams, go-live 8 Jan → 17 Mar (nothing saved)
     EMP->>TM: Time off 23 Nov – 12 Feb (leave)
     TM->>R: Approve → availability recorded
     R-->>PM: "Lena Fischer is away: go-live moves to Mar 17"<br/>72 h on C-08 and C-25.1 wait for her, with no cover
     R-->>PM: Go-live card: "Forecast Mar 17 · Lena Fischer away, was Jan 8"
-    PM->>R: Assistant: Lena, 72 h over 4 weeks from 23 Nov; Julia Moreau has them all
+    PM->>R: Assistant: Lena, 72 h over 4 weeks from 23 Nov, Julia Moreau has them all
     PM->>TM: Request person: Julia Moreau, 72 h over 4 weeks
     TM->>R: Approve → Julia's hours recorded as cover for Lena's work
-    R-->>PM: Nothing waits any more; go-live back to 8 Jan
+    R-->>PM: Nothing waits any more, go-live back to 8 Jan
 ```
 
 The forecast moved the moment the absence was recorded and came back by exactly the hours covered (40 of the 72 hours would have left go-live on 3 March). The steps each presenter clicks are in [`docs/demo/someone-away-demo.md`](docs/demo/someone-away-demo.md).
@@ -158,7 +158,7 @@ sequenceDiagram
     A->>S: run the rule
     S->>DB: write in ONE transaction (commit or roll back)
     S-->>A: result
-    A-->>B: JSON; the browser reloads the workspace
+    A-->>B: JSON, then the browser reloads the workspace
 ```
 
 ### 5.2 Status is computed, never stored (invariant I-13)

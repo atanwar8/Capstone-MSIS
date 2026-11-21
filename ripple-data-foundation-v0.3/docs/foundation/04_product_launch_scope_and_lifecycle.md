@@ -64,18 +64,18 @@ Nine phases; five are largely sequential, three run in parallel across the middl
 
 ```mermaid
 flowchart LR
-    L0[L0 Launch initiation\n& scope] --> L1[L1 Product & readiness\ndefinition]
-    L1 --> L2[L2 Product-data\nreadiness]
-    L1 --> L3[L3 Content & asset\nreadiness]
-    L1 --> L4[L4 Commercial &\navailability readiness]
-    L2 --> L5[L5 Discovery readiness\n(search, taxonomy placement,\nmerchandising)]
+    L0["L0 Launch initiation<br/>& scope"] --> L1["L1 Product & readiness<br/>definition"]
+    L1 --> L2["L2 Product-data<br/>readiness"]
+    L1 --> L3["L3 Content & asset<br/>readiness"]
+    L1 --> L4["L4 Commercial &<br/>availability readiness"]
+    L2 --> L5["L5 Discovery readiness<br/>(search, taxonomy placement,<br/>merchandising)"]
     L3 --> L5
-    L2 --> L6[L6 Experience & platform\nchange]
+    L2 --> L6["L6 Experience & platform<br/>change"]
     L4 --> L6
-    L5 --> L7[L7 Integrated QA &\nrelease readiness]
+    L5 --> L7["L7 Integrated QA &<br/>release readiness"]
     L6 --> L7
     L7 --> L8[L8 Launch / cutover]
-    L8 --> L9[L9 Stabilisation\n(short, optional)]
+    L8 --> L9["L9 Stabilisation<br/>(short, optional)"]
     XC[Cross-cutting: Security & compliance · Reliability & operations · Program coordination]:::xc
     classDef xc fill:none,stroke-dasharray: 4 4
 ```
@@ -196,7 +196,7 @@ Flows are readiness *states and packages*, not documents Ripple stores in full. 
 
 ```mermaid
 flowchart TD
-    LSO[Product & Category Mgmt\n(LSO)] -->|launch scope, readiness requirements| PD[Product Data]
+    LSO["Product & Category Mgmt<br/>(LSO)"] -->|launch scope, readiness requirements| PD[Product Data]
     LSO --> CT[Content & Assets]
     LSO --> PR[Pricing]
     LSO --> IA[Inventory & Availability]

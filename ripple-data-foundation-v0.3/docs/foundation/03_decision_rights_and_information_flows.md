@@ -103,8 +103,8 @@ Flows are *information events*, not screens or notifications logic (deferred). S
 
 ```mermaid
 flowchart LR
-    P3[P3 Leadership] -- hard stop, priorities, relief decisions (off-system) --> P1
-    LSO[Launch Scope Owner\n(project role)] -- launch scope, readiness requirements --> P1
+    P3[P3 Leadership] -- "hard stop, priorities, relief decisions (off-system)" --> P1
+    LSO["Launch Scope Owner<br/>(project role)"] -- launch scope, readiness requirements --> P1
     P1[P1 Program Manager] -- scope section, planned window, LOE ask --> P2A[P2 Team Manager A]
     P1 -- scope section, planned window, LOE ask --> P2B[P2 Team Manager B]
     P2A -- commitment acceptance / counter-proposal --> P1
@@ -112,10 +112,10 @@ flowchart LR
     P2A -- dependency declared on B --> P2B
     P2B -- acknowledgement / handoff terms --> P2A
     P2A -- resource change event --> P1
-    P2A -. impact on B's start (deferred computation) .-> P2B
+    P2A -. "impact on B's start (deferred computation)" .-> P2B
     P1 -- confirmed dependency register, plan, target date --> P2A
     P1 -- confirmed dependency register, plan, target date --> P2B
-    P2B -- gate evidence --> GA[Gate Approver\n(project role, often a P2)]
+    P2B -- gate evidence --> GA["Gate Approver<br/>(project role, often a P2)"]
     GA -- sign-off / veto --> P1
     P1 -- derived launch & gate status, escalations --> P3
 ```

@@ -6422,3 +6422,55 @@ button.alert-pill {
   height: auto;
   white-space: normal;
 }
+
+/*
+ * h87 (A/B round 14, 1 Dec 2026; Aryan: the timeline cards should grow when a
+ * forecast moves, with a red or yellow outline saying it won't fit). A phase
+ * forecast to end after its planned window is drawn to its forecast end: the
+ * card grows, the days past the plan are striped in the warning colour behind a
+ * dashed line at the planned end, the card takes an amber outline (red when the
+ * phase is blocked) and says Won't fit · forecast Dec 9 (+5d). A selected
+ * card keeps its warning border and shows its phase colour as an outer ring.
+ * The colours are the frozen status values (#efa520, #fa4758).
+ */
+.tl-card.overrun {
+  --warn: #efa520;
+  border-color: var(--warn);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--warn) 45%, transparent),
+    0 6px 18px #0006;
+}
+.tl-card.overrun.red {
+  --warn: #fa4758;
+}
+.tl-card.overrun:hover {
+  border-color: var(--warn);
+}
+.tl-card.overrun.selected {
+  border-color: var(--warn);
+  box-shadow:
+    0 0 0 2px var(--card),
+    0 0 0 3.5px var(--tone),
+    0 8px 22px #0008;
+}
+.tl-overrun {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  border-left: 1.5px dashed var(--warn);
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--warn) 16%, transparent) 0 6px,
+    transparent 6px 12px
+  );
+  pointer-events: none;
+}
+.tl-card-stats .late.amber {
+  color: var(--t-efa520);
+  font-weight: 500;
+}
+.tl-card-stats .late.red {
+  color: var(--t-fa4758);
+  font-weight: 500;
+}

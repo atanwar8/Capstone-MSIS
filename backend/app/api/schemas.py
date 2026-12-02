@@ -184,6 +184,21 @@ class AvailabilityIn(BaseModel):
     description: Optional[str] = None
 
 
+class TimeOffIn(BaseModel):
+    """A request for time away (services/timeoff.py). `fraction` is the share of the
+    week still available while away: 0 is fully away."""
+    person_id: str
+    from_date: dt.date
+    to_date: dt.date
+    reason: Literal["PTO", "LEAVE", "TRAINING", "OTHER"]
+    fraction: float = 0.0
+    note: Optional[str] = None
+
+
+class TimeOffDecisionIn(BaseModel):
+    decision: Literal["APPROVED", "DENIED"]
+
+
 class ProjectIn(BaseModel):
     name: str
     short_name: Optional[str] = None

@@ -18,7 +18,9 @@ from ..services.cost import project_cost
 from ..services.data import Data
 from ..services.rights import Actor, Forbidden, can
 from ..services import assistant as assistant_svc
-from .deps import get_actor, write
+from ..services import timeoff
+from ..services.timeoff import Requester
+from .deps import get_actor, get_requester, write
 from . import schemas as S
 
 router = APIRouter(prefix="/api")
@@ -307,6 +309,26 @@ def import_teams(body: S.ImportIn, actor: Actor = Depends(get_actor), session: S
 def post_availability(person_id: str, body: S.AvailabilityIn, actor: Actor = Depends(get_actor),
                       session: Session = Depends(get_session)):
     return write(session, intake.add_availability, session, fresh(session), actor, person_id=person_id, **body.model_dump())
+
+
+# -- time-off requests (1 Dec 2026; services/timeoff.py) ---------------------------------
+@router.get("/time-off", tags=["time off"])
+def list_time_off(who: Requester = Depends(get_requester), session: Session = Depends(get_session)):
+    """The requests the acting person may see: all (program manager), their teams' (team manager), or their own."""
+    return timeoff.visible(session, Data(session), who)
+
+
+@router.post("/time-off", tags=["time off"])
+def post_time_off(body: S.TimeOffIn, who: Requester = Depends(get_requester), session: Session = Depends(get_session)):
+    """Send a request for time away: for yourself (an engineer may, without a login), or as their team manager."""
+    return write(session, timeoff.create, session, fresh(session), who, **body.model_dump())
+
+
+@router.post("/time-off/{request_id}/decide", tags=["time off"])
+def decide_time_off(request_id: str, body: S.TimeOffDecisionIn, actor: Actor = Depends(get_actor),
+                    session: Session = Depends(get_session)):
+    """Approve or deny a waiting request (the person's team manager). Approving records the time off."""
+    return write(session, timeoff.decide, session, fresh(session), actor, request_id, body.decision)
 
 
 @router.post("/projects", tags=["intake"])

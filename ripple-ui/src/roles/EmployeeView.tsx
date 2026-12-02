@@ -35,7 +35,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { REASONS, addRequest, useRequests } from "../timeoff";
+import { REASONS, sendRequest, useRequests } from "../timeoff";
 
 export default function EmployeeView({ session, onSignOut }: { session: Session; onSignOut: () => void }) {
   // The projects as the workspace holds them: the service's when connected,
@@ -47,7 +47,7 @@ export default function EmployeeView({ session, onSignOut }: { session: Session;
     [scope, setScope] = useState<"mine" | "all">("mine"),
     // h84: the section the sidebar shows.
     [section, setSection] = useState<"projects" | "timeline" | "dependencies" | "timeoff">("projects"),
-    requests = useRequests();
+    requests = useRequests(session.userId);
   const p = projects.find((x: any) => x.id === projectId) || projects[0] || null;
 
   const profile = (
@@ -268,18 +268,25 @@ function Dependencies({ p, team, scope, setScope }: any) {
  * becomes time off on the employee's schedule (timeoff.ts).
  */
 function TimeOffCard({ session, team }: any) {
-  const mine = useRequests().filter((r) => r.personId === session.userId),
+  const mine = useRequests(session.userId).filter((r) => r.personId === session.userId),
     [from, setFrom] = useState(""),
     [to, setTo] = useState(""),
     [reason, setReason] = useState("PTO"),
     [note, setNote] = useState("");
-  const send = (e: React.FormEvent) => {
+  const send = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!from || !to || to < from) {
       toast.error("Choose a start and an end on or after it.");
       return;
     }
-    addRequest({ personId: session.userId, personName: session.name, teamId: team.id, from, to, reason, share: 0, note: note.trim() });
+    // Connected, the request goes to the service (timeoff.ts sendRequest); it can be
+    // refused, for example when it overlaps a request still waiting.
+    try {
+      await sendRequest({ personId: session.userId, personName: session.name, teamId: team.id, from, to, reason, share: 0, note: note.trim() });
+    } catch (err: any) {
+      toast.error(err?.message || "The request could not be sent");
+      return;
+    }
     toast.success(`Request sent to ${team.manager}`);
     setFrom("");
     setTo("");

@@ -36,6 +36,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Head, Icon, Person, TeamIcon } from "../App";
 import TimelineBoard from "../TimelineBoard";
+import { DepsReport } from "../DepsReport";
 import * as M from "../model";
 import { ProfileCard, RoleNav, RoleTopBar, Segmented } from "./kit";
 import { Session } from "./session";
@@ -46,6 +47,7 @@ import {
   recordAvailability,
   removeAvailability,
   setRequestState,
+  decideRequest,
   useRequests,
   useScheduleVersion,
 } from "../timeoff";
@@ -110,7 +112,7 @@ export default function TeamManagerView({ session, onSignOut }: { session: Sessi
     teamName = (id: string): string => String(M.team(id)?.name || id);
   const team: any = M.team(teamId),
     people = (team?.members || []).filter((m: any) => !m.is_unit),
-    requests = useRequests().filter((r) => teamIds.includes(r.teamId)),
+    requests = useRequests(session.userId).filter((r) => teamIds.includes(r.teamId)),
     pending = requests.filter((r) => r.state === "PENDING"),
     decided = requests.filter((r) => r.state !== "PENDING"),
     // Staffing requests from the program manager's Assistant tab for this
@@ -122,27 +124,37 @@ export default function TeamManagerView({ session, onSignOut }: { session: Sessi
     [editing, setEditing] = useState<any>(null),
     [moving, setMoving] = useState<any>(null),
     // h84: the section the sidebar shows (requests first: what waits on them).
-    [section, setSection] = useState<"requests" | "people" | "timeline">("requests"),
+    [section, setSection] = useState<"requests" | "people" | "timeline" | "dependencies">("requests"),
     [timelineId, setTimelineId] = useState<string>(""),
     // "Platform · " before a request when this manager runs more than one team.
     teamTag = (id: string) => (many ? `${teamName(id)} · ` : "");
 
+  // Connected, the service decides and records the time off itself (timeoff.ts
+  // decideRequest, services/timeoff.py); offline, the browser records it.
   const approve = async (r: TimeOffRequest) => {
     const person = (M.team(r.teamId)?.members || []).find((m: any) => m.id === r.personId) || {
       id: r.personId,
       name: r.personName,
     };
     try {
-      await recordAvailability(person, r, session.userId);
-      setRequestState(r.id, "APPROVED", session.name);
+      if (M.LIVE) await decideRequest(r.id, "APPROVED", session.userId);
+      else {
+        await recordAvailability(person, r, session.userId);
+        setRequestState(r.id, "APPROVED", session.name);
+      }
       toast.success(`Approved: ${r.personName}, ${word(r.reason)} ${range(r.from, r.to)}`);
     } catch (e: any) {
       toast.error(e?.message || "The time off could not be recorded");
     }
   };
-  const deny = (r: TimeOffRequest) => {
-    setRequestState(r.id, "DENIED", session.name);
-    toast.success(`Denied: ${r.personName}, ${word(r.reason)} ${range(r.from, r.to)}`);
+  const deny = async (r: TimeOffRequest) => {
+    try {
+      if (M.LIVE) await decideRequest(r.id, "DENIED", session.userId);
+      else setRequestState(r.id, "DENIED", session.name);
+      toast.success(`Denied: ${r.personName}, ${word(r.reason)} ${range(r.from, r.to)}`);
+    } catch (e: any) {
+      toast.error(e?.message || "The request could not be denied");
+    }
   };
 
   const profile = (
@@ -163,7 +175,7 @@ export default function TeamManagerView({ session, onSignOut }: { session: Sessi
   const waitingIn = (id: string) =>
       pending.filter((r) => r.teamId === id).length + staffingOpen.filter((r) => r.teamId === id).length,
     teamProjects = state.projects.filter((pr: any) => pr.teamIds.includes(teamId)),
-    sectionTitle = { requests: "Requests", people: "People", timeline: "Timeline" }[section];
+    sectionTitle = { requests: "Requests", people: "People", timeline: "Timeline", dependencies: "Dependencies" }[section];
 
   return (
     <div className="rv-page">
@@ -176,6 +188,10 @@ export default function TeamManagerView({ session, onSignOut }: { session: Sessi
             { id: "requests", label: "Requests", icon: "Inbox", count: pending.length + staffingOpen.length },
             { id: "people", label: "People", icon: "UsersRound" },
             { id: "timeline", label: "Timeline", icon: "CalendarDays" },
+            // h89 (round 14; W13 sponsor review: a newly assigned team manager
+            // "can see timelines and dependencies"): what the team's work is
+            // needed by and what it waits for, on each project the team is in.
+            { id: "dependencies", label: "Dependencies", icon: "Network" },
           ]}
           groups={
             many
@@ -466,6 +482,34 @@ export default function TeamManagerView({ session, onSignOut }: { session: Sessi
             ) : (
               <Card className="empty-state">
                 <Icon name="Layers" size={30} />
+                <h3>No current projects</h3>
+                <p>{team?.name || "This team"} is not part of any project right now.</p>
+              </Card>
+            )}
+          </div>
+        )}
+        {section === "dependencies" && (
+          <div className="rv-section">
+            {teamProjects.length ? (
+              <>
+                {teamProjects.length > 1 && (
+                  <Segmented
+                    value={(teamProjects.find((pr: any) => pr.id === timelineId) || teamProjects[0]).id}
+                    onChange={setTimelineId}
+                    label="Project"
+                    options={teamProjects.map((pr: any) => [pr.id, pr.name])}
+                  />
+                )}
+                {(() => {
+                  const pr = teamProjects.find((x: any) => x.id === timelineId) || teamProjects[0];
+                  return (
+                    <DepsReport key={pr.id + teamId} p={pr} me={null} update={() => {}} initialTeam={teamId} readOnly />
+                  );
+                })()}
+              </>
+            ) : (
+              <Card className="empty-state">
+                <Icon name="Network" size={30} />
                 <h3>No current projects</h3>
                 <p>{team?.name || "This team"} is not part of any project right now.</p>
               </Card>

@@ -19,6 +19,7 @@ in the synthetic demo (a persona switcher, not authentication; golden rules D06,
 | [decisions](#decisions) | 2 |
 | [notifications](#notifications) | 3 |
 | [intake](#intake) | 6 |
+| [time off](#time off) | 3 |
 | [admin](#admin) | 6 |
 | [assistant](#assistant) | 2 |
 
@@ -285,6 +286,29 @@ h53: check (apply false) or create (apply true) the teams in a file, all or noth
 
 - Calls `services/intake.py` `create_project`: Create a project with its structure. `payload` keys: name, short_name, subtitle, description, kind, start, target, team_ids, phases, milestones, deliverables, dependencies, request_plans. Structure items refer to each other by a local `key`; the server issues the IDs.
 - Body `ProjectIn`: `name` (string, required); `short_name` (string (optional)); `subtitle` (string (optional)); `description` (string (optional)); `kind` (string); `start` (date, required); `target` (date, required); `team_ids` (list of string, required); `phases` (list of object); `milestones` (list of object); `deliverables` (list of object); `dependencies` (list of object); `request_plans` (boolean); `plan_note` (string (optional))
+
+## time off
+
+### `GET /api/time-off`
+
+The requests the acting person may see: all (program manager), their teams' (team manager), or their own.
+
+- Calls `services/timeoff.py` `visible`: The requests this person may see, newest first.
+
+### `POST /api/time-off`
+
+Send a request for time away: for yourself (an engineer may, without a login), or as their team manager.
+
+- Calls `services/timeoff.py` `create`: Send a request for time away. Returns the request as the screens read it.
+- Body `TimeOffIn`: `person_id` (string, required); `from_date` (date, required); `to_date` (date, required); `reason` (PTO · LEAVE · TRAINING · OTHER, required); `fraction` (number); `note` (string (optional))
+
+### `POST /api/time-off/{request_id}/decide`
+
+Approve or deny a waiting request (the person's team manager). Approving records the time off.
+
+- Calls `services/timeoff.py` `decide`: Approve or deny a waiting request (the person's own team manager only). Approving records the time off (intake.add_availability) in the same transaction.
+- Parameters: `request_id` (path, string, required)
+- Body `TimeOffDecisionIn`: `decision` (APPROVED · DENIED, required)
 
 ## admin
 

@@ -8,18 +8,20 @@
  * program manager's screens read (Workload, the person sheet, People &
  * capacity), so an approval shows up there.
  *
- * Requests are a proof of concept: they are kept in this browser
- * (localStorage, shared by every view in it) in both builds, because the
- * service has no request table yet. The availability an approval writes is a
- * real record: connected, it goes to the service (POST /people/{id}/
- * availability, as the team manager, who is the only one allowed to write a
- * team member's availability), which also flags hours that now clash and
- * notifies the affected projects; offline, it goes into the saved app state
+ * 1 Dec 2026 (Aryan: "yes, server-side"): connected, requests are a table of
+ * the service (backend/app/services/timeoff.py). The engineer sends one for
+ * themselves (POST /time-off, the persona header naming them, D05); the team
+ * manager sees their teams' requests (GET /time-off) and decides one (POST
+ * /time-off/{id}/decide), and the service records the time off on approval
+ * (intake.add_availability), so the forecast, the alerts and every screen move
+ * at once, on any computer. A demo can start with a request waiting (seeds/
+ * time_off_requests.json). Offline (the design build), requests stay in this
+ * browser (localStorage) and an approval goes into the saved app state
  * (state.availability), which model.js applyEntered lays over the roster.
  */
 import { useEffect, useState } from "react";
 import * as M from "./model";
-import { post } from "./api/client";
+import { api, currentActor, post } from "./api/client";
 import { loadWorkspace } from "./api/live";
 
 export type RequestState = "PENDING" | "APPROVED" | "DENIED";
@@ -92,19 +94,79 @@ export function setRequestState(id: string, state: RequestState, by: string) {
   );
 }
 
-/** The requests, re-read whenever any view in this browser changes them. */
-export function useRequests(): TimeOffRequest[] {
-  const [list, setList] = useState<TimeOffRequest[]>(listRequests);
+/* ---------------- connected: the service's requests ---------------- */
+
+// The service's request (services/timeoff.py _view) in the shape the screens read.
+// The screens name a team by the app's own id (model.js, "experience"), the service by
+// its record id ("TM-07"); the person's team in the app is the one that lists them.
+const appTeamOf = (personId: string, fallback: string) =>
+  String((M.teams as any[]).find((t) => (t.members || []).some((m: any) => m.id === personId))?.id || fallback);
+const fromServer = (r: any): TimeOffRequest => ({
+  id: r.request_id,
+  personId: r.person_id,
+  personName: r.person_name,
+  teamId: appTeamOf(r.person_id, r.team_id),
+  from: r.from_date,
+  to: r.to_date,
+  reason: r.reason,
+  share: Math.round((r.fraction || 0) * 100),
+  note: r.note || "",
+  at: r.requested_at,
+  state: r.state,
+  decidedBy: r.decided_by || undefined,
+  decidedAt: r.decided_at || undefined,
+});
+
+/** The requests `viewer` may see (connected), newest first. The viewer is named in the
+ * persona header: an engineer reads their own, a team manager their teams'. */
+async function fetchRequests(viewer: string): Promise<TimeOffRequest[]> {
+  const rows = await api("GET", "/time-off", undefined, { "X-Ripple-Actor": viewer });
+  return (rows || []).map(fromServer);
+}
+
+/** Connected: an engineer sends a request for themselves. Offline: kept in this browser. */
+export async function sendRequest(r: Omit<TimeOffRequest, "id" | "at" | "state">) {
+  if (!M.LIVE) return addRequest(r);
+  await api(
+    "POST",
+    "/time-off",
+    { person_id: r.personId, from_date: r.from, to_date: r.to, reason: r.reason, fraction: (r.share || 0) / 100, note: r.note || null },
+    { "X-Ripple-Actor": r.personId },
+  );
+  notify();
+}
+
+/** Connected: the team manager approves or denies; approving records the time off on the
+ * service, so the workspace is reloaded for the manager. Returns the service's answer. */
+export async function decideRequest(id: string, decision: "APPROVED" | "DENIED", actorId: string) {
+  const out = await post(`/time-off/${id}/decide`, { decision });
+  if (decision === "APPROVED") await loadWorkspace(actorId);
+  notify();
+  return out;
+}
+
+/** The requests, re-read whenever any view in this browser changes them. Connected, they
+ * come from the service as `viewer` (default: the persona of the loaded workspace). */
+export function useRequests(viewer?: string): TimeOffRequest[] {
+  const [list, setList] = useState<TimeOffRequest[]>(M.LIVE ? [] : listRequests);
   useEffect(() => {
-    const f = () => setList(listRequests());
+    let alive = true;
+    const f = () => {
+      if (!M.LIVE) return setList(listRequests());
+      fetchRequests(viewer || currentActor())
+        .then((rows) => alive && setList(rows))
+        .catch(() => alive && setList([]));
+    };
+    f();
     const onStorage = (e: StorageEvent) => e.key === KEY && f();
     listeners.add(f);
     window.addEventListener("storage", onStorage);
     return () => {
+      alive = false;
       listeners.delete(f);
       window.removeEventListener("storage", onStorage);
     };
-  }, []);
+  }, [viewer]);
   return list;
 }
 

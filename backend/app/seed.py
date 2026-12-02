@@ -106,6 +106,7 @@ class Sources:
     overlay: dict
     reference: dict
     project_b: dict
+    time_off: dict
     legacy_map: list
     hashes: dict
 
@@ -115,10 +116,12 @@ def load_sources() -> Sources:
     seeds = config.SEEDS_DIR
     legacy = pkg_path.parent / "mappings" / "legacy_team_map.csv"
     paths = {"package": pkg_path, "overlay": seeds / "display_overlay.json",
-             "reference": seeds / "backend_reference.json", "project_b": seeds / "project_b.json"}
+             "reference": seeds / "backend_reference.json", "project_b": seeds / "project_b.json",
+             "time_off": seeds / "time_off_requests.json"}
     return Sources(
         package=json.loads(pkg_path.read_text()), overlay=json.loads(paths["overlay"].read_text()),
         reference=json.loads(paths["reference"].read_text()), project_b=json.loads(paths["project_b"].read_text()),
+        time_off=json.loads(paths["time_off"].read_text()),
         legacy_map=list(csv.DictReader(legacy.open())) if legacy.exists() else [],
         hashes={k: sha256(v) for k, v in paths.items()})
 
@@ -595,10 +598,24 @@ class Seeder:
             "RC": (m.RateCard, m.RateCard.rate_card_id), "SCN": (m.Scenario, m.Scenario.scenario_id),
             "LOG": (m.ChangeLog, m.ChangeLog.log_id), "PSK": (m.PersonSkill, m.PersonSkill.person_skill_id),
             "ASG": (m.Assignment, m.Assignment.assignment_id),     # 20 Nov 2026: plans.derive_work writes them
+            "TOR": (m.TimeOffRequest, m.TimeOffRequest.request_id),   # 1 Dec 2026: services/timeoff.py
         }
         for name, (model, col) in series.items():
             ids = [x for x in self.s.scalars(select(col)) if x and x.startswith(name + "-")]
             audit.seed_counter(self.s, name, ids)
+
+    # 13b ---------------------------------------------------------------------
+    def time_off_requests(self):
+        """seeds/time_off_requests.json: the requests waiting when the demo starts
+        (1 Dec 2026, W13 sponsor review). Each person must exist; the team is theirs."""
+        for r in self.src.time_off.get("rows", []):
+            p = self.s.get(m.Person, r["person_id"])
+            if p is None:
+                raise ValueError(f"seeds/time_off_requests.json: no person {r['person_id']}")
+            self.s.add(m.TimeOffRequest(request_id=r["request_id"], person_id=p.person_id, team_id=p.team_id,
+                                        from_date=D(r["from_date"]), to_date=D(r["to_date"]), reason=r["reason"],
+                                        fraction=float(r.get("fraction", 0)), note=r.get("note"),
+                                        state=r.get("state", "PENDING"), requested_at=T(r["requested_at"])))
 
     # 14 ----------------------------------------------------------------------
     def report(self, derived_rows) -> dict:
@@ -685,6 +702,8 @@ def seed(session: Session, src: Sources | None = None) -> dict:
     rows = sd.derived_allocations()
     session.flush()
     sd.project_b()
+    session.flush()
+    sd.time_off_requests()
     session.flush()
     sd.settings_and_counters(snapshot_at)
     session.flush()

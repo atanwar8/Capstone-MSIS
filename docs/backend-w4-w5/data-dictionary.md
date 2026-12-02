@@ -405,7 +405,7 @@ A period when a person works less than their base capacity. The fraction is rela
 | reason | VARCHAR(30) |  | yes |  |
 | description | TEXT |  | no |  |
 
-Constraints: `ck_availability_dates` (to_date >= from_date); `ck_availability_fraction` (fraction >= 0 AND fraction <= 1)
+Constraints: `ck_availability_fraction` (fraction >= 0 AND fraction <= 1); `ck_availability_dates` (to_date >= from_date)
 
 ## constraints
 
@@ -635,6 +635,28 @@ A role held by a person in a scope, for a period (ERD ROLE_ASSIGNMENT). Scope re
 | milestone_id | VARCHAR(20) |  | no | milestones.milestone_id |
 | from_date | DATE |  | yes |  |
 | to_date | DATE |  | no |  |
+
+## time_off_requests
+
+A person's request for time away, waiting for their team manager (1 Dec 2026, Aryan: requests move from each browser to the service, so a request made on one computer reaches the manager on another, and a demo can start with one waiting). An engineer has no login (D05) but may send a request for themselves only; only the person's own team manager decides it (D06). Approving writes the AVAILABILITY row through intake.add_availability, the same record the screens and the forecast read (services/absence.py), and links it here.
+
+| Column | Type | Key | Required | References |
+|---|---|---|---|---|
+| request_id | VARCHAR(20) | PK | yes |  |
+| person_id | VARCHAR(20) |  | yes | persons.person_id |
+| team_id | VARCHAR(10) |  | no | teams.team_id |
+| from_date | DATE |  | yes |  |
+| to_date | DATE |  | yes |  |
+| reason | VARCHAR(30) |  | yes |  |
+| fraction | FLOAT |  | yes |  |
+| note | TEXT |  | no |  |
+| state | VARCHAR(20) |  | yes |  |
+| requested_at | DATETIME |  | yes |  |
+| decided_by | VARCHAR(20) |  | no |  |
+| decided_at | DATETIME |  | no |  |
+| availability_id | VARCHAR(20) |  | no | availability.availability_id |
+
+Constraints: `ck_time_off_state` (state IN ('PENDING', 'APPROVED', 'DENIED')); `ck_time_off_fraction` (fraction >= 0 AND fraction <= 1); `ck_time_off_dates` (to_date >= from_date)
 
 ## approvals
 

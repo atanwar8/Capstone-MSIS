@@ -19,6 +19,7 @@
  *   main text (--g-ee) light: #262626 on #ffffff = 15.1:1
  *   --t-4fcb96 light on white: #227d56 on #ffffff = 5.1:1
  *   --t-56cf9b light on white: #217f57 on #ffffff = 5.0:1
+ *   --t-5b9cff light on white: #0065fe on #ffffff = 4.9:1
  *   --t-72d8b0 light on white: #207d58 on #ffffff = 5.1:1
  *   --t-b9aeff light on white: #6a52ff on #ffffff = 4.9:1
  *   --t-e8ad42 light on white: #97660f on #ffffff = 5.0:1
@@ -157,6 +158,7 @@
   --g-ff-1a: #ffffff1a;
   --t-4fcb96: #4fcb96;
   --t-56cf9b: #56cf9b;
+  --t-5b9cff: #5b9cff;
   --t-72d8b0: #72d8b0;
   --t-b9aeff: #b9aeff;
   --t-e8ad42: #e8ad42;
@@ -322,6 +324,7 @@
   --g-ff-1a: #1d1d1d1a;
   --t-4fcb96: #227d56;
   --t-56cf9b: #217f57;
+  --t-5b9cff: #0065fe;
   --t-72d8b0: #207d58;
   --t-b9aeff: #6a52ff;
   --t-e8ad42: #97660f;

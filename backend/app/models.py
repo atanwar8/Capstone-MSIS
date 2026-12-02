@@ -234,6 +234,33 @@ class Availability(Base):
                       CheckConstraint("to_date >= from_date", name="ck_availability_dates"))
 
 
+class TimeOffRequest(Base):
+    """A person's request for time away, waiting for their team manager (1 Dec 2026,
+    Aryan: requests move from each browser to the service, so a request made on one
+    computer reaches the manager on another, and a demo can start with one waiting).
+    An engineer has no login (D05) but may send a request for themselves only; only
+    the person's own team manager decides it (D06). Approving writes the AVAILABILITY
+    row through intake.add_availability, the same record the screens and the forecast
+    read (services/absence.py), and links it here."""
+    __tablename__ = "time_off_requests"
+    request_id: Mapped[str] = mapped_column(String(20), primary_key=True)
+    person_id: Mapped[str] = mapped_column(ForeignKey("persons.person_id"), index=True)
+    team_id: Mapped[Optional[str]] = mapped_column(ForeignKey("teams.team_id"), index=True)   # the person's team when asked
+    from_date: Mapped[dt.date] = mapped_column(Date)
+    to_date: Mapped[dt.date] = mapped_column(Date)
+    reason: Mapped[str] = mapped_column(String(30))           # PTO, LEAVE, TRAINING, OTHER
+    fraction: Mapped[float] = mapped_column(Float, default=0.0)   # share of the week still available (0 = away)
+    note: Mapped[Optional[str]] = mapped_column(Text)
+    state: Mapped[str] = mapped_column(String(20), default="PENDING")   # PENDING, APPROVED, DENIED
+    requested_at: Mapped[dt.datetime] = mapped_column(DateTime)
+    decided_by: Mapped[Optional[str]] = mapped_column(String(20))       # the deciding manager's user ID
+    decided_at: Mapped[Optional[dt.datetime]] = mapped_column(DateTime)
+    availability_id: Mapped[Optional[str]] = mapped_column(ForeignKey("availability.availability_id"))
+    __table_args__ = (CheckConstraint("fraction >= 0 AND fraction <= 1", name="ck_time_off_fraction"),
+                      CheckConstraint("to_date >= from_date", name="ck_time_off_dates"),
+                      CheckConstraint("state IN ('PENDING', 'APPROVED', 'DENIED')", name="ck_time_off_state"))
+
+
 class RateCard(Base):
     """Synthetic hourly rate per level, versioned by effective dates (D03). Only
     privileged roles read or change it; team managers never see pay values."""

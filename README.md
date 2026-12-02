@@ -310,11 +310,12 @@ Approved 28 September 2026 ([`docs/backend-w4-w5/decisions.md`](docs/backend-w4-
 
 | Suite | Command | Result |
 |---|---|---|
-| Backend: rules, API, assistant, deployment, documentation | `cd backend && python -m pytest -q` | **353 tests** (129 + 186 demo + 16 absence + 22 staffing tests): SQLite 352 passed, 1 skipped (Postgres-only); the reset tests also pass on Supabase Postgres |
+| Backend: rules, API, assistant, deployment, documentation | `cd backend && python -m pytest -q` | **361 tests** (129 + 186 demo + 16 absence + 22 staffing + 8 time-off tests): SQLite 360 passed, 1 skipped (Postgres-only); the reset tests also pass on Supabase Postgres |
 | Frontend: scheduling, allocation, rights, search, CSV, phases, layout, demo combinations | `cd ripple-ui && npm test` | **516 checks** (406 for the demo: 71 builder combinations) |
 | Type check and build | `npx tsc --noEmit && npm run build` | clean, built |
 | Data package | `python3 verification/verify_baseline.py`, `verify_semantics.py` | 66/0/0/3 and 67/0/2/1 (PASS/FAIL/WARN/INFO) |
-| The demo in a real browser | `node ../docs/ui-review/tools/rehearse-ripple.mjs --base …` (move someone between projects, then PTO during the launch) | 26 of 26: the What-if, the move, the refresh 17 days late with its reason, the Assistant's request approved, back on Feb 26; Lena's PTO, the launch 14 days late, cover approved, back on Jan 8 |
+| The final demo in a real browser | `node ../docs/ui-review/tools/rehearse-w13.mjs --base …` (the team manager approves a waiting PTO; the program manager sees the ripple and gets cover) | 20 of 20: C4 won't fit, C-19 needed by C-25.5, Anika's PTO approved, the launch 10 days late (Jan 18), the What-if with 80 h cover holds Jan 8, Yusuf Kaya requested and approved, back on Jan 8 |
+| More demo scenarios in a real browser | `node ../docs/ui-review/tools/rehearse-ripple.mjs --base …` (move someone between projects, then PTO during the launch) | 26 of 26: the What-if, the move, the refresh 17 days late with its reason, the Assistant's request approved, back on Feb 26; Lena's PTO, the launch 14 days late, cover approved, back on Jan 8 |
 | Someone on leave (earlier demo) | `node ../docs/ui-review/tools/rehearse-away.mjs --base …` (someone goes on leave) | 17 of 17: the What-if, the leave approved, go-live 8 Jan → 17 Mar, one cover request for all 4 weeks, back to 8 Jan |
 | The retired PHP demo | `node ../docs/ui-review/tools/rehearse-demo.mjs --base …` | 15 of 15 |
 
@@ -375,7 +376,7 @@ Capstone-MSIS/
 ├── backend/                       FastAPI + SQLAlchemy + Alembic: every rule, right and write
 │   ├── app/                       api/ (routes, schemas) · services/ (one module per golden rule) · seed · cli
 │   ├── migrations/ · seeds/       the schema; overlays loaded with the data package
-│   └── tests/                     353 tests (SQLite, and Postgres on request); fixtures/ for the demo
+│   └── tests/                     361 tests (SQLite, and Postgres on request); fixtures/ for the demo
 ├── ripple-ui/                     React app: src/ (screens, roles/, api/), tests/, tools/
 ├── ripple-data-foundation-v0.3/   the synthetic data package (fourteen teams), model docs, verifiers
 ├── ripple-data-foundation-v0.2/   the ten-team package of 11 Sep (history, never edited)

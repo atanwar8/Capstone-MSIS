@@ -342,3 +342,15 @@ Built on `codex/ripple-clarity` from `codex/ui-polish` (`eb4e453`), one commit p
 | Assistant: Work left by a move | A card above Over 1 FTE: the person moved, the hours waiting on which deliverable, the people who could take them and **Request person**; the team manager's card says "who moved to Product launch". | **accepted** ("why don't you request X person for X hours") | this commit |
 | One sign-in row per manager | A manager of two teams is one row naming both ("Rahul Menon · Search and Merchandising"), not two rows with the same name; team rows say "Rahul Menon (also manages Merchandising)". | wording fix ("there are two Rahul Menons") | this commit |
 | Progress of delivered work | A delivered deliverable counts 100 % even without a check-in, so a tile never reads "0 %" beside "1 of 10 complete". | wording fix | this commit |
+
+### Round 14 — a cleaner dashboard for the final demo (1 Dec 2026; product owner: Aryan)
+
+Built on `codex/w13-demo` from `main` (`b7b4cc9`), one branch and commit per item; record and A/B screenshots in `rounds/r14/README.md`. Board UI's data table was the table reference; it was not installed (React Aria and TanStack Table beside Radix would be two component systems), the patterns were rebuilt from Ripple's primitives and theme tokens. The lifecycle colours (In progress blue `--t-5b9cff`, Done green `--t-4fcb96`) are new and sit beside the frozen status colours, which are unchanged.
+
+| Item | Change | Pick | Commit |
+|---|---|---|---|
+| refactor | The Dependencies report moves from App.tsx into `DepsReport.tsx`, unchanged | no visible change | `fb04284` |
+| h86 | Dependencies reads like the planning tool's report: one line per link, team icon, code and name; scheduled dates with a red `+Nd` chip; outlined stage lozenges To do / In progress / Done; the "needed by" link red when it makes the dependent start late; an Alert pill naming the cause (Blocked, Lena Fischer away, Waits for C-05, At risk); "Review handoff" as an alert; no subtitle | **accepted** (Aryan, 1 Dec) | `3319bf0` |
+| h87 | A phase forecast past its window grows its timeline card to the forecast end, striped, with an amber outline (red when blocked) and "Won't fit · forecast Dec 9 (+5d)"; the board reads the service's computed forecast | **accepted** (Aryan, 1 Dec) | `5b2cf23` |
+| h88 | One thing per line: Team progress second lines, the timeline how-to line, "10 phases", the checkpoints subtitle, "None flagged" and the repeated forecast line moved to tooltips or removed | **rejected** (Aryan, 1 Dec); branch `ab/r14-h88` kept | — |
+| h89 | The team manager gets Dependencies after Timeline, opened on their own team, read-only for handoffs | **accepted** (Aryan, 1 Dec: "yes, but it should look similar to the Jira one; standardization is key"): it is the same `DepsReport` as the program manager's, so it carries h86's look | `26c1251` |

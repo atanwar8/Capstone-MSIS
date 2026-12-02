@@ -50,6 +50,8 @@ One rule decides every people change (19 Nov 2026, decided by Aryan; `backend/ap
 | T12 | A team reports a new forecast after the absence | Their report wins | Card | `test_absence::test_a_forecast_reported_after_the_absence_wins` |
 | T13 | Every person with open work, any absence, any cover | Never earlier than without it; more cover never later; full cover restores; outside their work nothing | — | `test_absence::test_any_absence_obeys_the_rules_for_every_person` (32 people x 4 windows x 2 shares x 5 cover levels) |
 | T14 | Only the person's own manager records their time off | Other managers refused, for all 14 teams | Error message | `test_demo::test_each_team_manager_records_time_away_for_their_people`, `test_another_teams_manager_cannot` |
+| T15 | **A time-off request waiting** (1 Dec 2026): an engineer asks, their manager approves | Approving records the time off, so it ripples as T1: Anika Rao's PTO Dec 7 – 18 moves go-live Jan 8 → Jan 18 | Team page Requests; alert; card | `test_timeoff::test_approving_records_the_time_off_and_moves_go_live` |
+| T16 | A request denied, decided twice, sent for someone else, overlapping, or seen by the wrong person | Denied records nothing; a second decision 409; only the person (or their manager) sends; only their own manager decides; others see only their own | Error message | `test_timeoff::test_denying_records_nothing`, `test_only_the_persons_own_manager_decides_once`, `test_an_engineer_asks_for_themselves_only`, `test_bad_and_overlapping_requests_are_refused`, `test_who_sees_which_requests` |
 
 ## 3. Cover
 

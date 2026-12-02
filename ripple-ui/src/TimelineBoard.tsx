@@ -14,6 +14,8 @@ const BASE = 20,
   latest = (list) => list.reduce((m, d) => (d > m ? d : m)),
   earliest = (list) => list.reduce((m, d) => (d < m ? d : m)),
   utc = (d) => new Date(d + "T12:00:00Z");
+// A deliverable's forecast end: computed, else reported, else planned.
+const fcOf = (c) => c.forecast?.end || c.latest_update?.forecast || c.planned_end;
 // One card per phase: its planned window plus rolled-up delivery facts.
 function chunksOf(p) {
   return [...p.data.phases]
@@ -35,9 +37,14 @@ function chunksOf(p) {
         name: ph.name,
         start: ph.planned_start,
         end: ph.planned_end,
+        // h87 (A/B round 14): the phase ends when its last deliverable is
+        // forecast to end. The service's computed forecast (services/schedule.py:
+        // absences, moves and dependencies included) comes first, then the
+        // team's reported forecast, then the plan, the order deps.ts uses, so a
+        // person away or moved off grows the card the moment it is recorded.
         forecast: latest([
           ph.planned_end,
-          ...items.map((c) => c.latest_update?.forecast || c.planned_end),
+          ...items.map(fcOf),
         ]),
         items,
         done: items.filter(M.done).length,
@@ -68,7 +75,7 @@ function pack(list, first) {
       !(lanes[l] || []).some(([a, b]) => s <= b + 1 && e >= a - 1),
     place = (c, want) => {
       const s = num(c.start),
-        e = num(c.end);
+        e = num(c.vend || c.end);
       let l = want;
       while (!free(l, s, e)) l++;
       (lanes[l] = lanes[l] || []).push([s, e]);
@@ -111,7 +118,7 @@ function PhaseLanes({ phase, p, open }: any) {
       c,
       team: M.team(c.owner_team_id),
       level: M.status(c, p.data).level,
-      fc: c.latest_update?.forecast || c.planned_end,
+      fc: fcOf(c),
     })),
     t0 = M.addDays(
       earliest([phase.start, ...items.map((x) => x.c.planned_start)]),
@@ -222,9 +229,14 @@ export default function TimelineBoard({
       ...edits[c.id],
       edited: !!edits[c.id],
     })),
-    chunks = committed.map((c) => (drag?.id === c.id ? { ...c, ...drag } : c)),
+    // h87: a phase forecast to end after its planned window is drawn to its
+    // forecast end (vend), so the card itself grows; packing and the board's
+    // span use the grown card.
+    chunks = committed
+      .map((c) => (drag?.id === c.id ? { ...c, ...drag } : c))
+      .map((c) => ({ ...c, vend: c.forecast > c.end && c.status !== "done" ? c.forecast : c.end })),
     t0 = M.addDays(earliest([p.start, ...committed.map((c) => c.start)]), -PAD),
-    t1 = M.addDays(latest([p.target, ...committed.map((c) => c.end)]), PAD),
+    t1 = M.addDays(latest([p.target, ...chunks.map((c) => c.vend)]), PAD),
     total = M.days(t0, t1) + 1,
     x = (d) => M.days(t0, d) * px,
     packed = pack(chunks, drag?.id),
@@ -465,18 +477,23 @@ export default function TimelineBoard({
               <span>Target · {M.fmt(p.target)}</span>
             </div>
             {chunks.map((c) => {
-              const w = Math.max(24, (M.days(c.start, c.end) + 1) * px - 4),
+              const late = c.forecast > c.end && c.status !== "done",
+                // The planned window, and the card's full width to its forecast end.
+                wPlan = Math.max(24, (M.days(c.start, c.end) + 1) * px - 4),
+                w = late ? Math.max(24, (M.days(c.start, c.vend) + 1) * px - 4) : wPlan,
                 left = x(c.start) + 2,
                 // Keep the title in view when the card starts off-screen.
                 shift = clamp(scrollX - left, 0, Math.max(0, w - 200)),
-                late = c.forecast > c.end && c.status !== "done";
+                // Red when the phase is blocked, amber otherwise: the frozen status colours.
+                tone = late ? (c.status === "blocked" ? "red" : "amber") : "",
+                over = late ? M.days(c.end, c.forecast) : 0;
               return (
                 <div
                   key={c.id}
                   data-phase={c.id}
                   role="button"
                   tabIndex={0}
-                  aria-label={`${c.label} ${c.name}, ${M.fmt(c.start)} to ${M.fmt(c.end)}.${readOnly ? " Enter shows its teams." : " Arrow keys move it a day; Shift changes its length."}`}
+                  aria-label={`${c.label} ${c.name}, ${M.fmt(c.start)} to ${M.fmt(c.end)}.${late ? ` Won't fit: forecast ${M.fmt(c.forecast)}, ${over} days late.` : ""}${readOnly ? " Enter shows its teams." : " Arrow keys move it a day; Shift changes its length."}`}
                   className={[
                     "tl-card",
                     selected?.id === c.id ? "selected" : "",
@@ -484,6 +501,7 @@ export default function TimelineBoard({
                     drag?.id === c.id ? "dragging" : "",
                     w < 190 ? "compact" : "",
                     w < 90 ? "tiny" : "",
+                    late ? "overrun " + tone : "",
                   ].join(" ")}
                   style={
                     {
@@ -496,6 +514,8 @@ export default function TimelineBoard({
                   onPointerDown={(e) => grab(e, c, "move")}
                   onKeyDown={(e) => onKey(e, c)}
                 >
+                  {/* h87: the days past the planned end, striped in the warning colour. */}
+                  {late && <span className="tl-overrun" style={{ width: w - wPlan + 4 }} aria-hidden="true" />}
                   {!readOnly && (
                     <>
                       <span
@@ -530,8 +550,8 @@ export default function TimelineBoard({
                         {c.teams}
                       </span>
                       {late && (
-                        <span className="late">
-                          Forecast {M.fmt(c.forecast)}
+                        <span className={"late " + tone}>
+                          Won't fit · forecast {M.fmt(c.forecast)} (+{over}d)
                         </span>
                       )}
                       {c.edited && <span className="tl-edited">Adjusted</span>}

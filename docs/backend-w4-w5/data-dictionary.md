@@ -389,7 +389,7 @@ A person's hours per week against a project, for a dated interval (18 Sep, 36:16
 | note | TEXT |  | no |  |
 | revision | INTEGER |  | yes |  |
 
-Constraints: `ck_allocation_hours` (hours_per_week >= 0); `ck_allocation_dates` (to_date >= from_date)
+Constraints: `ck_allocation_dates` (to_date >= from_date); `ck_allocation_hours` (hours_per_week >= 0)
 
 ## availability
 
@@ -405,7 +405,7 @@ A period when a person works less than their base capacity. The fraction is rela
 | reason | VARCHAR(30) |  | yes |  |
 | description | TEXT |  | no |  |
 
-Constraints: `ck_availability_fraction` (fraction >= 0 AND fraction <= 1); `ck_availability_dates` (to_date >= from_date)
+Constraints: `ck_availability_dates` (to_date >= from_date); `ck_availability_fraction` (fraction >= 0 AND fraction <= 1)
 
 ## constraints
 
@@ -529,6 +529,32 @@ One proposed change inside a scenario: a typed target, an allowlisted field, a p
 | target_id | VARCHAR(40) |  | yes |  |
 | field | VARCHAR(40) |  | yes |  |
 | proposed_value | TEXT |  | no |  |
+
+## staffing_requests
+
+The program manager's request for a person to cover someone's work on a project, waiting for that person's team manager (1 Dec 2026, Aryan: requests move from each browser to the service, as time off did). The Assistant names the person and the weeks (ripple-ui/src/staffing.ts recommendCoverWeeks); sending it opens the person's team's resource plan on the project (plans.request_plan). Approving writes one cover allocation per week on that plan, naming whose work it covers (plans.save_allocation, covers_person_id), so the forecast comes back by the hours covered (services/absence.py).
+
+| Column | Type | Key | Required | References |
+|---|---|---|---|---|
+| request_id | VARCHAR(20) | PK | yes |  |
+| project_id | VARCHAR(20) |  | yes | projects.project_id |
+| plan_id | VARCHAR(30) |  | no | resource_plans.plan_id |
+| person_id | VARCHAR(20) |  | yes | persons.person_id |
+| team_id | VARCHAR(10) |  | no | teams.team_id |
+| covers_person_id | VARCHAR(20) |  | no | persons.person_id |
+| reason | VARCHAR(40) |  | no |  |
+| moved_to | VARCHAR(160) |  | no |  |
+| weeks | JSON |  | yes |  |
+| hours | FLOAT |  | yes |  |
+| note | TEXT |  | no |  |
+| state | VARCHAR(20) |  | yes |  |
+| requested_by | VARCHAR(20) |  | yes |  |
+| requested_at | DATETIME |  | yes |  |
+| decided_by | VARCHAR(20) |  | no |  |
+| decided_at | DATETIME |  | no |  |
+| allocation_ids | JSON |  | no |  |
+
+Constraints: `ck_staffing_hours` (hours > 0); `ck_staffing_state` (state IN ('PENDING', 'APPROVED', 'DENIED'))
 
 ## acceptance_criteria
 
@@ -656,7 +682,7 @@ A person's request for time away, waiting for their team manager (1 Dec 2026, Ar
 | decided_at | DATETIME |  | no |  |
 | availability_id | VARCHAR(20) |  | no | availability.availability_id |
 
-Constraints: `ck_time_off_state` (state IN ('PENDING', 'APPROVED', 'DENIED')); `ck_time_off_fraction` (fraction >= 0 AND fraction <= 1); `ck_time_off_dates` (to_date >= from_date)
+Constraints: `ck_time_off_dates` (to_date >= from_date); `ck_time_off_state` (state IN ('PENDING', 'APPROVED', 'DENIED')); `ck_time_off_fraction` (fraction >= 0 AND fraction <= 1)
 
 ## approvals
 

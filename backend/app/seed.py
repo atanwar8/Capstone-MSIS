@@ -599,6 +599,7 @@ class Seeder:
             "LOG": (m.ChangeLog, m.ChangeLog.log_id), "PSK": (m.PersonSkill, m.PersonSkill.person_skill_id),
             "ASG": (m.Assignment, m.Assignment.assignment_id),     # 20 Nov 2026: plans.derive_work writes them
             "TOR": (m.TimeOffRequest, m.TimeOffRequest.request_id),   # 1 Dec 2026: services/timeoff.py
+            "STF": (m.StaffingRequest, m.StaffingRequest.request_id),  # 1 Dec 2026: services/staffing_requests.py
         }
         for name, (model, col) in series.items():
             ids = [x for x in self.s.scalars(select(col)) if x and x.startswith(name + "-")]

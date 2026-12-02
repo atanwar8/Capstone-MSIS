@@ -199,6 +199,26 @@ class TimeOffDecisionIn(BaseModel):
     decision: Literal["APPROVED", "DENIED"]
 
 
+class CoverWeekIn(BaseModel):
+    """One week of cover: the window, the hours worked in it, and the weekly rate to
+    book (more than `hours` when a holiday leaves fewer working days)."""
+    from_date: dt.date
+    to_date: dt.date
+    hours: float
+    per_week: Optional[float] = None
+
+
+class StaffingRequestIn(BaseModel):
+    """The program manager's request for a person to cover work (services/staffing_requests.py)."""
+    project_id: str
+    person_id: str
+    weeks: list[CoverWeekIn]
+    covers_person_id: Optional[str] = None
+    reason: Optional[str] = None
+    moved_to: Optional[str] = None
+    note: Optional[str] = None
+
+
 class ProjectIn(BaseModel):
     name: str
     short_name: Optional[str] = None

@@ -261,6 +261,37 @@ class TimeOffRequest(Base):
                       CheckConstraint("state IN ('PENDING', 'APPROVED', 'DENIED')", name="ck_time_off_state"))
 
 
+class StaffingRequest(Base):
+    """The program manager's request for a person to cover someone's work on a
+    project, waiting for that person's team manager (1 Dec 2026, Aryan: requests
+    move from each browser to the service, as time off did). The Assistant names
+    the person and the weeks (ripple-ui/src/staffing.ts recommendCoverWeeks);
+    sending it opens the person's team's resource plan on the project
+    (plans.request_plan). Approving writes one cover allocation per week on that
+    plan, naming whose work it covers (plans.save_allocation, covers_person_id),
+    so the forecast comes back by the hours covered (services/absence.py)."""
+    __tablename__ = "staffing_requests"
+    request_id: Mapped[str] = mapped_column(String(20), primary_key=True)
+    project_id: Mapped[str] = mapped_column(ForeignKey("projects.project_id"), index=True)
+    plan_id: Mapped[Optional[str]] = mapped_column(ForeignKey("resource_plans.plan_id"))   # the plan it was sent to
+    person_id: Mapped[str] = mapped_column(ForeignKey("persons.person_id"), index=True)     # who is asked to cover
+    team_id: Mapped[Optional[str]] = mapped_column(ForeignKey("teams.team_id"), index=True)  # their team when asked
+    covers_person_id: Mapped[Optional[str]] = mapped_column(ForeignKey("persons.person_id"))  # whose work it covers
+    reason: Mapped[Optional[str]] = mapped_column(String(40))      # away, moved off, double-booked (as the Assistant said it)
+    moved_to: Mapped[Optional[str]] = mapped_column(String(160))   # for a move: the project the covered person went to
+    weeks: Mapped[list] = mapped_column(JSON)                      # [{from_date, to_date, hours, per_week}]
+    hours: Mapped[float] = mapped_column(Float)                    # the total asked
+    note: Mapped[Optional[str]] = mapped_column(Text)
+    state: Mapped[str] = mapped_column(String(20), default="PENDING")   # PENDING, APPROVED, DENIED
+    requested_by: Mapped[str] = mapped_column(String(20))          # the program manager's user ID
+    requested_at: Mapped[dt.datetime] = mapped_column(DateTime)
+    decided_by: Mapped[Optional[str]] = mapped_column(String(20))
+    decided_at: Mapped[Optional[dt.datetime]] = mapped_column(DateTime)
+    allocation_ids: Mapped[Optional[list]] = mapped_column(JSON)   # the cover allocations an approval wrote
+    __table_args__ = (CheckConstraint("hours > 0", name="ck_staffing_hours"),
+                      CheckConstraint("state IN ('PENDING', 'APPROVED', 'DENIED')", name="ck_staffing_state"))
+
+
 class RateCard(Base):
     """Synthetic hourly rate per level, versioned by effective dates (D03). Only
     privileged roles read or change it; team managers never see pay values."""

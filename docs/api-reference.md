@@ -13,7 +13,7 @@ in the synthetic demo (a persona switcher, not authentication; golden rules D06,
 |---|---|
 | [meta](#meta) | 2 |
 | [read](#read) | 6 |
-| [plans](#plans) | 9 |
+| [plans](#plans) | 12 |
 | [work](#work) | 9 |
 | [scenarios](#scenarios) | 5 |
 | [decisions](#decisions) | 2 |
@@ -126,6 +126,27 @@ Move someone's hours from one project to another for a window; their own team ma
 
 - Calls `services/plans.py` `plan_view`: A plan with its allocations, flags and (for privileged roles only) cost.
 - Parameters: `plan_id` (path, string, required)
+
+### `GET /api/staffing-requests`
+
+The requests for cover the acting person may see: all (program manager) or their teams' (team manager).
+
+- Calls `services/staffing_requests.py` `visible`: The requests this person may see, newest first.
+
+### `POST /api/staffing-requests`
+
+Ask for a person to cover work on a project, week by week (the program manager).
+
+- Calls `services/staffing_requests.py` `create`: Send a request for a person to cover work on a project (the program manager).
+- Body `StaffingRequestIn`: `project_id` (string, required); `person_id` (string, required); `weeks` (list of CoverWeekIn, required); `covers_person_id` (string (optional)); `reason` (string (optional)); `moved_to` (string (optional)); `note` (string (optional))
+
+### `POST /api/staffing-requests/{request_id}/decide`
+
+Approve or deny a waiting request (the person's team manager). Approving books the cover, week by week.
+
+- Calls `services/staffing_requests.py` `decide`: Approve or deny a waiting request (the asked person's own team manager). Approving writes one cover allocation per week, all or nothing.
+- Parameters: `request_id` (path, string, required)
+- Body `TimeOffDecisionIn`: `decision` (APPROVED · DENIED, required)
 
 ## work
 

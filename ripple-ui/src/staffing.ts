@@ -11,25 +11,26 @@
  *    everyone else; within each, most spare hours first. Plain rules, no
  *    model: when the assistant is connected it can call this as a tool.
  * 2. Request: the program manager's "Request person" sends a staffing
- *    request to that person's team manager. Requests are kept in this
- *    browser (the service has no request table yet). Connected, the request
- *    first makes sure the person's team has a resource plan on the project
- *    (POST /projects/{id}/plans as the program manager, who alone may ask a
- *    team for a plan; an existing plan is returned, not duplicated).
+ *    request to that person's team manager. 1 Dec 2026 (Aryan): connected,
+ *    requests are a table of the service (POST /staffing-requests, backend
+ *    services/staffing_requests.py), which also opens the person's team's
+ *    resource plan on the project, so a request reaches the team manager on
+ *    any computer. Offline (the design build), they stay in this browser.
  * 3. Approve: the team manager approves on the team manager view. The rule
  *    is checked again (the person may have been booked since), then the
- *    cover is recorded for that week: offline as a person-level allocation
- *    row (state.staffed); connected as an allocation on the team's plan
- *    (POST /plans/{id}/allocations as the team manager; the service applies
- *    its own rules, such as one allocation per person per project period,
- *    and opens a new plan revision if the plan was accepted). Team progress,
+ *    cover is recorded for those weeks: offline as person-level allocation
+ *    rows (state.staffed); connected by the service's decision (POST
+ *    /staffing-requests/{id}/decide as the team manager), which books one
+ *    cover allocation per week on the team's plan in one transaction, under
+ *    its own rules (one allocation per person per project period; a new plan
+ *    revision if the plan was accepted). Team progress,
  *    Workload and the person sheet read it. The original person's booking is
  *    unchanged; the program manager decides what moves.
  */
 import { useEffect, useState } from "react";
 import * as M from "./model";
 import { currentState, notifyChange, saveAppState } from "./timeoff";
-import { post } from "./api/client";
+import { currentActor, get, post } from "./api/client";
 import { loadWorkspace } from "./api/live";
 
 export interface Candidate {
@@ -196,33 +197,84 @@ function save(list: StaffingRequest[]) {
 }
 
 export async function requestStaffing(r: Omit<StaffingRequest, "id" | "at" | "state" | "planId">) {
-  let planId: string | undefined;
   if (M.LIVE) {
-    const out = await post(`/projects/${r.projectId}/plans`, {
-      team_id: M.team(r.teamId)?.sourceId || r.teamId,
-      note: `Staffing request: ${r.personName}, ${r.hours}h ${coverSpan(r)}, covering ${r.forName}`,
+    // The service records the request and opens the team's plan in one step.
+    await post("/staffing-requests", {
+      project_id: r.projectId,
+      person_id: r.personId,
+      covers_person_id: r.forId || null,
+      reason: r.reason || null,
+      moved_to: r.movedTo || null,
+      weeks: requestWeeks(r).map((w) => ({ from_date: w.from, to_date: w.to, hours: w.hours, per_week: w.perWeek ?? w.hours })),
     });
-    planId = out?.plan_id;
+    listeners.forEach((f) => f());
+    return;
   }
-  save([{ ...r, planId, id: "STF-" + Date.now(), at: new Date().toISOString(), state: "PENDING" }, ...listStaffing()]);
+  save([{ ...r, id: "STF-" + Date.now(), at: new Date().toISOString(), state: "PENDING" }, ...listStaffing()]);
 }
 
+/* ---------------- connected: the service's requests ---------------- */
+
+// The screens name a team and a project by the app's own ids and names (model.js);
+// the service by its records ("TM-07", the package's project title).
+const appTeamOf = (personId: string, fallback: string) =>
+  String((M.teams as any[]).find((t) => (t.members || []).some((m: any) => m.id === personId))?.id || fallback);
+const appProjectName = (id: string, fallback: string) =>
+  String((currentState()?.projects || []).find((p: any) => p.id === id)?.name || fallback);
+const fromServer = (r: any): StaffingRequest => ({
+  id: r.request_id,
+  projectId: r.project_id,
+  projectName: appProjectName(r.project_id, r.project_name),
+  personId: r.person_id,
+  personName: r.person_name,
+  teamId: appTeamOf(r.person_id, r.team_id),
+  forId: r.covers_person_id || "",
+  forName: r.covers_name || "",
+  from: r.from_date,
+  to: r.to_date,
+  hours: r.hours,
+  weeks: (r.weeks || []).map((w: any) => ({ from: w.from_date, to: w.to_date, hours: w.hours, perWeek: w.per_week })),
+  reason: r.reason || undefined,
+  movedTo: r.moved_to || null,
+  planId: r.plan_id || undefined,
+  requestedBy: r.requested_by,
+  at: r.requested_at,
+  state: r.state,
+  decidedBy: r.decided_by || undefined,
+  decidedAt: r.decided_at || undefined,
+});
+
+/** The staffing requests, re-read whenever any view in this browser changes them.
+ * Connected, they come from the service as the persona of the loaded workspace. */
 export function useStaffing(): StaffingRequest[] {
-  const [list, setList] = useState<StaffingRequest[]>(listStaffing);
+  const [list, setList] = useState<StaffingRequest[]>(M.LIVE ? [] : listStaffing);
   useEffect(() => {
-    const f = () => setList(listStaffing());
+    let alive = true;
+    const f = () => {
+      if (!M.LIVE) return setList(listStaffing());
+      get("/staffing-requests")
+        .then((rows) => alive && setList((rows || []).map(fromServer)))
+        .catch(() => alive && setList([]));
+    };
+    f();
     const onStorage = (e: StorageEvent) => e.key === KEY && f();
     listeners.add(f);
     window.addEventListener("storage", onStorage);
     return () => {
+      alive = false;
       listeners.delete(f);
       window.removeEventListener("storage", onStorage);
     };
-  }, []);
+  }, [currentActor()]);
   return list;
 }
 
-export function denyStaffing(id: string, by: string) {
+export async function denyStaffing(id: string, by: string) {
+  if (M.LIVE) {
+    await post(`/staffing-requests/${id}/decide`, { decision: "DENIED" });
+    listeners.forEach((f) => f());
+    return;
+  }
   save(listStaffing().map((r) => (r.id === id ? { ...r, state: "DENIED", decidedBy: by, decidedAt: new Date().toISOString() } : r)));
 }
 
@@ -260,25 +312,15 @@ export async function approveStaffing(r: StaffingRequest, by: string, actorId: s
       );
   }
   if (M.LIVE) {
-    if (!r.planId) throw new Error("This request has no resource plan to add to; ask the program manager to send it again");
-    // One allocation per week. The first one on an accepted plan opens a new revision,
-    // so each next week goes to the plan the previous answer names.
-    let planId = r.planId;
-    for (const w of weeks) {
-      const out = await post(`/plans/${planId}/allocations`, {
-        person_id: r.personId,
-        hours_per_week: w.perWeek ?? w.hours,
-        from_date: w.from,
-        to_date: w.to,
-        note: `Covering ${r.forName} (staffing request)`,
-        // 19 Nov 2026: the cover names whose work it takes, so its hours count against
-        // the hours waiting for that person and the forecast comes back by that much
-        // (backend services/absence.py, plans.save_allocation).
-        covers_person_id: r.forId || undefined,
-      });
-      planId = out?.plan_id || planId;
-    }
+    // The service books one cover allocation per week, naming whose work it takes,
+    // all or nothing (services/staffing_requests.py decide, plans.save_allocation),
+    // so the hours covered count against the hours waiting for that person and the
+    // forecast comes back by that much (services/absence.py).
+    await post(`/staffing-requests/${r.id}/decide`, { decision: "APPROVED" });
     await loadWorkspace(actorId);
+    listeners.forEach((f) => f());
+    notifyChange();
+    return;
   } else {
     state.staffed = [
       ...(state.staffed || []),

@@ -310,7 +310,7 @@ Approved 28 September 2026 ([`docs/backend-w4-w5/decisions.md`](docs/backend-w4-
 
 | Suite | Command | Result |
 |---|---|---|
-| Backend: rules, API, assistant, deployment, documentation | `cd backend && python -m pytest -q` | **361 tests** (129 + 186 demo + 16 absence + 22 staffing + 8 time-off tests): SQLite 360 passed, 1 skipped (Postgres-only); the reset tests also pass on Supabase Postgres |
+| Backend: rules, API, assistant, deployment, documentation | `cd backend && python -m pytest -q` | **367 tests** (129 + 186 demo + 16 absence + 22 staffing + 8 time-off + 6 staffing request tests): SQLite 366 passed, 1 skipped (Postgres-only); the reset tests also pass on Supabase Postgres |
 | Frontend: scheduling, allocation, rights, search, CSV, phases, layout, demo combinations | `cd ripple-ui && npm test` | **516 checks** (406 for the demo: 71 builder combinations) |
 | Type check and build | `npx tsc --noEmit && npm run build` | clean, built |
 | Data package | `python3 verification/verify_baseline.py`, `verify_semantics.py` | 66/0/0/3 and 67/0/2/1 (PASS/FAIL/WARN/INFO) |
@@ -376,7 +376,7 @@ Capstone-MSIS/
 ├── backend/                       FastAPI + SQLAlchemy + Alembic: every rule, right and write
 │   ├── app/                       api/ (routes, schemas) · services/ (one module per golden rule) · seed · cli
 │   ├── migrations/ · seeds/       the schema; overlays loaded with the data package
-│   └── tests/                     361 tests (SQLite, and Postgres on request); fixtures/ for the demo
+│   └── tests/                     367 tests (SQLite, and Postgres on request); fixtures/ for the demo
 ├── ripple-ui/                     React app: src/ (screens, roles/, api/), tests/, tools/
 ├── ripple-data-foundation-v0.3/   the synthetic data package (fourteen teams), model docs, verifiers
 ├── ripple-data-foundation-v0.2/   the ten-team package of 11 Sep (history, never edited)

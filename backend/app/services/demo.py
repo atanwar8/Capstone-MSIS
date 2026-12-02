@@ -26,10 +26,10 @@ WHO. Whoever holds the database address (backend/.env, never in Git); the CLI
 asks for RESET unless --yes is given after a person said yes in the chat. The
 data is synthetic (AGENTS.md), so the reset loses nothing real.
 
-BROWSERS. Time-off requests are a table of the service since 1 Dec 2026
-(services/timeoff.py), so the reset puts the seeded request back to waiting.
-Staffing requests still live in each browser (ripple-ui/src/staffing.ts). The
-seed stamps a new import run, the
+BROWSERS. Time-off and staffing requests are tables of the service since 1 Dec
+2026 (services/timeoff.py, services/staffing_requests.py), so the reset puts the
+seeded PTO request back to waiting and removes every staffing request. The
+offline build keeps its own in the browser. The seed stamps a new import run, the
 workspace reports its time as meta.seeded_at (services/workspace.py), and a
 browser that sees a new value forgets its requests and layout on its next load
 (ripple-ui/src/api/live.ts), so a reset needs no clicks in the app.

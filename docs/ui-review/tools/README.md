@@ -52,7 +52,7 @@ Views: `overview workload deliverables timeline dependencies activity builder ca
 
 ## Rehearsing the final demo (`rehearse-w13.mjs`, 1 Dec 2026)
 
-Runs the story in [`../../demo/ripple-demo.md`](../../demo/ripple-demo.md) (the W13 review's one persona at a time) against a **local** build on a freshly reset database (`python -m app.cli reset-demo`): Grace Kim's timeline, dependencies, people and the waiting PTO request she approves; Maya Thompson's late launch, why, the What-if and the Assistant's request; Grace approves the cover; the launch is back on Jan 8. Prints PASS/FAIL per check (20), saves a screenshot per step and resets the local database at the end. Never against the live site.
+Runs the story in [`../../demo/ripple-demo.md`](../../demo/ripple-demo.md) (the W13 review's one persona at a time) against a **local** build on a freshly reset database (`python -m app.cli reset-demo`): Grace Kim's timeline, dependencies, people and the waiting PTO request she approves; Maya Thompson's late launch, why, the What-if and the Assistant's request; Grace approves the cover; the launch is back on Jan 8. Each persona signs in from its own browser profile, as on separate computers, so every request has to travel through the service. Prints PASS/FAIL per check (20), saves a screenshot per step and resets the local database at the end. Never against the live site.
 
 ```sh
 cd ripple-ui

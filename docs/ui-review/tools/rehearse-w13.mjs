@@ -39,7 +39,14 @@ const check = (name, ok, saw) => {
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}${saw !== undefined ? `  — ${saw}` : ""}`);
 };
 const browser = await chromium.launch(arg("chrome") ? { executablePath: arg("chrome") } : {});
-const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+// Each persona signs in from its own browser profile (no shared storage), as on their own
+// computer: requests must travel through the service (time off and staffing, 1 Dec 2026).
+let page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+async function freshComputer() {
+  page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+  await page.goto(BASE + "/#/");
+  await page.waitForTimeout(1500);
+}
 let shot = 0;
 const snap = async (name) => {
   await page.waitForTimeout(400);
@@ -113,6 +120,7 @@ await snap("tm-approved");
 await signOut();
 
 // ================================================================= 2. Maya, the program manager
+await freshComputer();
 who = await signIn("Program manager");
 check("Program manager signs in as Maya Thompson", /Maya Thompson/.test(who), who);
 const tile = flat((await page.locator(".project-tile").allInnerTexts()).find((t) => /Product launch/.test(t)));
@@ -178,6 +186,7 @@ await snap("pm-assistant-request");
 await signOut();
 
 // ================================================================= 3. the cover's manager approves
+await freshComputer();
 const managerFilter = { "Grace Kim": "Experience", "Elena Vasquez": "Content" }[manager] || manager.split(" ")[0];
 who = await signIn("Team manager", managerFilter);
 check(`Team manager signs in as ${manager}`, new RegExp(manager).test(who), who);
@@ -191,6 +200,7 @@ await snap("tm-cover-approved");
 await signOut();
 
 // ================================================================= 4. Maya: back on Jan 8
+await freshComputer();
 await signIn("Program manager");
 await nav("Product launch");
 await page.waitForTimeout(1200);

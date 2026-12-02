@@ -18,7 +18,7 @@ from ..services.cost import project_cost
 from ..services.data import Data
 from ..services.rights import Actor, Forbidden, can
 from ..services import assistant as assistant_svc
-from ..services import timeoff
+from ..services import staffing_requests, timeoff
 from ..services.timeoff import Requester
 from .deps import get_actor, get_requester, write
 from . import schemas as S
@@ -329,6 +329,30 @@ def decide_time_off(request_id: str, body: S.TimeOffDecisionIn, actor: Actor = D
                     session: Session = Depends(get_session)):
     """Approve or deny a waiting request (the person's team manager). Approving records the time off."""
     return write(session, timeoff.decide, session, fresh(session), actor, request_id, body.decision)
+
+
+# -- staffing requests (1 Dec 2026; services/staffing_requests.py) ------------------------
+@router.get("/staffing-requests", tags=["plans"])
+def list_staffing_requests(actor: Actor = Depends(get_actor), session: Session = Depends(get_session)):
+    """The requests for cover the acting person may see: all (program manager) or their teams' (team manager)."""
+    return staffing_requests.visible(session, Data(session), actor)
+
+
+@router.post("/staffing-requests", tags=["plans"])
+def post_staffing_request(body: S.StaffingRequestIn, actor: Actor = Depends(get_actor),
+                          session: Session = Depends(get_session)):
+    """Ask for a person to cover work on a project, week by week (the program manager)."""
+    payload = body.model_dump()
+    payload["weeks"] = [{**w, "from_date": w["from_date"].isoformat(), "to_date": w["to_date"].isoformat()}
+                        for w in payload["weeks"]]
+    return write(session, staffing_requests.create, session, fresh(session), actor, **payload)
+
+
+@router.post("/staffing-requests/{request_id}/decide", tags=["plans"])
+def decide_staffing_request(request_id: str, body: S.TimeOffDecisionIn, actor: Actor = Depends(get_actor),
+                            session: Session = Depends(get_session)):
+    """Approve or deny a waiting request (the person's team manager). Approving books the cover, week by week."""
+    return write(session, staffing_requests.decide, session, fresh(session), actor, request_id, body.decision)
 
 
 @router.post("/projects", tags=["intake"])

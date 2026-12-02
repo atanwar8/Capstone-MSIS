@@ -22,10 +22,28 @@ import { ContractDetail } from "./Attention";
 import { TeamMap } from "./TeamMap";
 import { DEP_STATUS, DepStatusFilter, STAGE_WORD, depRows, filterRows, rowAlert, stageOf, teamOwns } from "./deps";
 
-export function DepsReport({ p, me, update }: { p: any; me: any; update: any }) {
+/*
+ * h89 (round 14): the team manager's view shows the same report. `initialTeam`
+ * opens it filtered to that manager's team (what the team owns and what waits
+ * for it); `readOnly` leaves out the contract review, which is the program
+ * manager's and the receiving team's decision (D08).
+ */
+export function DepsReport({
+  p,
+  me,
+  update,
+  initialTeam = null,
+  readOnly = false,
+}: {
+  p: any;
+  me: any;
+  update: any;
+  initialTeam?: string | null;
+  readOnly?: boolean;
+}) {
   // P9: Table · Map, and the team a map click filtered the table to (null = every team).
   const [depView, setDepView] = useState("table"),
-    [depTeam, setDepTeam] = useState<string | null>(null),
+    [depTeam, setDepTeam] = useState<string | null>(initialTeam),
     // 20 Nov 2026: the report's status and text filters (deps.ts).
     [depStatus, setDepStatus] = useState<DepStatusFilter>("all"),
     [depText, setDepText] = useState(""),
@@ -195,7 +213,8 @@ export function DepsReport({ p, me, update }: { p: any; me: any; update: any }) 
               <TableBody>
                 {rows.map((r) => {
                   const h = M.latestHandoff(p.data, r.id),
-                    review = !!h?.contract_changed_unagreed,
+                    // The team manager's copy (readOnly) leaves the contract review out (D08).
+                    review = !!h?.contract_changed_unagreed && !readOnly,
                     alert = rowAlert(r),
                     // A link is in conflict when the dependent deliverable starts late because of it.
                     clash = r.drives && r.down.startLate > 0;

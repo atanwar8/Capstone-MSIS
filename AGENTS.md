@@ -47,7 +47,7 @@ cd backend
 python3.12 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
 python -m app.cli reset     # local SQLite database from the data package and seeds (backend/var, never committed)
 uvicorn app.main:app --port 8000
-python -m pytest -q         # 361: 129 rule, API, assistant, deployment and documentation tests + 186 demo tests (tests/test_demo.py) + 16 absence tests (tests/test_absence.py) + 22 staffing tests (tests/test_staffing_scenarios.py: moves between projects, double-booking, new projects) + 8 time-off request tests (tests/test_timeoff.py); one is Postgres-only, so SQLite shows 360 passed, 1 skipped
+python -m pytest -q         # 367: 129 rule, API, assistant, deployment and documentation tests + 186 demo tests (tests/test_demo.py) + 16 absence tests (tests/test_absence.py) + 22 staffing tests (tests/test_staffing_scenarios.py: moves between projects, double-booking, new projects) + 8 time-off request tests (tests/test_timeoff.py) + 6 staffing request tests (tests/test_staffing_requests.py); one is Postgres-only, so SQLite shows 366 passed, 1 skipped
 RIPPLE_TEST_POSTGRES_URL=postgresql+psycopg://postgres:pw@127.0.0.1:55432/postgres python -m pytest -q   # the same on a throwaway Postgres (docs/deployment.md)
 python -m app.cli dictionary > ../docs/backend-w4-w5/data-dictionary.md   # after a model change
 ```

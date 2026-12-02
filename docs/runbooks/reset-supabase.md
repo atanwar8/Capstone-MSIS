@@ -30,9 +30,10 @@ Each browser then forgets its own pending requests and layout on its next load
 so nobody has to click anything. Presenters only open or reload the site.
 
 Use `reset-cloud` below when the schema itself must be rebuilt (it drops the
-tables). **1 Dec 2026:** the first cloud reset after the time-off requests table
-(migration 0002) reaches the live site must be `reset-cloud`; `reset-demo --cloud`
-empties existing tables only and would not create the new one.
+tables). **1 Dec 2026:** the first cloud reset after a new table reaches the live site must
+be `reset-cloud`: the time-off requests table (migration 0002, done that evening) and
+the staffing requests table (migration 0003); `reset-demo --cloud` empties existing
+tables only and would not create a new one. Afterwards expect 49 tables, RLS 49.
 
 ## What reset-cloud does
 

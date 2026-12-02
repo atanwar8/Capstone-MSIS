@@ -55,6 +55,8 @@ One rule decides every people change (19 Nov 2026, decided by Aryan; `backend/ap
 
 ## 3. Cover
 
+1 Dec 2026: the program manager's request for cover and the team manager's decision are records of the service (`services/staffing_requests.py`): only the program manager sends one; only the asked person's own team manager decides; approving books one cover allocation per week, all or nothing (`test_staffing_requests::test_cover_requested_and_approved_brings_go_live_back`, `test_who_sends_sees_and_decides`, `test_another_teams_person_goes_to_their_own_manager`, `test_denying_books_nothing`, `test_bad_and_duplicate_requests_are_refused`).
+
 | # | Scenario | The ripple | Where you see it | Test / check |
 |---|---|---|---|---|
 | C1 | **No cover** found | All the hours wait | Card, alert | `test_absence::test_a_recorded_absence_moves_go_live_by_itself` |

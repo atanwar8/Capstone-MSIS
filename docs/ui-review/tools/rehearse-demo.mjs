@@ -286,15 +286,21 @@ await snap("applied");
 if (!process.argv.includes("--no-reset")) {
   const { execFileSync } = await import("node:child_process");
   const backend = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../../../backend");
-  const kept = () => page.evaluate(() => ["ripple.timeoff.v3", "ripple.staffing.v2"]
-    .map((k) => JSON.parse(localStorage.getItem(k) || "[]").length).join("+"));
+  // 1 Dec 2026: time-off and staffing requests are tables of the service, so the
+  // reset itself puts them back: the seeded PTO request waiting, no staffing request.
+  const kept = () => page.evaluate(async () => {
+    const h = { "X-Ripple-Actor": "USR-001" };
+    const t = await (await fetch("/api/time-off", { headers: h })).json(),
+      st = await (await fetch("/api/staffing-requests", { headers: h })).json();
+    return `${t.filter((r) => r.state !== "PENDING").length + t.length - 1}+${st.length}`;
+  });
   const before = await kept();
   execFileSync(path.join(backend, ".venv/bin/python"), ["-m", "app.cli", "reset-demo"], { cwd: backend, stdio: "pipe" });
   await page.reload();
   await page.waitForLoadState("load");
   await page.waitForTimeout(4000);
   const after = await kept();
-  check("Manual reset: this browser forgot its requests by itself", before !== "0+0" && after === "0+0", `time off + staffing: ${before} → ${after}`);
+  check("Manual reset: requests back to the seed (one PTO waiting, no staffing)", after === "0+0", `time off beyond the seed + staffing: ${before} → ${after}`);
   const attnAfter = (await text(".nav-item:has-text('Attention items') .count")).trim();
   const tiles = await page.locator(".nav-item", { hasText: "PHP security patch" }).count();
   check("Manual reset: back to the starting point (no patch project, Attention items 9)", tiles === 0 && attnAfter === "9", `patch project shown: ${tiles}, attention ${attnAfter}`);

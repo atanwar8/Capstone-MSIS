@@ -50,9 +50,18 @@ Views: `overview workload deliverables timeline dependencies activity builder ca
 
 `role-views/`: the scripts used for the scope check of Aryan's role views and for their A/B rounds (sign in through the page, capture every screen, draw numbered boxes around the regions a proposal changes, exercise the connected saves). See `role-views/README.md` and `docs/role-views/PLAN.md`.
 
-## Rehearsing the demo (`rehearse-ripple.mjs`, 20 Nov 2026)
+## Rehearsing the final demo (`rehearse-w13.mjs`, 1 Dec 2026)
 
-Runs every step of [`../../demo/ripple-demo.md`](../../demo/ripple-demo.md) against a **local** build on a freshly reset database (`python -m app.cli reset-demo`): Part 1 moves Will Hastings from the Search refresh to the launch and back with cover, Part 2 is Lena Fischer's PTO during the launch. Prints PASS/FAIL per check (26), saves a screenshot per step and resets the local database at the end. Never against the live site.
+Runs the story in [`../../demo/ripple-demo.md`](../../demo/ripple-demo.md) (the W13 review's one persona at a time) against a **local** build on a freshly reset database (`python -m app.cli reset-demo`): Grace Kim's timeline, dependencies, people and the waiting PTO request she approves; Maya Thompson's late launch, why, the What-if and the Assistant's request; Grace approves the cover; the launch is back on Jan 8. Prints PASS/FAIL per check (20), saves a screenshot per step and resets the local database at the end. Never against the live site.
+
+```sh
+cd ripple-ui
+node ../docs/ui-review/tools/rehearse-w13.mjs --base http://127.0.0.1:5174 --out /tmp/w13
+```
+
+## Rehearsing the move and the employee's PTO (`rehearse-ripple.mjs`, 20 Nov 2026)
+
+Runs the "More scenarios" of [`../../demo/ripple-demo.md`](../../demo/ripple-demo.md) against a **local** build on a freshly reset database (`python -m app.cli reset-demo`): Part 1 moves Will Hastings from the Search refresh to the launch and back with cover, Part 2 is Lena Fischer's PTO during the launch. Prints PASS/FAIL per check (26), saves a screenshot per step and resets the local database at the end. Never against the live site.
 
 ```sh
 cd ripple-ui

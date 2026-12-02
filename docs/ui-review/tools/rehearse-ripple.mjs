@@ -144,9 +144,14 @@ await page.getByRole("tab", { name: "Dependencies" }).click();
 await page.waitForTimeout(800);
 await pick(page.locator(".dep-filters").getByRole("combobox").nth(1), "Waiting on someone");
 await page.waitForTimeout(500);
-const rowB06 = (await page.locator(".dep-report tr", { hasText: "Will Hastings moved off" }).first().innerText().catch(() => "")).replace(/\n/g, " | ");
-check("Dependencies: B-06 waits · Will Hastings moved off · 108 h waiting · needed by B-08",
-  /B-06/.test(rowB06) && /Will Hastings moved off · 108 h waiting/.test(rowB06) && /needed by/.test(rowB06) && /B-08/.test(rowB06), rowB06.slice(0, 200));
+// 1 Dec 2026 (h86): one line per link; the alert pill names who it waits for, its
+// tooltip carries the hours, and the date carries a red +Nd chip.
+const b06 = page.locator(".dep-report tr", { hasText: "B-06" }).filter({ hasText: "B-08" }).first();
+const rowB06 = (await b06.innerText().catch(() => "")).replace(/\n/g, " | ");
+const tipB06 = (await b06.locator(".alert-pill").first().getAttribute("title").catch(() => "")) || "";
+check("Dependencies: B-06 Feb 9 +40d · Will Hastings moved off (108 h waiting) · needed by B-08",
+  /Feb 9/.test(rowB06) && /\+40d/.test(rowB06) && /Will Hastings moved off/.test(rowB06) && /needed by/.test(rowB06) &&
+  /Will Hastings moved off · 108 h waiting/.test(tipB06), `${rowB06.slice(0, 200)} [${tipB06}]`);
 await snap("dependencies-waiting");
 await page.getByRole("tab", { name: "Assistant" }).click();
 await page.waitForTimeout(1200);
@@ -215,10 +220,12 @@ await page.getByRole("tab", { name: "Dependencies" }).click();
 await page.waitForTimeout(800);
 await pick(page.locator(".dep-filters").getByRole("combobox").nth(1), "Waiting on someone");
 await page.waitForTimeout(500);
-const rowC251 = (await page.locator(".dep-report tr", { hasText: "Lena Fischer away" }).first().innerText().catch(() => "")).replace(/\n/g, " | ");
-check("Dependencies: C-25.1 Jan 15, was Dec 24 · Lena Fischer away · 56 h waiting · At risk · needed by C-26",
-  /C-25\.1/.test(rowC251) && /Jan 15/.test(rowC251) && /was Dec 24/.test(rowC251) && /Lena Fischer away · 56 h waiting/.test(rowC251) &&
-  /At risk/.test(rowC251) && /C-26/.test(rowC251), rowC251.slice(0, 220));
+const c251 = page.locator(".dep-report tr", { hasText: "C-25.1" }).filter({ hasText: "C-26" }).first();
+const rowC251 = (await c251.innerText().catch(() => "")).replace(/\n/g, " | ");
+const tipC251 = (await c251.locator(".alert-pill").first().getAttribute("title").catch(() => "")) || "";
+check("Dependencies: C-25.1 Jan 15 +22d · Lena Fischer away (56 h waiting) · needed by C-26",
+  /Jan 15/.test(rowC251) && /\+22d/.test(rowC251) && /Lena Fischer away/.test(rowC251) && /needed by/.test(rowC251) &&
+  /Lena Fischer away · 56 h waiting/.test(tipC251), `${rowC251.slice(0, 220)} [${tipC251}]`);
 await snap("dependencies-lena");
 await page.getByRole("tab", { name: "Assistant" }).click();
 await page.waitForTimeout(1200);

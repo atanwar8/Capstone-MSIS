@@ -47,6 +47,7 @@ import {
   recordAvailability,
   removeAvailability,
   setRequestState,
+  decideRequest,
   useRequests,
   useScheduleVersion,
 } from "../timeoff";
@@ -111,7 +112,7 @@ export default function TeamManagerView({ session, onSignOut }: { session: Sessi
     teamName = (id: string): string => String(M.team(id)?.name || id);
   const team: any = M.team(teamId),
     people = (team?.members || []).filter((m: any) => !m.is_unit),
-    requests = useRequests().filter((r) => teamIds.includes(r.teamId)),
+    requests = useRequests(session.userId).filter((r) => teamIds.includes(r.teamId)),
     pending = requests.filter((r) => r.state === "PENDING"),
     decided = requests.filter((r) => r.state !== "PENDING"),
     // Staffing requests from the program manager's Assistant tab for this
@@ -128,22 +129,32 @@ export default function TeamManagerView({ session, onSignOut }: { session: Sessi
     // "Platform · " before a request when this manager runs more than one team.
     teamTag = (id: string) => (many ? `${teamName(id)} · ` : "");
 
+  // Connected, the service decides and records the time off itself (timeoff.ts
+  // decideRequest, services/timeoff.py); offline, the browser records it.
   const approve = async (r: TimeOffRequest) => {
     const person = (M.team(r.teamId)?.members || []).find((m: any) => m.id === r.personId) || {
       id: r.personId,
       name: r.personName,
     };
     try {
-      await recordAvailability(person, r, session.userId);
-      setRequestState(r.id, "APPROVED", session.name);
+      if (M.LIVE) await decideRequest(r.id, "APPROVED", session.userId);
+      else {
+        await recordAvailability(person, r, session.userId);
+        setRequestState(r.id, "APPROVED", session.name);
+      }
       toast.success(`Approved: ${r.personName}, ${word(r.reason)} ${range(r.from, r.to)}`);
     } catch (e: any) {
       toast.error(e?.message || "The time off could not be recorded");
     }
   };
-  const deny = (r: TimeOffRequest) => {
-    setRequestState(r.id, "DENIED", session.name);
-    toast.success(`Denied: ${r.personName}, ${word(r.reason)} ${range(r.from, r.to)}`);
+  const deny = async (r: TimeOffRequest) => {
+    try {
+      if (M.LIVE) await decideRequest(r.id, "DENIED", session.userId);
+      else setRequestState(r.id, "DENIED", session.name);
+      toast.success(`Denied: ${r.personName}, ${word(r.reason)} ${range(r.from, r.to)}`);
+    } catch (e: any) {
+      toast.error(e?.message || "The request could not be denied");
+    }
   };
 
   const profile = (

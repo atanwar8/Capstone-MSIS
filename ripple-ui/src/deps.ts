@@ -207,6 +207,10 @@ export function rowAlert(r: DepRow): DepAlert | null {
   };
   for (const x of ends)
     if (x.e.level === "blocked") return { kind: "blocked", label: "Blocked", reason: why(x) };
+  // Work that waits for a person (away, moved off, double-booked) is named first, on
+  // either end, so the "Waiting on someone" filter shows who every row waits for.
+  for (const x of ends)
+    if (x.e.why && / (away|moved off|double-booked) · /.test(x.e.why)) return { kind: "late", label: short(x), reason: why(x) };
   for (const x of ends)
     if (x.days > 0) return { kind: "late", label: short(x) || `Late +${x.days}d`, reason: why(x) };
   for (const x of ends)

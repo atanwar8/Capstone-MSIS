@@ -193,6 +193,13 @@ await signOut();
 // Lena Fischer (Content & Digital Assets) takes PTO 7 - 24 Dec, the weeks of her 56 h on C-25.1.
 who = await signIn("Employee", "Lena");
 check('Filter "Lena" signs in as Lena Fischer', /Lena Fischer/.test(who), who);
+// 2 Dec 2026 (Aryan: "consistency"): the employee's Dependencies is the same report as
+// the program manager's and the team manager's, opened on her team.
+await nav("Dependencies");
+await page.waitForTimeout(800);
+const empDeps = await page.locator(".dep-report.jira").count(),
+  empOwns = (await page.locator(".dep-owns").first().innerText().catch(() => "")).split("\n")[0];
+check("Employee Dependencies: the shared report, opened on her team", empDeps === 1 && /is responsible for/.test(empOwns), empOwns);
 await nav("Time off");
 const form = page.locator(".employee-timeoff");
 await form.locator("label", { hasText: "From" }).locator("input").fill("2026-12-07");

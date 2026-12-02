@@ -11,11 +11,12 @@
  * heads) are removed.
  */
 import React from "react";
-import { LogOut } from "lucide-react";
+import { Check, LogOut } from "lucide-react";
 import AccountMenu from "./AccountMenu";
 import { ThemeToggle } from "../theme";
 import { Icon } from "../App";
 import * as M from "../model";
+import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 
 function Monogram({ name, size = 36 }: { name: string; size?: number }) {
   return (
@@ -52,10 +53,13 @@ export function RoleTopBar({
   crumbs,
   me,
   profile,
+  switchable = false,
 }: {
   crumbs: string[];
   me: { name: string; title: string };
   profile: React.ReactNode;
+  /** The account menu also switches person (up/down chevron, ProfileCard switcher). */
+  switchable?: boolean;
 }) {
   return (
     <header className="rv-topbar">
@@ -80,7 +84,7 @@ export function RoleTopBar({
           bar (product owner; AGENTS.md amended). The brand's "Synthetic
           workspace" and the sign-in page's note still say the data is made up.
         */}
-        <AccountMenu me={me}>{profile}</AccountMenu>
+        <AccountMenu me={me} switchable={switchable}>{profile}</AccountMenu>
       </div>
     </header>
   );
@@ -165,7 +169,24 @@ export function RoleNav({
 /*
  * The signed-in person's card (card-9: identity, tags, framed stat strip,
  * sign out). Used in the program manager's and the employee's account menus.
+ *
+ * 2 Dec 2026 (requested by a team member in the demo rehearsal, decided by
+ * Aryan: "one sign-in for each role … a dropdown to switch between team
+ * managers and between employees"): `switcher` lists the other people of the
+ * same role under the identity, Board UI's team-menu pattern rebuilt from the
+ * shadcn Command list: a search field, one row per person (monogram, name,
+ * their team), a check on the current one. Picking a row signs that person in
+ * at once (Gateway signIn), so a presenter shows several teams without signing
+ * out. Changing role (program manager to team manager) still goes through Sign
+ * out and the sign-in page, as agreed.
  */
+export interface Switcher {
+  label: string;
+  placeholder: string;
+  current: string;
+  accounts: { id: string; name: string; detail: string }[];
+  onPick: (id: string) => void;
+}
 export function ProfileCard({
   name,
   title,
@@ -173,6 +194,7 @@ export function ProfileCard({
   about,
   tags,
   stats,
+  switcher,
   onSignOut,
 }: {
   name: string;
@@ -181,8 +203,14 @@ export function ProfileCard({
   about?: string;
   tags: string[];
   stats: { label: string; value: React.ReactNode }[];
+  switcher?: Switcher;
   onSignOut: () => void;
 }) {
+  // The list's keyboard highlight starts on the person signed in, not on the first
+  // row, so only one row reads as chosen when the menu opens.
+  const rowValue = (a: { id: string; name: string; detail: string }) => `${a.name} ${a.detail} ${a.id}`,
+    current = switcher?.accounts.find((a) => a.id === switcher.current),
+    [highlight, setHighlight] = React.useState(current ? rowValue(current) : "");
   return (
     <div className="rv-profilecard">
       <div className="rv-profilecard-top">
@@ -207,6 +235,36 @@ export function ProfileCard({
         </div>
       </div>
       <StatStrip items={stats} />
+      {switcher && switcher.accounts.length > 1 && (
+        <div className="rv-switcher">
+          <span className="rv-switcher-label">{switcher.label}</span>
+          <Command className="rv-switcher-cmd" loop value={highlight} onValueChange={setHighlight}>
+            <CommandInput placeholder={switcher.placeholder} aria-label={switcher.label} />
+            <CommandList>
+              <CommandEmpty>No one by that name.</CommandEmpty>
+              {switcher.accounts.map((a) => {
+                const on = a.id === switcher.current;
+                return (
+                  <CommandItem
+                    key={a.id}
+                    value={rowValue(a)}
+                    className={"rv-switcher-row" + (on ? " on" : "")}
+                    aria-current={on ? "true" : undefined}
+                    onSelect={() => !on && switcher.onPick(a.id)}
+                  >
+                    <Monogram name={a.name} size={26} />
+                    <span className="rv-switcher-name">
+                      <strong>{a.name}</strong>
+                      <small>{a.detail}</small>
+                    </span>
+                    {on && <Check size={15} className="rv-switcher-check" />}
+                  </CommandItem>
+                );
+              })}
+            </CommandList>
+          </Command>
+        </div>
+      )}
       <div className="rv-profilecard-actions">
         <button className="rv-btn ghost" onClick={onSignOut}>
           <LogOut size={15} />

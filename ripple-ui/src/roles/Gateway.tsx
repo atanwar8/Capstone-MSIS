@@ -122,9 +122,11 @@ export default function Gateway() {
     return (
       <Suspense fallback={<div className="rv-loading">Loading your view…</div>}>
         {session.role === "employee" ? (
-          <EmployeeView session={session} onSignOut={signOut} />
+          <EmployeeView key={session.userId} session={session} onSignOut={signOut} onSwitch={signIn} />
         ) : (
-          <TeamManagerView session={session} onSignOut={signOut} />
+          // 2 Dec 2026: a team manager switches to another without signing out (the
+          // profile card's picker); the key gives the new manager a fresh page.
+          <TeamManagerView key={session.userId} session={session} onSignOut={signOut} onSwitch={signIn} />
         )}
         <Toaster theme={theme} position="bottom-right" richColors closeButton />
       </Suspense>

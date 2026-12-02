@@ -39,7 +39,7 @@ import TimelineBoard from "../TimelineBoard";
 import { DepsReport } from "../DepsReport";
 import * as M from "../model";
 import { ProfileCard, RoleNav, RoleTopBar, Segmented } from "./kit";
-import { Session } from "./session";
+import { Session, accountsFor, signInAs } from "./session";
 import {
   TimeOffRequest,
   currentState,
@@ -78,7 +78,16 @@ const movable = (m: any) => {
 };
 const range = (a: string, b: string) => (a === b ? M.fmt(a) : `${M.fmt(a)} – ${M.fmt(b)}`);
 
-export default function TeamManagerView({ session, onSignOut }: { session: Session; onSignOut: () => void }) {
+export default function TeamManagerView({
+  session,
+  onSignOut,
+  onSwitch,
+}: {
+  session: Session;
+  onSignOut: () => void;
+  /** 2 Dec 2026: signs another team manager in without signing out (Gateway signIn). */
+  onSwitch?: (s: Session) => void;
+}) {
   useScheduleVersion(); // re-read the schedules after any change in this browser
   const state = currentState();
   if (!M.LIVE) M.applyEntered(state);
@@ -167,6 +176,23 @@ export default function TeamManagerView({ session, onSignOut }: { session: Sessi
         { label: "People", value: people.length },
         { label: "Requests", value: pending.length },
       ]}
+      // 2 Dec 2026: another team manager in one step (same accounts as the sign-in
+      // page's Team manager list, session.ts accountsFor); the page reloads that
+      // manager's workspace (Gateway signIn) and opens on their teams.
+      switcher={
+        onSwitch
+          ? {
+              label: "Switch team manager",
+              placeholder: "Find a team manager",
+              current: (accountsFor("team").find((a: any) => a.userId === session.userId) || { id: "" }).id,
+              accounts: accountsFor("team").map((a: any) => ({ id: a.id, name: a.name, detail: a.teamName })),
+              onPick: (id: string) => {
+                const r = signInAs("team", id);
+                if (r.ok) onSwitch(r.session);
+              },
+            }
+          : undefined
+      }
       onSignOut={onSignOut}
     />
   );
@@ -179,7 +205,7 @@ export default function TeamManagerView({ session, onSignOut }: { session: Sessi
 
   return (
     <div className="rv-page">
-      <RoleTopBar crumbs={["Team", team?.name || "—", sectionTitle]} me={session} profile={profile} />
+      <RoleTopBar crumbs={["Team", team?.name || "—", sectionTitle]} me={session} profile={profile} switchable={!!onSwitch} />
       <div className="rv-body">
         <RoleNav
           value={section}

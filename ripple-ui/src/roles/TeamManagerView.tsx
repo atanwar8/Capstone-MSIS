@@ -294,9 +294,13 @@ export default function TeamManagerView({ session, onSignOut }: { session: Sessi
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => {
-                    denyStaffing(r.id, session.name);
-                    toast.success(`Denied: ${r.personName} for ${r.projectName}`);
+                  onClick={async () => {
+                    try {
+                      await denyStaffing(r.id, session.name);
+                      toast.success(`Denied: ${r.personName} for ${r.projectName}`);
+                    } catch (e: any) {
+                      toast.error(e?.message || "The request could not be denied");
+                    }
                   }}
                 >
                   Deny

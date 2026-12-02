@@ -15,6 +15,8 @@ Every step is checked in a real browser by `docs/ui-review/tools/rehearse-w13.mj
 
 ## Before you start
 
+Sign in once per role. To show another team manager or another employee, open the name at the top right (the up/down arrow) and pick them under **Switch team manager** or **Switch employee**; no sign-out. Changing role (team manager to program manager) is Sign out and the sign-in page.
+
 Reset the data: locally `cd backend && .venv/bin/python -m app.cli reset-demo`; the live site, ask Claude Code (`/reset-supabase`). Anika's request is then waiting.
 
 ## The story

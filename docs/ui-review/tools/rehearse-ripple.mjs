@@ -123,6 +123,14 @@ check("Team manager: Search refresh go-live moves to Mar 15",
   (await toasts()).some((t) => /Will Hastings moved to Product launch, Nov 23 – Dec 31\. Search refresh go-live moves to Mar 15/.test(t)),
   (await toasts()).join(" | "));
 await snap("tm-moved");
+// 2 Dec 2026: switching team manager from the account menu, without signing out.
+await page.locator('[aria-label^="Your profile"]').first().click();
+await page.getByPlaceholder("Find a team manager").fill("Rahul");
+await page.getByRole("option", { name: /^Rahul Menon/ }).first().click();
+await page.waitForTimeout(2000);
+const switched = (await page.locator('[aria-label^="Your profile"]').first().getAttribute("aria-label")) || "",
+  switchedTeam = await page.locator(".rv-pagehead h1").innerText().catch(() => "");
+check("Account menu: Switch team manager to Rahul Menon, no sign-out", /Rahul Menon/.test(switched) && /Search team/.test(switchedTeam), `${switched} · ${switchedTeam}`);
 await signOut();
 
 // ---------------------------------------------------------------- Maya: the ripple, and the fix

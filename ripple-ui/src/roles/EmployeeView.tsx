@@ -30,14 +30,23 @@ import { DepsReport } from "../DepsReport";
 import { ProjectTile } from "../Workspace";
 import * as M from "../model";
 import { ProfileCard, RoleNav, RoleTopBar } from "./kit";
-import { Session } from "./session";
+import { Session, accountsFor, signInAs } from "./session";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { REASONS, sendRequest, useRequests } from "../timeoff";
 
-export default function EmployeeView({ session, onSignOut }: { session: Session; onSignOut: () => void }) {
+export default function EmployeeView({
+  session,
+  onSignOut,
+  onSwitch,
+}: {
+  session: Session;
+  onSignOut: () => void;
+  /** 2 Dec 2026: signs another employee in without signing out (Gateway signIn). */
+  onSwitch?: (s: Session) => void;
+}) {
   // The projects as the workspace holds them: the service's when connected,
   // else the bundled launch plus projects built in this browser (M.initial).
   const state = useMemo(() => M.initial(), []),
@@ -59,6 +68,23 @@ export default function EmployeeView({ session, onSignOut }: { session: Session;
         { label: "Projects", value: projects.length },
         { label: "Team", value: team?.members.length ?? "—" },
       ]}
+      // 2 Dec 2026: another employee in one step (the sign-in page's Employee list,
+      // session.ts accountsFor), with their team beside the name; search finds a
+      // name or a team.
+      switcher={
+        onSwitch
+          ? {
+              label: "Switch employee",
+              placeholder: "Find a person or a team",
+              current: session.userId,
+              accounts: accountsFor("employee").map((a: any) => ({ id: a.id, name: a.name, detail: a.teamName })),
+              onPick: (id: string) => {
+                const r = signInAs("employee", id);
+                if (r.ok) onSwitch(r.session);
+              },
+            }
+          : undefined
+      }
       onSignOut={onSignOut}
     />
   );
@@ -87,6 +113,7 @@ export default function EmployeeView({ session, onSignOut }: { session: Session;
         crumbs={["My projects", ...(p && section !== "timeoff" && section !== "projects" ? [p.name] : []), ...(section !== "projects" ? [sectionTitle] : [])]}
         me={session}
         profile={profile}
+        switchable={!!onSwitch}
       />
       <div className="rv-body">
         <RoleNav

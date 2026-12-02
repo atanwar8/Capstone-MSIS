@@ -472,6 +472,74 @@
 .rv-profilecard .rv-statstrip {
   margin: 0 16px 14px;
 }
+/* 2 Dec 2026: switching person inside the account menu (kit.tsx Switcher;
+   Board UI's team menu as the pattern): a labelled search list between the
+   identity and Sign out, the current person ticked, and an up/down chevron
+   tile on the trigger. Theme tokens only. */
+.rv-switcher {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 12px 10px;
+  border-top: 1px solid var(--border);
+}
+.rv-switcher-label {
+  padding: 0 4px;
+  color: var(--mut);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.rv-switcher-cmd {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: transparent;
+}
+.rv-switcher-cmd [data-slot="command-list"] {
+  max-height: 232px;
+}
+.rv-switcher-row {
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 8px;
+}
+.rv-switcher-row.on {
+  background: var(--accent);
+}
+.rv-switcher-name {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.rv-switcher-name strong {
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rv-switcher-name small {
+  overflow: hidden;
+  color: var(--mut);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rv-switcher-check {
+  flex-shrink: 0;
+  color: var(--foreground);
+}
+.rv-me-switch {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  background: var(--s3, var(--secondary));
+  color: var(--mut);
+}
 .rv-profilecard-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;

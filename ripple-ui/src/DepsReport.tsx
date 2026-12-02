@@ -17,10 +17,10 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Head, Icon, Status } from "./App";
+import { Head, Icon, Status, TeamIcon } from "./App";
 import { ContractDetail } from "./Attention";
 import { TeamMap } from "./TeamMap";
-import { DEP_STATUS, DepStatusFilter, depRows, filterRows, teamOwns } from "./deps";
+import { DEP_STATUS, DepStatusFilter, STAGE_WORD, depRows, filterRows, rowAlert, stageOf, teamOwns } from "./deps";
 
 export function DepsReport({ p, me, update }: { p: any; me: any; update: any }) {
   // P9: Table · Map, and the team a map click filtered the table to (null = every team).
@@ -33,10 +33,7 @@ export function DepsReport({ p, me, update }: { p: any; me: any; update: any }) 
     [openHandoff, setOpenHandoff] = useState<string | null>(null);
   return (
     <Card>
-      <Head
-        title="Dependencies"
-        subtitle="What each deliverable is needed by, when, and why a date moved"
-      >
+      <Head title="Dependencies">
         {/*
           P9 (wireframe build, 17 Sep 2026): Table · Map, the
           toggle group Aneesh picked in design-lab round 5 (F09 A).
@@ -86,28 +83,34 @@ export function DepsReport({ p, me, update }: { p: any; me: any; update: any }) 
         const all = depRows(p),
           rows = filterRows(all, depTeam, depStatus, depText),
           owns = depTeam ? teamOwns(p, depTeam) : [],
+          /*
+           * h86 (A/B round 14): one line per end, as in the planning tool's report.
+           * The team is its sidebar icon (TeamIcon), the way a planning tool marks an
+           * issue's type; the team and the people on it are in the tooltip instead of
+           * a second line under the name.
+           */
+          end = (e: any) => (
+            <span className="dep-line" title={`${e.code} ${e.name}\n${e.teamName}${e.people.length ? " · " + e.people.join(", ") : ""}`}>
+              <TeamIcon id={e.teamId} size={12} className="dep-team" />
+              <span className="dep-code">{e.code}</span>
+              <span className="dep-name">{e.name}</span>
+            </span>
+          ),
+          // The scheduled date, and how many days it moved from the plan as a red chip.
           date = (e: any, kind: "end" | "start") => {
             const late = kind === "end" ? e.late : e.startLate,
               planned = kind === "end" ? e.plannedEnd : e.plannedStart;
             return (
-              <span className="dep-date">
-                <strong className={late > 0 ? "amber" : ""}>{M.fmt(kind === "end" ? e.end : e.start)}</strong>
-                {late > 0 && <small>was {M.fmt(planned)} · +{late} day{late === 1 ? "" : "s"}</small>}
+              <span className="dep-when" title={late > 0 ? `Planned ${M.fmt(planned)}` : undefined}>
+                {M.fmt(kind === "end" ? e.end : e.start)}
+                {late > 0 && <span className="dep-delta">+{late}d</span>}
               </span>
             );
           },
-          end = (e: any) => (
-            <span className="dep-end">
-              <span>
-                <span className="item-code">{e.code}</span>
-                {e.name}
-              </span>
-              <small className="dep-meta">
-                {e.teamName}
-                {e.people.length > 0 && ` · ${e.people.join(", ")}`}
-              </small>
-            </span>
-          );
+          stage = (e: any) => {
+            const st = stageOf(e.state);
+            return <span className={"lozenge " + st}>{STAGE_WORD[st]}</span>;
+          };
         return (
           <>
             <div className="dep-filters">
@@ -176,78 +179,77 @@ export function DepsReport({ p, me, update }: { p: any; me: any; update: any }) 
                 )}
               </div>
             )}
-            <Table className="dep-report">
+            <Table className="dep-report jira">
               <TableHeader>
                 <TableRow>
                   <TableHead>Deliverable</TableHead>
                   <TableHead>Scheduled end</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead>Dependency</TableHead>
+                  <TableHead className="dep-link-head">Dependency</TableHead>
                   <TableHead>Dependent deliverable</TableHead>
                   <TableHead>Scheduled start</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead>Handoff</TableHead>
+                  <TableHead>Alert</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {rows.map((r) => {
-                  const h = M.latestHandoff(p.data, r.id);
+                  const h = M.latestHandoff(p.data, r.id),
+                    review = !!h?.contract_changed_unagreed,
+                    alert = rowAlert(r),
+                    // A link is in conflict when the dependent deliverable starts late because of it.
+                    clash = r.drives && r.down.startLate > 0;
                   return (
                     <React.Fragment key={r.id}>
                       <TableRow>
                         <TableCell>{end(r.up)}</TableCell>
+                        <TableCell>{date(r.up, "end")}</TableCell>
+                        <TableCell>{stage(r.up)}</TableCell>
                         <TableCell>
-                          {date(r.up, "end")}
-                          {r.up.why && <small className="dep-why">{r.up.why}</small>}
-                        </TableCell>
-                        <TableCell title={r.up.reason}>
-                          <Status value={r.up.level} />
-                        </TableCell>
-                        <TableCell>
-                          <span className={"dep-needed" + (r.needed ? "" : " info")}>
-                            {r.needed ? "needed by" : "informs"}
+                          <span
+                            className={"dep-link" + (r.needed ? "" : " info") + (clash ? " clash" : "")}
+                            title={clash ? `${r.down.code} starts ${r.down.startLate} days late because ${r.up.code} ends ${M.fmt(r.up.end)}` : undefined}
+                          >
+                            <i />
+                            <b>{r.needed ? "needed by" : "informs"}</b>
                             <Icon name="ArrowRight" size={12} />
                           </span>
                         </TableCell>
                         <TableCell>{end(r.down)}</TableCell>
+                        <TableCell>{date(r.down, "start")}</TableCell>
+                        <TableCell>{stage(r.down)}</TableCell>
                         <TableCell>
-                          {date(r.down, "start")}
-                          {r.drives && r.down.startLate > 0 && <small className="dep-why">Waits for {r.up.code}</small>}
-                        </TableCell>
-                        <TableCell title={r.down.reason}>
-                          <Status value={r.down.level} />
-                        </TableCell>
-                        <TableCell>
-                          {/*
-                            P10 (wireframe build): "Review required" opens
-                            the contract change in place under the row
-                            (who changed it, the receiver, v1 and v2 terms,
-                            Notify), the same detail the Inbox row opens.
-                          */}
-                          {h?.contract_changed_unagreed ? (
-                            <button
-                              type="button"
-                              className="amber review-toggle"
-                              aria-expanded={openHandoff === h.id}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setOpenHandoff(openHandoff === h.id ? null : h.id);
-                              }}
-                            >
-                              Review required
-                              <Icon name="ChevronDown" size={13} />
-                            </button>
-                          ) : h?.state ? (
-                            <span className={"handoff-pill" + (/AGREED|ACCEPTED|DELIVERED|RECEIVED/.test(h.state) ? " ok" : "")}>
-                              {/AGREED|ACCEPTED|DELIVERED|RECEIVED/.test(h.state) && <Icon name="Check" size={12} />}
-                              {h.state.charAt(0) + h.state.slice(1).toLowerCase().replaceAll("_", " ")}
-                            </span>
-                          ) : (
-                            <span className="muted">None</span>
-                          )}
+                          <span className="dep-alerts">
+                            {alert && (
+                              <span className={"alert-pill " + alert.kind} title={alert.reason}>
+                                <Icon name={alert.kind === "at_risk" ? "TriangleAlert" : "OctagonAlert"} size={12} />
+                                {alert.label}
+                              </span>
+                            )}
+                            {/*
+                              P10: a handoff whose contract changed without the receiver's
+                              agreement is an alert of its own; it opens the contract change
+                              in place under the row (who changed it, v1 and v2, Notify).
+                            */}
+                            {review && (
+                              <button
+                                type="button"
+                                className="alert-pill review"
+                                aria-expanded={openHandoff === h.id}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setOpenHandoff(openHandoff === h.id ? null : h.id);
+                                }}
+                              >
+                                Review handoff
+                                <Icon name="ChevronDown" size={12} />
+                              </button>
+                            )}
+                            {!alert && !review && <span className="muted">—</span>}
+                          </span>
                         </TableCell>
                       </TableRow>
-                      {h?.contract_changed_unagreed && openHandoff === h.id && (
+                      {review && openHandoff === h.id && (
                         <TableRow className="detail-row">
                           <TableCell colSpan={8}>
                             <ContractDetail contract={M.contractChange(p.data, h.id)} p={p} me={me} update={update} />

@@ -31,6 +31,8 @@ export interface DepEnd {
   people: string[];
   level: string;
   reason: string;
+  /** The deliverable's lifecycle state as recorded (ACCEPTED, IN_PROGRESS, DELIVERED …). */
+  state: string;
   plannedStart: string;
   plannedEnd: string;
   start: string;
@@ -85,6 +87,7 @@ export function endOf(c: any, p: any, who = names()): DepEnd {
     people: peopleOn(c.id, who),
     level: st.level,
     reason: st.reason || "",
+    state: c.state,
     plannedStart: c.planned_start,
     plannedEnd: c.planned_end,
     start,
@@ -153,4 +156,60 @@ export function teamOwns(p: any, teamId: string) {
     .filter((c) => c.owner_team_id === teamId && c.state !== "CANCELLED")
     .sort((a, b) => String(a.label).localeCompare(String(b.label), undefined, { numeric: true }))
     .map((c) => ({ id: c.id, code: c.label, name: c.name, level: M.status(c, p.data).level, people: peopleOn(c.id, who), done: M.done(c) }));
+}
+
+/*
+ * h86 (A/B round 14, 1 Dec 2026; Aryan: "make it look exactly like the screenshot:
+ * to-do status, schedule, alert status, dependencies, schedule and issues, all in
+ * different colours"). Two answers the report gives per row, kept apart as a
+ * planning tool keeps them:
+ *   - the STAGE of each end, from its recorded lifecycle state: To do (accepted,
+ *     proposed or draft), In progress, Done (delivered or closed), Cancelled;
+ *   - the ALERT of the link, from Ripple's computed status (I-13): Blocked, then
+ *     Late (the needed deliverable ends after its plan, or the dependent one
+ *     starts late because of this link), then At risk; with the reason in words.
+ */
+export type Stage = "todo" | "progress" | "done" | "cancelled";
+export const STAGE_WORD: Record<Stage, string> = { todo: "To do", progress: "In progress", done: "Done", cancelled: "Cancelled" };
+export function stageOf(state: string): Stage {
+  if (state === "IN_PROGRESS") return "progress";
+  if (state === "DELIVERED" || state === "CLOSED") return "done";
+  if (state === "CANCELLED") return "cancelled";
+  return "todo";
+}
+export interface DepAlert {
+  kind: "blocked" | "late" | "at_risk";
+  label: string;
+  reason: string;
+}
+/*
+ * The most severe alert on a link, or null when both ends are on plan. The pill
+ * names the cause in a few words ("Lena Fischer away", "Waits for C-05",
+ * "Blocked"); how many days it moved is the red chip beside the date, and the
+ * full sentence is the pill's tooltip.
+ */
+export function rowAlert(r: DepRow): DepAlert | null {
+  const ends = [
+    { e: r.up, days: r.up.late, own: true },
+    { e: r.down, days: r.drives ? r.down.startLate : 0, own: false },
+  ];
+  const why = (x: (typeof ends)[number]) => {
+    const text = x.e.why || x.e.reason || (r.drives && !x.own ? `Waits for ${r.up.code}` : "");
+    return x.own ? text : text ? `${x.e.code}: ${text}` : x.e.code;
+  };
+  // "Lena Fischer away · 56 h waiting; …" → "Lena Fischer away"; "Waits for C-05" stays.
+  // Only a person or a deliverable is named on the pill; a team's own reported
+  // reason (a sentence) stays in the tooltip.
+  const short = (x: (typeof ends)[number]) => {
+    const text = x.e.why || (r.drives && !x.own ? `Waits for ${r.up.code}` : "");
+    if (/ (away|moved off|double-booked) · /.test(text)) return text.split(";")[0].split(" · ")[0];
+    return /^Waits for /.test(text) ? text : "";
+  };
+  for (const x of ends)
+    if (x.e.level === "blocked") return { kind: "blocked", label: "Blocked", reason: why(x) };
+  for (const x of ends)
+    if (x.days > 0) return { kind: "late", label: short(x) || `Late +${x.days}d`, reason: why(x) };
+  for (const x of ends)
+    if (x.e.level === "at_risk") return { kind: "at_risk", label: "At risk", reason: why(x) };
+  return null;
 }

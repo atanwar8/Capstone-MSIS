@@ -6227,3 +6227,198 @@ fieldset:disabled textarea {
   border: 1px dashed var(--border);
   color: var(--muted-foreground);
 }
+
+/*
+ * h86 (A/B round 14, 1 Dec 2026; Aryan: the Dependencies report should look like
+ * the planning tool's report, "to-do status, schedule, alert status, dependencies,
+ * schedule and issues, all in different colours"; Board UI's data table as the
+ * table reference). One line per link; the header row sits on a tinted band.
+ * Stage lozenges (outlined, uppercase): To do grey, In progress blue, Done green.
+ * Alert pills (filled tint): Blocked and Late red, At risk and Review amber, the
+ * frozen status colours. A link that makes its dependent start late turns red.
+ * Colours read the theme tokens (theme.css --t-*), so light mode stays AA.
+ */
+.dep-report.jira {
+  table-layout: fixed;
+  width: 100%;
+}
+/* Column widths at the 1440 px design width: names 19 %, the alert 16 %, so the
+   whole report fits the card without sideways scrolling. */
+.dep-report.jira th:nth-child(1),
+.dep-report.jira th:nth-child(5) { width: 19%; }
+.dep-report.jira th:nth-child(2),
+.dep-report.jira th:nth-child(6) { width: 9%; }
+.dep-report.jira th:nth-child(3),
+.dep-report.jira th:nth-child(7) { width: 9.5%; }
+.dep-report.jira th:nth-child(4) { width: 9%; }
+.dep-report.jira th:nth-child(8) { width: 16%; }
+.dep-report.jira [data-slot="table-cell"] { overflow: hidden; }
+.dep-report.jira [data-slot="table-header"] [data-slot="table-row"] {
+  background: var(--g-1f, var(--secondary));
+  border-bottom: 1px solid var(--border);
+}
+.dep-report.jira [data-slot="table-head"] {
+  height: 34px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+.dep-report.jira [data-slot="table-head"]:first-child {
+  padding-left: 20px;
+}
+.dep-report.jira [data-slot="table-cell"] {
+  height: 44px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.dep-report.jira [data-slot="table-cell"]:first-child {
+  padding-left: 20px;
+}
+.dep-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  font-size: 12.5px;
+  color: var(--foreground);
+}
+.dep-line .dep-team {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--muted-foreground);
+}
+.dep-line .dep-code {
+  flex-shrink: 0;
+  font-weight: 600;
+  color: var(--foreground);
+}
+.dep-line .dep-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--g-c9);
+}
+.dep-when {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.dep-delta {
+  padding: 0 5px;
+  border-radius: 4px;
+  background: color-mix(in srgb, #fa4758 16%, transparent);
+  color: var(--t-fa4758);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 17px;
+}
+.lozenge {
+  display: inline-block;
+  padding: 0 5px;
+  border: 1px solid var(--g-55);
+  border-radius: 3px;
+  color: var(--g-c9);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.lozenge.progress {
+  border-color: color-mix(in srgb, var(--t-5b9cff) 65%, transparent);
+  background: color-mix(in srgb, var(--t-5b9cff) 10%, transparent);
+  color: var(--t-5b9cff);
+}
+.lozenge.done {
+  border-color: color-mix(in srgb, var(--t-4fcb96) 65%, transparent);
+  background: color-mix(in srgb, var(--t-4fcb96) 10%, transparent);
+  color: var(--t-4fcb96);
+}
+.lozenge.cancelled {
+  border-color: var(--g-44);
+  color: var(--g-66);
+  text-decoration: line-through;
+}
+.dep-link {
+  display: inline-flex;
+  align-items: center;
+  color: var(--g-73);
+}
+.dep-link > i {
+  width: 14px;
+  height: 1.5px;
+  background: currentColor;
+}
+.dep-link > b {
+  padding: 0 7px;
+  border-radius: 4px;
+  background: var(--g-73);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.dep-link > svg {
+  margin-left: -1px;
+}
+.dep-link.info > b {
+  border: 1px dashed var(--g-55);
+  background: transparent;
+  color: var(--muted-foreground);
+}
+.dep-link.clash {
+  color: var(--t-fa4758);
+}
+.dep-link.clash > b {
+  background: #fa4758;
+  color: #fff;
+}
+.dep-alerts {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+.alert-pill {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  align-items: center;
+  gap: 4px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.alert-pill.blocked,
+.alert-pill.late {
+  background: color-mix(in srgb, #fa4758 16%, transparent);
+  color: var(--t-fa4758);
+}
+.alert-pill.at_risk,
+.alert-pill.review {
+  background: color-mix(in srgb, #efa520 16%, transparent);
+  color: var(--t-efa520);
+}
+button.alert-pill {
+  border: 0;
+  cursor: pointer;
+}
+.dep-report.jira .detail-row [data-slot="table-cell"] {
+  height: auto;
+  white-space: normal;
+}

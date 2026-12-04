@@ -61,7 +61,7 @@ node ../docs/ui-review/tools/rehearse-w13.mjs --base http://127.0.0.1:5174 --out
 
 ## Rehearsing the move and the employee's PTO (`rehearse-ripple.mjs`, 20 Nov 2026)
 
-Runs the "More scenarios" of [`../../demo/ripple-demo.md`](../../demo/ripple-demo.md) against a **local** build on a freshly reset database (`python -m app.cli reset-demo`): Part 1 moves Will Hastings from the Search refresh to the launch and back with cover, Part 2 is Lena Fischer's PTO during the launch (and checks her Dependencies page is the shared report, and switching team manager from the account menu). Prints PASS/FAIL per check (28), saves a screenshot per step and resets the local database at the end. Never against the live site.
+Runs the "More scenarios" of [`../../demo/ripple-demo.md`](../../demo/ripple-demo.md) against a **local** build on a freshly reset database (`python -m app.cli reset-demo`): Part 1 moves Will Hastings from the Search refresh to the launch and back with cover, Part 2 is Lena Fischer's PTO during the launch (and checks her Dependencies page is the shared report, and switching team manager, then role, from the account menu). Prints PASS/FAIL per check (29), saves a screenshot per step and resets the local database at the end. Never against the live site.
 
 ```sh
 cd ripple-ui

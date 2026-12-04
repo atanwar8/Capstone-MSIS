@@ -491,6 +491,19 @@
   letter-spacing: 0.02em;
   text-transform: uppercase;
 }
+/* 4 Dec 2026: the role tabs above the list (kit.tsx PersonSwitcher), one row
+   across the card, each tab an equal share so the three labels fit 316px. */
+.rv-seg.rv-switcher-roles {
+  display: flex;
+  flex-wrap: nowrap;
+}
+.rv-seg.rv-switcher-roles button {
+  flex: 1;
+  height: 26px;
+  padding: 0 6px;
+  font-size: 12px;
+  white-space: nowrap;
+}
 .rv-switcher-cmd {
   border: 1px solid var(--border);
   border-radius: 10px;

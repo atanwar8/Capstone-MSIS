@@ -30,7 +30,7 @@ import { DepsReport } from "../DepsReport";
 import { ProjectTile } from "../Workspace";
 import * as M from "../model";
 import { ProfileCard, RoleNav, RoleTopBar } from "./kit";
-import { Session, accountsFor, signInAs } from "./session";
+import { Session } from "./session";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -68,23 +68,9 @@ export default function EmployeeView({
         { label: "Projects", value: projects.length },
         { label: "Team", value: team?.members.length ?? "—" },
       ]}
-      // 2 Dec 2026: another employee in one step (the sign-in page's Employee list,
-      // session.ts accountsFor), with their team beside the name; search finds a
-      // name or a team.
-      switcher={
-        onSwitch
-          ? {
-              label: "Switch employee",
-              placeholder: "Find a person or a team",
-              current: session.userId,
-              accounts: accountsFor("employee").map((a: any) => ({ id: a.id, name: a.name, detail: a.teamName })),
-              onPick: (id: string) => {
-                const r = signInAs("employee", id);
-                if (r.ok) onSwitch(r.session);
-              },
-            }
-          : undefined
-      }
+      // 4 Dec 2026: the account menu switches to anyone, in any role, without
+      // signing out (kit.tsx PersonSwitcher; it opens on the Employee tab).
+      switcher={onSwitch ? { session, onSwitch } : undefined}
       onSignOut={onSignOut}
     />
   );

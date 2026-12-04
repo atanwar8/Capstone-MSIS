@@ -126,10 +126,12 @@ export default function Gateway() {
         ) : (
           // 2 Dec 2026: a team manager switches to another without signing out (the
           // profile card's picker); the key gives the new manager a fresh page.
+          // 4 Dec 2026: the picker reaches every role (kit.tsx PersonSwitcher), and
+          // picking someone runs signIn, exactly as the sign-in page does.
           <TeamManagerView key={session.userId} session={session} onSignOut={signOut} onSwitch={signIn} />
         )}
         <Toaster theme={theme} position="bottom-right" richColors closeButton />
       </Suspense>
     );
-  return <App key={session.userId} personaId={session.userId} onSignOut={signOut} />;
+  return <App key={session.userId} personaId={session.userId} onSignOut={signOut} switcher={{ session, onSwitch: signIn }} />;
 }

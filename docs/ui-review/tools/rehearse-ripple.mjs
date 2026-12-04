@@ -131,6 +131,15 @@ await page.waitForTimeout(2000);
 const switched = (await page.locator('[aria-label^="Your profile"]').first().getAttribute("aria-label")) || "",
   switchedTeam = await page.locator(".rv-pagehead h1").innerText().catch(() => "");
 check("Account menu: Switch team manager to Rahul Menon, no sign-out", /Rahul Menon/.test(switched) && /Search team/.test(switchedTeam), `${switched} · ${switchedTeam}`);
+// 4 Dec 2026: the same menu switches role too (kit.tsx PersonSwitcher): the
+// Program manager tab, then Maya, opens her workspace without the sign-in page.
+await page.locator('[aria-label^="Your profile"]').first().click();
+await page.getByRole("radio", { name: "Program manager" }).click();
+await page.getByRole("option", { name: /^Maya Thompson/ }).first().click();
+await page.waitForTimeout(2500);
+const crossed = (await page.locator('[aria-label^="Your profile"]').first().getAttribute("aria-label")) || "";
+check("Account menu: Switch to Program manager, Maya Thompson, no sign-out",
+  /Maya Thompson/.test(crossed) && (await page.evaluate(() => location.hash)) === "#/program", `${crossed} · ${await page.evaluate(() => location.hash)}`);
 await signOut();
 
 // ---------------------------------------------------------------- Maya: the ripple, and the fix

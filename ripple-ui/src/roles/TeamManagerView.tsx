@@ -39,7 +39,7 @@ import TimelineBoard from "../TimelineBoard";
 import { DepsReport } from "../DepsReport";
 import * as M from "../model";
 import { ProfileCard, RoleNav, RoleTopBar, Segmented } from "./kit";
-import { Session, accountsFor, signInAs } from "./session";
+import { Session } from "./session";
 import {
   TimeOffRequest,
   currentState,
@@ -176,23 +176,9 @@ export default function TeamManagerView({
         { label: "People", value: people.length },
         { label: "Requests", value: pending.length },
       ]}
-      // 2 Dec 2026: another team manager in one step (same accounts as the sign-in
-      // page's Team manager list, session.ts accountsFor); the page reloads that
-      // manager's workspace (Gateway signIn) and opens on their teams.
-      switcher={
-        onSwitch
-          ? {
-              label: "Switch team manager",
-              placeholder: "Find a team manager",
-              current: (accountsFor("team").find((a: any) => a.userId === session.userId) || { id: "" }).id,
-              accounts: accountsFor("team").map((a: any) => ({ id: a.id, name: a.name, detail: a.teamName })),
-              onPick: (id: string) => {
-                const r = signInAs("team", id);
-                if (r.ok) onSwitch(r.session);
-              },
-            }
-          : undefined
-      }
+      // 4 Dec 2026: the account menu switches to anyone, in any role, without
+      // signing out (kit.tsx PersonSwitcher; it opens on the Team manager tab).
+      switcher={onSwitch ? { session, onSwitch } : undefined}
       onSignOut={onSignOut}
     />
   );

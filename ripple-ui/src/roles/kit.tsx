@@ -17,6 +17,7 @@ import { ThemeToggle } from "../theme";
 import { Icon } from "../App";
 import * as M from "../model";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { ROLE_META, RoleKey, Session, accountsFor, signInAs } from "./session";
 
 function Monogram({ name, size = 36 }: { name: string; size?: number }) {
   return (
@@ -168,25 +169,114 @@ export function RoleNav({
 
 /*
  * The signed-in person's card (card-9: identity, tags, framed stat strip,
- * sign out). Used in the program manager's and the employee's account menus.
+ * sign out). Used in every role's account menu: the program manager's
+ * (App.tsx), the team manager's and the employee's.
  *
  * 2 Dec 2026 (requested by a team member in the demo rehearsal, decided by
- * Aryan: "one sign-in for each role … a dropdown to switch between team
- * managers and between employees"): `switcher` lists the other people of the
- * same role under the identity, Board UI's team-menu pattern rebuilt from the
- * shadcn Command list: a search field, one row per person (monogram, name,
- * their team), a check on the current one. Picking a row signs that person in
- * at once (Gateway signIn), so a presenter shows several teams without signing
- * out. Changing role (program manager to team manager) still goes through Sign
- * out and the sign-in page, as agreed.
+ * Aryan): `switcher` listed the other people of the same role, Board UI's
+ * team-menu pattern rebuilt from the shadcn Command list.
+ *
+ * 4 Dec 2026 (Aryan, before the W13 presentation: "I don't want to show the
+ * sign-in/sign-out … tabs for team manager, program manager and the employees
+ * … make that a centralized thing"): one switcher for every role, replacing
+ * the per-role lists. Three tabs (the sign-in page's roles, session.ts
+ * ROLE_META, in its order) over one search list; the tab opens on the role
+ * signed in now, so the old one-click switch inside a role is unchanged.
+ * Picking a row signs that person in at once through the same path as the
+ * sign-in page (session.ts signInAs, then Gateway signIn): their workspace
+ * loads from the service, which still enforces what each role may see and do
+ * (D06), and the page opens on their view. Nothing about permissions changes;
+ * the switch only saves the presenter the sign-out and sign-in steps (the
+ * demo sign-in accepts any password and is not authentication, D11).
  */
 export interface Switcher {
-  label: string;
-  placeholder: string;
-  current: string;
-  accounts: { id: string; name: string; detail: string }[];
-  onPick: (id: string) => void;
+  /** The person signed in now (Gateway's session). */
+  session: Session;
+  /** Gateway signIn: loads the chosen person's workspace and opens their view. */
+  onSwitch: (s: Session) => void;
 }
+
+const SWITCH_ROLES = Object.keys(ROLE_META) as RoleKey[],
+  SWITCH_FIND: Record<RoleKey, string> = {
+    program: "Find a program manager",
+    team: "Find a team manager",
+    employee: "Find a person or a team",
+  };
+
+/** The switcher row of a session: a team manager's row is person@team (session.ts accountsFor), the others the person's id. */
+function accountIdOf(s: Session) {
+  if (s.role !== "team") return s.userId;
+  return (accountsFor("team").find((a: any) => a.userId === s.userId) || { id: "" }).id;
+}
+
+/** The people of one role, searchable; keyed by role so each tab opens with an empty search. */
+function SwitchList({ role, session, onSwitch }: Switcher & { role: RoleKey }) {
+  // Program managers show their title, team managers and employees their team(s).
+  const accounts = React.useMemo(
+      () =>
+        accountsFor(role).map((a: any) => ({
+          id: a.id,
+          name: a.name,
+          detail: role === "program" ? a.title || "Program manager" : a.teamName,
+        })),
+      [role],
+    ),
+    current = role === session.role ? accountIdOf(session) : "",
+    rowValue = (a: { id: string; name: string; detail: string }) => `${a.name} ${a.detail} ${a.id}`,
+    // The keyboard highlight starts on the person signed in (in their own role's
+    // tab), else on the first row, so only one row reads as chosen.
+    first = accounts.find((a) => a.id === current) || accounts[0],
+    [highlight, setHighlight] = React.useState(first ? rowValue(first) : "");
+  const pick = (id: string) => {
+    const r = signInAs(role, id);
+    if (r.ok) onSwitch(r.session);
+  };
+  return (
+    <Command className="rv-switcher-cmd" loop value={highlight} onValueChange={setHighlight}>
+      <CommandInput placeholder={SWITCH_FIND[role]} aria-label={SWITCH_FIND[role]} />
+      <CommandList>
+        <CommandEmpty>No one by that name.</CommandEmpty>
+        {accounts.map((a) => {
+          const on = a.id === current;
+          return (
+            <CommandItem
+              key={a.id}
+              value={rowValue(a)}
+              className={"rv-switcher-row" + (on ? " on" : "")}
+              aria-current={on ? "true" : undefined}
+              onSelect={() => !on && pick(a.id)}
+            >
+              <Monogram name={a.name} size={26} />
+              <span className="rv-switcher-name">
+                <strong>{a.name}</strong>
+                <small>{a.detail}</small>
+              </span>
+              {on && <Check size={15} className="rv-switcher-check" />}
+            </CommandItem>
+          );
+        })}
+      </CommandList>
+    </Command>
+  );
+}
+
+function PersonSwitcher({ session, onSwitch }: Switcher) {
+  const [role, setRole] = React.useState<RoleKey>(session.role);
+  return (
+    <div className="rv-switcher">
+      <span className="rv-switcher-label">Switch to</span>
+      <Segmented
+        value={role}
+        options={SWITCH_ROLES.map((r) => [r, ROLE_META[r].label] as [RoleKey, string])}
+        onChange={setRole}
+        label="Role to switch to"
+        className="rv-switcher-roles"
+      />
+      <SwitchList key={role} role={role} session={session} onSwitch={onSwitch} />
+    </div>
+  );
+}
+
 export function ProfileCard({
   name,
   title,
@@ -206,11 +296,6 @@ export function ProfileCard({
   switcher?: Switcher;
   onSignOut: () => void;
 }) {
-  // The list's keyboard highlight starts on the person signed in, not on the first
-  // row, so only one row reads as chosen when the menu opens.
-  const rowValue = (a: { id: string; name: string; detail: string }) => `${a.name} ${a.detail} ${a.id}`,
-    current = switcher?.accounts.find((a) => a.id === switcher.current),
-    [highlight, setHighlight] = React.useState(current ? rowValue(current) : "");
   return (
     <div className="rv-profilecard">
       <div className="rv-profilecard-top">
@@ -235,36 +320,7 @@ export function ProfileCard({
         </div>
       </div>
       <StatStrip items={stats} />
-      {switcher && switcher.accounts.length > 1 && (
-        <div className="rv-switcher">
-          <span className="rv-switcher-label">{switcher.label}</span>
-          <Command className="rv-switcher-cmd" loop value={highlight} onValueChange={setHighlight}>
-            <CommandInput placeholder={switcher.placeholder} aria-label={switcher.label} />
-            <CommandList>
-              <CommandEmpty>No one by that name.</CommandEmpty>
-              {switcher.accounts.map((a) => {
-                const on = a.id === switcher.current;
-                return (
-                  <CommandItem
-                    key={a.id}
-                    value={rowValue(a)}
-                    className={"rv-switcher-row" + (on ? " on" : "")}
-                    aria-current={on ? "true" : undefined}
-                    onSelect={() => !on && switcher.onPick(a.id)}
-                  >
-                    <Monogram name={a.name} size={26} />
-                    <span className="rv-switcher-name">
-                      <strong>{a.name}</strong>
-                      <small>{a.detail}</small>
-                    </span>
-                    {on && <Check size={15} className="rv-switcher-check" />}
-                  </CommandItem>
-                );
-              })}
-            </CommandList>
-          </Command>
-        </div>
-      )}
+      {switcher && <PersonSwitcher session={switcher.session} onSwitch={switcher.onSwitch} />}
       <div className="rv-profilecard-actions">
         <button className="rv-btn ghost" onClick={onSignOut}>
           <LogOut size={15} />
@@ -281,15 +337,18 @@ export function Segmented<T extends string>({
   options,
   onChange,
   label,
+  className = "",
 }: {
   value: T;
   options: [T, string][];
   // Loose on purpose: callers pass a useState setter of a string union.
   onChange: (v: any) => void;
   label: string;
+  /** Extra class, e.g. the account menu's full-width role tabs (rv-switcher-roles). */
+  className?: string;
 }) {
   return (
-    <div className="rv-seg" role="radiogroup" aria-label={label}>
+    <div className={"rv-seg" + (className ? " " + className : "")} role="radiogroup" aria-label={label}>
       {options.map(([v, text]) => (
         <button
           key={v}

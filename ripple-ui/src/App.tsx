@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
 import AccountMenu from "./roles/AccountMenu";
-import { ProfileCard } from "./roles/kit";
+import { ProfileCard, type Switcher } from "./roles/kit";
 import {
   Activity,
   ArrowDownRight,
@@ -462,11 +462,15 @@ function Metric({ label, value, detail, icon, extra, badge, tone }: any) {
  * workspace for a signed-in program manager and passes who signed in
  * (personaId, a USR-… id) and how to sign out. Both are optional, so the
  * design lab (?lab) and any older entry point still render App on its own.
+ * 4 Dec 2026: `switcher` (the signed-in session and Gateway's signIn) lets the
+ * account menu switch to anyone in any role without signing out (kit.tsx
+ * PersonSwitcher), as the team manager's and employee's menus do.
  */
 export default function App({
   personaId,
   onSignOut,
-}: { personaId?: string; onSignOut?: () => void } = {}) {
+  switcher,
+}: { personaId?: string; onSignOut?: () => void; switcher?: Switcher } = {}) {
   const [state, setState] = useState<any>(() => {
       const s = M.initial();
       if (personaId) s.personaId = personaId;
@@ -1089,7 +1093,7 @@ export default function App({
               <Icon name="Bell" />
               {bellCount > 0 && <span className="bell-count">{bellCount}</span>}
             </Button>
-            {onSignOut && <AccountMenu me={me}>
+            {onSignOut && <AccountMenu me={me} switchable={!!switcher}>
               <ProfileCard
                 name={me.name}
                 title={me.title}
@@ -1099,6 +1103,7 @@ export default function App({
                   { label: "Projects", value: state.projects.length },
                   { label: "Teams", value: M.teams.length },
                 ]}
+                switcher={switcher}
                 onSignOut={onSignOut}
               />
               {/* 19 Nov 2026: no reset in the connected app (see the persona menu above). */}

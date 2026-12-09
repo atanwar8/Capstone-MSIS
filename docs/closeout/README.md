@@ -84,8 +84,8 @@ The ZIP given to the sponsor is laid out so it can be read without Git:
   says which are authoritative and which are history.
 - [`AGENTS.md`](../../AGENTS.md) holds the working rules for people and AI agents.
 - [`docs/glossary.md`](../glossary.md) explains every ID (D01, AM-32, P2, C-25.4 …).
-- The source repository is `github.com/atanwar8/Capstone-MSIS` (private; see
-  [guide 7](7-status-and-next-steps.md) for access and transfer).
+- The source repository is `github.com/atanwar8/Capstone-MSIS`, public since
+  9 Dec 2026 (see [guide 7](7-status-and-next-steps.md) for ownership and transfer).
 - [`tools/`](tools/) rebuilds this set: `build-handoff.py` turns the guides into
   the package's PDFs and copies the diagrams; `gen-data-model.py` and
   `render-svg.sh` redraw diagram 5 and render any diagram to PNG.

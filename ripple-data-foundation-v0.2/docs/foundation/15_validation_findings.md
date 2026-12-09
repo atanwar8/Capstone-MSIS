@@ -35,8 +35,8 @@ Severity: **BLOCKER** (must be fixed before any sponsor-facing use) · **HIGH** 
 
 ### R-03 — The package violates its own prohibited-terms rule by construction · BLOCKER
 - **Violated rule:** P-09 / V-PROV-09 and V-TXT-01 second clause (`09_…` §7.3; `12_…` §15.1: "sponsor first and last names … the client's company name in any form other than the package description's disclaimer") versus P-02 / V-PROV-02 (sponsor sources must carry a locator "timestamp + speaker").
-- **Affected:** `SRC-0001`…`SRC-0011` locators name sponsors ("14:29, Kolton", "23:41–24:41, Archit" — 11 hits); 12 `source_references.title` values and the package `description` contain the client name.
-- **Evidence:** read-only name scan: `Kolton` ×4, `Archit` ×7, client name ×13 (1 in the permitted disclaimer, 12 in titles).
+- **Affected:** `SRC-0001`…`SRC-0011` locators name sponsors ("14:29, Sponsor A", "23:41–24:41, Sponsor B" — 11 hits); 12 `source_references.title` values and the package `description` contain the client name.
+- **Evidence:** read-only name scan: `Sponsor A` ×4, `Sponsor B` ×7, client name ×13 (1 in the permitted disclaimer, 12 in titles).
 - **Impact:** Two rules of the foundation cannot both be satisfied, so V-PROV-09 can never pass and will be waived — and a waived rule is how a real name eventually reaches a slide. Separately, the Stage 6 report claims G6.8 "no real … person … name" by eye-check; the claim is false as written.
 - **Smallest correction:** Decide, and record at Gate 7: (i) locators use role tokens (`SPONSOR-A`, `SPONSOR-B`, `SPONSOR-C`) with the mapping held with the prohibited-terms list outside the package; (ii) P-09 exempts `SOURCE_REFERENCE.title` for project filenames only (they are evidence identifiers, not content); (iii) V-PROV-09 applies to every other field. Then rewrite the 11 locators.
 - **Regression test:** Name scan over every string field except `source_references.title` and `package.description`; zero hits.

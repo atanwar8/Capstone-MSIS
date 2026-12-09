@@ -42,7 +42,7 @@ so it runs anywhere Python 3 does.
 
 | Service | Used for | Account |
 |---|---|---|
-| GitHub | Source, pull requests, review | Private repository `atanwar8/Capstone-MSIS` |
+| GitHub | Source, pull requests, review | Public repository `atanwar8/Capstone-MSIS` |
 | Vercel | Hosting the app and the API, a preview URL per branch, the daily keep-alive job, Web Analytics | Project `msis-capstone` |
 | Supabase | Managed Postgres 17 for the live site, row-level security on every table | Project "MSIS Capstone", us-east-1, free tier |
 | A language model (optional) | Phrasing the Assistant's recommendations | Bring your own: any OpenAI-compatible service. The template in `backend/.env.example` points at IU's REALLMS (`gpt-oss-120b`); OpenRouter's free models work from anywhere |

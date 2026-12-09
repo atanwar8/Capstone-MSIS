@@ -79,7 +79,7 @@ Phase Brief Stage 5 gives planning ranges; the recommended counts and the trade-
 | E22 | DEPENDENCY | **41** | auth | "parallel, converging, shared, multi-consumer" | §10; 36 schedule-bearing, 5 informational |
 | E23 | HANDOFF | 13 | auth | H-1–H-9 | 12 dependencies carry a handoff; one has two versions; H-10 (release readiness → P1) is a gate feeding, not a handoff |
 | E24 | ASSIGNMENT | 58 | auth | — | 1–3 per non-DRAFT/CANCELLED commitment |
-| E25 | PROGRESS_UPDATE | 41 | auth | Archit's shape | weekly Friday updates from ACCEPTED to snapshot on the 20 commitments that are IN_PROGRESS, DELIVERED or CLOSED by 5 Mar |
+| E25 | PROGRESS_UPDATE | 41 | auth | Sponsor B's shape | weekly Friday updates from ACCEPTED to snapshot on the 20 commitments that are IN_PROGRESS, DELIVERED or CLOSED by 5 Mar |
 | E26 | IMPEDIMENT | 6 | auth | "blockers, risks … sufficient to avoid uniform plan" | 3 BLOCKER, 3 RISK; 1 ESCALATED |
 | E27 | APPROVAL | 44 | auth | — | §12 |
 | E28 | CONSTRAINT | 4 | auth | target date + hard stop | TARGET_DATE, HARD_STOP, BUFFER_POLICY, QA_NOT_SHORTER_THAN_BUILD |
@@ -419,7 +419,7 @@ Plus the parent/child structure: C-25.1–C-25.5 have `parent_commitment_id = C-
 
 | Constraint | Target | Value | Visibility | Provenance |
 |---|---|---|---|---|
-| CN-01 TARGET_DATE | LI-0001 | **Fri 23 Apr 2027** | ALL | concept: 4 Sep hard-stop passage (`transcript-grainger-2.docx`, Archit) as SPONSOR_TRANSCRIPT with `authority_note` "unconfirmed"; date: ASM-0024 |
+| CN-01 TARGET_DATE | LI-0001 | **Fri 23 Apr 2027** | ALL | concept: 4 Sep hard-stop passage (`transcript-grainger-2.docx`, Sponsor B) as SPONSOR_TRANSCRIPT with `authority_note` "unconfirmed"; date: ASM-0024 |
 | CN-02 HARD_STOP | LI-0001 | **Fri 14 May 2027** | **PRIVILEGED** (P1, P3) | same concept source; date: ASM-0025 (15 working days after target); set by LEADERSHIP approval APR kind CONSTRAINT_APPROVAL by USR-002 on 15 Jan |
 | CN-03 BUFFER_POLICY | LI-0001 | 10 PERCENT | ALL | Pt2 18:04 "buffer in the middle" (concept); value ASM-0026 |
 | CN-04 QA_NOT_SHORTER_THAN_BUILD | LI-0001 | 1.000 RATIO | ALL | Pt2 18:04 (CONFIRMED rule); ratio ASM-0021; S2-Q8 decides FAIL vs WARN |
@@ -439,7 +439,7 @@ Visibility fixture: CN-02 rows, its CONSTRAINT_APPROVAL and its STATUS_HISTORY a
 | IMP-01 | C-17 | BLOCKER | OPEN | `caused_by_dependency_id` = D09 (C-05 late) | dependency-caused blocker; blocking team derived (TM-02) — EC-03 |
 | IMP-02 | C-14 | RISK | **ESCALATED** | `external_cause_flag` = true; ASM-0023 | external cause; escalation APPROVAL PENDING to P1 — EC-05 |
 | IMP-03 | C-19 | RISK | OPEN | none; `blocking_team_id` null; raised in PU with reason CAPACITY_LOST | capacity event — EC-04 |
-| IMP-04 | C-29 | RISK | OPEN | `caused_by_dependency_id` = D27 (contract v2 not agreed) | Kolton's contract-change failure — EC-02 |
+| IMP-04 | C-29 | RISK | OPEN | `caused_by_dependency_id` = D27 (contract v2 not agreed) | Sponsor A's contract-change failure — EC-02 |
 | IMP-05 | C-07 | BLOCKER | RESOLVED (2 Mar) | `blocking_team_id` = TM-10 (regulated-content question held the package 26 Feb–2 Mar) | non-dependency team blocker, resolved — EC-14 |
 | IMP-06 | C-32 | RISK | OPEN | none | "one medium finding likely"; sets up a future QUALIFIED G4 approval — EC-11 |
 
@@ -484,7 +484,7 @@ Named fixtures the baseline **must** contain. Each maps to a sponsor pain point 
 | EC-08 | Consumer never acknowledged | three PENDING CC rows on L7 commitments | Pt2 39:53 "no team letting the other team know" |
 | EC-09 | Consumer disputes a delivered commitment | CC TM-07 on C-07 DISPUTED with reason_note | S4-Q6 |
 | EC-10 | Approved phase-window exception | C-14 window 15 Mar–2 Apr in L7 (22 Mar–); APR PHASE_WINDOW_EXCEPTION | I-10 |
-| EC-11 | Risk that will produce a QUALIFIED veto-holder approval | IMP-06 on C-32 | Kolton 39:45 (security); `04_…` G4 |
+| EC-11 | Risk that will produce a QUALIFIED veto-holder approval | IMP-06 on C-32 | Sponsor A 39:45 (security); `04_…` G4 |
 | EC-12 | Cancelled commitment with re-baseline approval | C-34 CANCELLED; APR REBASELINE | terminal non-success state |
 | EC-13 | Informational (non-schedule-bearing) dependencies | D11, D12, D17, D24, D41 | S4-Q3 |
 | EC-14 | Blocker caused by a team with no dependency, resolved | IMP-05 blocking_team TM-10, RESOLVED | `09_…` §1.3 item 7 |

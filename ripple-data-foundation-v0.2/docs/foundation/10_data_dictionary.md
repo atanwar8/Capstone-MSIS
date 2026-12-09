@@ -422,7 +422,7 @@ Profile: A (with `synthetic_flag` meaning "this citation record is part of a syn
 | `source_ref_id` | — | IDENTIFIER | R | SRC- | SYS | — | S0 | `SRC-0007` | NN | I | N |
 | `source_type_code` | Class of evidence | CODE | R | SOURCE_TYPE | ENT | V-REF-02 | S0 | `SPONSOR_TRANSCRIPT` | NN | I | N |
 | `title` | Document, decision or research item name | TEXT(200) | R | P-09 for non-sponsor types | ENT | V-TXT-01 | S0 | `FA26CAP_TeamGrainger_Meeting Transcribed-Part 2.docx` | NN | I | N |
-| `locator` | Precise position: timestamp + speaker, page/section, slide, sheet/cell, URL + access date | TEXT(200) | C | required for SPONSOR_*, CASE_DOCUMENT, EXTERNAL_RESEARCH (P-02) | ENT | V-PROV-02 | S0 | `38:27–38:48, Kolton` | NA | I | N |
+| `locator` | Precise position: timestamp + speaker, page/section, slide, sheet/cell, URL + access date | TEXT(200) | C | required for SPONSOR_*, CASE_DOCUMENT, EXTERNAL_RESEARCH (P-02) | ENT | V-PROV-02 | S0 | `38:27–38:48, Sponsor A` | NA | I | N |
 | `source_date` | Date of the source (issued or accessed) | DATE | R | — | ENT | — | S0 | `2026-08-28` | NN | I | N |
 | `authority_note` | Approval status of the source (e.g., "unconfirmed minutes", "vendor — indicative") | TEXT(120) | O | — | ENT | — | S0 | `raw transcript; not sponsor-confirmed minutes` | NR | I | N |
 | `note` | — | LONGTEXT | O | P-08 | ENT | V-TXT-01 | S0 | — | NR | I | N |

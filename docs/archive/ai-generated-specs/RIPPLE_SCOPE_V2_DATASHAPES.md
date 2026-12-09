@@ -12,7 +12,7 @@ headcount per team TM-01..10 = 3,5,5,3,3,4,8,5,4,3.
 
 ---
 
-## 1. BUDGET — derived, never entered (sponsor: Kolton)
+## 1. BUDGET — derived, never entered (sponsor: Sponsor A)
 Model: `headcount × seniority hourly rate × hours` → team cost → aggregate program budget.
 
 ### 1a. New input: seniority rate table (the "plop in some numbers")
@@ -37,7 +37,7 @@ program_budget          = Σ team_cost over all teams
 ### 1c. Surfacing
 - **Budget KPI** on P1 (aggregate) and P3 (aggregate, sign-off). A TM sees only *their* team_cost.
 - **What-if budget delta** in Impact Studio: alongside every date impact show `Δcost`.
-  Kolton's case: a resource 20→30 hrs/wk ⇒ `Δcost = (+10/weekly_hours) × rate × weeks`;
+  Sponsor A's case: a resource 20→30 hrs/wk ⇒ `Δcost = (+10/weekly_hours) × rate × weeks`;
   the freed "10 hrs to give elsewhere" = a reallocation suggestion.
 - Label everything **computed / synthetic**; nothing sponsor-approved.
 

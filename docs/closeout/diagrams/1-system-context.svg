@@ -103,7 +103,7 @@
   <!-- GitHub -->
   <rect x="600" y="520" width="300" height="86" rx="10" class="box"/>
   <text x="618" y="546" class="t">GitHub · atanwar8/Capstone-MSIS</text>
-  <text x="618" y="566" class="s">Private repository, 24 pull requests</text>
+  <text x="618" y="566" class="s">Public repository, every change by pull request</text>
   <text x="618" y="585" class="s">main = production · other branches = previews</text>
   <path d="M750 518 L750 458" class="ln"/>
   <text x="760" y="494" class="l">every push builds and deploys</text>

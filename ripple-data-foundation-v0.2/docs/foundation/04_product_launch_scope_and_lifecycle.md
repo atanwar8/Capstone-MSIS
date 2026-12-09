@@ -22,13 +22,13 @@
 
 | Evidence | Locator | Use in Stage 2 |
 |---|---|---|
-| Kolton's product-page team walk: content team, header/footer, CDN, performance, reliability, resiliency, experience, 2–3 microservices, data team, monolith that "talks to the warehousing downstream" — "we're at 10 teams, and all I'm doing is changing something on one screen" | Pt2 37:07–38:07 | The delivery-shaped reading; the only sponsor list of teams. Collapsed into T7/T9 in the topology |
-| Kolton's earlier e-commerce example: "pricing teams, data warehousing teams, shipping teams, the teams that build the UI, the teams that build the services" | Pt2 14:29 | Supports pricing and inventory/shipping as distinct capabilities |
+| Sponsor A's product-page team walk: content team, header/footer, CDN, performance, reliability, resiliency, experience, 2–3 microservices, data team, monolith that "talks to the warehousing downstream" — "we're at 10 teams, and all I'm doing is changing something on one screen" | Pt2 37:07–38:07 | The delivery-shaped reading; the only sponsor list of teams. Collapsed into T7/T9 in the topology |
+| Sponsor A's earlier e-commerce example: "pricing teams, data warehousing teams, shipping teams, the teams that build the UI, the teams that build the services" | Pt2 14:29 | Supports pricing and inventory/shipping as distinct capabilities |
 | Failure mode: ill-defined data contracts between services; one API change cascades across 6–7 teams to the CDN and reliability | Pt2 38:27–38:48 | Interface contract as a handoff artifact between engineering-shaped teams |
-| Phases dev / QA / prod; QA window never shorter than dev; tenured engineers estimate from experience; teams that execute, test, "fact check", deliver, communicate; buffer in the middle | Pt2 18:04 (Archit) | Phase structure and gate ordering; QA as a cross-team phase |
-| Testing appears as one line but is per team; nobody sees whose testing is late | Pt2 39:53 (Archit) | QA readiness must be a per-team commitment converging on one gate |
-| Security "causes me problems" (Kolton); testing is Sophie's pain | Pt2 39:45–39:47 | Security is a gate with veto; testing visibility is the program manager's pain |
-| Advertised target date vs internal hard stop | `transcript-grainger-2.docx` (Archit) | Launch event carries both dates |
+| Phases dev / QA / prod; QA window never shorter than dev; tenured engineers estimate from experience; teams that execute, test, "fact check", deliver, communicate; buffer in the middle | Pt2 18:04 (Sponsor B) | Phase structure and gate ordering; QA as a cross-team phase |
+| Testing appears as one line but is per team; nobody sees whose testing is late | Pt2 39:53 (Sponsor B) | QA readiness must be a per-team commitment converging on one gate |
+| Security "causes me problems" (Sponsor A); testing is Sponsor C's pain | Pt2 39:45–39:47 | Security is a gate with veto; testing visibility is the program manager's pain |
+| Advertised target date vs internal hard stop | `transcript-grainger-2.docx` (Sponsor B) | Launch event carries both dates |
 | External vendors and SIs excluded | Pt2 14:29 | No supplier/vendor phase |
 | No hypercare/SIT expected **for the capstone POC** | Aug 28 minutes §5 | This is about the *engagement*, not the modeled launch; a short stabilisation phase in the reference lifecycle is not contradicted |
 
@@ -84,12 +84,12 @@ flowchart LR
 
 | Type | Phases | Rationale |
 |---|---|---|
-| Sequential | L0 → L1; L7 → L8 → L9 | Scope must exist before readiness work; release readiness precedes cutover (Archit, Pt2 18:04) |
+| Sequential | L0 → L1; L7 → L8 → L9 | Scope must exist before readiness work; release readiness precedes cutover (Sponsor B, Pt2 18:04) |
 | Parallel after L1 | L2, L3, L4 | Product data, content and commercial setup have different owners and can proceed concurrently once the family and its readiness requirements are defined (X-16: per-channel enrichment target; X-11: PIM/ERP split) |
 | Converging | L5 and L6 both need L2 (attributes) — L5 also needs L3 (content for indexing); L6 also needs L4 (price/availability services) | X-18/X-19: search configuration depends on indexed attributes and mapped metadata |
-| Cross-cutting | Security & compliance; reliability & operations; program coordination | Kolton 39:45 (security), 37:07 (CDN/reliability/resiliency); P1 persona |
+| Cross-cutting | Security & compliance; reliability & operations; program coordination | Sponsor A 39:45 (security), 37:07 (CDN/reliability/resiliency); P1 persona |
 
-**Delivery-shaped vs readiness-shaped.** Under Kolton's reading the heavy phase is L6 and the risk is interface contracts between services. Under the Gate 0 reading the heavy phases are L2–L5 and the risk is incomplete readiness evidence. The lifecycle holds both; the *weighting* (how many commitments and teams sit in L6 vs L2–L5) is the Gate 2 open decision (Q12), settled only by the sponsors.
+**Delivery-shaped vs readiness-shaped.** Under Sponsor A's reading the heavy phase is L6 and the risk is interface contracts between services. Under the Gate 0 reading the heavy phases are L2–L5 and the risk is incomplete readiness evidence. The lifecycle holds both; the *weighting* (how many commitments and teams sit in L6 vs L2–L5) is the Gate 2 open decision (Q12), settled only by the sponsors.
 
 ---
 
@@ -148,7 +148,7 @@ Each phase: purpose · entry · main work (commitment-level) · exit gate · acc
 ### L6 — Experience and platform change
 - **Purpose:** any change the family needs in the storefront experience, supporting services, or integration to downstream systems is built.
 - **Entry:** G1; consumes G2a (attributes), G2c (price/availability services).
-- **Work:** bounded experience/service/integration changes; interface contracts agreed and versioned between the engineering-shaped teams (Kolton, Pt2 38:27); analytics tagging for launch measurement.
+- **Work:** bounded experience/service/integration changes; interface contracts agreed and versioned between the engineering-shaped teams (Sponsor A, Pt2 38:27); analytics tagging for launch measurement.
 - **Gate G3b — Build complete.** Approver: Experience & Platform manager.
 - **Evidence:** dev-complete with unit/integration tests; interface contracts signed by consumers; tagging spec implemented.
 - **Handoffs:** release candidate → QA & Release (L7); contract changes → Reliability/Ops; change record → Security.
@@ -156,7 +156,7 @@ Each phase: purpose · entry · main work (commitment-level) · exit gate · acc
 ### L7 — Integrated QA and release readiness
 - **Purpose:** prove the family works end-to-end and may be released.
 - **Entry:** G3a and G3b.
-- **Work:** integrated QA across teams (per-team test commitments converging on one gate — the fix for Archit's "testing is one line", Pt2 39:53); performance/resilience validation; security/compliance review; operational readiness (runbooks, monitoring, capacity); release plan. QA window ≥ build window by rule (Pt2 18:04).
+- **Work:** integrated QA across teams (per-team test commitments converging on one gate — the fix for Sponsor B's "testing is one line", Pt2 39:53); performance/resilience validation; security/compliance review; operational readiness (runbooks, monitoring, capacity); release plan. QA window ≥ build window by rule (Pt2 18:04).
 - **Gate G4 — Release readiness.** Approvers: QA & Release (Decide on test exit), Security (Agree/veto), Reliability & Ops (Agree/veto).
 - **Evidence:** test exit criteria met per team; security review closed with no open blocker; operational readiness checklist complete; go-live blockers list empty (X-06).
 - **Handoffs:** release package + runbook → cutover; residual risks → P1/P3.
@@ -228,13 +228,13 @@ flowchart TD
 ## 6. Explicit boundary — what this lifecycle does not become
 
 ### 6.1 Not task tracking
-Ripple records, per team, *one commitment per readiness requirement or per bounded change*, with a progress measure and forecast date. It does not record: individual attribute edits; individual assets; individual test cases (Archit, Pt2 23:41); individual tickets, stories or PRs; individual price rows; individual index jobs. A commitment such as "Product data ready for family F" is reported as "N of M members complete, done by date, blocker: X" — Archit's shape (Pt2 24:00).
+Ripple records, per team, *one commitment per readiness requirement or per bounded change*, with a progress measure and forecast date. It does not record: individual attribute edits; individual assets; individual test cases (Sponsor B, Pt2 23:41); individual tickets, stories or PRs; individual price rows; individual index jobs. A commitment such as "Product data ready for family F" is reported as "N of M members complete, done by date, blocker: X" — Sponsor B's shape (Pt2 24:00).
 
 ### 6.2 Not a product catalog / PIM / commerce platform
 Ripple stores the *readiness state* of product data, content, price, availability, search and experience, never the product data itself. Concretely excluded (reaffirming Gate 0 §4): attribute layers or values; variants/SKUs as records; price values or rules; stock quantities or DC allocation; images/assets; taxonomy or navigation trees; supplier records; assortment decisions. A readiness requirement is modeled as {domain, responsible team, acceptance condition, state}. If Stage 3 finds itself defining an attribute schema, the PIM-creep tripwire has fired.
 
 ### 6.3 Not Grainger's process
-Every phase, gate, team and handoff above is a synthetic reference constructed from generic sources (X-04–X-19) and shaped by sponsor *pain points*, not sponsor *process descriptions*. The sponsors have never described how a product family is launched on grainger.com; Kolton described how a product *page* is served (Pt2 37:07). Any sponsor-facing artifact must say "reference lifecycle" and never "Grainger's lifecycle".
+Every phase, gate, team and handoff above is a synthetic reference constructed from generic sources (X-04–X-19) and shaped by sponsor *pain points*, not sponsor *process descriptions*. The sponsors have never described how a product family is launched on grainger.com; Sponsor A described how a product *page* is served (Pt2 37:07). Any sponsor-facing artifact must say "reference lifecycle" and never "Grainger's lifecycle".
 
 ### 6.4 Not the engagement's own lifecycle
 The capstone's phases, gates and feature freeze (Charter v2.0) are unrelated to L0–L9 and must not be conflated in any deck.

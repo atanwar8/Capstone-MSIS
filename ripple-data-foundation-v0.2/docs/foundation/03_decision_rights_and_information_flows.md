@@ -122,7 +122,7 @@ flowchart LR
 
 **Reading the map.** Every arrow into P1 is either a *fact owned by someone else* (P2, LSO, P3) or a *sign-off*. P1 originates only plan structure and dates. This is the evidence-backed shape: sponsors described team managers as the people who "put that in" (Pt2 32:56) and the program manager as the person who walks trackers and chases (Pt2 14:29ff, 39:53). A data model in which P1 enters team facts would reproduce the current failure.
 
-**Kolton's data-contract pain (Pt2 37:07)** appears as the P2↔P2 handoff-terms arrow. It is provenance-flagged in Gate 0 as team-originated ("interface contracts"); the persona work confirms only that *two team managers, not the program manager, are the parties to it*. Whether an interface contract is a distinct object or an attribute of a dependency is a Stage 3 question.
+**Sponsor A's data-contract pain (Pt2 37:07)** appears as the P2↔P2 handoff-terms arrow. It is provenance-flagged in Gate 0 as team-originated ("interface contracts"); the persona work confirms only that *two team managers, not the program manager, are the parties to it*. Whether an interface contract is a distinct object or an attribute of a dependency is a Stage 3 question.
 
 ---
 
@@ -132,7 +132,7 @@ flowchart LR
 
 | Step | Actor | Evidence |
 |---|---|---|
-| 1. Program manager opens Excel/PowerPoint tracker built from tribal knowledge | P1 | Pt2 14:29ff (Kolton); 22:36 (Archit) |
+| 1. Program manager opens Excel/PowerPoint tracker built from tribal knowledge | P1 | Pt2 14:29ff (Sponsor A); 22:36 (Sponsor B) |
 | 2. Walks each team: "you were to complete by this date — what's it looking like?" | P1 → P2 | Pt2 24:00 |
 | 3. Team manager answers with count + forecast date, plus blocker; may start explaining root cause | P2 | Pt2 24:00, 39:53 |
 | 4. Program manager cuts to "what will it take, how long now" | P1 | Pt2 39:53 |
@@ -215,8 +215,8 @@ Route via Client Manager (Aryan) with needed-by dates aligned to RAID dependency
 | Q8 | Which readiness domains have a formal sign-off (security? QA/release? reliability?), and is the signer the team manager or someone else? | A2.4 | 25 Sep |
 | Q9 | Is "N of M complete + forecast date + blocker" the right shape for a commitment update, or do teams report differently? | A2.5 | 25 Sep |
 | Q10 | What does leadership actually look at today, and how often? Is "10→15 weeks is red" a real rule or an illustration? | A3.1, A3.3 | 25 Sep |
-| Q11 | Whose pain point is testing visibility vs security — please confirm the transcript reading (Kolton: security; Sophie: testing) | §0.3 conflict | Next sync |
-| Q12 | When you say "product launch," do you picture the teams as the systems that call each other on a product page (Kolton, 28 Aug), or as readiness functions (product data, pricing, content, availability, search…)? Both? | §0.4 tension; feeds Gate 2 weighting | 18 Sep |
+| Q11 | Whose pain point is testing visibility vs security — please confirm the transcript reading (Sponsor A: security; Sponsor C: testing) | §0.3 conflict | Next sync |
+| Q12 | When you say "product launch," do you picture the teams as the systems that call each other on a product page (Sponsor A, 28 Aug), or as readiness functions (product data, pricing, content, availability, search…)? Both? | §0.4 tension; feeds Gate 2 weighting | 18 Sep |
 
 ---
 
@@ -235,7 +235,7 @@ Gate 1 (Phase Brief): *the team must be able to explain why each persona is dist
 | G1.7 | Every decision-rights row without a CONFIRMED label appears in the sponsor questions (§8) | ☐ |
 | G1.8 | Hard-stop holder and visibility are recorded as OPEN, not silently decided | ☐ |
 | G1.9 | No Grainger-specific practice is asserted beyond transcript/minutes evidence; the two minutes documents are treated as unconfirmed | ☐ |
-| G1.10 | The Sophie/Kolton pain-point conflict and the delivery-shaped vs readiness-shaped tension are preserved, not reconciled | ☐ |
+| G1.10 | The Sponsor C/Sponsor A pain-point conflict and the delivery-shaped vs readiness-shaped tension are preserved, not reconciled | ☐ |
 | G1.11 | No ERD, data dictionary, synthetic records, what-if logic, UI or code was produced in this stage | ☐ Confirmed by author |
 | G1.12 | All four team members can explain P1–P3 and why the product manager is a role | ☐ Team |
 | G1.13 | Gate 1 outcome recorded in `00_phase_scope_and_decisions.md` (new section) with any superseded assumptions marked | ☐ After review |

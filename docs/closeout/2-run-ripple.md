@@ -114,7 +114,7 @@ one Supabase Postgres database ([diagram 1](diagrams/1-system-context.svg),
 
 | Piece | Where | Notes |
 |---|---|---|
-| Source | GitHub `atanwar8/Capstone-MSIS` (private) | Every push deploys: `main` to production, every other branch to a preview URL |
+| Source | GitHub `atanwar8/Capstone-MSIS` (public since 9 Dec 2026) | Every push deploys: `main` to production, every other branch to a preview URL |
 | App and API | Vercel project `msis-capstone`, region iad1 | `vercel.json` builds `ripple-ui/` and serves `api/index.py` (the FastAPI app) for `/api/*` |
 | Database | Supabase project "MSIS Capstone", us-east-1, Postgres 17 | Row-level security on every table; the app connects through the transaction pooler (port 6543) |
 | Keep-alive | A Vercel cron calls `/api/health` daily at 12:00 UTC | A free Supabase project pauses after about a week without activity |

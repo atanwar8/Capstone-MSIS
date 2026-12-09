@@ -16,9 +16,9 @@
 |---|---|---|
 | Domain initiative = **product-family / product-line launch onto an established e-commerce channel**; not a software feature launch; approx. 8–10 internal teams | TEAM DECISION (Gate 0, 9 Sep 2026) | `00_phase_scope_and_decisions.md` §2 |
 | No sponsor response has changed the launch interpretation | CONFIRMED absence | `03_INGESTION_AUDIT.md` §"missing" lists no sponsor communication of any kind; none found in Project Knowledge as of 9 Sep 2026 |
-| Unit of coordination = **team commitment**, above tasks/tickets/test cases | CONFIRMED SPONSOR GUIDANCE | Transcript Pt2 23:41–24:41 (Archit); 39:53 (Archit) |
-| Access model is the team's to decide and defend | CONFIRMED SPONSOR GUIDANCE | Transcript Pt2 30:22–31:00 (Archit); Charter v2.0 stakeholder map ("Team Grainger … owns the … access model") |
-| Build against **role-based** personas, not named employees | CONFIRMED SPONSOR GUIDANCE | Sep 4 minutes §"Ways of working, personas"; `transcript-grainger-2.docx` (Sophie/Kolton persona list) |
+| Unit of coordination = **team commitment**, above tasks/tickets/test cases | CONFIRMED SPONSOR GUIDANCE | Transcript Pt2 23:41–24:41 (Sponsor B); 39:53 (Sponsor B) |
+| Access model is the team's to decide and defend | CONFIRMED SPONSOR GUIDANCE | Transcript Pt2 30:22–31:00 (Sponsor B); Charter v2.0 stakeholder map ("Team Grainger … owns the … access model") |
+| Build against **role-based** personas, not named employees | CONFIRMED SPONSOR GUIDANCE | Sep 4 minutes §"Ways of working, personas"; `transcript-grainger-2.docx` (Sponsor C/Sponsor A persona list) |
 
 ### 0.2 Evidence used, by authority tier
 
@@ -33,11 +33,11 @@
 
 ### 0.3 A conflict preserved, not reconciled
 
-**Whose pain point is testing?** Both minutes documents attribute "security issues" to Sophie. The transcript records Kolton saying "Security causes me problems" (Pt2 39:45) and **Sophie** saying "for me it's testing" (Pt2 39:47). The transcript controls. Consequence for personas: testing visibility (Archit, Pt2 39:53) is a cross-cutting program-manager pain, and security sign-off is a gate-approver concern raised by an *engineering* manager, not only by the security sponsor. **OPEN** — owner Aryan, next sync (carried from `00_phase_scope_and_decisions.md` §8).
+**Whose pain point is testing?** Both minutes documents attribute "security issues" to Sponsor C. The transcript records Sponsor A saying "Security causes me problems" (Pt2 39:45) and **Sponsor C** saying "for me it's testing" (Pt2 39:47). The transcript controls. Consequence for personas: testing visibility (Sponsor B, Pt2 39:53) is a cross-cutting program-manager pain, and security sign-off is a gate-approver concern raised by an *engineering* manager, not only by the security sponsor. **OPEN** — owner Aryan, next sync (carried from `00_phase_scope_and_decisions.md` §8).
 
 ### 0.4 A second tension the persona work must not paper over
 
-Kolton's only description of a "product launch or feature launch on grainger.com" is **technology-shaped**: "6 to 10 teams interacting with each other, calling each other" across page content, header/footer, CDN, services and the monolith (Pt2 37:07). Gate 0 chose a *product-family* launch whose complexity comes from *readiness domains*. Both are live. The personas below are written to be valid under either reading; where a persona attribute depends on the reading, it is flagged. This is the "delivery-shaped vs product-readiness weighting" open decision carried to Gate 2.
+Sponsor A's only description of a "product launch or feature launch on grainger.com" is **technology-shaped**: "6 to 10 teams interacting with each other, calling each other" across page content, header/footer, CDN, services and the monolith (Pt2 37:07). Gate 0 chose a *product-family* launch whose complexity comes from *readiness domains*. Both are live. The personas below are written to be valid under either reading; where a persona attribute depends on the reading, it is flagged. This is the "delivery-shaped vs product-readiness weighting" open decision carried to Gate 2.
 
 ---
 
@@ -63,13 +63,13 @@ The Phase Brief instructs that the four candidate groups not be accepted automat
 
 | Candidate group | Sponsor evidence for a distinct role | Distinctness test result | Disposition |
 |---|---|---|---|
-| Portfolio **or** Program Manager | "portfolio managers" named in the 4 Sep persona list; hard stop assigned to "portfolio managers and the overall project managers" (Archit, 4 Sep); the "program manager" runs check-ins and holds the trackers (Kolton, Pt2 14:29ff) | Portfolio-level decisions (which launches, cross-launch prioritisation, capacity across programs) **do not exist in a one-launch fixture**. Program-level decisions (cross-team cadence, escalation, hard stop, scenario authority) do | **Split conceptually; instantiate one.** Persona **P1 Program Manager (Launch Coordinator)** holds the privileged tier. *Portfolio Manager* is recorded as a **reserved persona / stakeholder role** with a defined extension seam (multi-launch). — TEAM PROPOSAL |
-| Project or Product-Launch Manager | "project manager", "PMs", "project planning team", "cutover lead" (Archit, Pt2 3:59); case says "project managers"; "product or project manager … those types of people are using it" (Kolton, Pt2 26:03) | In a single-launch fixture the *project manager* and the *program manager* are separated only by whether more than one project exists. Their decision rights over **this** launch's plan, dates, gates and commitments are the same set | **Merged into P1 for v1**, with the merge recorded as an assumption. The distinction is preserved as a *project role* attribute (see §6 list of differences) so a two-tier hierarchy can be reinstated without schema change |
-| Functional / Team Manager | Strongest evidence of any persona: enters resourcing assumptions, seniority, timelines, dependencies (Kolton, Pt2 32:56); reports commitment status "15 of 20 … by this date … plus blocker" (Archit, Pt2 24:00); PTO/junior-substitution event (Kolton, Pt2 29:25); decides engineer allocation from a scope section and LOE (Archit, Pt2 3:59) | Distinct on all four tests | **P2 Team Manager**. Engineering, security, business-systems, pricing, content, inventory, analytics managers are **specialisations by team**, not personas. One specialisation carries an extra *project role*: **gate approver** (see P2 §"Authority") |
-| Executive Sponsor / Leadership Consumer | "senior leadership … would just get a high level status dashboard derived from the core input data … 10 weeks … 15 weeks, it defaults to red" (Kolton, Pt2 32:56); leadership is the *source* of the hard stop that the program manager keeps "in their back pocket" (Archit, 4 Sep) | Distinct on information needs and cadence; **no data entry**; but holds a real off-system decision (the hard stop) | **P3 Leadership Consumer**. Read-only in Ripple. Their one decision (hard stop) enters Ripple through P1 |
-| *(not in hypothesis)* Product Manager | Named in the 4 Sep persona list (Sophie/Kolton); "product or project manager" (Kolton, Pt2 26:03) | Under a product-family launch the product manager plausibly **owns the launch scope and the readiness requirements** — a data-ownership difference. Under Kolton's delivery-shaped reading the product manager is a scope stakeholder with no Ripple decisions | **Not a v1 application persona. Modeled as a project role: "Launch Scope Owner"**, with Approve rights on Launch Scope and Product-Readiness Requirements, entered into Ripple by P1. Reversal condition stated in §7 |
-| *(not in hypothesis)* Individual engineer | Archit offered "every single engineer" as one access option (Pt2 30:22) | Below commitment level by the granularity rule | **Excluded from v1.** A *resource*, not a persona |
-| *(not in hypothesis)* Project planning team / cutover lead / PMO analyst | Archit, Pt2 3:59 | Same decision rights as P1 or none | **Project roles** that may be assigned to P1 users; not personas |
+| Portfolio **or** Program Manager | "portfolio managers" named in the 4 Sep persona list; hard stop assigned to "portfolio managers and the overall project managers" (Sponsor B, 4 Sep); the "program manager" runs check-ins and holds the trackers (Sponsor A, Pt2 14:29ff) | Portfolio-level decisions (which launches, cross-launch prioritisation, capacity across programs) **do not exist in a one-launch fixture**. Program-level decisions (cross-team cadence, escalation, hard stop, scenario authority) do | **Split conceptually; instantiate one.** Persona **P1 Program Manager (Launch Coordinator)** holds the privileged tier. *Portfolio Manager* is recorded as a **reserved persona / stakeholder role** with a defined extension seam (multi-launch). — TEAM PROPOSAL |
+| Project or Product-Launch Manager | "project manager", "PMs", "project planning team", "cutover lead" (Sponsor B, Pt2 3:59); case says "project managers"; "product or project manager … those types of people are using it" (Sponsor A, Pt2 26:03) | In a single-launch fixture the *project manager* and the *program manager* are separated only by whether more than one project exists. Their decision rights over **this** launch's plan, dates, gates and commitments are the same set | **Merged into P1 for v1**, with the merge recorded as an assumption. The distinction is preserved as a *project role* attribute (see §6 list of differences) so a two-tier hierarchy can be reinstated without schema change |
+| Functional / Team Manager | Strongest evidence of any persona: enters resourcing assumptions, seniority, timelines, dependencies (Sponsor A, Pt2 32:56); reports commitment status "15 of 20 … by this date … plus blocker" (Sponsor B, Pt2 24:00); PTO/junior-substitution event (Sponsor A, Pt2 29:25); decides engineer allocation from a scope section and LOE (Sponsor B, Pt2 3:59) | Distinct on all four tests | **P2 Team Manager**. Engineering, security, business-systems, pricing, content, inventory, analytics managers are **specialisations by team**, not personas. One specialisation carries an extra *project role*: **gate approver** (see P2 §"Authority") |
+| Executive Sponsor / Leadership Consumer | "senior leadership … would just get a high level status dashboard derived from the core input data … 10 weeks … 15 weeks, it defaults to red" (Sponsor A, Pt2 32:56); leadership is the *source* of the hard stop that the program manager keeps "in their back pocket" (Sponsor B, 4 Sep) | Distinct on information needs and cadence; **no data entry**; but holds a real off-system decision (the hard stop) | **P3 Leadership Consumer**. Read-only in Ripple. Their one decision (hard stop) enters Ripple through P1 |
+| *(not in hypothesis)* Product Manager | Named in the 4 Sep persona list (Sponsor C/Sponsor A); "product or project manager" (Sponsor A, Pt2 26:03) | Under a product-family launch the product manager plausibly **owns the launch scope and the readiness requirements** — a data-ownership difference. Under Sponsor A's delivery-shaped reading the product manager is a scope stakeholder with no Ripple decisions | **Not a v1 application persona. Modeled as a project role: "Launch Scope Owner"**, with Approve rights on Launch Scope and Product-Readiness Requirements, entered into Ripple by P1. Reversal condition stated in §7 |
+| *(not in hypothesis)* Individual engineer | Sponsor B offered "every single engineer" as one access option (Pt2 30:22) | Below commitment level by the granularity rule | **Excluded from v1.** A *resource*, not a persona |
+| *(not in hypothesis)* Project planning team / cutover lead / PMO analyst | Sponsor B, Pt2 3:59 | Same decision rights as P1 or none | **Project roles** that may be assigned to P1 users; not personas |
 
 ---
 
@@ -81,12 +81,12 @@ The Phase Brief instructs that the four candidate groups not be accepted automat
 
 | Claim | Label | Locator |
 |---|---|---|
-| Runs check-ins from spreadsheets/PowerPoint trackers "dropped by vibes"; green light "never goes red" | CONFIRMED SPONSOR GUIDANCE | Pt2 14:29–16:xx, Kolton |
-| Primary interactor: enters/updates assumptions, resource plans, timelines, dependencies (shared with P2) | CONFIRMED | Pt2 32:56, Kolton |
-| Chases every team on "why is testing not completed" because testing is one line on the plan | CONFIRMED | Pt2 39:53, Archit |
-| Asks team managers "what's it going to take… how long is it going to be now", not root cause | CONFIRMED | Pt2 39:53, Archit |
-| Holds a privileged hard stop distinct from the advertised target date; sourced from senior leadership | CONFIRMED (attributed to "portfolio managers and the overall project managers") | `transcript-grainger-2.docx`, Archit's hard-stop passage; Sep 4 minutes §"Schedule guardrails" |
-| Must use Ripple with no install and no command line | CONFIRMED | Pt2 26:03, Kolton; Charter v2.0 N1 (Must) |
+| Runs check-ins from spreadsheets/PowerPoint trackers "dropped by vibes"; green light "never goes red" | CONFIRMED SPONSOR GUIDANCE | Pt2 14:29–16:xx, Sponsor A |
+| Primary interactor: enters/updates assumptions, resource plans, timelines, dependencies (shared with P2) | CONFIRMED | Pt2 32:56, Sponsor A |
+| Chases every team on "why is testing not completed" because testing is one line on the plan | CONFIRMED | Pt2 39:53, Sponsor B |
+| Asks team managers "what's it going to take… how long is it going to be now", not root cause | CONFIRMED | Pt2 39:53, Sponsor B |
+| Holds a privileged hard stop distinct from the advertised target date; sourced from senior leadership | CONFIRMED (attributed to "portfolio managers and the overall project managers") | `transcript-grainger-2.docx`, Sponsor B's hard-stop passage; Sep 4 minutes §"Schedule guardrails" |
+| Must use Ripple with no install and no command line | CONFIRMED | Pt2 26:03, Sponsor A; Charter v2.0 N1 (Must) |
 | Initiates a launch by supplying "a project prompt … a sample timeline" as starting input | CONFIRMED that the team defines the input; the role that supplies it is INFERENCE | `transcript-grainger-2.docx`, starting-inputs passage |
 | Is one person for both program and project management in the fixture | TEAM PROPOSAL / ASSUMPTION | §2 above |
 
@@ -95,8 +95,8 @@ The Phase Brief instructs that the four candidate groups not be accepted automat
 ### 3.2 Goals and desired outcomes
 - One credible, current picture of every team's commitment state without re-collecting it by hand.
 - Know, *before* the meeting, which team's slip changes the launch date or breaches a gate.
-- Keep the plan in "standard flowing cadence with no team blocked, no sequencing flipped, and a planned buffer" (Archit, Pt2 18:04).
-- Never let the advertised date drift silently past the hard stop through accumulated two-day slips (Archit, 4 Sep).
+- Keep the plan in "standard flowing cadence with no team blocked, no sequencing flipped, and a planned buffer" (Sponsor B, Pt2 18:04).
+- Never let the advertised date drift silently past the hard stop through accumulated two-day slips (Sponsor B, 4 Sep).
 
 ### 3.3 Decisions this role makes (inside the launch)
 - Sets and revises the launch plan: phases, milestones, gates, planned windows for commitments.
@@ -114,14 +114,14 @@ The Phase Brief instructs that the four candidate groups not be accepted automat
 - Which teams are blocked, on whom, since when?
 
 ### 3.5 Current workflow and pain points (sponsor-described, pre-Ripple)
-- Receives scope from the initiative; notifies team managers of their section, expected timeline, and headcount or level of effort (Archit, Pt2 3:59).
-- Builds Excel/PowerPoint trackers from "tribal knowledge of how these projects usually go" (Archit, Pt2 22:36).
-- In check-ins, walks the tracker; blockers are "noted in the spreadsheet and then somehow … referenced back into the timeline" afterwards, by hand (Archit, Pt2 24:00).
+- Receives scope from the initiative; notifies team managers of their section, expected timeline, and headcount or level of effort (Sponsor B, Pt2 3:59).
+- Builds Excel/PowerPoint trackers from "tribal knowledge of how these projects usually go" (Sponsor B, Pt2 22:36).
+- In check-ins, walks the tracker; blockers are "noted in the spreadsheet and then somehow … referenced back into the timeline" afterwards, by hand (Sponsor B, Pt2 24:00).
 - Pain: dependencies that surface months in; no view of ripple effects; status that cannot go red; chasing teams individually.
 
 ### 3.6 Triggers and frequency of use
-- **Scheduled:** every check-in — at least biweekly, sometimes weekly, monthly at most (Kolton, Pt2 14:29ff).
-- **Event-driven:** any team-manager update that changes a date, resource or dependency (Kolton, Pt2 29:25); any escalation.
+- **Scheduled:** every check-in — at least biweekly, sometimes weekly, monthly at most (Sponsor A, Pt2 14:29ff).
+- **Event-driven:** any team-manager update that changes a date, resource or dependency (Sponsor A, Pt2 29:25); any escalation.
 - **Initiation:** once per launch, to load the starting inputs.
 
 ### 3.7 Data entered, consumed, owned, approved
@@ -134,13 +134,13 @@ The Phase Brief instructs that the four candidate groups not be accepted automat
 | Object | Authority | Evidence / label |
 |---|---|---|
 | Launch scope | **Does not own.** Enters it on behalf of the Launch Scope Owner project role | TEAM PROPOSAL |
-| Target date | Decides and communicates | Archit, 4 Sep — CONFIRMED that the "advertised" date exists |
-| Hard stop | Records; privileged holder; **does not originate** (leadership does) | Archit, 4 Sep — CONFIRMED |
+| Target date | Decides and communicates | Sponsor B, 4 Sep — CONFIRMED that the "advertised" date exists |
+| Hard stop | Records; privileged holder; **does not originate** (leadership does) | Sponsor B, 4 Sep — CONFIRMED |
 | Gates | Convenes; declares outcome; may share Agree with gate approvers | INFERENCE |
 | Commitments | Accepts; cannot set a team's date unilaterally | INFERENCE from Pt2 3:59 (team decides allocation) and 39:53 |
 | Dependencies | Confirms; stewards the register | INFERENCE |
 | Approvals | Requests and records | INFERENCE |
-| Status | Declares launch/gate status; team status is derived from team input | Kolton, Pt2 32:56 (derived executive status) — CONFIRMED for the derivation principle |
+| Status | Declares launch/gate status; team status is derived from team input | Sponsor A, Pt2 32:56 (derived executive status) — CONFIRMED for the derivation principle |
 
 ### 3.9 Collaboration and handoffs
 - **To P2:** scope section, planned window, expected LOE/headcount at initiation; questions at check-ins ("what will it take, how long now").
@@ -152,14 +152,14 @@ The Phase Brief instructs that the four candidate groups not be accepted automat
 ### 3.10 Trust and explainability needs
 - Must be able to see *why* a date moved (which input, entered by whom, when) — otherwise Ripple becomes a new "vibes" tracker. This is the reason provenance and status history are core-now, not later (Phase Brief §7.6).
 - Must be able to distinguish a team-entered fact from a derived value and, later, from an AI interpretation.
-- Will not trust a plan that has no buffer or has QA shorter than development (Archit, Pt2 18:04).
+- Will not trust a plan that has no buffer or has QA shorter than development (Sponsor B, Pt2 18:04).
 
 ### 3.11 Expected level of detail
-Commitment and milestone level. Explicitly *not* technical root cause (Archit, Pt2 39:53).
+Commitment and milestone level. Explicitly *not* technical root cause (Sponsor B, Pt2 39:53).
 
 ### 3.12 Access / permission needs
 - Read everything in the launch; write plan-level objects; write on behalf of a team only with provenance recorded ("entered by P1 on behalf of team X").
-- **Privileged:** the hard stop and any leadership-only constraint (Archit, 4 Sep). Whether P2 users can *see* it is OPEN (§7 Q4).
+- **Privileged:** the hard stop and any leadership-only constraint (Sponsor B, 4 Sep). Whether P2 users can *see* it is OPEN (§7 Q4).
 - No installation; browser-grade usability (N1).
 
 ### 3.13 Failure consequences
@@ -184,12 +184,12 @@ Commitment and milestone level. Explicitly *not* technical root cause (Archit, P
 
 | Claim | Label | Locator |
 |---|---|---|
-| Receives scope section, timeline, headcount or LOE; decides "2, maybe 3, maybe 4 engineers" on judgement | CONFIRMED | Pt2 3:59, Archit |
-| Enters resource plans, timelines, seniority ("how long they think it will take, which is a function of seniority or knowledge of the domain"), dependencies ("if I require Sophie's team I have to put that in") | CONFIRMED | Pt2 32:56, Kolton |
-| Reports at commitment level: "of my 20 test cases we're done with 15, we'll be done by this date" + blocker; that entry dictates the green light | CONFIRMED | Pt2 24:00, Archit |
-| Records a resource event (senior on PTO, junior substitute, +2 weeks) that must surface to the dependent team manager, to self, and to the program manager, and must update the data | CONFIRMED | Pt2 29:25, Kolton |
-| Gets asked in kickoffs to do work whose relevance to their system is unclear; downstream understanding arrives later | CONFIRMED | Pt2 44:16, Archit |
-| Communication gap: teams do not tell each other how long work will take | CONFIRMED | Pt2 39:53, Archit |
+| Receives scope section, timeline, headcount or LOE; decides "2, maybe 3, maybe 4 engineers" on judgement | CONFIRMED | Pt2 3:59, Sponsor B |
+| Enters resource plans, timelines, seniority ("how long they think it will take, which is a function of seniority or knowledge of the domain"), dependencies ("if I require Sponsor C's team I have to put that in") | CONFIRMED | Pt2 32:56, Sponsor A |
+| Reports at commitment level: "of my 20 test cases we're done with 15, we'll be done by this date" + blocker; that entry dictates the green light | CONFIRMED | Pt2 24:00, Sponsor B |
+| Records a resource event (senior on PTO, junior substitute, +2 weeks) that must surface to the dependent team manager, to self, and to the program manager, and must update the data | CONFIRMED | Pt2 29:25, Sponsor A |
+| Gets asked in kickoffs to do work whose relevance to their system is unclear; downstream understanding arrives later | CONFIRMED | Pt2 44:16, Sponsor B |
+| Communication gap: teams do not tell each other how long work will take | CONFIRMED | Pt2 39:53, Sponsor B |
 | Specialisations named by sponsors: engineering, security, business systems managers | CONFIRMED as *named*; that they share one persona is TEAM PROPOSAL | 4 Sep persona list |
 
 **Confidence: HIGH.** This is the best-evidenced persona and the primary source of entered data.
@@ -197,12 +197,12 @@ Commitment and milestone level. Explicitly *not* technical root cause (Archit, P
 ### 4.2 Goals and desired outcomes
 - Commit to what the team can actually deliver, with the people it actually has.
 - Know early what other teams owe this team, and when.
-- Be able to say "I'm causing a problem here" once and have it reach everyone who needs it (Kolton, Pt2 29:25) — instead of repeating it in every check-in.
-- Not be chased for a shared phase (e.g., testing) that the team finished weeks ago (Archit, Pt2 39:53).
+- Be able to say "I'm causing a problem here" once and have it reach everyone who needs it (Sponsor A, Pt2 29:25) — instead of repeating it in every check-in.
+- Not be chased for a shared phase (e.g., testing) that the team finished weeks ago (Sponsor B, Pt2 39:53).
 
 ### 4.3 Decisions this role makes
 - Whether to accept a commitment as scoped and windowed, or counter-propose a date/LOE.
-- Staffing: how many, which seniority, when (Archit, Pt2 3:59).
+- Staffing: how many, which seniority, when (Sponsor B, Pt2 3:59).
 - Declaring a dependency on another team's commitment (outgoing need) and acknowledging one owed to another team.
 - Reporting the team's progress measure, forecast completion date and blockers — the entry that drives status.
 - Whether an issue is a blocker (stops the commitment) or a risk (may).
@@ -235,7 +235,7 @@ Commitment and milestone level. Explicitly *not* technical root cause (Archit, P
 | Object | Authority | Label |
 |---|---|---|
 | Launch scope | None; consulted | INFERENCE |
-| Target date / hard stop | None; **visibility of hard stop OPEN** | Archit, 4 Sep implies hard stop is *not* advertised to teams — CONFIRMED that it is withheld in current practice |
+| Target date / hard stop | None; **visibility of hard stop OPEN** | Sponsor B, 4 Sep implies hard stop is *not* advertised to teams — CONFIRMED that it is withheld in current practice |
 | Gates | Provides evidence; Agree/veto only if gate approver | TEAM PROPOSAL |
 | Commitments (own team) | Accepts, forecasts, reports, declares blockers | CONFIRMED (Pt2 24:00, 32:56) |
 | Commitments (other teams) | None; declares dependency on them | INFERENCE |
@@ -244,7 +244,7 @@ Commitment and milestone level. Explicitly *not* technical root cause (Archit, P
 
 ### 4.9 Collaboration and handoffs
 - **With P1:** accept scope; report; escalate blockers the team cannot clear.
-- **With other P2:** declare needs; agree interface/handoff terms (Kolton's data-contract pain, Pt2 37:07); acknowledge what is owed.
+- **With other P2:** declare needs; agree interface/handoff terms (Sponsor A's data-contract pain, Pt2 37:07); acknowledge what is owed.
 - **To P3:** none directly; visible only through derived roll-ups.
 - **With own team (resources):** off-system in v1.
 
@@ -254,7 +254,7 @@ Commitment and milestone level. Explicitly *not* technical root cause (Archit, P
 - Needs assurance that entering bad news is safe and visible rather than buried — the cultural pain behind "everything is green."
 
 ### 4.11 Expected level of detail
-One record per commitment; a progress measure and a date; a blocker if any. Never per-test-case or per-ticket (Archit, Pt2 23:41).
+One record per commitment; a progress measure and a date; a blocker if any. Never per-test-case or per-ticket (Sponsor B, Pt2 23:41).
 
 ### 4.12 Access / permission needs
 - Write: own team's commitments, resources, progress, blockers, dependency declarations.
@@ -271,7 +271,7 @@ One record per commitment; a progress measure and a date; a blocker if any. Neve
 - A2.2 Team managers, not individual engineers, are the only entry point for team data.
 - A2.3 Team managers can see other teams' commitment state at least where a dependency exists.
 - A2.4 Security (and possibly QA/release, reliability) managers additionally act as gate approvers for their readiness domain.
-- A2.5 A team manager's progress measure is a count-plus-date pair (per Archit's example), not a percentage or a colour.
+- A2.5 A team manager's progress measure is a count-plus-date pair (per Sponsor B's example), not a percentage or a colour.
 
 ---
 
@@ -283,17 +283,17 @@ One record per commitment; a progress measure and a date; a blocker if any. Neve
 
 | Claim | Label | Locator |
 |---|---|---|
-| "Senior leadership … would just get a high level status dashboard derived from the core input data" | CONFIRMED | Pt2 32:56, Kolton |
-| Example rule: 10-week plan becomes 15 weeks → red; "cut and dry" | CONFIRMED as an *example*, not a specification | Pt2 32:56, Kolton; `03_INGESTION_AUDIT.md` H6 |
-| Leadership is the source of the hard stop that program/portfolio managers keep "in their back pockets" | CONFIRMED | `transcript-grainger-2.docx`, Archit |
-| "leadership who are going to be looking for different levels of understanding versus the program manager versus the engineering or team managers" | CONFIRMED | Pt2 14:29ff, Kolton |
-| Final POC is demoed "to internal stakeholders and leadership" | CONFIRMED | Pt2 0:58, Kolton |
+| "Senior leadership … would just get a high level status dashboard derived from the core input data" | CONFIRMED | Pt2 32:56, Sponsor A |
+| Example rule: 10-week plan becomes 15 weeks → red; "cut and dry" | CONFIRMED as an *example*, not a specification | Pt2 32:56, Sponsor A; `03_INGESTION_AUDIT.md` H6 |
+| Leadership is the source of the hard stop that program/portfolio managers keep "in their back pockets" | CONFIRMED | `transcript-grainger-2.docx`, Sponsor B |
+| "leadership who are going to be looking for different levels of understanding versus the program manager versus the engineering or team managers" | CONFIRMED | Pt2 14:29ff, Sponsor A |
+| Final POC is demoed "to internal stakeholders and leadership" | CONFIRMED | Pt2 0:58, Sponsor A |
 | Business wants "continuity, not inner workings" from IT | CONFIRMED (as context) | Aug 28 minutes §4; Pt2 3:59 |
 
 **Confidence: HIGH** on read-only consumption. **MEDIUM** on the hard-stop origination (single sponsor statement, untimestamped file).
 
 ### 5.2 Goals and desired outcomes
-- Know whether the launch is on track, and if not, why and what the plan is (Sergey's framing of the executive question, Pt2 31:06, accepted by Kolton at 32:56).
+- Know whether the launch is on track, and if not, why and what the plan is (Sergey's framing of the executive question, Pt2 31:06, accepted by Sponsor A at 32:56).
 - Not be shown a curated green.
 
 ### 5.3 Decisions this role makes (off-system, recorded by P1)

@@ -78,7 +78,7 @@ owner:
 
 | Step | How |
 |---|---|
-| 1. The repository | GitHub `atanwar8/Capstone-MSIS` is private. Either add the new owner as a collaborator, or transfer it (Settings → General → Transfer ownership) to their account or organisation. The full history is also in the handoff package (`3 Code/`). |
+| 1. The repository | GitHub `atanwar8/Capstone-MSIS` is public, so anyone can read, clone or download it. To change it, either add the new owner as a collaborator, or transfer it (Settings → General → Transfer ownership) to their account or organisation. The full history is also in the handoff package (`3 Code/`). |
 | 2. The database | Either transfer the Supabase project "MSIS Capstone" to the new owner's organisation (Supabase → Organization → Projects → Transfer), or create a new project and load it with `python -m app.cli reset-cloud` (guide 2, section 4). |
 | 3. The hosting | Either transfer the Vercel project `msis-capstone` to the new owner's team, or import the repository into their own Vercel account (guide 2, section 4). Keep the production branch on `main`. |
 | 4. The secrets | Reset the Supabase database password, then update `RIPPLE_DATABASE_URL` in Vercel (Production and Preview) and in any `backend/.env`. Remove the old values from every machine that had them. |

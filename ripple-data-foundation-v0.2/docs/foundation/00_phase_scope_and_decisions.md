@@ -154,7 +154,7 @@ X-14 are preserved as dissenting positions, not reconciled away.
 | — | Which of the seven roles minuted 4 Sep are v1 application personas vs stakeholders | Stage 1 | Before Gate 1 |
 | — | Whether *product manager* is an application persona under a delivery-shaped launch | Stage 1 | Before Gate 1 |
 | — | Who holds the hard stop; whether it is privileged or visible to team managers | Stage 1 | Before Gate 1 |
-| — | Sophie's actual stated pain point (minutes say security; transcript Pt2 39:47 says testing) | Aryan | Next sync |
+| — | Sponsor C's actual stated pain point (minutes say security; transcript Pt2 39:47 says testing) | Aryan | Next sync |
 | — | Weighting between delivery-shaped and product-readiness capabilities in the team set | Stage 2 | Gate 2 |
 
 ---

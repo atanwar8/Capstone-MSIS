@@ -15,15 +15,15 @@
 | Product / Category Management | **Team T1** | Owns launch scope and readiness requirements; home of the LSO role. Without it the scope has no owner |
 | Product Data / PIM | **Team T2** | Distinct system, distinct owner, multi-consumer output (X-09/X-11) |
 | Content & Digital Assets | **Team T3** | Distinct approval workflow and standard (X-16); runs parallel to T2 |
-| Pricing & Commercial Rules | **Team T4** | Named by Kolton (Pt2 14:29); distinct system of record (X-11 ERP side) |
+| Pricing & Commercial Rules | **Team T4** | Named by Sponsor A (Pt2 14:29); distinct system of record (X-11 ERP side) |
 | Inventory & Availability | **Team T5** | "Shipping teams", "warehousing downstream" (Pt2 14:29, 38:07); distinct readiness evidence (stock position) |
 | Search & Merchandising | **Team T6** | Distinct configuration work with hard dependency on T2/T3 (X-18/X-19) |
-| E-commerce Experience | **Team T7 (merged)** | Kolton's experience + services + monolith-integration teams collapsed into one engineering-shaped team. See §2.3 seam |
+| E-commerce Experience | **Team T7 (merged)** | Sponsor A's experience + services + monolith-integration teams collapsed into one engineering-shaped team. See §2.3 seam |
 | Commerce Platform / Integration | **Merged into T7** | Splitting is justified only under the delivery-shaped weighting (Q12) |
 | Quality / Release Management | **Team T8** | The testing-visibility pain (Pt2 39:53) requires a team that *converges* per-team test commitments |
-| Reliability / Operations / Observability | **Team T9** | Kolton's own domain (CDN/performance/reliability); Agree/veto at G4; owns post-launch watch |
-| Security / Compliance | **Team T10** | Gate veto (Kolton 39:45; Sophie's role); different decision from T9, so not merged |
-| Data & Analytics | **Role, not team** — split across T1 (measurement definition) and T7 (tagging implementation) | Kolton listed "a data team" (37:07) but its launch-specific work is small; a tenth+ team with one commitment would trip the team-padding tripwire |
+| Reliability / Operations / Observability | **Team T9** | Sponsor A's own domain (CDN/performance/reliability); Agree/veto at G4; owns post-launch watch |
+| Security / Compliance | **Team T10** | Gate veto (Sponsor A 39:45; Sponsor C's role); different decision from T9, so not merged |
+| Data & Analytics | **Role, not team** — split across T1 (measurement definition) and T7 (tagging implementation) | Sponsor A listed "a data team" (37:07) but its launch-specific work is small; a tenth+ team with one commitment would trip the team-padding tripwire |
 
 ### 1.2 Recommended topology: **ten teams** (T1–T10), with a documented eight-team fallback
 
@@ -57,7 +57,7 @@ Each team has exactly one **Team Manager (P2)** user in the fixture. T1's manage
 Everything else unchanged. Reversal: if sponsors say 8–10 was a floor, do not merge.
 
 ### 2.3 The switchable seam (Q12)
-If sponsors weight the launch **delivery-shaped** (Kolton's reading): split T7 into **T7a Experience** and **T7b Platform & Integration Services**, and merge T4 + T5 to stay at ten. The interface-contract handoff then becomes T7a↔T7b↔T9 and gains commitments. If sponsors weight it **readiness-shaped** (Gate 0 reading): keep T7 merged as above. The lifecycle and all other teams are unchanged either way — this is why Stage 2 could proceed without the Q12 answer.
+If sponsors weight the launch **delivery-shaped** (Sponsor A's reading): split T7 into **T7a Experience** and **T7b Platform & Integration Services**, and merge T4 + T5 to stay at ten. The interface-contract handoff then becomes T7a↔T7b↔T9 and gains commitments. If sponsors weight it **readiness-shaped** (Gate 0 reading): keep T7 merged as above. The lifecycle and all other teams are unchanged either way — this is why Stage 2 could proceed without the Q12 answer.
 
 ---
 
@@ -103,7 +103,7 @@ Each profile: capability & purpose · phases · commitments it may own · inputs
 - **Outputs/handoffs:** price readiness state → T7; co-signature on G2c.
 - **Consumers:** T7; T8 (test scope).
 - **Readiness evidence:** 100 % of family priced in the source system; rules approved.
-- **Assumptions/uncertainty:** pricing is a distinct team from inventory (Kolton named "pricing teams" separately, Pt2 14:29 — CONFIRMED the word; that it is a *launch* participant is INFERENCE).
+- **Assumptions/uncertainty:** pricing is a distinct team from inventory (Sponsor A named "pricing teams" separately, Pt2 14:29 — CONFIRMED the word; that it is a *launch* participant is INFERENCE).
 
 ### T5 — Inventory & Availability
 - **Capability/purpose:** the family can be shown as available and fulfilled.
@@ -133,7 +133,7 @@ Each profile: capability & purpose · phases · commitments it may own · inputs
 - **Outputs/handoffs:** release candidate + contracts → T8; change record → T10; contract changes → T9.
 - **Consumers:** T8, T9, T10.
 - **Readiness evidence:** dev-complete with tests; contracts signed; tagging verified.
-- **Assumptions/uncertainty:** **the largest uncertainty in the topology.** Kolton's ten teams live here. Whether one merged team is credible depends on Q12. Interface contracts are provenance-flagged as team-originated (Gate 0).
+- **Assumptions/uncertainty:** **the largest uncertainty in the topology.** Sponsor A's ten teams live here. Whether one merged team is credible depends on Q12. Interface contracts are provenance-flagged as team-originated (Gate 0).
 
 ### T8 — Quality & Release Management
 - **Capability/purpose:** integrated QA and release coordination; converges per-team testing so "whose testing is late" is visible.
@@ -153,7 +153,7 @@ Each profile: capability & purpose · phases · commitments it may own · inputs
 - **Outputs/handoffs:** Agree/veto at G4; stability sign-off at G6.
 - **Consumers:** T8, P1.
 - **Readiness evidence:** validation results; readiness checklist; stability window.
-- **Assumptions/uncertainty:** that reliability is a launch participant for a *family* launch (clearly true for a feature launch per Kolton 37:07; plausible but unconfirmed for a family launch) — the eight-team fallback merges it.
+- **Assumptions/uncertainty:** that reliability is a launch participant for a *family* launch (clearly true for a feature launch per Sponsor A 37:07; plausible but unconfirmed for a family launch) — the eight-team fallback merges it.
 
 ### T10 — Security & Compliance
 - **Capability/purpose:** security review of platform change; compliance check on readiness requirements (e.g., regulated-content flags); independent veto.
@@ -216,7 +216,7 @@ Padding check: every team has ≥1 **O** or **C** beyond L1, and every team appe
 | C-19 | Experience change dev-complete | T7 | T8 | L6 | G3b | dep C-05, C-07, C-15 |
 | C-20 | Supporting-service changes dev-complete | T7 | T8, T9 | L6 | G3b | dep C-11, C-12 |
 | C-21 | Downstream integration change dev-complete | T7 | T8, T9 | L6 | G3b | "monolith → warehousing" (Pt2 38:07) |
-| C-22 | Interface contracts agreed with consumers | T7 | T9, T8 | L6 | G3b | Kolton 38:27 |
+| C-22 | Interface contracts agreed with consumers | T7 | T9, T8 | L6 | G3b | Sponsor A 38:27 |
 | C-23 | Measurement tagging implemented | T7 | T1, T8 | L6 | G3b | dep C-03 |
 | C-24 | Integrated test plan issued | T8 | all | L1 | G1 | |
 | C-25 | Test exit achieved (per-team sub-commitments roll up) | T8 | P1 | L7 | G4 | **QA ≥ build rule**; converges testing |
@@ -237,14 +237,14 @@ Padding check: every team has ≥1 **O** or **C** beyond L1, and every team appe
 
 | Handoff | From → To | Artifact/state passed | Failure mode it represents | Sponsor evidence |
 |---|---|---|---|---|
-| H-1 Scope section | P1/T1 → each team | scope, planned window, expected LOE | Team learns relevance late (Archit, Pt2 44:16) | CONFIRMED practice, Pt2 3:59 |
+| H-1 Scope section | P1/T1 → each team | scope, planned window, expected LOE | Team learns relevance late (Sponsor B, Pt2 44:16) | CONFIRMED practice, Pt2 3:59 |
 | H-2 Attribute set | T2 → T6, T7, T3 | classified attribute readiness | Search/experience built against incomplete data | X-18/X-19 (external) |
 | H-3 Content package | T3 → T6, T7 | content readiness | Pages/indices without content | X-16 (vendor) |
 | H-4 Commercial service readiness | T4/T5 → T7 | price/availability service state | Experience calls a service that is not ready | INFERENCE from Pt2 14:29 |
 | H-5 Interface contract | T7 (sub-capabilities) ↔ T9 | agreed, versioned contract | One API change cascades across teams | **CONFIRMED pain**, Pt2 38:27–38:48 |
 | H-6 Release candidate | T7 → T8 | build + tests | Testing starts late; QA squeezed | Pt2 18:04 |
 | H-7 Per-team test status | every team → T8 | test sub-commitment state | "Whose testing is late" invisible | **CONFIRMED pain**, Pt2 39:53 |
-| H-8 Security review | T7 → T10 → T8 | change record → outcome | Security found late | Kolton 39:45 |
+| H-8 Security review | T7 → T10 → T8 | change record → outcome | Security found late | Sponsor A 39:45 |
 | H-9 Go-live stock position | T5 → T9 | documented position | Capacity/messaging assumptions wrong | INFERENCE |
 | H-10 Release readiness | T8 → P1 | readiness state per domain | Go decision on curated status | Pt2 32:56 principle |
 

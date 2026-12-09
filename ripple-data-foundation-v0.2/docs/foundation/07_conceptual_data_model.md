@@ -121,7 +121,7 @@ Kind EVENT has only `PLANNED → REACHED`.
 - SATISFIED when the predecessor reaches the required state.
 
 ### 2.5 Handoff
-`PROPOSED → AGREED → CHANGED → RETIRED`. A CHANGED handoff creates a new version and notifies (later) the receiving team — Kolton's contract-change failure (Pt2 38:27) is a Handoff moving to CHANGED without the receiver's acknowledgement; the model makes that visible as a Handoff whose receiver has not re-agreed.
+`PROPOSED → AGREED → CHANGED → RETIRED`. A CHANGED handoff creates a new version and notifies (later) the receiving team — Sponsor A's contract-change failure (Pt2 38:27) is a Handoff moving to CHANGED without the receiver's acknowledgement; the model makes that visible as a Handoff whose receiver has not re-agreed.
 
 ### 2.6 Impediment
 `OPEN → ESCALATED → RESOLVED | ACCEPTED`. ESCALATED creates an Approval request to P1 (or P3 if a Constraint is threatened).
@@ -144,7 +144,7 @@ Entities with **no** state model (challenged and rejected): Program, Phase (PLAN
 | I-02 | A Commitment cannot become ACCEPTED without ≥1 Acceptance Criterion and (≥1 Consumer or ≥1 feeding Milestone) | §2.2 | Stage 7 "commitment with no acceptance criterion" |
 | I-03 | Commitment Consumer team ≠ owning team | R11 | logic |
 | I-04 | Dependency predecessor ≠ successor; no cycle among schedule-bearing dependencies | R15 | Stage 7 "dependency cycle" |
-| I-05 | Handoff.from_team = predecessor owner and Handoff.to_team = successor owner of its Dependency | R16, R17 | Kolton Pt2 38:27 |
+| I-05 | Handoff.from_team = predecessor owner and Handoff.to_team = successor owner of its Dependency | R16, R17 | Sponsor A Pt2 38:27 |
 | I-06 | Every GATE Milestone has ≥1 feeding Commitment and ≥1 Acceptance Criterion | R13, R14 | Stage 7 "milestone with no readiness commitments" |
 | I-07 | Every Product-Readiness Requirement has exactly one responsible Team, and that Team owns ≥1 satisfying Commitment before the requirement is COMMITTED | R05, R06 | Stage 7 "requirement with no responsible team" |
 | I-08 | Every Launch has exactly one Launch Scope, ≥1 Phase, ≥1 GATE, ≥1 TARGET_DATE Constraint and ≥1 HARD_STOP Constraint; HARD_STOP ≥ TARGET_DATE | R03, R07, R32 | 4 Sep hard-stop guidance |

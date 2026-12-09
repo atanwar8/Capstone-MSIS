@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" width="1200" height="700" font-family="Inter, -apple-system, 'Helvetica Neue', Arial, sans-serif">
+  <defs>
+    <style>
+      .title{font-size:22px;font-weight:700;fill:#111}
+      .sub{font-size:13px;fill:#6b6b6b}
+      .ch{font-size:13.5px;font-weight:700;fill:#111}
+      .cs{font-size:11px;fill:#6b6b6b}
+      .r{font-size:13px;fill:#1c1c1c}
+      .rs{font-size:11px;fill:#7a7a7a}
+      .y{font-size:12px;font-weight:600;fill:#111}
+      .no{font-size:13px;fill:#b5b5b5}
+      .f{font-size:12px;fill:#4a4a4a}
+      .band{fill:#f6f6f6}
+      .hd{fill:#fff;stroke:#cdcdcd;stroke-width:1.2}
+      .dot{fill:#111}
+      .lock{fill:#fff8e9;stroke:#efa520;stroke-width:1.2}
+      .rule{stroke:#e6e6e6;stroke-width:1}
+    </style>
+  </defs>
+  <rect width="1200" height="700" fill="#fff"/>
+  <text x="30" y="40" class="title">Ripple: who may do what</text>
+  <text x="30" y="62" class="sub">The three roles you can sign in as, and leadership as the rules define it. The server checks every right (golden rule D06); the screens only hide what a role cannot do.</text>
+
+  <!-- column heads -->
+  <rect x="470" y="84" width="170" height="58" rx="9" class="hd"/><text x="555" y="108" text-anchor="middle" class="ch">Employee</text><text x="555" y="127" text-anchor="middle" class="cs">e.g. Anika Rao</text>
+  <rect x="650" y="84" width="170" height="58" rx="9" class="hd"/><text x="735" y="108" text-anchor="middle" class="ch">Team manager</text><text x="735" y="127" text-anchor="middle" class="cs">e.g. Grace Kim</text>
+  <rect x="830" y="84" width="170" height="58" rx="9" class="hd"/><text x="915" y="108" text-anchor="middle" class="ch">Program manager</text><text x="915" y="127" text-anchor="middle" class="cs">e.g. Maya Thompson</text>
+  <rect x="1010" y="84" width="170" height="58" rx="9" class="hd" stroke-dasharray="5 4"/><text x="1095" y="108" text-anchor="middle" class="ch">Leadership</text><text x="1095" y="127" text-anchor="middle" class="cs">reads; approves budget</text>
+
+  <!-- rows: y baseline every 46 -->
+  <g>
+    <rect x="20" y="152" width="1160" height="46" class="band"/>
+    <text x="34" y="172" class="r">See projects, dates, status, dependencies and alerts</text>
+    <text x="34" y="189" class="rs">status is computed on every read, never stored</text>
+    <text x="555" y="180" text-anchor="middle" class="y">own work + Dependencies</text>
+    <text x="735" y="180" text-anchor="middle" class="y">✓</text><text x="915" y="180" text-anchor="middle" class="y">✓</text><text x="1095" y="180" text-anchor="middle" class="y">✓</text>
+
+    <text x="34" y="218" class="r">See budget, cost, rates, buffers and the hard stop</text>
+    <text x="34" y="235" class="rs">for anyone else the server removes them from every response</text>
+    <rect x="490" y="208" width="130" height="24" rx="12" class="lock"/><text x="555" y="225" text-anchor="middle" class="f">removed</text>
+    <rect x="670" y="208" width="130" height="24" rx="12" class="lock"/><text x="735" y="225" text-anchor="middle" class="f">removed</text>
+    <text x="915" y="226" text-anchor="middle" class="y">✓</text><text x="1095" y="226" text-anchor="middle" class="y">✓</text>
+
+    <rect x="20" y="244" width="1160" height="46" class="band"/>
+    <text x="34" y="264" class="r">Ask for time off</text>
+    <text x="34" y="281" class="rs">a team manager may ask on behalf of their own people</text>
+    <text x="555" y="272" text-anchor="middle" class="y">own</text><text x="735" y="272" text-anchor="middle" class="y">their people</text>
+    <text x="915" y="272" text-anchor="middle" class="no">—</text><text x="1095" y="272" text-anchor="middle" class="no">—</text>
+
+    <text x="34" y="310" class="r">Approve or decline time off</text>
+    <text x="34" y="327" class="rs">approval writes the absence; every forecast moves at once</text>
+    <text x="555" y="318" text-anchor="middle" class="no">—</text><text x="735" y="318" text-anchor="middle" class="y">own team</text>
+    <text x="915" y="318" text-anchor="middle" class="no">—</text><text x="1095" y="318" text-anchor="middle" class="no">—</text>
+
+    <rect x="20" y="336" width="1160" height="46" class="band"/>
+    <text x="34" y="356" class="r">Move people's hours between projects; edit the team's plan</text>
+    <text x="34" y="373" class="rs">a double-booking is flagged, not blocked</text>
+    <text x="555" y="364" text-anchor="middle" class="no">—</text><text x="735" y="364" text-anchor="middle" class="y">own team</text>
+    <text x="915" y="364" text-anchor="middle" class="no">—</text><text x="1095" y="364" text-anchor="middle" class="no">—</text>
+
+    <text x="34" y="402" class="r">Request a person for a project</text>
+    <text x="34" y="419" class="rs">from the Assistant or the People view</text>
+    <text x="555" y="410" text-anchor="middle" class="no">—</text><text x="735" y="410" text-anchor="middle" class="no">—</text>
+    <text x="915" y="410" text-anchor="middle" class="y">✓</text><text x="1095" y="410" text-anchor="middle" class="no">—</text>
+
+    <rect x="20" y="428" width="1160" height="46" class="band"/>
+    <text x="34" y="448" class="r">Approve or decline a request for one of their people</text>
+    <text x="34" y="465" class="rs">the person's own team manager decides</text>
+    <text x="555" y="456" text-anchor="middle" class="no">—</text><text x="735" y="456" text-anchor="middle" class="y">own team</text>
+    <text x="915" y="456" text-anchor="middle" class="no">—</text><text x="1095" y="456" text-anchor="middle" class="no">—</text>
+
+    <text x="34" y="494" class="r">Preview a What-if (saves nothing)</text>
+    <text x="34" y="511" class="rs">someone away, someone moved, a new date</text>
+    <text x="555" y="502" text-anchor="middle" class="no">—</text><text x="735" y="502" text-anchor="middle" class="no">—</text>
+    <text x="915" y="502" text-anchor="middle" class="y">✓</text><text x="1095" y="502" text-anchor="middle" class="no">—</text>
+
+    <rect x="20" y="520" width="1160" height="46" class="band"/>
+    <text x="34" y="540" class="r">Apply a scenario, change dates, accept plans, edit rates and assumptions</text>
+    <text x="34" y="557" class="rs">program manager only</text>
+    <text x="555" y="548" text-anchor="middle" class="no">—</text><text x="735" y="548" text-anchor="middle" class="no">—</text>
+    <text x="915" y="548" text-anchor="middle" class="y">✓</text><text x="1095" y="548" text-anchor="middle" class="no">—</text>
+
+    <text x="34" y="586" class="r">Approve the budget</text>
+    <text x="34" y="603" class="rs">in the API; leadership has no sign-in screen yet</text>
+    <text x="555" y="594" text-anchor="middle" class="no">—</text><text x="735" y="594" text-anchor="middle" class="no">—</text>
+    <text x="915" y="594" text-anchor="middle" class="no">—</text><text x="1095" y="594" text-anchor="middle" class="y">✓</text>
+  </g>
+
+  <text x="34" y="642" class="f">How it works: the browser sends the acting person's ID in the X-Ripple-Actor header. The server looks up that person's role assignments (role, team, project or gate) and allows or</text>
+  <text x="34" y="660" class="f">refuses each write with a 403. Signing a gate belongs to whoever holds the gate-approver role for that gate. Sign-in is a role picker for the proof of concept, not real authentication.</text>
+</svg>

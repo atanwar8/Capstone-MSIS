@@ -4,6 +4,8 @@
 
 Built for the **IU Kelley MSIS Capstone (S546, Fall 2026)** with an industry sponsor. **Live:** https://msis-capstone.vercel.app
 
+**Project closeout (8 Dec 2026):** eight guides, the architecture diagrams and every screen, for anyone meeting Ripple for the first time, are in [`docs/closeout/`](docs/closeout/README.md).
+
 > **All data is synthetic.** No real people, teams, systems, dates or metrics appear anywhere, and nothing here is sponsor-approved. The sign-in page chooses who is acting in the demo (any password works); it is not authentication.
 
 ---
@@ -116,7 +118,7 @@ flowchart LR
       CRON["Daily cron → /api/health<br/>(keeps the database awake)"]
     end
     subgraph Supabase["Supabase (us-east-1)"]
-      PG[("Postgres<br/>46 tables · RLS on every table")]
+      PG[("Postgres<br/>49 tables · RLS on every table")]
     end
     PKG["ripple-data-foundation-v0.3/<br/>synthetic data package (14 teams)"]
     LLM["The visitor's own AI model<br/>(key stays in the browser tab)"]
@@ -233,7 +235,7 @@ flowchart LR
 
 ## 6. The data model
 
-The core of the 46 tables (the full dictionary: [`docs/backend-w4-w5/data-dictionary.md`](docs/backend-w4-w5/data-dictionary.md)):
+The core of the 48 tables (the full dictionary: [`docs/backend-w4-w5/data-dictionary.md`](docs/backend-w4-w5/data-dictionary.md)):
 
 ```mermaid
 erDiagram
@@ -271,7 +273,7 @@ erDiagram
 
 Also: rate cards (D03), cost items, approvals, assumptions and their sources (D12), the change log of every write, readiness requirements and launch scope, ID counters, and the import report of the seed.
 
-**The baseline:** 2 projects (the launch and a smaller Search refresh), 14 teams, 3,658 rows, snapshot date **20 November 2026** (work from 28 Sep 2026, go-live 8 Jan 2027; AM-35 placed the calendar around the presentation, 19 Nov 2026).
+**The baseline:** 2 projects (the launch and a smaller Search refresh), 14 teams, 3,661 rows, snapshot date **20 November 2026** (work from 28 Sep 2026, go-live 8 Jan 2027; AM-35 placed the calendar around the presentation, 19 Nov 2026).
 
 ---
 

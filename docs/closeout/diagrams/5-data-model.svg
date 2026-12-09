@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 740" width="1200" height="740" font-family="Inter, -apple-system, 'Helvetica Neue', Arial, sans-serif">
+  <defs>
+    <marker id="many" viewBox="0 0 12 12" refX="12" refY="6" markerWidth="12" markerHeight="12" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0,6 L12,0 M0,6 L12,6 M0,6 L12,12" stroke="#6f6f6f" stroke-width="1.3" fill="none"/></marker>
+    <marker id="one" viewBox="0 0 12 12" refX="12" refY="6" markerWidth="12" markerHeight="12" orient="auto" markerUnits="userSpaceOnUse"><path d="M6,0 L6,12" stroke="#6f6f6f" stroke-width="1.5"/></marker>
+    <style>
+      .title{font-size:22px;font-weight:700;fill:#111}
+      .sub{font-size:13px;fill:#6b6b6b}
+      .n{font-size:12.5px;font-weight:700;fill:#111;font-family:'SF Mono',Menlo,Consolas,monospace}
+      .s{font-size:11.5px;fill:#5c5c5c}
+      .l{font-size:10.5px;fill:#6b6b6b}
+      .box{fill:#fff;stroke:#cdcdcd;stroke-width:1.2}
+      .key{fill:#fff8e9;stroke:#efa520;stroke-width:1.3}
+      .e{stroke:#8a8a8a;stroke-width:1.3;fill:none;marker-start:url(#many);marker-end:url(#one)}
+    </style>
+  </defs>
+  <rect width="1200" height="740" fill="#fff"/>
+  <text x="30" y="40" class="title">Ripple: data model (core tables)</text>
+  <text x="30" y="62" class="sub">25 of the 49 tables and how they link. Numbers are baseline row counts. Every table, with its purpose, is listed in guide 4 (Data model).</text>
+  <path d="M230,134.0 L275,134.0" class="e"/>
+  <path d="M510,134.0 L465,134.0" class="e"/>
+  <path d="M745,134.0 L700,134.0" class="e"/>
+  <path d="M980,134.0 L935,134.0" class="e"/>
+  <path d="M135.0,220 L135.0,168" class="e"/>
+  <path d="M370.0,220 L370.0,168" class="e"/>
+  <path d="M605.0,220 L605.0,168" class="e"/>
+  <path d="M745,242.0 L700,242.0" class="e"/>
+  <path d="M745,258.0 L700,258.0" class="e"/>
+  <path d="M980,254.0 L935,254.0" class="e"/>
+  <path d="M200,340 L305,288" class="e"/>
+  <path d="M370.0,340 L370.0,288" class="e"/>
+  <path d="M605.0,340 L605.0,288" class="e"/>
+  <path d="M775,340 L670,288" class="e"/>
+  <path d="M980,374.0 L935,374.0" class="e"/>
+  <path d="M230,494.0 L275,494.0" class="e"/>
+  <path d="M465,494.0 L510,494.0" class="e"/>
+  <path d="M435,408 L540,460" class="e"/>
+  <path d="M605.0,408 L605.0,460" class="e"/>
+  <path d="M745,494.0 L700,494.0" class="e"/>
+  <path d="M980,494.0 L935,494.0" class="e"/>
+  <path d="M435,580 L540,528" class="e"/>
+  <path d="M605.0,528 L605.0,580" class="e"/>
+  <path d="M700,604.0 L745,604.0" class="e"/>
+  <path d="M700,276 L722,276 L722,634 L700,634" class="e"/>
+  <rect x="40" y="100" width="190" height="68" rx="9" class="box"/>
+  <text x="52" y="123" class="n">scenarios</text>
+  <text x="52" y="143" class="s">What-if plans; nothing</text>
+  <text x="52" y="159" class="s">changes until applied</text>
+  <rect x="275" y="100" width="190" height="68" rx="9" class="box"/>
+  <text x="287" y="123" class="n">projects</text>
+  <text x="287" y="143" class="s">2 · Product launch and</text>
+  <text x="287" y="159" class="s">Search refresh</text>
+  <rect x="510" y="100" width="190" height="68" rx="9" class="box"/>
+  <text x="522" y="123" class="n">phases</text>
+  <text x="522" y="143" class="s">14 · stages of a project</text>
+  <rect x="745" y="100" width="190" height="68" rx="9" class="box"/>
+  <text x="757" y="123" class="n">milestones</text>
+  <text x="757" y="143" class="s">15 · gates and milestones;</text>
+  <text x="757" y="159" class="s">the launch is one</text>
+  <rect x="980" y="100" width="190" height="68" rx="9" class="box"/>
+  <text x="992" y="123" class="n">gate_policies</text>
+  <text x="992" y="143" class="s">13 · what a gate needs</text>
+  <text x="992" y="159" class="s">before it can pass</text>
+  <rect x="40" y="220" width="190" height="68" rx="9" class="box"/>
+  <text x="52" y="243" class="n">scenario_changes</text>
+  <text x="52" y="263" class="s">The edits inside one</text>
+  <text x="52" y="279" class="s">scenario (D07)</text>
+  <rect x="275" y="220" width="190" height="68" rx="9" class="box"/>
+  <text x="287" y="243" class="n">resource_plans</text>
+  <text x="287" y="263" class="s">22 · a team's staffing</text>
+  <text x="287" y="279" class="s">for one project</text>
+  <rect x="510" y="220" width="190" height="68" rx="9" class="key"/>
+  <text x="522" y="243" class="n">deliverables</text>
+  <text x="522" y="263" class="s">50 · team commitments;</text>
+  <text x="522" y="279" class="s">parent_id = sub-items</text>
+  <rect x="745" y="220" width="190" height="68" rx="9" class="key"/>
+  <text x="757" y="243" class="n">dependencies</text>
+  <text x="757" y="263" class="s">61 · two links each:</text>
+  <text x="757" y="279" class="s">upstream and downstream</text>
+  <rect x="980" y="220" width="190" height="68" rx="9" class="key"/>
+  <text x="992" y="243" class="n">handoffs</text>
+  <text x="992" y="263" class="s">19 · what one team hands</text>
+  <text x="992" y="279" class="s">the next, versioned</text>
+  <rect x="40" y="340" width="190" height="68" rx="9" class="box"/>
+  <text x="52" y="363" class="n">staffing_requests</text>
+  <text x="52" y="383" class="s">Ask a manager for a</text>
+  <text x="52" y="399" class="s">person (D11)</text>
+  <rect x="275" y="340" width="190" height="68" rx="9" class="box"/>
+  <text x="287" y="363" class="n">allocations</text>
+  <text x="287" y="383" class="s">80 · hours a week per</text>
+  <text x="287" y="399" class="s">person on a plan (D02)</text>
+  <rect x="510" y="340" width="190" height="68" rx="9" class="box"/>
+  <text x="522" y="363" class="n">assignments</text>
+  <text x="522" y="383" class="s">78 · who works on which</text>
+  <text x="522" y="399" class="s">deliverable</text>
+  <rect x="745" y="340" width="190" height="68" rx="9" class="box"/>
+  <text x="757" y="363" class="n">progress_updates</text>
+  <text x="757" y="383" class="s">36 · check-ins; status is</text>
+  <text x="757" y="399" class="s">computed, never stored</text>
+  <rect x="980" y="340" width="190" height="68" rx="9" class="box"/>
+  <text x="992" y="363" class="n">impediments</text>
+  <text x="992" y="383" class="s">7 · blockers raised in</text>
+  <text x="992" y="399" class="s">a check-in</text>
+  <rect x="40" y="460" width="190" height="68" rx="9" class="box"/>
+  <text x="52" y="483" class="n">time_off_requests</text>
+  <text x="52" y="503" class="s">Ask, then approve or</text>
+  <text x="52" y="519" class="s">decline (D11)</text>
+  <rect x="275" y="460" width="190" height="68" rx="9" class="box"/>
+  <text x="287" y="483" class="n">availability</text>
+  <text x="287" y="503" class="s">11 · approved time off</text>
+  <text x="287" y="519" class="s">and other absences</text>
+  <rect x="510" y="460" width="190" height="68" rx="9" class="box"/>
+  <text x="522" y="483" class="n">persons</text>
+  <text x="522" y="503" class="s">56 · 55 people and one</text>
+  <text x="522" y="519" class="s">capacity pool; the actor</text>
+  <rect x="745" y="460" width="190" height="68" rx="9" class="box"/>
+  <text x="757" y="483" class="n">role_assignments</text>
+  <text x="757" y="503" class="s">54 · who holds which role,</text>
+  <text x="757" y="519" class="s">where: the basis of rights</text>
+  <rect x="980" y="460" width="190" height="68" rx="9" class="box"/>
+  <text x="992" y="483" class="n">approvals</text>
+  <text x="992" y="503" class="s">53 · sign-offs by role;</text>
+  <text x="992" y="519" class="s">corrections keep history</text>
+  <rect x="40" y="580" width="190" height="68" rx="9" class="box"/>
+  <text x="52" y="603" class="n">change_log</text>
+  <text x="52" y="623" class="s">Every write: who, what</text>
+  <text x="52" y="639" class="s">and when (audit trail)</text>
+  <rect x="275" y="580" width="190" height="68" rx="9" class="box"/>
+  <text x="287" y="603" class="n">person_skills</text>
+  <text x="287" y="623" class="s">83 · skills per person</text>
+  <text x="287" y="639" class="s">(21 skills)</text>
+  <rect x="510" y="580" width="190" height="68" rx="9" class="box"/>
+  <text x="522" y="603" class="n">teams</text>
+  <text x="522" y="623" class="s">14 · each works to a</text>
+  <text x="522" y="639" class="s">calendar</text>
+  <rect x="745" y="580" width="190" height="68" rx="9" class="box"/>
+  <text x="757" y="603" class="n">calendars</text>
+  <text x="757" y="623" class="s">2 · working weeks,</text>
+  <text x="757" y="639" class="s">+ 18 holidays (D01)</text>
+  <rect x="980" y="580" width="190" height="68" rx="9" class="box"/>
+  <text x="992" y="603" class="n">notifications</text>
+  <text x="992" y="623" class="s">69 · messages to a</text>
+  <text x="992" y="639" class="s">person (D12)</text>
+  <text x="728" y="437" class="l" text-anchor="start">owner team</text>
+  <g transform="translate(40,690)">
+    <path d="M0,10 L60,10" class="e"/>
+    <text x="72" y="14" class="s">many (crow's foot) to one (bar): e.g. many persons belong to one team</text>
+    <rect x="560" y="0" width="22" height="20" rx="5" class="key"/>
+    <text x="592" y="14" class="s">The commitment graph: the forecast walks it from each team's work to the launch gate</text>
+  </g>
+</svg>

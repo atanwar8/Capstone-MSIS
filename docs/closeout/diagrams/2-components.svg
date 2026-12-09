@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" width="1200" height="720" font-family="Inter, -apple-system, 'Helvetica Neue', Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7a7a7a"/></marker>
+    <style>
+      .title{font-size:22px;font-weight:700;fill:#111}
+      .sub{font-size:13px;fill:#6b6b6b}
+      .h{font-size:11px;font-weight:600;letter-spacing:.08em;fill:#8a8a8a}
+      .t{font-size:13.5px;font-weight:600;fill:#111}
+      .s{font-size:11.5px;fill:#5c5c5c}
+      .m{font-size:11px;fill:#5c5c5c;font-family:'SF Mono',Menlo,Consolas,monospace}
+      .l{font-size:11px;fill:#5c5c5c}
+      .box{fill:#fff;stroke:#cdcdcd;stroke-width:1.2}
+      .key{fill:#fff8e9;stroke:#efa520;stroke-width:1.3}
+      .grp{fill:#f6f6f6;stroke:#e0e0e0;stroke-width:1}
+      .ln{stroke:#8a8a8a;stroke-width:1.4;fill:none;marker-end:url(#a)}
+    </style>
+  </defs>
+  <rect width="1200" height="720" fill="#fff"/>
+  <text x="30" y="40" class="title">Ripple: components</text>
+  <text x="30" y="62" class="sub">The three parts of the repository and the main modules in each. Business rules live only in the backend (amber).</text>
+
+  <!-- FRONTEND -->
+  <rect x="30" y="84" width="350" height="600" rx="14" class="grp"/>
+  <text x="48" y="108" class="h">FRONTEND · ripple-ui/src</text>
+  <rect x="48" y="120" width="314" height="84" rx="10" class="box"/>
+  <text x="62" y="144" class="t">Sign-in and routing</text>
+  <text x="62" y="164" class="m">roles/Login.tsx · session.ts</text>
+  <text x="62" y="181" class="m">roles/Gateway.tsx (route → view)</text>
+  <text x="62" y="197" class="s">Chooses who acts; not authentication</text>
+  <rect x="48" y="216" width="314" height="134" rx="10" class="box"/>
+  <text x="62" y="240" class="t">Program manager workspace</text>
+  <text x="62" y="260" class="m">App.tsx · Workspace.tsx</text>
+  <text x="62" y="277" class="s">Hub, Overview, Workload, Timeline,</text>
+  <text x="62" y="293" class="s">Dependencies (DepsReport, TeamMap),</text>
+  <text x="62" y="309" class="s">Budget revision, Assistant, Attention</text>
+  <text x="62" y="326" class="m">Panels.tsx (What-if) · Builder.tsx</text>
+  <text x="62" y="342" class="s">New-project canvas, people and capacity</text>
+  <rect x="48" y="362" width="314" height="84" rx="10" class="box"/>
+  <text x="62" y="386" class="t">Team manager and employee views</text>
+  <text x="62" y="406" class="m">roles/TeamManagerView.tsx</text>
+  <text x="62" y="422" class="m">roles/EmployeeView.tsx · kit.tsx</text>
+  <text x="62" y="438" class="s">Requests, People, Time off, switcher</text>
+  <rect x="48" y="458" width="314" height="122" rx="10" class="box"/>
+  <text x="62" y="482" class="t">Data layer</text>
+  <text x="62" y="502" class="m">api/live.ts  load workspace, act()</text>
+  <text x="62" y="519" class="m">api/client.ts  adds X-Ripple-Actor</text>
+  <text x="62" y="536" class="m">api/adapter.js → model.js (M)</text>
+  <text x="62" y="553" class="m">rights.js  mirror, shows controls</text>
+  <text x="62" y="570" class="s">Never recomputes a date, cost or right</text>
+  <rect x="48" y="592" width="314" height="76" rx="10" class="box"/>
+  <text x="62" y="616" class="t">Offline design build</text>
+  <text x="62" y="636" class="m">VITE_RIPPLE_API=off · src/data/*.json</text>
+  <text x="62" y="653" class="s">Bundled data, approximate rules, no API</text>
+
+  <!-- BACKEND -->
+  <rect x="420" y="84" width="390" height="600" rx="14" class="grp"/>
+  <text x="438" y="108" class="h">BACKEND · backend/app (FastAPI)</text>
+  <rect x="438" y="120" width="354" height="66" rx="10" class="box"/>
+  <text x="452" y="144" class="t">api/routes.py · 56 endpoints</text>
+  <text x="452" y="164" class="s">GET /api/workspace (one redacted document),</text>
+  <text x="452" y="179" class="s">writes for plans, check-ins, requests, scenarios</text>
+  <rect x="438" y="198" width="354" height="66" rx="10" class="box"/>
+  <text x="452" y="222" class="t">api/deps.py</text>
+  <text x="452" y="242" class="s">Acting person from X-Ripple-Actor · Data snapshot</text>
+  <text x="452" y="257" class="s">write(): one transaction, commit or roll back</text>
+  <rect x="438" y="276" width="354" height="66" rx="10" class="key"/>
+  <text x="452" y="300" class="t">services/rights.py · workspace.py (D06)</text>
+  <text x="452" y="320" class="s">Who may do what, scoped by role assignment;</text>
+  <text x="452" y="335" class="s">budget, rates and hard stop removed for others</text>
+  <rect x="438" y="354" width="354" height="196" rx="10" class="key"/>
+  <text x="452" y="378" class="t">services/: one module per golden rule</text>
+  <text x="452" y="400" class="m">calendar, schedule ........ D01</text>
+  <text x="452" y="417" class="m">capacity, plans, absence .. D02</text>
+  <text x="452" y="434" class="m">cost, approvals ........... D03</text>
+  <text x="452" y="451" class="m">ramp, effort, checkins .... D04</text>
+  <text x="452" y="468" class="m">scenarios ................. D07</text>
+  <text x="452" y="485" class="m">gates, workflow ........... D08</text>
+  <text x="452" y="502" class="m">health (status, never stored) D09</text>
+  <text x="452" y="519" class="m">notifications, suggestions, assistant D12</text>
+  <text x="452" y="536" class="m">timeoff, staffing_requests, intake D11</text>
+  <rect x="438" y="562" width="150" height="106" rx="10" class="box"/>
+  <text x="452" y="586" class="t">Schema</text>
+  <text x="452" y="606" class="m">models.py · db.py</text>
+  <text x="452" y="623" class="s">Alembic migrations</text>
+  <text x="452" y="639" class="m">0001 · 0002 · 0003</text>
+  <text x="452" y="656" class="s">audit.py: change log</text>
+  <rect x="600" y="562" width="192" height="106" rx="10" class="box"/>
+  <text x="614" y="586" class="t">Command line</text>
+  <text x="614" y="606" class="m">python -m app.cli</text>
+  <text x="614" y="623" class="m">reset · seed · report</text>
+  <text x="614" y="640" class="m">reset-demo · reset-cloud</text>
+  <text x="614" y="657" class="m">dictionary · api-docs</text>
+
+  <!-- DATA -->
+  <rect x="850" y="84" width="320" height="600" rx="14" class="grp"/>
+  <text x="868" y="108" class="h">DATA</text>
+  <rect x="868" y="120" width="284" height="104" rx="10" class="box"/>
+  <text x="882" y="144" class="t">Database</text>
+  <text x="882" y="164" class="s">Local: SQLite, backend/var/ripple.db</text>
+  <text x="882" y="181" class="s">(disposable, never committed)</text>
+  <text x="882" y="198" class="s">Cloud: Supabase Postgres 17</text>
+  <text x="882" y="215" class="s">Same schema, same rows</text>
+  <rect x="868" y="300" width="284" height="104" rx="10" class="box"/>
+  <text x="882" y="324" class="t">Seed overlays · backend/seeds</text>
+  <text x="882" y="344" class="m">display_overlay.json</text>
+  <text x="882" y="361" class="m">backend_reference.json</text>
+  <text x="882" y="378" class="m">project_b.json</text>
+  <text x="882" y="395" class="m">time_off_requests.json</text>
+  <rect x="868" y="430" width="284" height="238" rx="10" class="box"/>
+  <text x="882" y="454" class="t">Data package v0.3 (PKG-0003)</text>
+  <text x="882" y="474" class="m">ripple-data-foundation-v0.3/</text>
+  <text x="882" y="498" class="m">data/baseline_project.json</text>
+  <text x="882" y="514" class="s">The source of truth, never hand-edited</text>
+  <text x="882" y="538" class="m">scripts/upgrade_pkg0002_to_pkg0003.py</text>
+  <text x="882" y="554" class="s">Every change is a recorded amendment</text>
+  <text x="882" y="570" class="s">(AM-26 to AM-36)</text>
+  <text x="882" y="594" class="m">verification/</text>
+  <text x="882" y="610" class="s">66 structural + 67 semantic checks</text>
+  <text x="882" y="634" class="m">docs/foundation/ 00–15</text>
+  <text x="882" y="650" class="s">Personas, decision rights, model</text>
+
+  <!-- arrows -->
+  <path d="M362 519 C 400 519, 400 153, 436 153" class="ln"/>
+  <text x="386" y="330" class="l" transform="rotate(-90 392 330)">HTTPS JSON</text>
+  <path d="M615 186 L615 196" class="ln"/>
+  <path d="M615 264 L615 274" class="ln"/>
+  <path d="M615 342 L615 352" class="ln"/>
+  <path d="M523 550 L523 560" class="ln"/>
+  <path d="M792 452 C 830 452, 830 172, 866 172" class="ln"/>
+  <text x="812" y="300" class="l" transform="rotate(-90 818 300)">reads, writes</text>
+  <path d="M1010 428 L1010 406" class="ln"/>
+  <path d="M1010 298 L1010 226" class="ln"/>
+  <text x="1020" y="270" class="l">python -m app.cli reset</text>
+  <text x="1020" y="285" class="l">(lossless import, D10)</text>
+</svg>

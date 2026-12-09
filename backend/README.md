@@ -36,7 +36,7 @@ The frontend's development server forwards `/api` to port 8000. See `ripple-ui/R
 ```
 app/api/        HTTP only: request bodies (schemas.py), the acting person (deps.py), endpoints (routes.py)
 app/services/   the rules, one module per golden rule (see app/services/__init__.py for the map)
-app/models.py   what is stored: 45 tables following ERD v2 plus the package's supporting tables
+app/models.py   what is stored: 48 tables, those of ERD v2 and the package's supporting tables
 app/seed.py     the deterministic import of the data package and the seed files
 migrations/     Alembic migrations (0001 creates the schema)
 seeds/          reviewed synthetic source records the backend adds to the package

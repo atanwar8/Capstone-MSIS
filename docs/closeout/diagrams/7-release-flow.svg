@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" width="1200" height="600" font-family="Inter, -apple-system, 'Helvetica Neue', Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7a7a7a"/></marker>
+    <style>
+      .title{font-size:22px;font-weight:700;fill:#111}
+      .sub{font-size:13px;fill:#6b6b6b}
+      .h{font-size:11px;font-weight:600;letter-spacing:.08em;fill:#8a8a8a}
+      .t{font-size:13.5px;font-weight:600;fill:#111}
+      .s{font-size:11.5px;fill:#5c5c5c}
+      .m{font-size:11px;fill:#5c5c5c;font-family:'SF Mono',Menlo,Consolas,monospace}
+      .l{font-size:11px;fill:#5c5c5c}
+      .n{font-size:10.5px;font-weight:700;fill:#fff}
+      .box{fill:#fff;stroke:#cdcdcd;stroke-width:1.2}
+      .key{fill:#fff8e9;stroke:#efa520;stroke-width:1.3}
+      .grp{fill:#f6f6f6;stroke:#e0e0e0;stroke-width:1}
+      .ln{stroke:#8a8a8a;stroke-width:1.4;fill:none;marker-end:url(#a)}
+      .dash{stroke-dasharray:5 4}
+    </style>
+  </defs>
+  <rect width="1200" height="600" fill="#fff"/>
+  <text x="30" y="40" class="title">Ripple: from a change to the live site</text>
+  <text x="30" y="62" class="sub">Every change travels the same path. Nothing reaches production without a reviewed pull request; the live data is only reset by hand.</text>
+
+  <rect x="20" y="84" width="1160" height="250" rx="12" class="grp"/>
+  <text x="36" y="106" class="h">SHIP A CHANGE</text>
+
+  <rect x="36" y="120" width="200" height="196" rx="10" class="box"/>
+  <circle cx="54" cy="140" r="9" fill="#111"/><text x="54" y="144" text-anchor="middle" class="n">1</text>
+  <text x="70" y="145" class="t">Branch</text>
+  <text x="50" y="170" class="m">git switch -c</text>
+  <text x="50" y="186" class="m">codex/&lt;topic&gt; main</text>
+  <text x="50" y="212" class="s">One topic per branch.</text>
+  <text x="50" y="230" class="s">Commits start with their</text>
+  <text x="50" y="246" class="s">area: ui:, backend:,</text>
+  <text x="50" y="262" class="s">data:, docs:</text>
+
+  <rect x="266" y="120" width="210" height="196" rx="10" class="box"/>
+  <circle cx="284" cy="140" r="9" fill="#111"/><text x="284" y="144" text-anchor="middle" class="n">2</text>
+  <text x="300" y="145" class="t">Check locally</text>
+  <text x="280" y="170" class="m">pytest -q</text>
+  <text x="280" y="186" class="s">366 passed, 1 Postgres-only</text>
+  <text x="280" y="206" class="m">npm test · npx tsc --noEmit</text>
+  <text x="280" y="222" class="s">516 checks, type check</text>
+  <text x="280" y="242" class="m">npm run build</text>
+  <text x="280" y="268" class="s">UI changes: before and after</text>
+  <text x="280" y="284" class="s">screenshots, same person and</text>
+  <text x="280" y="300" class="s">same steps</text>
+
+  <rect x="506" y="120" width="200" height="196" rx="10" class="box"/>
+  <circle cx="524" cy="140" r="9" fill="#111"/><text x="524" y="144" text-anchor="middle" class="n">3</text>
+  <text x="540" y="145" class="t">Push → preview</text>
+  <text x="520" y="170" class="s">Vercel builds every pushed</text>
+  <text x="520" y="186" class="s">branch at its own preview</text>
+  <text x="520" y="202" class="s">URL. Previews share the</text>
+  <text x="520" y="218" class="s">live database, so try</text>
+  <text x="520" y="234" class="s">writes locally, not there.</text>
+
+  <rect x="736" y="120" width="200" height="196" rx="10" class="box"/>
+  <circle cx="754" cy="140" r="9" fill="#111"/><text x="754" y="144" text-anchor="middle" class="n">4</text>
+  <text x="770" y="145" class="t">Pull request</text>
+  <text x="750" y="170" class="s">Into main. The owner</text>
+  <text x="750" y="186" class="s">reviews the diff, the checks</text>
+  <text x="750" y="202" class="s">and the screenshots.</text>
+  <text x="750" y="228" class="s">Docs that the change makes</text>
+  <text x="750" y="244" class="s">wrong are fixed in the</text>
+  <text x="750" y="260" class="s">same pull request.</text>
+
+  <rect x="966" y="120" width="198" height="196" rx="10" class="key"/>
+  <circle cx="984" cy="140" r="9" fill="#111"/><text x="984" y="144" text-anchor="middle" class="n">5</text>
+  <text x="1000" y="145" class="t">Merge = release</text>
+  <text x="980" y="170" class="s">main deploys to production:</text>
+  <text x="980" y="186" class="m">msis-capstone.vercel.app</text>
+  <text x="980" y="212" class="s">Then check /api/health and</text>
+  <text x="980" y="228" class="s">sign in once as each role.</text>
+  <text x="980" y="254" class="s">A schema change: run</text>
+  <text x="980" y="270" class="s">reset-cloud after merging.</text>
+
+  <path d="M236 218 L264 218" class="ln"/>
+  <path d="M476 218 L504 218" class="ln"/>
+  <path d="M706 218 L734 218" class="ln"/>
+  <path d="M936 218 L964 218" class="ln"/>
+
+  <rect x="20" y="350" width="570" height="226" rx="12" class="grp"/>
+  <text x="36" y="372" class="h">RUN IT</text>
+  <rect x="36" y="386" width="262" height="174" rx="10" class="box"/>
+  <text x="50" y="410" class="t">Reset the live data</text>
+  <text x="50" y="432" class="s">After a demo or rehearsal. Only by</text>
+  <text x="50" y="448" class="s">hand; the site has no reset button.</text>
+  <text x="50" y="472" class="m">cd backend</text>
+  <text x="50" y="488" class="m">python -m app.cli \</text>
+  <text x="50" y="504" class="m">  reset-demo --cloud --yes</text>
+  <text x="50" y="528" class="s">~20 s · 49 tables · 3,661 rows</text>
+  <text x="50" y="544" class="s">Broken schema only: reset-cloud</text>
+  <rect x="312" y="386" width="262" height="174" rx="10" class="box"/>
+  <text x="326" y="410" class="t">Keep it awake</text>
+  <text x="326" y="432" class="s">A Vercel cron calls /api/health</text>
+  <text x="326" y="448" class="s">every day at 12:00 UTC, so the free</text>
+  <text x="326" y="464" class="s">Supabase database never pauses.</text>
+  <text x="326" y="490" class="s">If it paused anyway: restore it in</text>
+  <text x="326" y="506" class="s">the Supabase dashboard, then reset.</text>
+
+  <rect x="610" y="350" width="570" height="226" rx="12" class="grp"/>
+  <text x="626" y="372" class="h">IF SOMETHING GOES WRONG</text>
+  <rect x="626" y="386" width="262" height="174" rx="10" class="box"/>
+  <text x="640" y="410" class="t">Roll back</text>
+  <text x="640" y="432" class="s">Vercel dashboard → Deployments →</text>
+  <text x="640" y="448" class="s">the last good one → Promote to</text>
+  <text x="640" y="464" class="s">Production (seconds). Then revert</text>
+  <text x="640" y="480" class="s">the commit on main in a pull</text>
+  <text x="640" y="496" class="s">request so Git matches the site.</text>
+  <rect x="902" y="386" width="262" height="174" rx="10" class="box"/>
+  <text x="916" y="410" class="t">Secrets</text>
+  <text x="916" y="432" class="s">Only in Vercel's environment</text>
+  <text x="916" y="448" class="s">variables and backend/.env,</text>
+  <text x="916" y="464" class="s">never in Git:</text>
+  <text x="916" y="488" class="m">RIPPLE_DATABASE_URL</text>
+  <text x="916" y="504" class="m">RIPPLE_LLM_* (optional)</text>
+  <text x="916" y="528" class="s">Rotate the database password</text>
+  <text x="916" y="544" class="s">when ownership changes.</text>
+</svg>

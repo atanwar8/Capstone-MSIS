@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620" width="1200" height="620" font-family="Inter, -apple-system, 'Helvetica Neue', Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7a7a7a"/></marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d8901a"/></marker>
+    <style>
+      .title{font-size:22px;font-weight:700;fill:#111}
+      .sub{font-size:13px;fill:#6b6b6b}
+      .lane{font-size:12px;font-weight:700;fill:#111}
+      .lanes{font-size:11px;fill:#7a7a7a}
+      .t{font-size:13px;font-weight:600;fill:#111}
+      .s{font-size:11.5px;fill:#5c5c5c}
+      .n{font-size:10.5px;font-weight:700;fill:#fff}
+      .box{fill:#fff;stroke:#cdcdcd;stroke-width:1.2}
+      .warn{fill:#fff8e9;stroke:#efa520;stroke-width:1.3}
+      .ok{fill:#fff;stroke:#111;stroke-width:1.5}
+      .band{fill:#f6f6f6}
+      .ln{stroke:#8a8a8a;stroke-width:1.4;fill:none;marker-end:url(#a)}
+      .rip{stroke:#d8901a;stroke-width:1.6;fill:none;marker-end:url(#r)}
+    </style>
+  </defs>
+  <rect width="1200" height="620" fill="#fff"/>
+  <text x="30" y="40" class="title">The demo: one team decision, and its ripple to the launch</text>
+  <text x="30" y="62" class="sub">The 14-step story in docs/demo/ripple-demo.md. Start from a reset: the launch is on target for Fri 8 Jan 2027 and Anika's time off is waiting.</text>
+
+  <!-- lanes -->
+  <rect x="20" y="84" width="1160" height="150" rx="10" class="band"/>
+  <text x="34" y="108" class="lane">GRACE KIM</text><text x="34" y="124" class="lanes">Team manager, Experience</text>
+  <rect x="20" y="244" width="1160" height="140" rx="10" class="band"/>
+  <text x="34" y="268" class="lane">RIPPLE</text><text x="34" y="284" class="lanes">computes, never stores</text>
+  <rect x="20" y="394" width="1160" height="196" rx="10" class="band"/>
+  <text x="34" y="418" class="lane">MAYA THOMPSON</text><text x="34" y="434" class="lanes">Program manager</text>
+
+  <!-- Grace -->
+  <rect x="190" y="98" width="196" height="122" rx="10" class="box"/>
+  <circle cx="208" cy="117" r="9" fill="#111"/><text x="208" y="121" text-anchor="middle" class="n">1</text>
+  <text x="224" y="122" class="t">Sees she is behind</text>
+  <text x="204" y="146" class="s">Timeline: phase C4 won't fit,</text>
+  <text x="204" y="162" class="s">forecast Dec 9 (+5d).</text>
+  <text x="204" y="184" class="s">Dependencies: C-19 is needed</text>
+  <text x="204" y="200" class="s">by C-25.5, a test exit.</text>
+  <rect x="406" y="98" width="196" height="122" rx="10" class="warn"/>
+  <circle cx="424" cy="117" r="9" fill="#111"/><text x="424" y="121" text-anchor="middle" class="n">2</text>
+  <text x="440" y="122" class="t">Approves the PTO</text>
+  <text x="420" y="146" class="s">Requests: Anika Rao,</text>
+  <text x="420" y="162" class="s">Dec 7 – 18, "Family trip".</text>
+  <text x="420" y="184" class="s">A fair decision for her</text>
+  <text x="420" y="200" class="s">team, made in one click.</text>
+  <rect x="946" y="98" width="214" height="122" rx="10" class="box"/>
+  <circle cx="964" cy="117" r="9" fill="#111"/><text x="964" y="121" text-anchor="middle" class="n">6</text>
+  <text x="980" y="122" class="t">Approves the cover</text>
+  <text x="960" y="146" class="s">Requests: Yusuf Kaya,</text>
+  <text x="960" y="162" class="s">"Covering Anika Rao, who</text>
+  <text x="960" y="178" class="s">is away those weeks".</text>
+  <path d="M386 159 L404 159" class="ln"/>
+
+  <!-- Ripple -->
+  <rect x="406" y="258" width="410" height="112" rx="10" class="warn"/>
+  <circle cx="424" cy="277" r="9" fill="#111"/><text x="424" y="281" text-anchor="middle" class="n">3</text>
+  <text x="440" y="282" class="t">The ripple: every date recomputed at once</text>
+  <text x="420" y="306" class="s">80 hours of C-25.5 wait for Anika → C-25.5 ends Jan 11</text>
+  <text x="420" y="324" class="s">→ C-26 Cutover waits → go-live moves Jan 8 → Jan 18.</text>
+  <text x="420" y="348" class="s">An alert goes to the program manager, with the reason.</text>
+  <rect x="946" y="258" width="214" height="112" rx="10" class="ok"/>
+  <circle cx="964" cy="277" r="9" fill="#111"/><text x="964" y="281" text-anchor="middle" class="n">7</text>
+  <text x="980" y="282" class="t">Back on target</text>
+  <text x="960" y="306" class="s">Yusuf's 80 h cover the</text>
+  <text x="960" y="322" class="s">gap. Go-live: Jan 8.</text>
+  <text x="960" y="338" class="s">Phase D fits again.</text>
+  <path d="M504 220 L504 256" class="rip"/>
+  <path d="M1053 220 L1053 256" class="ln"/>
+
+  <!-- Maya -->
+  <rect x="190" y="408" width="236" height="166" rx="10" class="warn"/>
+  <circle cx="208" cy="427" r="9" fill="#111"/><text x="208" y="431" text-anchor="middle" class="n">4</text>
+  <text x="224" y="432" class="t">Sees the slip and why</text>
+  <text x="204" y="456" class="s">All projects: Product launch</text>
+  <text x="204" y="472" class="s">10d late, Jan 18. The bell:</text>
+  <text x="204" y="488" class="s">"Anika Rao is away".</text>
+  <text x="204" y="512" class="s">Dependencies: C-25.5 is</text>
+  <text x="204" y="528" class="s">waiting on someone, 80 h,</text>
+  <text x="204" y="544" class="s">needed by C-26 Cutover.</text>
+  <rect x="446" y="408" width="236" height="166" rx="10" class="box"/>
+  <circle cx="464" cy="427" r="9" fill="#111"/><text x="464" y="431" text-anchor="middle" class="n">5a</text>
+  <text x="482" y="432" class="t">Previews a fix</text>
+  <text x="460" y="456" class="s">What-if, "someone is away":</text>
+  <text x="460" y="472" class="s">Anika Rao, Dec 7 – 18,</text>
+  <text x="460" y="488" class="s">cover found 80 h.</text>
+  <text x="460" y="512" class="s">"Go-live holds at Jan 8."</text>
+  <text x="460" y="528" class="s">A preview saves nothing.</text>
+  <rect x="702" y="408" width="224" height="166" rx="10" class="box"/>
+  <circle cx="720" cy="427" r="9" fill="#111"/><text x="720" y="431" text-anchor="middle" class="n">5b</text>
+  <text x="738" y="432" class="t">Asks for a person</text>
+  <text x="716" y="456" class="s">Assistant: Anika Rao,</text>
+  <text x="716" y="472" class="s">80 h over 2 weeks.</text>
+  <text x="716" y="488" class="s">Recommended: Yusuf Kaya,</text>
+  <text x="716" y="504" class="s">same team, takes all 80 h.</text>
+  <text x="716" y="528" class="s">Request person → a request</text>
+  <text x="716" y="544" class="s">waits for Grace.</text>
+  <path d="M610 370 C 610 395, 330 380, 320 406" class="rip"/>
+  <path d="M426 491 L444 491" class="ln"/>
+  <path d="M682 491 L700 491" class="ln"/>
+  <path d="M880 406 L880 190 L944 190" class="ln"/>
+  <rect x="946" y="408" width="214" height="166" rx="10" class="box" stroke-dasharray="5 4"/>
+  <text x="960" y="432" class="t">Who decided what</text>
+  <text x="960" y="456" class="s">Team manager: the time off</text>
+  <text x="960" y="472" class="s">and the cover, for her team.</text>
+  <text x="960" y="496" class="s">Program manager: found the</text>
+  <text x="960" y="512" class="s">cause, previewed, asked.</text>
+  <text x="960" y="536" class="s">Ripple: recomputed, said</text>
+  <text x="960" y="552" class="s">why, recommended who.</text>
+</svg>

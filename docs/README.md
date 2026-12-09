@@ -8,7 +8,9 @@ Every document in the repository, what it is for, and whether it is current.
   afterwards, and later decisions may supersede it.
 - **History / Archived** — kept for context only.
 
-Start with [`handoff.md`](handoff.md) if you are new.
+Start with [`handoff.md`](handoff.md) if you are new. Meeting the project from
+outside (a sponsor, a new owner)? Start with the closeout set,
+[`closeout/README.md`](closeout/README.md).
 
 ## Repository-level
 
@@ -18,10 +20,11 @@ Start with [`handoff.md`](handoff.md) if you are new.
 | [`../AGENTS.md`](../AGENTS.md) | Rules, commands and conventions for every contributor and AI agent | Current |
 | [`../CLAUDE.md`](../CLAUDE.md) | Imports `AGENTS.md`, plus Claude Code specifics (slash commands, dev servers) | Current |
 | [`handoff.md`](handoff.md) | State, history, open items, known limits, branches, first day | Current |
+| [`closeout/README.md`](closeout/README.md) | The closeout set of 8 Dec 2026: eight guides for a first-time reader (product, running it, architecture, data model, demo, project record, status and ownership, tools and AI), eight architecture diagrams, every screen, and the tools that build the handoff package | Current |
 | [`architecture.md`](architecture.md) | How the data package, backend and frontend fit; data flow; rights; module maps | Current |
 | [`development.md`](development.md) | Setup, running, checks, how to change each part, A/B method, PR flow, troubleshooting | Current |
 | [`runbooks/reset-supabase.md`](runbooks/reset-supabase.md) | How to put the live database back to the baseline (`python -m app.cli reset-cloud`, `/reset-supabase`) | Current |
-| [`readme/ripple-readme.pdf`](readme/ripple-readme.pdf) | The engineering README as a PDF: architecture, quick start, commands, configuration, deployment, operations, security, decisions (source `ripple-readme.tex`; rebuild with `pdflatex` twice) | Current |
+| [`readme/ripple-readme.pdf`](readme/ripple-readme.pdf) | The engineering README as a PDF: architecture, quick start, commands, configuration, deployment, operations, security, decisions (source `ripple-readme.tex`; rebuild with `pdflatex` twice). Written on 16 Oct 2026; its counts are of that date, and the closeout guides replace it | Record |
 | [`deployment.md`](deployment.md) | The cloud: Vercel (app + API), Supabase (database), secrets, resetting the data, the assistant's keys | Current |
 | [`glossary.md`](glossary.md) | Every ID scheme and domain word, with where each is defined | Current |
 | [`api-reference.md`](api-reference.md) | All endpoints with parameters, bodies and the service each calls | Generated (`python -m app.cli api-docs`) |
@@ -34,7 +37,7 @@ Start with [`handoff.md`](handoff.md) if you are new.
 | [`../ripple-ui/README.md`](../ripple-ui/README.md) | How the app is built and run, workflows, calculations and limits (by Aryan, updated for Stage 3) | Current |
 | [`../ripple-ui/archive/pre-react/README.md`](../ripple-ui/archive/pre-react/README.md) | The pre-React files moved out of the app root | History |
 | [`../ripple-data-foundation-v0.3/README.md`](../ripple-data-foundation-v0.3/README.md) | The data package: layout, rebuild and verify, the fourteen teams | Current |
-| [`../ripple-data-foundation-v0.3/CHANGELOG.md`](../ripple-data-foundation-v0.3/CHANGELOG.md) | Every amendment (AM-26…AM-34) and the row counts | Current (wins over the README) |
+| [`../ripple-data-foundation-v0.3/CHANGELOG.md`](../ripple-data-foundation-v0.3/CHANGELOG.md) | Every amendment (AM-26…AM-36) and the row counts | Current (wins over the README) |
 | [`../ripple-data-foundation-v0.3/CLAUDE_CONTEXT.md`](../ripple-data-foundation-v0.3/CLAUDE_CONTEXT.md) | The package explained for an AI agent: status labels, domain, which document answers what | Current |
 | `../ripple-data-foundation-v0.3/docs/foundation/00_…` to `15_…` | Phase scope, personas (02), decision rights (03), lifecycle, team capability map, domain glossary (06), conceptual and logical models, relationships, data dictionary, business and validation rules, synthetic universe, assumption register (13), validation findings | Current foundation; 02 and 03 are required reading for UI work |
 | `../ripple-data-foundation-v0.3/docs/handoff/` | Handoff guide, baseline launch overview, validation report | Current |

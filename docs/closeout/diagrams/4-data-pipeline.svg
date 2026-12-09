@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" width="1200" height="700" font-family="Inter, -apple-system, 'Helvetica Neue', Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7a7a7a"/></marker>
+    <style>
+      .title{font-size:22px;font-weight:700;fill:#111}
+      .sub{font-size:13px;fill:#6b6b6b}
+      .h{font-size:11px;font-weight:600;letter-spacing:.08em;fill:#8a8a8a}
+      .t{font-size:13.5px;font-weight:600;fill:#111}
+      .s{font-size:11.5px;fill:#5c5c5c}
+      .m{font-size:11px;fill:#5c5c5c;font-family:'SF Mono',Menlo,Consolas,monospace}
+      .l{font-size:11px;fill:#5c5c5c}
+      .box{fill:#fff;stroke:#cdcdcd;stroke-width:1.2}
+      .src{fill:#fff8e9;stroke:#efa520;stroke-width:1.3}
+      .grp{fill:#f6f6f6;stroke:#e0e0e0;stroke-width:1}
+      .ln{stroke:#8a8a8a;stroke-width:1.4;fill:none;marker-end:url(#a)}
+    </style>
+  </defs>
+  <rect width="1200" height="700" fill="#fff"/>
+  <text x="30" y="40" class="title">Ripple: where the data comes from</text>
+  <text x="30" y="62" class="sub">The synthetic launch is built once, verified, and loaded into the app's database the same way every time (golden rule D10).</text>
+
+  <!-- Band 1 -->
+  <rect x="20" y="80" width="1160" height="236" rx="12" class="grp"/>
+  <text x="36" y="102" class="h">1 · BUILD THE DATA PACKAGE · ripple-data-foundation-v0.3 · PYTHON STANDARD LIBRARY ONLY</text>
+  <rect x="36" y="118" width="190" height="96" rx="10" class="box"/>
+  <text x="50" y="142" class="t">Archived parents</text>
+  <text x="50" y="162" class="s">PKG-0001 (10 Sep, ten teams)</text>
+  <text x="50" y="179" class="s">PKG-0002 (11 Sep)</text>
+  <text x="50" y="196" class="m">data/archive/</text>
+  <rect x="258" y="118" width="268" height="178" rx="10" class="box"/>
+  <text x="272" y="142" class="t">Recorded amendments</text>
+  <text x="272" y="162" class="m">scripts/upgrade_pkg0002_to_pkg0003.py</text>
+  <text x="272" y="184" class="s">Every change is a numbered amendment</text>
+  <text x="272" y="200" class="s">(AM-26 to AM-36), deterministic.</text>
+  <text x="272" y="222" class="s">Refuses to write if a guard rail fails:</text>
+  <text x="272" y="238" class="s">duplicate IDs, team counts, working-week</text>
+  <text x="272" y="254" class="s">windows, prohibited real names.</text>
+  <text x="272" y="278" class="s">Never edit the JSON or CSVs by hand.</text>
+  <rect x="558" y="118" width="230" height="96" rx="10" class="src"/>
+  <text x="572" y="142" class="t">The source of truth</text>
+  <text x="572" y="162" class="m">data/baseline_project.json</text>
+  <text x="572" y="181" class="s">PKG-0003 · 14 teams · the launch</text>
+  <text x="572" y="198" class="s">Wins over every derived file</text>
+  <rect x="822" y="118" width="342" height="52" rx="10" class="box"/>
+  <text x="836" y="140" class="t">35 CSVs</text><text x="900" y="140" class="m">export_csvs.py → data/csv/</text>
+  <text x="836" y="158" class="s">For spreadsheets and analysis</text>
+  <rect x="822" y="180" width="342" height="70" rx="10" class="box"/>
+  <text x="836" y="202" class="t">Verification</text><text x="930" y="202" class="m">build_database.py</text>
+  <text x="836" y="221" class="m">verify_baseline.py   66 PASS · 0 FAIL</text>
+  <text x="836" y="238" class="m">verify_semantics.py  67 PASS · 0 FAIL</text>
+  <rect x="822" y="260" width="342" height="40" rx="10" class="box"/>
+  <text x="836" y="285" class="t">MANIFEST.md</text><text x="940" y="285" class="m">build_manifest.py</text>
+  <path d="M226 166 L256 166" class="ln"/>
+  <path d="M526 166 L556 166" class="ln"/>
+  <path d="M788 150 L820 144" class="ln"/>
+  <path d="M788 170 L820 212" class="ln"/>
+  <path d="M788 190 C 805 230, 805 270, 820 280" class="ln"/>
+
+  <!-- Band 2 -->
+  <rect x="20" y="332" width="1160" height="232" rx="12" class="grp"/>
+  <text x="36" y="354" class="h">2 · LOAD THE APPLICATION DATABASE · backend/ · python -m app.cli …</text>
+  <rect x="36" y="370" width="230" height="64" rx="10" class="src"/>
+  <text x="50" y="394" class="t">The package JSON</text>
+  <text x="50" y="414" class="s">read, never changed</text>
+  <rect x="36" y="446" width="230" height="102" rx="10" class="box"/>
+  <text x="50" y="470" class="t">Seed overlays · backend/seeds</text>
+  <text x="50" y="489" class="s">names, titles, icons, budget;</text>
+  <text x="50" y="505" class="s">calendars, holidays, rates;</text>
+  <text x="50" y="521" class="s">project 2 (Search refresh);</text>
+  <text x="50" y="537" class="s">Anika Rao's waiting PTO</text>
+  <rect x="306" y="400" width="250" height="118" rx="10" class="box"/>
+  <text x="320" y="424" class="t">Seeder · app/seed.py</text>
+  <text x="320" y="444" class="s">Alembic migrations 0001–0003,</text>
+  <text x="320" y="460" class="s">then the whole import in one</text>
+  <text x="320" y="476" class="s">transaction: lossless, the same</text>
+  <text x="320" y="492" class="s">rows every time (D10)</text>
+  <text x="320" y="508" class="m">report · tests/test_seed.py</text>
+  <path d="M266 402 C 286 402, 286 440, 304 446" class="ln"/>
+  <path d="M266 497 C 286 497, 286 470, 304 466" class="ln"/>
+  <rect x="600" y="370" width="270" height="86" rx="10" class="box"/>
+  <text x="614" y="394" class="t">Local SQLite</text>
+  <text x="614" y="413" class="m">reset       rebuild from scratch</text>
+  <text x="614" y="430" class="m">reset-demo  back to the baseline</text>
+  <text x="614" y="447" class="s">backend/var/ripple.db, disposable</text>
+  <rect x="600" y="466" width="270" height="86" rx="10" class="box"/>
+  <text x="614" y="490" class="t">Supabase Postgres (live site)</text>
+  <text x="614" y="509" class="m">reset-demo --cloud  ~20 s</text>
+  <text x="614" y="526" class="m">reset-cloud         ~30 s + RLS</text>
+  <text x="614" y="543" class="s">By hand only; the site has no reset</text>
+  <path d="M556 440 L598 414" class="ln"/>
+  <path d="M556 478 L598 508" class="ln"/>
+  <rect x="910" y="370" width="254" height="182" rx="10" class="box"/>
+  <text x="924" y="394" class="t">What is loaded</text>
+  <text x="924" y="416" class="s">2 projects: Product launch and</text>
+  <text x="924" y="432" class="s">Search refresh (they share people)</text>
+  <text x="924" y="454" class="s">14 teams · 55 people</text>
+  <text x="924" y="470" class="s">50 deliverables · 61 dependencies</text>
+  <text x="924" y="486" class="s">15 gates and milestones</text>
+  <text x="924" y="508" class="s">49 tables · 3,661 rows</text>
+  <text x="924" y="530" class="s">Today in the data: Fri 20 Nov 2026</text>
+  <text x="924" y="546" class="s">Launch go-live: Fri 8 Jan 2027</text>
+  <path d="M870 460 L908 460" class="ln"/>
+
+  <!-- Band 3 -->
+  <rect x="20" y="580" width="1160" height="104" rx="12" class="grp"/>
+  <text x="36" y="602" class="h">3 · AFTER A RESET</text>
+  <rect x="36" y="616" width="320" height="54" rx="10" class="box"/>
+  <text x="50" y="638" class="t">A new import run</text>
+  <text x="50" y="657" class="s">The database records a new seeded_at time</text>
+  <rect x="400" y="616" width="380" height="54" rx="10" class="box"/>
+  <text x="414" y="638" class="t">Each browser, on its next load</text>
+  <text x="414" y="657" class="s">sees the new time and forgets its own old requests and layout</text>
+  <rect x="824" y="616" width="340" height="54" rx="10" class="box"/>
+  <text x="838" y="638" class="t">Ready for the demo</text>
+  <text x="838" y="657" class="s">Launch on target for Jan 8 · Anika's PTO waiting</text>
+  <path d="M356 643 L398 643" class="ln"/>
+  <path d="M780 643 L822 643" class="ln"/>
+</svg>

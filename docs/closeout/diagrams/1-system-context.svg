@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" width="1200" height="680" font-family="Inter, -apple-system, 'Helvetica Neue', Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7a7a7a"/></marker>
+    <style>
+      .title{font-size:22px;font-weight:700;fill:#111}
+      .sub{font-size:13px;fill:#6b6b6b}
+      .h{font-size:11px;font-weight:600;letter-spacing:.08em;fill:#8a8a8a}
+      .t{font-size:14px;font-weight:600;fill:#111}
+      .s{font-size:12px;fill:#5c5c5c}
+      .l{font-size:11.5px;fill:#5c5c5c}
+      .box{fill:#fff;stroke:#cdcdcd;stroke-width:1.2}
+      .grp{fill:#f6f6f6;stroke:#e0e0e0;stroke-width:1}
+      .ln{stroke:#8a8a8a;stroke-width:1.4;fill:none;marker-end:url(#a)}
+      .dash{stroke-dasharray:5 4}
+    </style>
+  </defs>
+  <rect width="1200" height="680" fill="#fff"/>
+  <text x="30" y="40" class="title">Ripple: system context</text>
+  <text x="30" y="62" class="sub">Who uses Ripple, where each part runs, and what talks to what. All data is synthetic.</text>
+
+  <!-- People -->
+  <text x="30" y="104" class="h">PEOPLE (ROLES)</text>
+  <rect x="30" y="114" width="210" height="62" rx="10" class="box"/>
+  <text x="46" y="140" class="t">Program manager</text><text x="46" y="160" class="s">Owns the launch date</text>
+  <rect x="30" y="188" width="210" height="62" rx="10" class="box"/>
+  <text x="46" y="214" class="t">Team manager</text><text x="46" y="234" class="s">Staffs a team, approves requests</text>
+  <rect x="30" y="262" width="210" height="62" rx="10" class="box"/>
+  <text x="46" y="288" class="t">Employee</text><text x="46" y="308" class="s">Own work, dependencies, time off</text>
+  <rect x="30" y="336" width="210" height="62" rx="10" class="box dash"/>
+  <text x="46" y="362" class="t">Leadership</text><text x="46" y="382" class="s">Read-only; no sign-in yet</text>
+
+  <!-- Browser -->
+  <text x="300" y="164" class="h">BROWSER</text>
+  <rect x="300" y="174" width="230" height="150" rx="12" class="box"/>
+  <text x="318" y="202" class="t">Ripple web app</text>
+  <text x="318" y="224" class="s">React 19 · TypeScript · Vite 8</text>
+  <text x="318" y="244" class="s">Tailwind v4 · shadcn/ui · React Flow</text>
+  <text x="318" y="272" class="s">Three role views, What-if,</text>
+  <text x="318" y="290" class="s">dependency map, Assistant</text>
+  <text x="318" y="310" class="s">Folder: ripple-ui/</text>
+
+  <!-- People to browser -->
+  <path d="M240 145 C 270 145, 270 230, 298 236" class="ln"/>
+  <path d="M240 219 C 268 219, 270 242, 298 244" class="ln"/>
+  <path d="M240 293 C 268 293, 270 258, 298 256" class="ln"/>
+  <path d="M240 367 C 270 367, 272 268, 298 266" class="ln dash"/>
+
+  <!-- Vercel -->
+  <rect x="600" y="84" width="300" height="372" rx="14" class="grp"/>
+  <text x="618" y="108" class="h">VERCEL · PROJECT msis-capstone · REGION iad1</text>
+  <rect x="618" y="122" width="264" height="74" rx="10" class="box"/>
+  <text x="634" y="148" class="t">Static site</text>
+  <text x="634" y="168" class="s">ripple-ui/dist (the built app)</text>
+  <text x="634" y="185" class="s">+ Vercel Web Analytics</text>
+  <rect x="618" y="216" width="264" height="104" rx="10" class="box"/>
+  <text x="634" y="242" class="t">Python function api/index.py</text>
+  <text x="634" y="262" class="s">Runs the FastAPI app in backend/</text>
+  <text x="634" y="281" class="s">Every rule, right and write;</text>
+  <text x="634" y="300" class="s">56 endpoints under /api</text>
+  <rect x="618" y="366" width="264" height="70" rx="10" class="box"/>
+  <text x="634" y="392" class="t">Daily scheduled job</text>
+  <text x="634" y="412" class="s">12:00 UTC calls /api/health so the</text>
+  <text x="634" y="428" class="s">free database never pauses</text>
+  <path d="M750 364 L750 322" class="ln"/>
+
+  <!-- Browser to Vercel -->
+  <path d="M530 204 L616 160" class="ln"/>
+  <text x="538" y="172" class="l">app files</text>
+  <path d="M530 270 L616 268" class="ln"/>
+  <text x="540" y="290" class="l">/api/*</text>
+  <text x="540" y="305" class="l">+ actor</text>
+
+  <!-- Supabase -->
+  <rect x="960" y="190" width="215" height="150" rx="14" class="grp"/>
+  <text x="976" y="214" class="h">SUPABASE · us-east-1</text>
+  <rect x="976" y="226" width="183" height="98" rx="10" class="box"/>
+  <text x="992" y="252" class="t">Postgres 17</text>
+  <text x="992" y="272" class="s">49 tables · 3,661 rows</text>
+  <text x="992" y="291" class="s">Row-level security on,</text>
+  <text x="992" y="309" class="s">no public access</text>
+  <path d="M882 268 L974 272" class="ln"/>
+  <text x="890" y="292" class="l">SQLAlchemy</text>
+  <text x="890" y="307" class="l">pooler :6543</text>
+
+  <!-- AI model -->
+  <rect x="960" y="84" width="215" height="80" rx="10" class="box dash"/>
+  <text x="976" y="110" class="t">AI model (optional)</text>
+  <text x="976" y="130" class="s">Any OpenAI-compatible service;</text>
+  <text x="976" y="148" class="s">the visitor brings the key</text>
+  <path d="M882 230 L986 166" class="ln dash"/>
+  <text x="906" y="172" class="l">Assistant</text>
+
+  <!-- Data package -->
+  <rect x="960" y="402" width="215" height="92" rx="10" class="box"/>
+  <text x="976" y="428" class="t">Synthetic data package</text>
+  <text x="976" y="448" class="s">ripple-data-foundation-v0.3</text>
+  <text x="976" y="467" class="s">14 teams · 2 projects</text>
+  <text x="976" y="485" class="s">verified: 66 + 67 checks</text>
+  <path d="M1067 400 L1067 342" class="ln"/>
+  <text x="1076" y="378" class="l">seed / reset</text>
+  <text x="1076" y="393" class="l">(CLI, by hand)</text>
+
+  <!-- GitHub -->
+  <rect x="600" y="520" width="300" height="86" rx="10" class="box"/>
+  <text x="618" y="546" class="t">GitHub · atanwar8/Capstone-MSIS</text>
+  <text x="618" y="566" class="s">Private repository, 24 pull requests</text>
+  <text x="618" y="585" class="s">main = production · other branches = previews</text>
+  <path d="M750 518 L750 458" class="ln"/>
+  <text x="760" y="494" class="l">every push builds and deploys</text>
+
+  <!-- Developer -->
+  <rect x="300" y="520" width="230" height="86" rx="10" class="box"/>
+  <text x="318" y="546" class="t">Developer machine</text>
+  <text x="318" y="566" class="s">SQLite + uvicorn + npm run dev</text>
+  <text x="318" y="585" class="s">Same code, no cloud needed</text>
+  <path d="M530 563 L598 563" class="ln"/>
+  <text x="538" y="555" class="l">git push</text>
+  <path d="M415 606 L415 632 L1067 632 L1067 498" class="ln dash"/>
+  <text x="430" y="654" class="l">Reset the live data by hand: python -m app.cli reset-demo --cloud (reads the package, rewrites Postgres)</text>
+</svg>
